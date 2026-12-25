@@ -4,14 +4,17 @@ import android.content.Context;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
@@ -184,7 +187,14 @@ public class NetplayRoomServer {
         serviceInfo.setServiceName(mNsdServiceName);
         serviceInfo.setServiceType(DEFAULT_SERVICE_TYPE);
         serviceInfo.setPort(mServerSocket.getLocalPort());
-        serviceInfo.setHost(DeviceUtil.getIPAddress());
+        InetAddress hostAddress = DeviceUtil.getIPAddress();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            if (hostAddress != null) {
+                serviceInfo.setHostAddresses(Collections.singletonList(hostAddress));
+            }
+        } else {
+            setHostLegacy(serviceInfo, hostAddress);
+        }
         serviceInfo.setAttribute("dummy", "dummy");
 
         Log.i(TAG, "NS registering: " + serviceInfo.toString());
@@ -192,6 +202,11 @@ public class NetplayRoomServer {
         mNsdManager = (NsdManager) mContext.getSystemService(Context.NSD_SERVICE);
         mNsdManager.registerService(serviceInfo, NsdManager.PROTOCOL_DNS_SD, mRegistrationListener);
         mHandler.postDelayed(this::unregisterService, 2000);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void setHostLegacy(NsdServiceInfo serviceInfo, InetAddress hostAddress) {
+        serviceInfo.setHost(hostAddress);
     }
 
     private void unregisterService()

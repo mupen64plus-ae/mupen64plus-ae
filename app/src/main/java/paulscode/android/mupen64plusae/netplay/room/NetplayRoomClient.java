@@ -4,11 +4,17 @@ import android.content.Context;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
+
+import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
+import java.util.List;
 
 import paulscode.android.mupen64plusae.util.Utility;
 
@@ -58,8 +64,12 @@ public class NetplayRoomClient {
     // List of found servers
     private final ArrayList<NetplayRoomServerHandler> mClients = new ArrayList<>();
 
+    // Pending API 34+ service info callback cleanups
+    private final ArrayList<Runnable> mServiceInfoCleanups = new ArrayList<>();
+
     private final OnServerFound mOnServerData;
 
+    @SuppressWarnings("deprecation")
     class ResolveListener implements NsdManager.ResolveListener {
 
         @Override
@@ -70,9 +80,104 @@ public class NetplayRoomClient {
 
         @Override
         public void onServiceResolved(NsdServiceInfo serviceInfo) {
-            Log.i(TAG, "Resolve Succeeded. host=" + serviceInfo.getHost().getHostAddress() +
+            InetAddress host = serviceInfo.getHost();
+            if (host == null) {
+                Log.e(TAG, "Resolve Succeeded but host is null");
+                return;
+            }
+            Log.i(TAG, "Resolve Succeeded. host=" + host.getHostAddress() +
                     " port=" + serviceInfo.getPort());
-            connectToServer(serviceInfo.getHost(), serviceInfo.getPort());
+            connectToServer(host, serviceInfo.getPort());
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private void resolveServiceApi34(NsdServiceInfo service) {
+        final Runnable[] cleanupHolder = new Runnable[1];
+        NsdManager.ServiceInfoCallback callback = new NsdManager.ServiceInfoCallback() {
+            private boolean mResolved = false;
+
+            @Override
+            public void onServiceInfoCallbackRegistrationFailed(int errorCode) {
+                Log.e(TAG, "Resolve callback registration failed: " + errorCode);
+                cleanup();
+            }
+
+            @Override
+            public void onServiceUpdated(@NonNull NsdServiceInfo serviceInfo) {
+                if (mResolved) {
+                    return;
+                }
+                List<InetAddress> addresses = serviceInfo.getHostAddresses();
+                if (addresses.isEmpty()) {
+                    return;
+                }
+                InetAddress host = addresses.get(0);
+                for (InetAddress candidate : addresses) {
+                    if (candidate instanceof Inet4Address) {
+                        host = candidate;
+                        break;
+                    }
+                }
+                mResolved = true;
+                Log.i(TAG, "Resolve Succeeded. host=" + host.getHostAddress() +
+                        " port=" + serviceInfo.getPort());
+                connectToServer(host, serviceInfo.getPort());
+                cleanup();
+            }
+
+            @Override
+            public void onServiceLost() {
+                cleanup();
+            }
+
+            @Override
+            public void onServiceInfoCallbackUnregistered() {
+                synchronized (mServiceInfoCleanups) {
+                    if (cleanupHolder[0] != null) {
+                        mServiceInfoCleanups.remove(cleanupHolder[0]);
+                    }
+                }
+            }
+
+            private void cleanup() {
+                Runnable cleanupAction = cleanupHolder[0];
+                if (cleanupAction != null) {
+                    cleanupAction.run();
+                }
+            }
+        };
+
+        Runnable unregister = () -> {
+            synchronized (mServiceInfoCleanups) {
+                mServiceInfoCleanups.remove(cleanupHolder[0]);
+            }
+            try {
+                mNsdManager.unregisterServiceInfoCallback(callback);
+            } catch (IllegalArgumentException ignored) {
+                // Already unregistered
+            }
+        };
+        cleanupHolder[0] = unregister;
+        synchronized (mServiceInfoCleanups) {
+            mServiceInfoCleanups.add(unregister);
+        }
+        mNsdManager.registerServiceInfoCallback(service, Runnable::run, callback);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void resolveServiceLegacy(NsdServiceInfo service) {
+        mNsdManager.resolveService(service, new ResolveListener());
+    }
+
+    private void unregisterAllServiceInfoCallbacks() {
+        List<Runnable> cleanups;
+        synchronized (mServiceInfoCleanups) {
+            cleanups = new ArrayList<>(mServiceInfoCleanups);
+            mServiceInfoCleanups.clear();
+        }
+        for (Runnable cleanup : cleanups) {
+            cleanup.run();
         }
     }
 
@@ -164,7 +269,11 @@ public class NetplayRoomClient {
                     Log.i(TAG, "NSD Unknown Service Type: " + service.getServiceType());
                 } else if (service.getServiceName().contains(NetplayRoomServer.DEFAULT_SERVICE_NAME)){
                     Log.i(TAG, "NSD Found service: " + service.getServiceName());
-                    mNsdManager.resolveService(service, new ResolveListener());
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        resolveServiceApi34(service);
+                    } else {
+                        resolveServiceLegacy(service);
+                    }
                 }
             }
 
@@ -206,10 +315,12 @@ public class NetplayRoomClient {
 
     public void stopListening()
     {
+        unregisterAllServiceInfoCallbacks();
         mMulticastLock.release();
     }
 
     public void leaveServer() {
+        unregisterAllServiceInfoCallbacks();
         for (NetplayRoomServerHandler serverHandler : mClients) {
             serverHandler.leaveRoomAsync();
         }

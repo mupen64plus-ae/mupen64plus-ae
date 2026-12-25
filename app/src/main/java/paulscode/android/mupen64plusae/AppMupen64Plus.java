@@ -20,9 +20,9 @@
  */
 package paulscode.android.mupen64plusae;
 
-import androidx.multidex.MultiDexApplication;
+import android.app.Application;
 
-public class AppMupen64Plus extends MultiDexApplication
+public class AppMupen64Plus extends Application
 {
     @Override
     public void onCreate()

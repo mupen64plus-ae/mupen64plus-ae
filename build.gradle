@@ -6,7 +6,7 @@ buildscript {
         google()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:9.3.1'
+        classpath 'com.android.tools.build:gradle:9.5.3'
 
 
         // NOTE: Do not place your application dependencies here; they belong
@@ -19,8 +19,11 @@ allprojects {
         mavenCentral()
         google()
     }
+    tasks.withType(JavaCompile).configureEach {
+        options.compilerArgs << "-Xlint:deprecation"
+    }
 }
 
-task clean(type: Delete) {
-    delete "$projectDir/build"
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
 }

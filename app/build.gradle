@@ -1,27 +1,18 @@
 apply plugin: 'com.android.application'
-apply plugin: 'signing'
 apply from: '../build_common/version_common.gradle'
 
 android {
 
     namespace = "paulscode.android.mupen64plusae"
 
-    allprojects {
-        tasks.withType(JavaCompile).configureEach {
-            options.compilerArgs << "-Xlint:deprecation"
-        }
-
-        repositories {
-            mavenCentral()
-            google()
-        }
-    }
-
     buildFeatures.viewBinding = true
     buildFeatures.buildConfig = true
 
     defaultConfig {
         applicationId = "org.mupen64plusae.v3.alpha"
+        ndk {
+            abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+        }
     }
     buildTypes {
         release {
@@ -41,13 +32,6 @@ android {
                 debugSymbolLevel = 'FULL'
             }
         }
-		
-        android.applicationVariants.all { variant ->
-            variant.outputs.all { output ->
-                def builtType = variant.buildType.name
-                outputFileName = "Mupen64PlusAE-${builtType}.apk"
-            }
-        }
     }
 
     bundle {
@@ -56,13 +40,7 @@ android {
         }
     }
 
-    defaultConfig {
-        ndk {
-            abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
-        }
-    }
-
-    packagingOptions {
+    packaging {
         jniLibs {
             useLegacyPackaging = false
         }
@@ -82,18 +60,25 @@ android {
     }
 }
 
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.each { output ->
+            output.outputFileName.set("Mupen64PlusAE-${variant.buildType}.apk")
+        }
+    }
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation 'androidx.preference:preference:1.2.1'
     implementation 'androidx.tvprovider:tvprovider:1.1.0'
-    implementation 'androidx.multidex:multidex:2.0.1'
     implementation 'androidx.documentfile:documentfile:1.1.0'
-    implementation 'com.google.android.material:material:1.13.0'
-    implementation "androidx.constraintlayout:constraintlayout:2.2.1"
+    implementation 'com.google.android.material:material:1.14.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_configuration_nio:2.1.5'
 
-    def lifecycle_version = "2.9.3"
+    def lifecycle_version = "2.11.1"
 
     // ViewModel
     implementation "androidx.lifecycle:lifecycle-viewmodel:$lifecycle_version"
@@ -107,8 +92,8 @@ dependencies {
     // Saved state module for ViewModel
     implementation "androidx.lifecycle:lifecycle-viewmodel-savedstate:$lifecycle_version"
 
-    // alternately - if using Java8, use the following instead of lifecycle-compiler
-    implementation "androidx.lifecycle:lifecycle-common-java8:$lifecycle_version"
+    // Java8 lifecycle interfaces (DefaultLifecycleObserver)
+    implementation "androidx.lifecycle:lifecycle-common:$lifecycle_version"
 
     // optional - helpers for implementing LifecycleOwner in a Service
     implementation "androidx.lifecycle:lifecycle-service:$lifecycle_version"
@@ -121,16 +106,16 @@ dependencies {
 
     implementation "androidx.concurrent:concurrent-futures:1.3.0"
 
-    implementation 'org.apache.commons:commons-lang3:3.18.0'
-    implementation 'org.apache.commons:commons-text:1.14.0'
-    implementation 'org.apache.commons:commons-io:1.3.2'
+    implementation 'org.apache.commons:commons-lang3:3.22.0'
+    implementation 'org.apache.commons:commons-text:1.15.0'
+    implementation 'commons-io:commons-io:2.22.0'
     implementation 'org.apache.commons:commons-compress:1.28.0'
-    implementation 'org.tukaani:xz:1.10'
+    implementation 'org.tukaani:xz:1.13'
 
-    implementation ('net.java.dev.jna:jna-platform:5.17.0') {
+    implementation ('net.java.dev.jna:jna-platform:5.19.1') {
         exclude group: 'net.java.dev.jna', module: 'jna'
     }
-    implementation 'net.java.dev.jna:jna:5.17.0@aar'
+    implementation 'net.java.dev.jna:jna:5.19.1@aar'
     testImplementation 'junit:junit:4.13.2'
     implementation project(':ae-bridge')
     implementation project(':miniupnp-bridge')

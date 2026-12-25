@@ -41,9 +41,9 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.FragmentManager;
-import androidx.multidex.BuildConfig;
 import androidx.preference.PreferenceManager;
 
+import paulscode.android.mupen64plusae.BuildConfig;
 import paulscode.android.mupen64plusae.R;
 
 import java.util.ArrayList;

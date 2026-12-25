@@ -1,7 +1,7 @@
 apply plugin: 'com.android.library'
 apply from: '../build_common/version_common.gradle'
 
-def prefabHeadersDir = file("${buildDir}/prefab-headers")
+def prefabHeadersDir = layout.buildDirectory.dir("prefab-headers").get().asFile
 
 tasks.register('stagePrefabHeaders', Sync) {
     into prefabHeadersDir
@@ -73,34 +73,34 @@ android {
 
     prefab {
         png {
-            headers "${prefabHeadersDir}/png"
+            headers = "${prefabHeadersDir}/png"
         }
         freetype {
-            headers "freetype/include"
+            headers = "freetype/include"
         }
         EGLLoader {
-            headers "${prefabHeadersDir}/EGLLoader"
+            headers = "${prefabHeadersDir}/EGLLoader"
         }
         rcheevos {
-            headers "rcheevos/include"
+            headers = "rcheevos/include"
         }
         SDL2_net {
-            headers "SDL_net/include"
+            headers = "SDL_net/include"
         }
         soundtouch {
-            headers "soundtouch/include"
+            headers = "soundtouch/include"
         }
         soundtouch_fp {
-            headers "soundtouch/include"
+            headers = "soundtouch/include"
         }
         miniupnp {
-            headers "${prefabHeadersDir}/miniupnp"
+            headers = "${prefabHeadersDir}/miniupnp"
         }
         natpmp {
-            headers "${prefabHeadersDir}/natpmp"
+            headers = "${prefabHeadersDir}/natpmp"
         }
         zstd {
-            headers "${prefabHeadersDir}/zstd"
+            headers = "${prefabHeadersDir}/zstd"
         }
     }
 
@@ -128,7 +128,7 @@ android {
         }
     }
 
-    packagingOptions {
+    packaging {
         jniLibs {
             excludes += [
                 'lib/x86/libc++_shared.so',

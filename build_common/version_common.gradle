@@ -1,12 +1,30 @@
 
 android {
-    compileSdkVersion 36
-    ndkVersion="28.0.13004108"
+    compileSdk = 37
+    ndkVersion = "30.0.16248370"
 
     defaultConfig {
-        minSdkVersion 28
-        targetSdkVersion 36
-        versionCode = 249
-        versionName = "3.0.249 (beta)"
+        minSdk = 28
+    }
+}
+
+plugins.withId('com.android.application') {
+    android {
+        defaultConfig {
+            targetSdk = 37
+            versionCode = 249
+            versionName = "3.0.249 (beta)"
+        }
+    }
+}
+
+plugins.withId('com.android.library') {
+    android {
+        lint {
+            targetSdk = 37
+        }
+        testOptions {
+            targetSdk = 37
+        }
     }
 }
