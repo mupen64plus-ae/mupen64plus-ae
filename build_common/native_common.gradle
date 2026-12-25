@@ -54,3 +54,18 @@ android {
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
 }
+
+// ndk-build's prebuilt-library.mk checks at configure time (`ndk-build -n`) that
+// Prefab static archives (.a) exist on disk. Ensure :ndk-libs finishes building
+// its CMake libraries for the matching variant before any consumer runs configureNdkBuild*.
+afterEvaluate {
+    tasks.matching { it.name.startsWith('configureNdkBuild') }.configureEach { task ->
+        if (task.name.startsWith('configureNdkBuildDebug')) {
+            task.dependsOn(':ndk-libs:prefabDebugPackage')
+        } else if (task.name.startsWith('configureNdkBuildRelease')) {
+            task.dependsOn(':ndk-libs:prefabReleasePackage')
+        } else if (task.name.startsWith('configureNdkBuildAndroid')) {
+            task.dependsOn(':ndk-libs:prefabAndroidPackage')
+        }
+    }
+}
