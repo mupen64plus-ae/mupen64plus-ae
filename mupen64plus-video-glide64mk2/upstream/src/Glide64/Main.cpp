@@ -1195,7 +1195,7 @@ int InitGfx ()
       1);   // 1 auxillary buffer
   }
   if (!gfx_context)
-    gfx_context = grSstWinOpen ((uintptr_t)NULL,
+    gfx_context = grSstWinOpen (0,
     res_data,
     GR_REFRESH_60Hz,
     GR_COLORFORMAT_RGBA,
