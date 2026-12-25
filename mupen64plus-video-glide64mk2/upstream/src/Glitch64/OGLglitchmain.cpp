@@ -33,6 +33,7 @@
 #include <stdio.h>
 #include <iostream>
 #include <fstream>
+#include <deque>
 #include <math.h>
 #include "glide.h"
 #include "g3ext.h"
@@ -2495,7 +2496,7 @@ void dump_stop()
   if (!dumping) return;
 
   int i, j;
-  for (i=0; i<nb_fb; i++) {
+  for (i=0; i<(int)fbs.size(); i++) {
     dump_tex(fbs[i].texid);
   }
   dump_tex(default_texture);

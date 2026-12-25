@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/mupen64plus-ae/mupen64plus-video-glide64mk2.git
 	branch = master
-	commit = 6b7388cb0101e1292ebd2761a6ecfbcb39ed2249
-	parent = 9c760acaff6a07642f0803b1116a76a6abecc151
+	commit = 4a4b931f773a09bd6d7f0c49bf99940b601c50ff
+	parent = e8fdccbb54f10a4ee5e7741c02c928aa086dbb07
 	method = merge
 	cmdver = 0.4.9
