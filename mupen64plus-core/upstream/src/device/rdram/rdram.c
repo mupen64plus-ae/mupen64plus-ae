@@ -90,6 +90,7 @@ static size_t get_module(const struct rdram* rdram, uint32_t address)
 static void read_rdram_dram_corrupted(void* opaque, uint32_t address, uint32_t* value)
 {
     struct rdram* rdram = (struct rdram*)opaque;
+    uint32_t addr = rdram_dram_address(address);
     size_t module;
 
     module = get_module(rdram, address);
@@ -109,11 +110,7 @@ static void read_rdram_dram_corrupted(void* opaque, uint32_t address, uint32_t* 
         *value = rdram->dram[addr];
     } else {
         *value = 0;
-        return;
     }
-    
-	uint32_t addr = rdram_dram_address(address);
-    *value = rdram->dram[addr];
 }
 
 static void map_corrupt_rdram(struct rdram* rdram, int corrupt)
