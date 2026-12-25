@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/ata4/angrylion-rdp-plus.git
 	branch = master
-	commit = 3744ec766ed8d2c15fd5cbb4ac3c241b852b6e69
-	parent = 6fcde57786d8c5dab54a74def53f8a8a218e68b4
+	commit = 9c8b9ed3e7d7f00dff8bc872ccdd3fba1a3673fc
+	parent = 8804664f9762a88f05a82d096ef36b415aed5766
 	method = merge
-	cmdver = 0.4.0
+	cmdver = 0.4.9
