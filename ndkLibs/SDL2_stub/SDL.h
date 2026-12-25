@@ -92,6 +92,16 @@
 #define SDL_HWSURFACE       0x08000001  /**< \note Not used */
 #define SDL_SWSURFACE       0
 
+#define SDL_WINDOW_FULLSCREEN         0x00000001
+#define SDL_WINDOW_OPENGL             0x00000002
+#define SDL_WINDOW_SHOWN              0x00000004
+#define SDL_WINDOW_RESIZABLE          0x00000020
+#define SDL_WINDOW_VULKAN             0x10000000
+#define SDL_WINDOWPOS_UNDEFINED       0x1FFF0000u
+
+#define SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS "SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS"
+#define SDL_HINT_WINDOWS_DPI_AWARENESS            "SDL_WINDOWS_DPI_AWARENESS"
+
 #define SDL_BUTTON_WHEELUP      4
 #define SDL_BUTTON_WHEELDOWN    5
 
@@ -201,6 +211,10 @@ typedef enum
     SDL_WINDOWEVENT_TAKE_FOCUS,     /**< Window is being offered a focus (should SetWindowInputFocus() on itself or a subwindow, or ignore) */
     SDL_WINDOWEVENT_HIT_TEST        /**< Window had a hit test that wasn't SDL_HITTEST_NORMAL. */
 } SDL_WindowEventID;
+
+typedef struct SDL_Window SDL_Window;
+typedef void *SDL_GLContext;
+typedef struct _SDL_Joystick SDL_Joystick;
 
 typedef struct SDL_Color
 {
@@ -352,14 +366,80 @@ static inline void SDL_FreeSurface(SDL_Surface * surface)
 
 }
 
-static inline void SDL_GL_DeleteContext(void* context)
+static inline void SDL_GL_DeleteContext(SDL_GLContext context)
 {
 
 }
 
-static inline void SDL_DestroyWindow(void * window)
+static inline void SDL_DestroyWindow(SDL_Window * window)
 {
 
+}
+
+static inline SDL_Window * SDL_CreateWindow(const char *title, int x, int y, int w, int h, Uint32 flags)
+{
+    return NULL;
+}
+
+static inline SDL_GLContext SDL_GL_CreateContext(SDL_Window * window)
+{
+    return NULL;
+}
+
+static inline int SDL_GL_MakeCurrent(SDL_Window * window, SDL_GLContext context)
+{
+    return 0;
+}
+
+static inline int SDL_GL_SetSwapInterval(int interval)
+{
+    return 0;
+}
+
+static inline int SDL_GL_GetSwapInterval(void)
+{
+    return 0;
+}
+
+static inline void SDL_GL_SwapWindow(SDL_Window * window)
+{
+
+}
+
+static inline void SDL_SetWindowTitle(SDL_Window * window, const char *title)
+{
+
+}
+
+static inline Uint32 SDL_GetWindowFlags(SDL_Window * window)
+{
+    return 0;
+}
+
+static inline int SDL_SetWindowFullscreen(SDL_Window * window, Uint32 flags)
+{
+    return 0;
+}
+
+static inline void SDL_SetWindowSize(SDL_Window * window, int w, int h)
+{
+
+}
+
+static inline void SDL_GetWindowSize(SDL_Window * window, int *w, int *h)
+{
+    if (w) *w = 0;
+    if (h) *h = 0;
+}
+
+static inline int SDL_GetNumDisplayModes(int displayIndex)
+{
+    return 0;
+}
+
+static inline int SDL_GetDisplayMode(int displayIndex, int modeIndex, SDL_DisplayMode * mode)
+{
+    return -1;
 }
 
 static inline char* SDL_getenv(const char *name)
@@ -446,9 +526,14 @@ static inline int SDL_JoystickOpened(int joystick)
     return 0;
 }
 
-static inline void SDL_JoystickOpen(int joystick)
+static inline SDL_Joystick * SDL_JoystickOpen(int joystick)
 {
+    return NULL;
+}
 
+static inline SDL_JoystickID SDL_JoystickInstanceID(SDL_Joystick * joystick)
+{
+    return 0;
 }
 
 static inline void SDL_EnableKeyRepeat(int param1, int param2)

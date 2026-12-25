@@ -1097,6 +1097,23 @@ extern DECLSPEC uint32_t VidExtFuncGLGetDefaultFramebuffer(void)
     return 0;
 }
 
+extern DECLSPEC m64p_error VidExtFuncInitWithRenderMode(m64p_render_mode RenderMode)
+{
+    if (RenderMode == M64P_RENDER_VULKAN)
+        return M64ERR_SUCCESS;
+    return VidExtFuncInit();
+}
+
+extern DECLSPEC m64p_error VidExtFuncVKGetSurface(void** Surface, void* Instance)
+{
+    return M64ERR_UNSUPPORTED;
+}
+
+extern DECLSPEC m64p_error VidExtFuncVKGetInstanceExtensions(const char** Extensions[], uint32_t* NumExtensions)
+{
+    return M64ERR_UNSUPPORTED;
+}
+
 extern "C" DECLSPEC void FPSEnabled(int recalc)
 {
     FPSRecalcPeriod = recalc;
