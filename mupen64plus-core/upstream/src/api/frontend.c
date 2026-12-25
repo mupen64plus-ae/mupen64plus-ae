@@ -52,6 +52,7 @@
 /* some local state variables */
 static int l_CoreInit = 0;
 static int l_ROMOpen = 0;
+static int l_DiskOpen = 0;
 static int l_CallerUsingSDL = 0;
 
 /* functions exported outside of libmupen64plus to front-end application */
@@ -76,6 +77,9 @@ EXPORT m64p_error CALL CoreStartup(int APIVersion, const char *ConfigPath, const
                      VERSION_PRINTF_SPLIT(APIVersion), VERSION_PRINTF_SPLIT(FRONTEND_API_VERSION));
         return M64ERR_INCOMPATIBLE;
     }
+
+    /* Initialize the main device structure to all zeros */
+    memset(&g_dev, 0, sizeof(struct device));
 
     /* set up the default (dummy) plugins */
     plugin_connect(M64PLUGIN_GFX, NULL);
@@ -130,6 +134,9 @@ EXPORT m64p_error CALL CoreShutdown(void)
     release_mem_base(g_mem_base);
     g_mem_base = NULL;
 
+    /* deallocate rom memory */
+    release_mem_rom();
+
     l_CoreInit = 0;
     return M64ERR_SUCCESS;
 }
@@ -140,7 +147,7 @@ EXPORT m64p_error CALL CoreAttachPlugin(m64p_plugin_type PluginType, m64p_dynlib
 
     if (!l_CoreInit)
         return M64ERR_NOT_INIT;
-    if (g_EmulatorRunning || !l_ROMOpen)
+    if (g_EmulatorRunning || (!l_ROMOpen && !l_DiskOpen))
         return M64ERR_INVALID_STATE;
 
     rval = plugin_connect(PluginType, PluginLibHandle);
@@ -177,9 +184,10 @@ EXPORT m64p_error CALL CoreDoCommand(m64p_command Command, int ParamInt, void *P
         case M64CMD_NOP:
             return M64ERR_SUCCESS;
         case M64CMD_ROM_OPEN:
-            if (g_EmulatorRunning || l_ROMOpen)
+            if (g_EmulatorRunning || l_DiskOpen || l_ROMOpen)
                 return M64ERR_INVALID_STATE;
-            if (ParamPtr == NULL || ParamInt < 4096)
+            // ROM buffer size must be divisible by 4 to avoid out-of-bounds read in swap_copy_rom (v64/n64 formats)
+            if (ParamPtr == NULL || ParamInt < 4096 || ParamInt > CART_ROM_MAX_SIZE)
                 return M64ERR_INPUT_ASSERT;
             rval = open_rom((const unsigned char *) ParamPtr, ParamInt);
             if (rval == M64ERR_SUCCESS)
@@ -196,14 +204,34 @@ EXPORT m64p_error CALL CoreDoCommand(m64p_command Command, int ParamInt, void *P
             cheat_delete_all(&g_cheat_ctx);
             cheat_uninit(&g_cheat_ctx);
             return close_rom();
+        case M64CMD_DISK_OPEN:
+            if (g_EmulatorRunning || l_DiskOpen || l_ROMOpen)
+                return M64ERR_INVALID_STATE;
+            if (ParamPtr != NULL)
+                return M64ERR_INPUT_INVALID;
+            rval = open_disk();
+            if (rval == M64ERR_SUCCESS)
+            {
+                l_DiskOpen = 1;
+                ScreenshotRomOpen();
+                cheat_init(&g_cheat_ctx);
+            }
+            return rval;
+        case M64CMD_DISK_CLOSE:
+            if (g_EmulatorRunning || !l_DiskOpen)
+                return M64ERR_INVALID_STATE;
+            l_DiskOpen = 0;
+            cheat_delete_all(&g_cheat_ctx);
+            cheat_uninit(&g_cheat_ctx);
+            return close_disk();
         case M64CMD_PIF_OPEN:
             if (g_EmulatorRunning)
                 return M64ERR_INVALID_STATE;
-            if (ParamPtr == NULL || ParamInt != 2048)
+            if (ParamPtr == NULL || ParamInt < 1984 || ParamInt > 2048 || ParamInt % 4 != 0)
                 return M64ERR_INPUT_ASSERT;
             return open_pif((const unsigned char *) ParamPtr, ParamInt);
         case M64CMD_ROM_GET_HEADER:
-            if (!l_ROMOpen)
+            if (!l_ROMOpen && !l_DiskOpen)
                 return M64ERR_INVALID_STATE;
             if (ParamPtr == NULL)
                 return M64ERR_INPUT_ASSERT;
@@ -219,7 +247,7 @@ EXPORT m64p_error CALL CoreDoCommand(m64p_command Command, int ParamInt, void *P
             }
             return M64ERR_SUCCESS;
         case M64CMD_ROM_GET_SETTINGS:
-            if (!l_ROMOpen)
+            if (!l_ROMOpen && !l_DiskOpen)
                 return M64ERR_INVALID_STATE;
             if (ParamPtr == NULL)
                 return M64ERR_INPUT_ASSERT;
@@ -228,7 +256,7 @@ EXPORT m64p_error CALL CoreDoCommand(m64p_command Command, int ParamInt, void *P
             memcpy(ParamPtr, &ROM_SETTINGS, ParamInt);
             return M64ERR_SUCCESS;
         case M64CMD_ROM_SET_SETTINGS:
-            if (g_EmulatorRunning || !l_ROMOpen)
+            if (g_EmulatorRunning || (!l_ROMOpen && !l_DiskOpen))
                 return M64ERR_INVALID_STATE;
             if (ParamPtr == NULL)
                 return M64ERR_INPUT_ASSERT;
@@ -237,7 +265,7 @@ EXPORT m64p_error CALL CoreDoCommand(m64p_command Command, int ParamInt, void *P
             memcpy(&ROM_SETTINGS, ParamPtr, ParamInt);
             return M64ERR_SUCCESS;
         case M64CMD_EXECUTE:
-            if (g_EmulatorRunning || !l_ROMOpen)
+            if (g_EmulatorRunning || (!l_ROMOpen && !l_DiskOpen))
                 return M64ERR_INVALID_STATE;
             /* print out plugin-related warning messages */
             plugin_check();

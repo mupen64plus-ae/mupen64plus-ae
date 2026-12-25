@@ -54,9 +54,14 @@ enum gbcart_extra_devices
 /* various helper functions for ram, rom, or MBC uses */
 
 
-static void read_rom(const void* rom_storage, const struct storage_backend_interface* irom_storage, uint16_t address, uint8_t* data, size_t size)
+static void read_rom(const void* rom_storage, const struct storage_backend_interface* irom_storage, uint32_t address, uint8_t* data, size_t size)
 {
     assert(size > 0);
+
+    /* banks past the end of the ROM mirror the start, like on hardware */
+    if (irom_storage->size(rom_storage) != 0) {
+        address %= irom_storage->size(rom_storage);
+    }
 
     if (address + size > irom_storage->size(rom_storage))
     {
@@ -68,7 +73,7 @@ static void read_rom(const void* rom_storage, const struct storage_backend_inter
 }
 
 
-static void read_ram(const void* ram_storage, const struct storage_backend_interface* iram_storage, unsigned int enabled, uint16_t address, uint8_t* data, size_t size, uint8_t mask)
+static void read_ram(const void* ram_storage, const struct storage_backend_interface* iram_storage, unsigned int enabled, uint32_t address, uint8_t* data, size_t size, uint8_t mask)
 {
     size_t i;
     assert(size > 0);
@@ -86,6 +91,9 @@ static void read_ram(const void* ram_storage, const struct storage_backend_inter
         memset(data, 0xff, size);
         return;
     }
+
+    /* banks past the end of the RAM mirror the start, like on hardware */
+    address %= iram_storage->size(ram_storage);
 
     if (address + size > iram_storage->size(ram_storage))
     {
@@ -120,6 +128,9 @@ static void write_ram(void* ram_storage, const struct storage_backend_interface*
         DebugMessage(M64MSG_WARNING, "Trying to write to absent GB RAM %04x", address);
         return;
     }
+
+    /* banks past the end of the RAM mirror the start, like on hardware */
+    address %= iram_storage->size(ram_storage);
 
     if (address + size > iram_storage->size(ram_storage))
     {
@@ -240,7 +251,7 @@ static int write_gb_cart_mbc1(struct gb_cart* gb_cart, uint16_t address, const u
     /* 0x2000-0x3fff: ROM bank select (low 5 bits) */
     case (0x2000 >> 13):
         bank = value & 0x1f;
-        gb_cart->rom_bank = (gb_cart->rom_bank & ~UINT8_C(0x1f)) | (bank == 0) ? 1 : bank;
+        gb_cart->rom_bank = (gb_cart->rom_bank & ~UINT8_C(0x1f)) | ((bank == 0) ? 1 : bank);
         DebugMessage(M64MSG_VERBOSE, "MBC1 set rom bank %02x", gb_cart->rom_bank);
         break;
 
