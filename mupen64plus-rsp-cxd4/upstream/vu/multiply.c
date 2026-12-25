@@ -22,11 +22,13 @@
 #define _mm_setmin_epi16()      \
     _mm_slli_epi16(_mm_allones_si128(), 15)
 
+#ifndef USE_SSE2NEON
 #define _mm_cmplt_epu16(dst, src)               \
     _mm_cmplt_epi16(                            \
         _mm_xor_si128(dst, _mm_setmin_epi16()), \
         _mm_xor_si128(src, _mm_setmin_epi16())  \
     )
+#endif
 
 #else
 
