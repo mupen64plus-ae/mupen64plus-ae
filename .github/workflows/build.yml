@@ -133,8 +133,8 @@ jobs:
 
     - name: Re-zip artifacts
       run: |
-        cd dist
-        zip -r "mupen64plus-ae-${GITHUB_REF_NAME}.zip" mupen64plus-ae*
+        mkdir -p release
+        (cd dist && zip -r "../release/mupen64plus-ae-${GITHUB_REF_NAME}.zip" .)
 
     - name: Update Git Tag
       run: |
@@ -149,4 +149,4 @@ jobs:
         removeArtifacts: true
         replacesArtifacts: false
         tag: Pre-release
-        artifacts: "dist/*.zip"
+        artifacts: "release/*.zip"
