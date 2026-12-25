@@ -13,6 +13,8 @@
 * If not, see <http://creativecommons.org/publicdomain/zero/1.0/>.             *
 \******************************************************************************/
 
+#define _POSIX_SOURCE 1
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,6 +33,8 @@
 #include "module.h"
 #include "su.h"
 
+#include "m64p_common.h"
+
 #include <signal.h>
 #include <setjmp.h>
 
@@ -40,11 +44,13 @@
 #define ATTR_FMT(fmtpos, attrpos)
 #endif
 
-static jmp_buf CPU_state;
+#ifndef WIN32
+static sigjmp_buf CPU_state;
 static void seg_av_handler(int signal_code)
 {
-    longjmp(CPU_state, signal_code);
+    siglongjmp(CPU_state, signal_code);
 }
+#endif
 static void ISA_op_illegal(int signal_code)
 {
     message("Plugin built for SIMD extensions this CPU does not support!");
@@ -247,6 +253,8 @@ static const char DLL_about[] =
     "Thanks for test RDP:  Jabo, ziggy, angrylion\n"\
     "RSP driver examples:  bpoint, zilmar, Ville Linde";
 
+#endif
+
 static void init_regs(void)
 {
     register size_t i, j;
@@ -324,6 +332,8 @@ static void init_regs(void)
 #endif
     *CR[0xC] += *CR[0xD] + *CR[0xE] + *CR[0xF]; /* random total clock cycles */
 }
+
+#if !defined(M64P_PLUGIN_API)
 
 EXPORT void CALL CloseDLL(void)
 {
@@ -406,7 +416,6 @@ EXPORT unsigned int CALL DoRspCycles(unsigned int cycles)
             GET_RCP_REG(MI_INTR_REG) |= 0x00000001;
             GET_RSP_INFO(CheckInterrupts)();
         }
-        GET_RCP_REG(DPC_STATUS_REG) &= ~0x00000002ul; /* DPC_STATUS_FREEZE */
         return 0;
     case M_AUDTASK:
         if (CFG_HLE_AUD == 0)
@@ -494,7 +503,7 @@ EXPORT unsigned int CALL DoRspCycles(unsigned int cycles)
 
 EXPORT void CALL GetDllInfo(PLUGIN_INFO *PluginInfo)
 {
-    PluginInfo -> Version = PLUGIN_API_VERSION;
+    PluginInfo -> Version = (u16) PLUGIN_API_VERSION;
     PluginInfo -> Type = PLUGIN_TYPE_RSP;
     strcpy(PluginInfo -> Name, "Static Interpreter");
     PluginInfo -> NormalMemory = 0;
@@ -515,8 +524,6 @@ void no_LLE(void)
 }
 EXPORT void CALL InitiateRSP(RSP_INFO Rsp_Info, pu32 CycleCount)
 {
-    int recovered_from_exception;
-
     if (CycleCount != NULL) /* cycle-accuracy not doable with today's hosts */
         *CycleCount = 0;
     update_conf(CFG_FILE);
@@ -544,6 +551,7 @@ EXPORT void CALL InitiateRSP(RSP_INFO Rsp_Info, pu32 CycleCount)
     CR[0xD] = &GET_RCP_REG(DPC_BUFBUSY_REG);
     CR[0xE] = &GET_RCP_REG(DPC_PIPEBUSY_REG);
     CR[0xF] = &GET_RCP_REG(DPC_TMEM_REG);
+    init_regs();
 
     MF_SP_STATUS_TIMEOUT = 32767;
 #if 1
@@ -556,12 +564,10 @@ EXPORT void CALL InitiateRSP(RSP_INFO Rsp_Info, pu32 CycleCount)
 
     signal(SIGILL, ISA_op_illegal);
 #ifndef _WIN32
-
     // Core always has 16 MB allocated
     su_max_address = 0xFFFFFF; /* 16 MiB */
 
     for (SR[ra] = 0; SR[ra] < su_max_address+1; SR[ra] += 0x200000) {
-
         SR[at] += DRAM[SR[ra]];
     }
     for (SR[at] = 0; SR[at] < 31; SR[at]++) {
