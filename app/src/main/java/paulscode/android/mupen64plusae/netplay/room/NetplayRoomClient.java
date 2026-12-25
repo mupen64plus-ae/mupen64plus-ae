@@ -15,6 +15,7 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import paulscode.android.mupen64plusae.util.Utility;
 
@@ -94,13 +95,16 @@ public class NetplayRoomClient {
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private void resolveServiceApi34(NsdServiceInfo service) {
         final Runnable[] cleanupHolder = new Runnable[1];
+        final AtomicBoolean unregistered = new AtomicBoolean(false);
         NsdManager.ServiceInfoCallback callback = new NsdManager.ServiceInfoCallback() {
             private boolean mResolved = false;
 
             @Override
             public void onServiceInfoCallbackRegistrationFailed(int errorCode) {
                 Log.e(TAG, "Resolve callback registration failed: " + errorCode);
-                cleanup();
+                // NsdManager already removes the listener before invoking this callback.
+                unregistered.set(true);
+                removeCleanupEntry();
             }
 
             @Override
@@ -109,7 +113,7 @@ public class NetplayRoomClient {
                     return;
                 }
                 List<InetAddress> addresses = serviceInfo.getHostAddresses();
-                if (addresses.isEmpty()) {
+                if (addresses.isEmpty() || serviceInfo.getPort() <= 0) {
                     return;
                 }
                 InetAddress host = addresses.get(0);
@@ -133,6 +137,11 @@ public class NetplayRoomClient {
 
             @Override
             public void onServiceInfoCallbackUnregistered() {
+                unregistered.set(true);
+                removeCleanupEntry();
+            }
+
+            private void removeCleanupEntry() {
                 synchronized (mServiceInfoCleanups) {
                     if (cleanupHolder[0] != null) {
                         mServiceInfoCleanups.remove(cleanupHolder[0]);
@@ -151,6 +160,9 @@ public class NetplayRoomClient {
         Runnable unregister = () -> {
             synchronized (mServiceInfoCleanups) {
                 mServiceInfoCleanups.remove(cleanupHolder[0]);
+            }
+            if (!unregistered.compareAndSet(false, true)) {
+                return;
             }
             try {
                 mNsdManager.unregisterServiceInfoCallback(callback);
