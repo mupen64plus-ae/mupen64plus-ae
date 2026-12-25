@@ -117,6 +117,8 @@ m64p_media_loader g_media_loader;
 
 int g_gs_vi_counter = 0;
 
+jmp_buf jump_exit;
+
 /** static (local) variables **/
 static int   l_CurrentFrame = 0;         // frame counter
 static int   l_TakeScreenshot = 0;       // Tell OSD Rendering callback to take a screenshot just before drawing the OSD

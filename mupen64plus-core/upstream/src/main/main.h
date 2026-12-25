@@ -56,7 +56,7 @@ extern m64p_frame_callback g_FrameCallback;
 
 extern int g_gs_vi_counter;
 
-jmp_buf jump_exit;
+extern jmp_buf jump_exit;
 
 const char* get_savestatepath(void);
 const char* get_savesrampath(void);
