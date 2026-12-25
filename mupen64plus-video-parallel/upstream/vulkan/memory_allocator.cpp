@@ -1,4 +1,4 @@
-/* Copyright (c) 2017-2020 Hans-Kristian Arntzen
+/* Copyright (c) 2017-2023 Hans-Kristian Arntzen
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -21,30 +21,84 @@
  */
 
 #include "memory_allocator.hpp"
+#include "timeline_trace_file.hpp"
 #include "device.hpp"
 #include <algorithm>
 
-using namespace std;
-
-#ifdef GRANITE_VULKAN_MT
-#define ALLOCATOR_LOCK() std::lock_guard<std::mutex> holder__{lock}
+#ifndef _WIN32
+#include <unistd.h>
 #else
-#define ALLOCATOR_LOCK()
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 #endif
 
 namespace Vulkan
 {
+static bool allocation_mode_supports_bda(AllocationMode mode)
+{
+	switch (mode)
+	{
+	case AllocationMode::LinearDevice:
+	case AllocationMode::LinearHostMappable:
+	case AllocationMode::LinearDeviceHighPriority:
+		return true;
+
+	default:
+		break;
+	}
+
+	return false;
+}
 
 void DeviceAllocation::free_immediate()
 {
 	if (!alloc)
 		return;
 
-	alloc->free(this);
+	alloc->free(heap, mask);
 	alloc = nullptr;
 	base = VK_NULL_HANDLE;
 	mask = 0;
 	offset = 0;
+}
+
+ExternalHandle DeviceAllocation::export_handle(Device &device)
+{
+	ExternalHandle h;
+
+	if (exportable_types == 0)
+	{
+		LOGE("Cannot export from this allocation.\n");
+		return h;
+	}
+
+	auto &table = device.get_device_table();
+
+#ifdef _WIN32
+	VkMemoryGetWin32HandleInfoKHR handle_info = { VK_STRUCTURE_TYPE_MEMORY_GET_WIN32_HANDLE_INFO_KHR };
+	handle_info.handleType = static_cast<VkExternalMemoryHandleTypeFlagBits>(exportable_types);
+	handle_info.memory = base;
+	h.memory_handle_type = handle_info.handleType;
+
+	if (table.vkGetMemoryWin32HandleKHR(device.get_device(), &handle_info, &h.handle) != VK_SUCCESS)
+	{
+		LOGE("Failed to export memory handle.\n");
+		h.handle = nullptr;
+	}
+#else
+	VkMemoryGetFdInfoKHR fd_info = { VK_STRUCTURE_TYPE_MEMORY_GET_FD_INFO_KHR };
+	fd_info.handleType = static_cast<VkExternalMemoryHandleTypeFlagBits>(exportable_types);
+	fd_info.memory = base;
+	h.memory_handle_type = fd_info.handleType;
+
+	if (table.vkGetMemoryFdKHR(device.get_device(), &fd_info, &h.handle) != VK_SUCCESS)
+	{
+		LOGE("Failed to export memory handle.\n");
+		h.handle = -1;
+	}
+#endif
+
+	return h;
 }
 
 void DeviceAllocation::free_immediate(DeviceAllocator &allocator)
@@ -53,7 +107,7 @@ void DeviceAllocation::free_immediate(DeviceAllocator &allocator)
 		free_immediate();
 	else if (base)
 	{
-		allocator.free_no_recycle(size, memory_type, base);
+		allocator.internal_free_no_recycle(size, memory_type, base);
 		base = VK_NULL_HANDLE;
 	}
 }
@@ -62,229 +116,88 @@ void DeviceAllocation::free_global(DeviceAllocator &allocator, uint32_t size_, u
 {
 	if (base)
 	{
-		allocator.free(size_, memory_type_, mode, base, host_base != nullptr);
+		allocator.internal_free(size_, memory_type_, mode, base, host_base != nullptr);
 		base = VK_NULL_HANDLE;
 		mask = 0;
 		offset = 0;
 	}
 }
 
-void Block::allocate(uint32_t num_blocks, DeviceAllocation *block)
+void ClassAllocator::prepare_allocation(DeviceAllocation *alloc, Util::IntrusiveList<MiniHeap>::Iterator heap_itr,
+                                        const Util::SuballocationResult &suballoc)
 {
-	VK_ASSERT(NumSubBlocks >= num_blocks);
-	VK_ASSERT(num_blocks != 0);
-
-	uint32_t block_mask;
-	if (num_blocks == NumSubBlocks)
-		block_mask = ~0u;
-	else
-		block_mask = ((1u << num_blocks) - 1u);
-
-	uint32_t mask = free_blocks[num_blocks - 1];
-	uint32_t b = trailing_zeroes(mask);
-
-	VK_ASSERT(((free_blocks[0] >> b) & block_mask) == block_mask);
-
-	uint32_t sb = block_mask << b;
-	free_blocks[0] &= ~sb;
-	update_longest_run();
-
-	block->mask = sb;
-	block->offset = b;
-}
-
-void Block::free(uint32_t mask)
-{
-	VK_ASSERT((free_blocks[0] & mask) == 0);
-	free_blocks[0] |= mask;
-	update_longest_run();
-}
-
-void ClassAllocator::suballocate(uint32_t num_blocks, AllocationMode mode, uint32_t memory_type_, MiniHeap &heap,
-                                 DeviceAllocation *alloc)
-{
-	heap.heap.allocate(num_blocks, alloc);
+	auto &heap = *heap_itr;
+	alloc->heap = heap_itr;
 	alloc->base = heap.allocation.base;
-	alloc->offset <<= sub_block_size_log2;
+	alloc->offset = suballoc.offset + heap.allocation.offset;
+	alloc->mask = suballoc.mask;
+	alloc->size = suballoc.size;
 
 	if (heap.allocation.host_base)
-		alloc->host_base = heap.allocation.host_base + alloc->offset;
+		alloc->host_base = heap.allocation.host_base + suballoc.offset;
 
-	alloc->offset += heap.allocation.offset;
-	alloc->mode = mode;
-	alloc->memory_type = memory_type_;
+	VK_ASSERT(heap.allocation.mode == global_allocator_mode);
+	VK_ASSERT(heap.allocation.memory_type == memory_type);
+
+	alloc->mode = global_allocator_mode;
+	alloc->memory_type = memory_type;
 	alloc->alloc = this;
-	alloc->size = num_blocks << sub_block_size_log2;
 }
 
-bool ClassAllocator::allocate(uint32_t size, AllocationMode mode, DeviceAllocation *alloc)
+static inline bool mode_request_host_mapping(AllocationMode mode)
 {
-	ALLOCATOR_LOCK();
-	unsigned num_blocks = (size + sub_block_size - 1) >> sub_block_size_log2;
-	uint32_t size_mask = (1u << (num_blocks - 1)) - 1;
+	// LinearHostMapping will always work. LinearDevice ones will speculatively work on UMA.
+	return mode == AllocationMode::LinearHostMappable ||
+	       mode == AllocationMode::LinearDevice ||
+	       mode == AllocationMode::LinearDeviceHighPriority;
+}
 
-	VK_ASSERT(mode != AllocationMode::Count);
-	auto &m = mode_heaps[Util::ecast(mode)];
-
-	uint32_t index = trailing_zeroes(m.heap_availability_mask & ~size_mask);
-
-	if (index < Block::NumSubBlocks)
-	{
-		auto itr = m.heaps[index].begin();
-		VK_ASSERT(itr);
-		VK_ASSERT(index >= (num_blocks - 1));
-
-		auto &heap = *itr;
-		suballocate(num_blocks, mode, memory_type, heap, alloc);
-		unsigned new_index = heap.heap.get_longest_run() - 1;
-
-		if (heap.heap.full())
-		{
-			m.full_heaps.move_to_front(m.heaps[index], itr);
-			if (!m.heaps[index].begin())
-				m.heap_availability_mask &= ~(1u << index);
-		}
-		else if (new_index != index)
-		{
-			auto &new_heap = m.heaps[new_index];
-			new_heap.move_to_front(m.heaps[index], itr);
-			m.heap_availability_mask |= 1u << new_index;
-			if (!m.heaps[index].begin())
-				m.heap_availability_mask &= ~(1u << index);
-		}
-
-		alloc->heap = itr;
-		alloc->mode = mode;
-
-		return true;
-	}
-
-	// We didn't find a vacant heap, make a new one.
-	auto *node = object_pool.allocate();
-	if (!node)
-		return false;
-
-	auto &heap = *node;
-	uint32_t alloc_size = sub_block_size * Block::NumSubBlocks;
+bool ClassAllocator::allocate_backing_heap(DeviceAllocation *alloc)
+{
+	uint32_t alloc_size = sub_block_size * Util::LegionAllocator::NumSubBlocks;
 
 	if (parent)
 	{
-		// We cannot allocate a new block from parent ... This is fatal.
-		if (!parent->allocate(alloc_size, mode, &heap.allocation))
-		{
-			object_pool.free(node);
-			return false;
-		}
+		return parent->allocate(alloc_size, alloc);
 	}
 	else
 	{
-		heap.allocation.offset = 0;
-		heap.allocation.host_base = nullptr;
-		heap.allocation.mode = mode;
-		if (!global_allocator->allocate(alloc_size, memory_type, mode, &heap.allocation.base,
-		                                (mode == AllocationMode::LinearHostMappable ||
-		                                 mode == AllocationMode::LinearDevice ||
-		                                 mode == AllocationMode::LinearDeviceHighPriority) ? &heap.allocation.host_base : nullptr,
-		                                VK_NULL_HANDLE))
-		{
-			object_pool.free(node);
-			return false;
-		}
-	}
+		alloc->offset = 0;
+		alloc->host_base = nullptr;
+		alloc->mode = global_allocator_mode;
+		alloc->memory_type = memory_type;
 
-	// This cannot fail.
-	suballocate(num_blocks, mode, memory_type, heap, alloc);
-
-	alloc->heap = node;
-	if (heap.heap.full())
-	{
-		m.full_heaps.insert_front(node);
+		return global_allocator->internal_allocate(
+		    alloc_size, memory_type, global_allocator_mode, &alloc->base,
+		    mode_request_host_mapping(global_allocator_mode) ? &alloc->host_base : nullptr,
+		    VK_OBJECT_TYPE_DEVICE, 0, nullptr);
 	}
+}
+
+void ClassAllocator::free_backing_heap(DeviceAllocation *allocation)
+{
+	assert(allocation->mode == global_allocator_mode);
+	assert(allocation->memory_type == memory_type);
+
+	// Our mini-heap is completely freed, free to higher level allocator.
+	if (parent)
+		allocation->free_immediate();
 	else
-	{
-		unsigned new_index = heap.heap.get_longest_run() - 1;
-		m.heaps[new_index].insert_front(node);
-		m.heap_availability_mask |= 1u << new_index;
-	}
-
-	alloc->mode = mode;
-
-	return true;
-}
-
-ClassAllocator::~ClassAllocator()
-{
-	bool error = false;
-	for (auto &m : mode_heaps)
-	{
-		if (m.full_heaps.begin())
-			error = true;
-
-		for (auto &h : m.heaps)
-			if (h.begin())
-				error = true;
-	}
-
-	if (error)
-		LOGE("Memory leaked in class allocator!\n");
-}
-
-void ClassAllocator::free(DeviceAllocation *alloc)
-{
-	ALLOCATOR_LOCK();
-	auto *heap = alloc->heap.get();
-	auto &block = heap->heap;
-	bool was_full = block.full();
-
-	VK_ASSERT(alloc->mode != AllocationMode::Count);
-	auto &m = mode_heaps[Util::ecast(alloc->mode)];
-
-	unsigned index = block.get_longest_run() - 1;
-	block.free(alloc->mask);
-	unsigned new_index = block.get_longest_run() - 1;
-
-	if (block.empty())
-	{
-		// Our mini-heap is completely freed, free to higher level allocator.
-		if (parent)
-			heap->allocation.free_immediate();
-		else
-			heap->allocation.free_global(*global_allocator, sub_block_size * Block::NumSubBlocks, memory_type);
-
-		if (was_full)
-			m.full_heaps.erase(heap);
-		else
-		{
-			m.heaps[index].erase(heap);
-			if (!m.heaps[index].begin())
-				m.heap_availability_mask &= ~(1u << index);
-		}
-
-		object_pool.free(heap);
-	}
-	else if (was_full)
-	{
-		m.heaps[new_index].move_to_front(m.full_heaps, heap);
-		m.heap_availability_mask |= 1u << new_index;
-	}
-	else if (index != new_index)
-	{
-		m.heaps[new_index].move_to_front(m.heaps[index], heap);
-		m.heap_availability_mask |= 1u << new_index;
-		if (!m.heaps[index].begin())
-			m.heap_availability_mask &= ~(1u << index);
-	}
+		allocation->free_global(*global_allocator, sub_block_size * Util::LegionAllocator::NumSubBlocks, memory_type);
 }
 
 bool Allocator::allocate_global(uint32_t size, AllocationMode mode, DeviceAllocation *alloc)
 {
 	// Fall back to global allocation, do not recycle.
 	alloc->host_base = nullptr;
-	if (!global_allocator->allocate(size, memory_type, mode, &alloc->base,
-	                                (mode == AllocationMode::LinearHostMappable ||
-	                                 mode == AllocationMode::LinearDevice ||
-	                                 mode == AllocationMode::LinearDeviceHighPriority) ? &alloc->host_base : nullptr, VK_NULL_HANDLE))
+	if (!global_allocator->internal_allocate(
+		size, memory_type, mode, &alloc->base,
+		mode_request_host_mapping(mode) ? &alloc->host_base : nullptr,
+		VK_OBJECT_TYPE_DEVICE, 0, nullptr))
+	{
 		return false;
+	}
+
 	alloc->mode = mode;
 	alloc->alloc = nullptr;
 	alloc->memory_type = memory_type;
@@ -292,19 +205,28 @@ bool Allocator::allocate_global(uint32_t size, AllocationMode mode, DeviceAlloca
 	return true;
 }
 
-bool Allocator::allocate_dedicated(uint32_t size, AllocationMode mode, DeviceAllocation *alloc, VkImage dedicated_image)
+bool Allocator::allocate_dedicated(uint32_t size, AllocationMode mode, DeviceAllocation *alloc,
+                                   VkObjectType type, uint64_t object, ExternalHandle *external)
 {
 	// Fall back to global allocation, do not recycle.
 	alloc->host_base = nullptr;
-	if (!global_allocator->allocate(size, memory_type, mode, &alloc->base,
-	                                (mode == AllocationMode::LinearHostMappable ||
-	                                 mode == AllocationMode::LinearDevice ||
-	                                 mode == AllocationMode::LinearDeviceHighPriority) ? &alloc->host_base : nullptr, dedicated_image))
+	if (!global_allocator->internal_allocate(
+		size, memory_type, mode, &alloc->base,
+		mode_request_host_mapping(mode) ? &alloc->host_base : nullptr,
+		type, object, external))
+	{
 		return false;
+	}
+
 	alloc->mode = mode;
 	alloc->alloc = nullptr;
 	alloc->memory_type = memory_type;
 	alloc->size = size;
+
+	// If we imported memory instead, do not allow handle export.
+	if (external && !(*external))
+		alloc->exportable_types = external->memory_handle_type;
+
 	return true;
 }
 
@@ -323,46 +245,71 @@ bool Allocator::allocate(uint32_t size, uint32_t alignment, AllocationMode mode,
 {
 	for (auto &c : classes)
 	{
+		auto &suballocator = c[unsigned(mode)];
+
 		// Find a suitable class to allocate from.
-		if (size <= c.sub_block_size * Block::NumSubBlocks)
+		if (size <= suballocator.get_max_allocation_size())
 		{
-			if (alignment > c.sub_block_size)
+			if (alignment > suballocator.get_block_alignment())
 			{
-				size_t padded_size = size + (alignment - c.sub_block_size);
-				if (padded_size <= c.sub_block_size * Block::NumSubBlocks)
+				size_t padded_size = size + (alignment - suballocator.get_block_alignment());
+				if (padded_size <= suballocator.get_max_allocation_size())
 					size = padded_size;
 				else
 					continue;
 			}
 
-			bool ret = c.allocate(size, mode, alloc);
+			bool ret = suballocator.allocate(size, alloc);
 			if (ret)
 			{
 				uint32_t aligned_offset = (alloc->offset + alignment - 1) & ~(alignment - 1);
 				if (alloc->host_base)
 					alloc->host_base += aligned_offset - alloc->offset;
 				alloc->offset = aligned_offset;
+				VK_ASSERT(alloc->mode == mode);
+				VK_ASSERT(alloc->memory_type == memory_type);
 			}
+
 			return ret;
 		}
 	}
 
-	return allocate_global(size, mode, alloc);
+	if (!allocate_global(size, mode, alloc))
+		return false;
+
+	VK_ASSERT(alloc->mode == mode);
+	VK_ASSERT(alloc->memory_type == memory_type);
+	return true;
 }
 
-Allocator::Allocator()
+Allocator::Allocator(Util::ObjectPool<MiniHeap> &object_pool)
 {
 	for (int i = 0; i < Util::ecast(MemoryClass::Count) - 1; i++)
-		classes[i].set_parent(&classes[i + 1]);
+		for (int j = 0; j < Util::ecast(AllocationMode::Count); j++)
+			classes[i][j].set_parent(&classes[i + 1][j]);
 
-	// 128 chunk
-	get_class_allocator(MemoryClass::Small).set_sub_block_size(128);
-	// 4k chunk
-	get_class_allocator(MemoryClass::Medium).set_sub_block_size(128 * Block::NumSubBlocks); // 4K
-	// 128k chunk
-	get_class_allocator(MemoryClass::Large).set_sub_block_size(128 * Block::NumSubBlocks * Block::NumSubBlocks);
-	// 2M chunk
-	get_class_allocator(MemoryClass::Huge).set_sub_block_size(64 * Block::NumSubBlocks * Block::NumSubBlocks * Block::NumSubBlocks);
+	for (auto &c : classes)
+		for (auto &m : c)
+			m.set_object_pool(&object_pool);
+
+	for (int j = 0; j < Util::ecast(AllocationMode::Count); j++)
+	{
+		auto mode = static_cast<AllocationMode>(j);
+
+		// 128 chunk
+		get_class_allocator(MemoryClass::Small, mode).set_sub_block_size(128);
+		// 4k chunk
+		get_class_allocator(MemoryClass::Medium, mode).set_sub_block_size(
+			128 * Util::LegionAllocator::NumSubBlocks); // 4K
+		// 128k chunk
+		get_class_allocator(MemoryClass::Large, mode).set_sub_block_size(
+			128 * Util::LegionAllocator::NumSubBlocks *
+			Util::LegionAllocator::NumSubBlocks);
+		// 2M chunk
+		get_class_allocator(MemoryClass::Huge, mode).set_sub_block_size(
+			64 * Util::LegionAllocator::NumSubBlocks * Util::LegionAllocator::NumSubBlocks *
+			Util::LegionAllocator::NumSubBlocks);
+	}
 }
 
 void DeviceAllocator::init(Device *device_)
@@ -380,9 +327,8 @@ void DeviceAllocator::init(Device *device_)
 	allocators.reserve(mem_props.memoryTypeCount);
 	for (unsigned i = 0; i < mem_props.memoryTypeCount; i++)
 	{
-		allocators.emplace_back(new Allocator);
-		allocators.back()->set_memory_type(i);
-		allocators.back()->set_global_allocator(this);
+		allocators.emplace_back(new Allocator(object_pool));
+		allocators.back()->set_global_allocator(this, i);
 	}
 
 	HeapBudget budgets[VK_MAX_MEMORY_HEAPS];
@@ -434,36 +380,57 @@ void DeviceAllocator::init(Device *device_)
 	}
 }
 
-bool DeviceAllocator::allocate(uint32_t size, uint32_t alignment, AllocationMode mode, uint32_t memory_type,
-                               DeviceAllocation *alloc)
+bool DeviceAllocator::allocate_generic_memory(uint32_t size, uint32_t alignment, AllocationMode mode,
+                                              uint32_t memory_type, DeviceAllocation *alloc)
 {
 	return allocators[memory_type]->allocate(size, alignment, mode, alloc);
 }
 
-bool DeviceAllocator::allocate_image_memory(uint32_t size, uint32_t alignment, AllocationMode mode, uint32_t memory_type,
-                                            DeviceAllocation *alloc, VkImage image,
-                                            bool force_no_dedicated)
+bool DeviceAllocator::allocate_buffer_memory(uint32_t size, uint32_t alignment, AllocationMode mode,
+                                             uint32_t memory_type, VkBuffer buffer,
+                                             DeviceAllocation *alloc, ExternalHandle *external)
 {
-	if (!device->get_device_features().supports_dedicated || force_no_dedicated)
-		return allocate(size, alignment, mode, memory_type, alloc);
-
-	VkImageMemoryRequirementsInfo2KHR info = { VK_STRUCTURE_TYPE_IMAGE_MEMORY_REQUIREMENTS_INFO_2_KHR };
-	info.image = image;
-
-	VkMemoryDedicatedRequirementsKHR dedicated_req = { VK_STRUCTURE_TYPE_MEMORY_DEDICATED_REQUIREMENTS_KHR };
-	VkMemoryRequirements2KHR mem_req = { VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2_KHR };
-	mem_req.pNext = &dedicated_req;
-	table->vkGetImageMemoryRequirements2KHR(device->get_device(), &info, &mem_req);
-
-	if (dedicated_req.prefersDedicatedAllocation || dedicated_req.requiresDedicatedAllocation)
-		return allocators[memory_type]->allocate_dedicated(size, mode, alloc, image);
+	if (mode == AllocationMode::External)
+	{
+		return allocators[memory_type]->allocate_dedicated(
+			size, mode, alloc,
+			VK_OBJECT_TYPE_BUFFER, (uint64_t)buffer, external);
+	}
 	else
-		return allocate(size, alignment, mode, memory_type, alloc);
+	{
+		return allocate_generic_memory(size, alignment, mode, memory_type, alloc);
+	}
 }
 
-bool DeviceAllocator::allocate_global(uint32_t size, AllocationMode mode, uint32_t memory_type, DeviceAllocation *alloc)
+bool DeviceAllocator::allocate_image_memory(uint32_t size, uint32_t alignment, AllocationMode mode, uint32_t memory_type,
+                                            VkImage image, bool force_no_dedicated, DeviceAllocation *alloc,
+                                            ExternalHandle *external)
 {
-	return allocators[memory_type]->allocate_global(size, mode, alloc);
+	if (force_no_dedicated)
+	{
+		VK_ASSERT(mode != AllocationMode::External && !external);
+		return allocate_generic_memory(size, alignment, mode, memory_type, alloc);
+	}
+
+	VkImageMemoryRequirementsInfo2 info = { VK_STRUCTURE_TYPE_IMAGE_MEMORY_REQUIREMENTS_INFO_2 };
+	info.image = image;
+
+	VkMemoryDedicatedRequirements dedicated_req = { VK_STRUCTURE_TYPE_MEMORY_DEDICATED_REQUIREMENTS };
+	VkMemoryRequirements2 mem_req = { VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2 };
+	mem_req.pNext = &dedicated_req;
+	table->vkGetImageMemoryRequirements2(device->get_device(), &info, &mem_req);
+
+	if (dedicated_req.prefersDedicatedAllocation ||
+	    dedicated_req.requiresDedicatedAllocation ||
+	    mode == AllocationMode::External)
+	{
+		return allocators[memory_type]->allocate_dedicated(
+			size, mode, alloc, VK_OBJECT_TYPE_IMAGE, (uint64_t)image, external);
+	}
+	else
+	{
+		return allocate_generic_memory(size, alignment, mode, memory_type, alloc);
+	}
 }
 
 void DeviceAllocator::Heap::garbage_collect(Device *device_)
@@ -483,12 +450,11 @@ DeviceAllocator::~DeviceAllocator()
 		heap.garbage_collect(device);
 }
 
-void DeviceAllocator::free(uint32_t size, uint32_t memory_type, AllocationMode mode, VkDeviceMemory memory, bool is_mapped)
+void DeviceAllocator::internal_free(uint32_t size, uint32_t memory_type, AllocationMode mode, VkDeviceMemory memory, bool is_mapped)
 {
 	if (is_mapped)
 		table->vkUnmapMemory(device->get_device(), memory);
 
-	ALLOCATOR_LOCK();
 	auto &heap = heaps[mem_props.memoryTypes[memory_type].heapIndex];
 
 	VK_ASSERT(mode != AllocationMode::Count);
@@ -498,9 +464,8 @@ void DeviceAllocator::free(uint32_t size, uint32_t memory_type, AllocationMode m
 		heap.garbage_collect(device);
 }
 
-void DeviceAllocator::free_no_recycle(uint32_t size, uint32_t memory_type, VkDeviceMemory memory)
+void DeviceAllocator::internal_free_no_recycle(uint32_t size, uint32_t memory_type, VkDeviceMemory memory)
 {
-	ALLOCATOR_LOCK();
 	auto &heap = heaps[mem_props.memoryTypes[memory_type].heapIndex];
 	table->vkFreeMemory(device->get_device(), memory, nullptr);
 	heap.size -= size;
@@ -508,7 +473,6 @@ void DeviceAllocator::free_no_recycle(uint32_t size, uint32_t memory_type, VkDev
 
 void DeviceAllocator::garbage_collect()
 {
-	ALLOCATOR_LOCK();
 	for (auto &heap : heaps)
 		heap.garbage_collect(device);
 }
@@ -569,25 +533,17 @@ void DeviceAllocator::get_memory_budget_nolock(HeapBudget *heap_budgets)
 {
 	uint32_t num_heaps = mem_props.memoryHeapCount;
 
-	if (device->get_device_features().supports_physical_device_properties2 &&
-	    device->get_device_features().supports_memory_budget)
+	if (device->get_device_features().supports_memory_budget)
 	{
-		VkPhysicalDeviceMemoryProperties2KHR props =
-				{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2_KHR};
+		VkPhysicalDeviceMemoryProperties2 props =
+				{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2 };
 		VkPhysicalDeviceMemoryBudgetPropertiesEXT budget_props =
-				{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT};
+				{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT };
 
 		if (device->get_device_features().supports_memory_budget)
 			props.pNext = &budget_props;
 
-		// For global instance functions, we might not get KHR versions if we don't control
-		// instance creation, e.g. libretro.
-		// We can rely on Vulkan 1.1 having been enabled however.
-		if (device->get_device_features().supports_vulkan_11_device &&
-		    device->get_device_features().supports_vulkan_11_instance)
-			vkGetPhysicalDeviceMemoryProperties2(device->get_physical_device(), &props);
-		else
-			vkGetPhysicalDeviceMemoryProperties2KHR(device->get_physical_device(), &props);
+		vkGetPhysicalDeviceMemoryProperties2(device->get_physical_device(), &props);
 
 		for (uint32_t i = 0; i < num_heaps; i++)
 		{
@@ -596,7 +552,6 @@ void DeviceAllocator::get_memory_budget_nolock(HeapBudget *heap_budgets)
 			heap.budget_size = budget_props.heapBudget[i];
 			heap.device_usage = budget_props.heapUsage[i];
 			heap.tracked_usage = heaps[i].size;
-			heaps[i].last_budget = heap_budgets[i];
 		}
 	}
 	else
@@ -609,28 +564,26 @@ void DeviceAllocator::get_memory_budget_nolock(HeapBudget *heap_budgets)
 			heap.budget_size = heap.max_size - (heap.max_size / 4);
 			heap.tracked_usage = heaps[i].size;
 			heap.device_usage = heaps[i].size;
-			heaps[i].last_budget = heap_budgets[i];
 		}
 	}
 }
 
 void DeviceAllocator::get_memory_budget(HeapBudget *heap_budgets)
 {
-	ALLOCATOR_LOCK();
 	get_memory_budget_nolock(heap_budgets);
 }
 
-bool DeviceAllocator::allocate(uint32_t size, uint32_t memory_type, AllocationMode mode,
-                               VkDeviceMemory *memory, uint8_t **host_memory,
-                               VkImage dedicated_image)
+bool DeviceAllocator::internal_allocate(
+	uint32_t size, uint32_t memory_type, AllocationMode mode,
+	VkDeviceMemory *memory, uint8_t **host_memory,
+	VkObjectType object_type, uint64_t dedicated_object, ExternalHandle *external)
 {
 	uint32_t heap_index = mem_props.memoryTypes[memory_type].heapIndex;
 	auto &heap = heaps[heap_index];
-	ALLOCATOR_LOCK();
 
 	// Naive searching is fine here as vkAllocate blocks are *huge* and we won't have many of them.
 	auto itr = end(heap.blocks);
-	if (dedicated_image == VK_NULL_HANDLE)
+	if (dedicated_object == 0 && !external)
 	{
 		itr = find_if(begin(heap.blocks), end(heap.blocks),
 		              [=](const Allocation &alloc) { return size == alloc.size && memory_type == alloc.type && mode == alloc.mode; });
@@ -653,55 +606,95 @@ bool DeviceAllocator::allocate(uint32_t size, uint32_t memory_type, AllocationMo
 		return true;
 	}
 
-	HeapBudget budgets[VK_MAX_MEMORY_HEAPS];
-	get_memory_budget_nolock(budgets);
+	// Don't bother checking against budgets on external memory.
+	// It's not very meaningful.
+	if (!external)
+	{
+		HeapBudget budgets[VK_MAX_MEMORY_HEAPS];
+		get_memory_budget_nolock(budgets);
 
 #ifdef VULKAN_DEBUG
-	LOGI("Allocating %.1f MiB on heap #%u (mode #%u), before allocating budget: (%.1f MiB / %.1f MiB) [%.1f / %.1f].\n",
-	     double(size) / double(1024 * 1024),
-	     heap_index,
-	     unsigned(mode),
-	     double(budgets[heap_index].device_usage) / double(1024 * 1024),
-	     double(budgets[heap_index].budget_size) / double(1024 * 1024),
-	     double(budgets[heap_index].tracked_usage) / double(1024 * 1024),
-	     double(budgets[heap_index].max_size) / double(1024 * 1024));
+		LOGI("Allocating %.1f MiB on heap #%u (mode #%u), before allocating budget: (%.1f MiB / %.1f MiB) [%.1f / %.1f].\n",
+		     double(size) / double(1024 * 1024), heap_index, unsigned(mode),
+		     double(budgets[heap_index].device_usage) / double(1024 * 1024),
+		     double(budgets[heap_index].budget_size) / double(1024 * 1024),
+		     double(budgets[heap_index].tracked_usage) / double(1024 * 1024),
+		     double(budgets[heap_index].max_size) / double(1024 * 1024));
 #endif
 
-	const auto log_heap_index = [&]() {
-		LOGW("  Size: %u MiB.\n", unsigned(size / (1024 * 1024)));
-		LOGW("  Device usage: %u MiB.\n", unsigned(budgets[heap_index].device_usage / (1024 * 1024)));
-		LOGW("  Tracked usage: %u MiB.\n", unsigned(budgets[heap_index].tracked_usage / (1024 * 1024)));
-		LOGW("  Budget size: %u MiB.\n", unsigned(budgets[heap_index].budget_size / (1024 * 1024)));
-		LOGW("  Max size: %u MiB.\n", unsigned(budgets[heap_index].max_size / (1024 * 1024)));
-	};
+		const auto log_heap_index = [&]()
+		{
+			LOGW("  Size: %u MiB.\n", unsigned(size / (1024 * 1024)));
+			LOGW("  Device usage: %u MiB.\n", unsigned(budgets[heap_index].device_usage / (1024 * 1024)));
+			LOGW("  Tracked usage: %u MiB.\n", unsigned(budgets[heap_index].tracked_usage / (1024 * 1024)));
+			LOGW("  Budget size: %u MiB.\n", unsigned(budgets[heap_index].budget_size / (1024 * 1024)));
+			LOGW("  Max size: %u MiB.\n", unsigned(budgets[heap_index].max_size / (1024 * 1024)));
+		};
 
-	// If we're going to blow out the budget, we should recycle a bit.
-	if (budgets[heap_index].device_usage + size >= budgets[heap_index].budget_size)
-	{
-		LOGW("Will exceed memory budget, cleaning up ...\n");
-		log_heap_index();
-		heap.garbage_collect(device);
-	}
+		// If we're going to blow out the budget, we should recycle a bit.
+		if (budgets[heap_index].device_usage + size >= budgets[heap_index].budget_size)
+		{
+			LOGW("Will exceed memory budget, cleaning up ...\n");
+			log_heap_index();
+			heap.garbage_collect(device);
+		}
 
-	get_memory_budget_nolock(budgets);
-	if (budgets[heap_index].device_usage + size >= budgets[heap_index].budget_size)
-	{
-		LOGW("Even after garbage collection, we will exceed budget ...\n");
-		if (memory_heap_is_budget_critical[heap_index])
-			return false;
-		log_heap_index();
+		get_memory_budget_nolock(budgets);
+		if (budgets[heap_index].device_usage + size >= budgets[heap_index].budget_size)
+		{
+			LOGW("Even after garbage collection, we will exceed budget ...\n");
+			if (memory_heap_is_budget_critical[heap_index])
+				return false;
+			log_heap_index();
+		}
 	}
 
 	VkMemoryAllocateInfo info = { VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr, size, memory_type };
-	VkMemoryDedicatedAllocateInfoKHR dedicated = { VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO_KHR };
-	if (dedicated_image != VK_NULL_HANDLE)
+	VkMemoryDedicatedAllocateInfo dedicated = { VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO };
+	VkExportMemoryAllocateInfo export_info = { VK_STRUCTURE_TYPE_EXPORT_MEMORY_ALLOCATE_INFO };
+	VkMemoryPriorityAllocateInfoEXT priority_info = { VK_STRUCTURE_TYPE_MEMORY_PRIORITY_ALLOCATE_INFO_EXT };
+	VkMemoryAllocateFlagsInfo flags_info = { VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_FLAGS_INFO };
+#ifdef _WIN32
+	VkImportMemoryWin32HandleInfoKHR import_info = { VK_STRUCTURE_TYPE_IMPORT_MEMORY_WIN32_HANDLE_INFO_KHR };
+#else
+	VkImportMemoryFdInfoKHR import_info = { VK_STRUCTURE_TYPE_IMPORT_MEMORY_FD_INFO_KHR };
+#endif
+
+	if (dedicated_object != 0)
 	{
-		dedicated.image = dedicated_image;
+		if (object_type == VK_OBJECT_TYPE_IMAGE)
+			dedicated.image = (VkImage)dedicated_object;
+		else if (object_type == VK_OBJECT_TYPE_BUFFER)
+			dedicated.buffer = (VkBuffer)dedicated_object;
 		info.pNext = &dedicated;
 	}
 
-	VkMemoryPriorityAllocateInfoEXT priority_info = { VK_STRUCTURE_TYPE_MEMORY_PRIORITY_ALLOCATE_INFO_EXT };
-	if (device->get_device_features().memory_priority_features.memoryPriority)
+	if (external)
+	{
+		VK_ASSERT(dedicated_object);
+
+		if (bool(*external))
+		{
+			import_info.handleType = external->memory_handle_type;
+			import_info.pNext = info.pNext;
+			info.pNext = &import_info;
+
+#ifdef _WIN32
+			import_info.handle = external->handle;
+#else
+			import_info.fd = external->handle;
+#endif
+		}
+		else
+		{
+			export_info.handleTypes = external->memory_handle_type;
+			export_info.pNext = info.pNext;
+			info.pNext = &export_info;
+		}
+	}
+
+	// Don't bother with memory priority on external objects.
+	if (device->get_device_features().memory_priority_features.memoryPriority && !external)
 	{
 		switch (mode)
 		{
@@ -724,8 +717,31 @@ bool DeviceAllocator::allocate(uint32_t size, uint32_t memory_type, AllocationMo
 		info.pNext = &priority_info;
 	}
 
+	if (device->get_device_features().vk12_features.bufferDeviceAddress &&
+	    allocation_mode_supports_bda(mode))
+	{
+		flags_info.flags = VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT;
+		flags_info.pNext = info.pNext;
+		info.pNext = &flags_info;
+	}
+
 	VkDeviceMemory device_memory;
-	VkResult res = table->vkAllocateMemory(device->get_device(), &info, nullptr, &device_memory);
+	VkResult res;
+	{
+		GRANITE_SCOPED_TIMELINE_EVENT_FILE(device->get_system_handles().timeline_trace_file, "vkAllocateMemory");
+		res = table->vkAllocateMemory(device->get_device(), &info, nullptr, &device_memory);
+	}
+
+	// If we're importing, make sure we consume the native handle.
+	if (external && bool(*external) &&
+	    ExternalHandle::memory_handle_type_imports_by_reference(external->memory_handle_type))
+	{
+#ifdef _WIN32
+		::CloseHandle(external->handle);
+#else
+		::close(external->handle);
+#endif
+	}
 
 	if (res == VK_SUCCESS)
 	{
@@ -753,7 +769,11 @@ bool DeviceAllocator::allocate(uint32_t size, uint32_t memory_type, AllocationMo
 		{
 			table->vkFreeMemory(device->get_device(), block_itr->memory, nullptr);
 			heap.size -= block_itr->size;
-			res = table->vkAllocateMemory(device->get_device(), &info, nullptr, &device_memory);
+			{
+				GRANITE_SCOPED_TIMELINE_EVENT_FILE(device->get_system_handles().timeline_trace_file,
+				                                   "vkAllocateMemory");
+				res = table->vkAllocateMemory(device->get_device(), &info, nullptr, &device_memory);
+			}
 			++block_itr;
 		}
 
@@ -793,7 +813,7 @@ DeviceAllocationOwner::~DeviceAllocationOwner()
 		device->free_memory(alloc);
 }
 
-const DeviceAllocation & DeviceAllocationOwner::get_allocation() const
+const DeviceAllocation &DeviceAllocationOwner::get_allocation() const
 {
 	return alloc;
 }

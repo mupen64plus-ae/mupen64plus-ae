@@ -1,4 +1,4 @@
-/* Copyright (c) 2017-2020 Hans-Kristian Arntzen
+/* Copyright (c) 2017-2023 Hans-Kristian Arntzen
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -32,20 +32,26 @@ void *memalign_alloc(size_t boundary, size_t size);
 void *memalign_calloc(size_t boundary, size_t size);
 void memalign_free(void *ptr);
 
+struct AlignedDeleter { void operator()(void *ptr) { memalign_free(ptr); }};
+
 template <typename T>
 struct AlignedAllocation
 {
     static void *operator new(size_t size)
     {
         void *ret = ::Util::memalign_alloc(alignof(T), size);
+#ifdef __EXCEPTIONS
         if (!ret) throw std::bad_alloc();
+#endif
         return ret;
     }
 
     static void *operator new[](size_t size)
     {
         void *ret = ::Util::memalign_alloc(alignof(T), size);
+#ifdef __EXCEPTIONS
         if (!ret) throw std::bad_alloc();
+#endif
         return ret;
     }
 

@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/mupen64plus-ae/parallel-rdp-standalone.git
 	branch = master
-	commit = 20e39fd12e879e080b059678531bfdfce9163f14
-	parent = adad3791237760481e3383bff3718d6ebf2b13b7
+	commit = 83392099427e47e832921965543228c3d43cdab5
+	parent = 253b16c512eedbc77e48e3fd32d1d8da0634f9c4
 	method = merge
-	cmdver = 0.4.3
+	cmdver = 0.4.9

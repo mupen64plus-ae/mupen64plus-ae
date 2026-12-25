@@ -1,4 +1,4 @@
-/* Copyright (c) 2017-2020 Hans-Kristian Arntzen
+/* Copyright (c) 2017-2023 Hans-Kristian Arntzen
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -40,7 +40,8 @@ enum RenderPassOp
 	RENDER_PASS_OP_STORE_DEPTH_STENCIL_BIT = 1 << 2,
 	RENDER_PASS_OP_DEPTH_STENCIL_READ_ONLY_BIT = 1 << 3,
 	RENDER_PASS_OP_ENABLE_TRANSIENT_STORE_BIT = 1 << 4,
-	RENDER_PASS_OP_ENABLE_TRANSIENT_LOAD_BIT = 1 << 5
+	RENDER_PASS_OP_ENABLE_TRANSIENT_LOAD_BIT = 1 << 5,
+	RENDER_PASS_OP_PRESERVE_DEPTH_STENCIL_BIT = 1 << 6
 };
 using RenderPassOpFlags = uint32_t;
 
@@ -90,17 +91,17 @@ class RenderPass : public HashedObject<RenderPass>, public NoCopyNoMove
 public:
 	struct SubpassInfo
 	{
-		VkAttachmentReference color_attachments[VULKAN_NUM_ATTACHMENTS];
+		VkAttachmentReference2 color_attachments[VULKAN_NUM_ATTACHMENTS];
 		unsigned num_color_attachments;
-		VkAttachmentReference input_attachments[VULKAN_NUM_ATTACHMENTS];
+		VkAttachmentReference2 input_attachments[VULKAN_NUM_ATTACHMENTS];
 		unsigned num_input_attachments;
-		VkAttachmentReference depth_stencil_attachment;
+		VkAttachmentReference2 depth_stencil_attachment;
 
 		unsigned samples;
 	};
 
 	RenderPass(Util::Hash hash, Device *device, const RenderPassInfo &info);
-	RenderPass(Util::Hash hash, Device *device, const VkRenderPassCreateInfo &create_info);
+	RenderPass(Util::Hash hash, Device *device, const VkRenderPassCreateInfo2 &create_info);
 	~RenderPass();
 
 	unsigned get_num_subpasses() const
@@ -131,14 +132,14 @@ public:
 		return subpasses_info[subpass].num_input_attachments;
 	}
 
-	const VkAttachmentReference &get_color_attachment(unsigned subpass, unsigned index) const
+	const VkAttachmentReference2 &get_color_attachment(unsigned subpass, unsigned index) const
 	{
 		VK_ASSERT(subpass < subpasses_info.size());
 		VK_ASSERT(index < subpasses_info[subpass].num_color_attachments);
 		return subpasses_info[subpass].color_attachments[index];
 	}
 
-	const VkAttachmentReference &get_input_attachment(unsigned subpass, unsigned index) const
+	const VkAttachmentReference2 &get_input_attachment(unsigned subpass, unsigned index) const
 	{
 		VK_ASSERT(subpass < subpasses_info.size());
 		VK_ASSERT(index < subpasses_info[subpass].num_input_attachments);
@@ -167,9 +168,7 @@ private:
 	VkFormat depth_stencil = VK_FORMAT_UNDEFINED;
 	std::vector<SubpassInfo> subpasses_info;
 
-	void setup_subpasses(const VkRenderPassCreateInfo &create_info);
-
-	void fixup_render_pass_workaround(VkRenderPassCreateInfo &create_info, VkAttachmentDescription *attachments);
+	void setup_subpasses(const VkRenderPassCreateInfo2 &create_info);
 };
 
 class Framebuffer : public Cookie, public NoCopyNoMove, public InternalSyncEnabled
@@ -211,7 +210,7 @@ private:
 	uint32_t height = 0;
 };
 
-static const unsigned VULKAN_FRAMEBUFFER_RING_SIZE = 8;
+static const unsigned VULKAN_FRAMEBUFFER_RING_SIZE = 16;
 class FramebufferAllocator
 {
 public:
@@ -235,9 +234,7 @@ private:
 
 	Device *device;
 	Util::TemporaryHashmap<FramebufferNode, VULKAN_FRAMEBUFFER_RING_SIZE, false> framebuffers;
-#ifdef GRANITE_VULKAN_MT
 	std::mutex lock;
-#endif
 };
 
 class TransientAttachmentAllocator
@@ -267,9 +264,7 @@ private:
 
 	Device *device;
 	Util::TemporaryHashmap<TransientNode, VULKAN_FRAMEBUFFER_RING_SIZE, false> attachments;
-#ifdef GRANITE_VULKAN_MT
 	std::mutex lock;
-#endif
 };
 }
 

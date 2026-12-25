@@ -1,4 +1,4 @@
-/* Copyright (c) 2017-2020 Hans-Kristian Arntzen
+/* Copyright (c) 2017-2023 Hans-Kristian Arntzen
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -23,7 +23,7 @@
 #pragma once
 
 #include "vulkan_headers.hpp"
-#include "texture_format.hpp"
+#include "texture/texture_format.hpp"
 
 namespace Vulkan
 {
@@ -251,7 +251,7 @@ static inline VkDeviceSize format_get_layer_size(VkFormat format, VkImageAspectF
 	format_num_blocks(format, blocks_x, blocks_y);
 	format_align_dim(format, width, height);
 
-	VkDeviceSize size = TextureFormatLayout::format_block_size(format, aspect) * depth * blocks_x * blocks_y;
+	VkDeviceSize size = VkDeviceSize(TextureFormatLayout::format_block_size(format, aspect)) * depth * blocks_x * blocks_y;
 	return size;
 }
 
@@ -329,5 +329,58 @@ static inline void format_ycbcr_downsample_dimensions(VkFormat format, VkImageAs
 		break;
 	}
 #undef fmt
+}
+
+static inline bool format_supports_storage_image_read_write_without_format(VkFormat format)
+{
+	/* from https://www.khronos.org/registry/vulkan/specs/1.2-extensions/html/vkspec.html#formats-without-shader-storage-format */
+	static const VkFormat supported_formats[] =
+	{
+		VK_FORMAT_R8G8B8A8_UNORM,
+		VK_FORMAT_R8G8B8A8_SNORM,
+		VK_FORMAT_R8G8B8A8_UINT,
+		VK_FORMAT_R8G8B8A8_SINT,
+		VK_FORMAT_R32_UINT,
+		VK_FORMAT_R32_SINT,
+		VK_FORMAT_R32_SFLOAT,
+		VK_FORMAT_R32G32_UINT,
+		VK_FORMAT_R32G32_SINT,
+		VK_FORMAT_R32G32_SFLOAT,
+		VK_FORMAT_R32G32B32A32_UINT,
+		VK_FORMAT_R32G32B32A32_SINT,
+		VK_FORMAT_R32G32B32A32_SFLOAT,
+		VK_FORMAT_R16G16B16A16_UINT,
+		VK_FORMAT_R16G16B16A16_SINT,
+		VK_FORMAT_R16G16B16A16_SFLOAT,
+		VK_FORMAT_R16G16_SFLOAT,
+		VK_FORMAT_B10G11R11_UFLOAT_PACK32,
+		VK_FORMAT_R16_SFLOAT,
+		VK_FORMAT_R16G16B16A16_UNORM,
+		VK_FORMAT_A2B10G10R10_UNORM_PACK32,
+		VK_FORMAT_R16G16_UNORM,
+		VK_FORMAT_R8G8_UNORM,
+		VK_FORMAT_R16_UNORM,
+		VK_FORMAT_R8_UNORM,
+		VK_FORMAT_R16G16B16A16_SNORM,
+		VK_FORMAT_R16G16_SNORM,
+		VK_FORMAT_R8G8_SNORM,
+		VK_FORMAT_R16_SNORM,
+		VK_FORMAT_R8_SNORM,
+		VK_FORMAT_R16G16_SINT,
+		VK_FORMAT_R8G8_SINT,
+		VK_FORMAT_R16_SINT,
+		VK_FORMAT_R8_SINT,
+		VK_FORMAT_A2B10G10R10_UINT_PACK32,
+		VK_FORMAT_R16G16_UINT,
+		VK_FORMAT_R8G8_UINT,
+		VK_FORMAT_R16_UINT,
+		VK_FORMAT_R8_UINT,
+	};
+
+	for (auto fmt : supported_formats)
+		if (fmt == format)
+			return true;
+
+	return false;
 }
 }

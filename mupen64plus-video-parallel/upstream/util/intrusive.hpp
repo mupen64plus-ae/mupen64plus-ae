@@ -1,4 +1,4 @@
-/* Copyright (c) 2017-2020 Hans-Kristian Arntzen
+/* Copyright (c) 2017-2023 Hans-Kristian Arntzen
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -44,7 +44,7 @@ public:
 	}
 
 private:
-	size_t count = 1;
+	uint32_t count = 1;
 };
 
 class MultiThreadCounter
@@ -67,7 +67,7 @@ public:
 	}
 
 private:
-	std::atomic_size_t count;
+	std::atomic_uint32_t count;
 };
 
 template <typename T>
@@ -263,6 +263,20 @@ public:
 	IntrusivePtr(IntrusivePtr &&other) noexcept
 	{
 		*this = std::move(other);
+	}
+
+	T *release() &
+	{
+		T *ret = data;
+		data = nullptr;
+		return ret;
+	}
+
+	T *release() &&
+	{
+		T *ret = data;
+		data = nullptr;
+		return ret;
 	}
 
 private:

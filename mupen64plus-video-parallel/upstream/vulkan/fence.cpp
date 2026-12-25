@@ -1,4 +1,4 @@
-/* Copyright (c) 2017-2020 Hans-Kristian Arntzen
+/* Copyright (c) 2017-2023 Hans-Kristian Arntzen
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -36,7 +36,7 @@ FenceHolder::~FenceHolder()
 	}
 }
 
-VkFence FenceHolder::get_fence() const
+const VkFence &FenceHolder::get_fence() const
 {
 	return fence;
 }
@@ -45,22 +45,21 @@ void FenceHolder::wait()
 {
 	auto &table = device->get_device_table();
 
-#ifdef GRANITE_VULKAN_MT
 	// Waiting for the same VkFence in parallel is not allowed, and there seems to be some shenanigans on Intel
 	// when waiting for a timeline semaphore in parallel with same value as well.
 	std::lock_guard<std::mutex> holder{lock};
-#endif
+
 	if (observed_wait)
 		return;
 
 	if (timeline_value != 0)
 	{
 		VK_ASSERT(timeline_semaphore);
-		VkSemaphoreWaitInfoKHR info = { VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO_KHR };
+		VkSemaphoreWaitInfo info = { VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO };
 		info.semaphoreCount = 1;
 		info.pSemaphores = &timeline_semaphore;
 		info.pValues = &timeline_value;
-		if (table.vkWaitSemaphoresKHR(device->get_device(), &info, UINT64_MAX) != VK_SUCCESS)
+		if (table.vkWaitSemaphores(device->get_device(), &info, UINT64_MAX) != VK_SUCCESS)
 			LOGE("Failed to wait for timeline semaphore!\n");
 		else
 			observed_wait = true;
@@ -76,19 +75,42 @@ void FenceHolder::wait()
 
 bool FenceHolder::wait_timeout(uint64_t timeout)
 {
-	bool ret = false;
+	bool ret;
 	auto &table = device->get_device_table();
+
+	// Waiting for the same VkFence in parallel is not allowed, and there seems to be some shenanigans on Intel
+	// when waiting for a timeline semaphore in parallel with same value as well.
+	std::lock_guard<std::mutex> holder{lock};
+
+	if (observed_wait)
+		return true;
+
 	if (timeline_value != 0)
 	{
 		VK_ASSERT(timeline_semaphore);
-		VkSemaphoreWaitInfoKHR info = { VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO_KHR };
-		info.semaphoreCount = 1;
-		info.pSemaphores = &timeline_semaphore;
-		info.pValues = &timeline_value;
-		ret = table.vkWaitSemaphoresKHR(device->get_device(), &info, timeout) == VK_SUCCESS;
+
+		if (timeout == 0)
+		{
+			uint64_t current_value = 0;
+			ret = table.vkGetSemaphoreCounterValue(device->get_device(), timeline_semaphore, &current_value) == VK_SUCCESS &&
+			      current_value >= timeline_value;
+		}
+		else
+		{
+			VkSemaphoreWaitInfo info = {VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO};
+			info.semaphoreCount = 1;
+			info.pSemaphores = &timeline_semaphore;
+			info.pValues = &timeline_value;
+			ret = table.vkWaitSemaphores(device->get_device(), &info, timeout) == VK_SUCCESS;
+		}
 	}
 	else
-		ret = table.vkWaitForFences(device->get_device(), 1, &fence, VK_TRUE, timeout) == VK_SUCCESS;
+	{
+		if (timeout == 0)
+			ret = table.vkGetFenceStatus(device->get_device(), fence) == VK_SUCCESS;
+		else
+			ret = table.vkWaitForFences(device->get_device(), 1, &fence, VK_TRUE, timeout) == VK_SUCCESS;
+	}
 
 	if (ret)
 		observed_wait = true;

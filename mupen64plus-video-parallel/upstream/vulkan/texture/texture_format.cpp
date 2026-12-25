@@ -1,4 +1,4 @@
-/* Copyright (c) 2017-2020 Hans-Kristian Arntzen
+/* Copyright (c) 2017-2023 Hans-Kristian Arntzen
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -20,17 +20,16 @@
  * SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
+#define NOMINMAX
 #include "texture_format.hpp"
 #include "format.hpp"
 #include <algorithm>
-
-using namespace std;
 
 namespace Vulkan
 {
 uint32_t TextureFormatLayout::num_miplevels(uint32_t width, uint32_t height, uint32_t depth)
 {
-	uint32_t size = unsigned(max(max(width, height), depth));
+	uint32_t size = unsigned(std::max(std::max(width, height), depth));
 	uint32_t levels = 0;
 	while (size)
 	{
@@ -379,9 +378,9 @@ void TextureFormatLayout::fill_mipinfo(uint32_t width, uint32_t height, uint32_t
 
 		offset += mip_size;
 
-		width = max((width >> 1u), 1u);
-		height = max((height >> 1u), 1u);
-		depth = max((depth >> 1u), 1u);
+		width = std::max((width >> 1u), 1u);
+		height = std::max((height >> 1u), 1u);
+		depth = std::max((depth >> 1u), 1u);
 	}
 
 	required_size = offset;
