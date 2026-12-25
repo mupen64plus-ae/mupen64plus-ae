@@ -14,6 +14,7 @@ LOCAL_ARM_MODE := arm
 LOCAL_DISABLE_FATAL_LINKER_WARNINGS := true
 
 LOCAL_C_INCLUDES :=                       \
+    $(LOCAL_PATH)/$(SUBLIBS)              \
     $(LOCAL_PATH)/$(SUBLIBS)/md5          \
     $(LOCAL_PATH)/$(SUBLIBS)/minizip      \
     $(LOCAL_PATH)/$(SUBLIBS)/xxhash       \

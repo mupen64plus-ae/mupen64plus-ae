@@ -10,8 +10,8 @@
 
 /* Printable format: "%d.%d.%d", MAJOR, MINOR, PATCHLEVEL
 */
-#define SDL_MAJOR_VERSION   1
-#define SDL_MINOR_VERSION   5
+#define SDL_MAJOR_VERSION   2
+#define SDL_MINOR_VERSION   0
 #define SDL_PATCHLEVEL      0
 
 /**
@@ -791,7 +791,8 @@ static void* tempThread(void* arg)
 	return (void*) (&args->returnStatus);
 }
 
-static SDL_Thread * SDL_CreateThread(int ( * fn) (void *), void *data) {
+static SDL_Thread * SDL_CreateThread(int ( * fn) (void *), const char *name, void *data) {
+	(void)name;
 
 	SDL_Thread* threadPointer = (SDL_Thread*)malloc(sizeof(SDL_Thread));
 	threadPointer->fn = fn;
