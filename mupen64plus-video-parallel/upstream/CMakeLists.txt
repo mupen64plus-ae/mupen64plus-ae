@@ -77,6 +77,7 @@ add_library(${NAME_PLUGIN_M64P} SHARED
     vulkan/semaphore.cpp
     vulkan/semaphore_manager.cpp
     vulkan/shader.cpp
+    vulkan/texture/texture_format.cpp
     util/arena_allocator.cpp
     util/environment.cpp
     util/logging.cpp
