@@ -78,7 +78,8 @@ MY_LOCAL_LDFLAGS := $(COMMON_LDFLAGS) -Wl,-version-script,$(LOCAL_PATH)/$(SRCDIR
 
 MY_LOCAL_LDLIBS :=         \
     -ldl                \
-    -llog
+    -llog               \
+    -lz
 
 include $(CLEAR_VARS)
 LOCAL_MODULE := mupen64plus-video-glide64mk2
@@ -100,13 +101,15 @@ LOCAL_MODULE := mupen64plus-video-glide64mk2-egl
 LOCAL_SHARED_LIBRARIES := $(MY_LOCAL_SHARED_LIBRARIES)
 LOCAL_STATIC_LIBRARIES := $(MY_LOCAL_STATIC_LIBRARIES) EGLLoader
 LOCAL_ARM_MODE := $(MY_LOCAL_ARM_MODE)
-LOCAL_C_INCLUDES := $(MY_LOCAL_C_INCLUDES) $(GL_INCLUDES) $(LOCAL_PATH)/$(SRCDIR)/Glitch64
+LOCAL_C_INCLUDES := $(MY_LOCAL_C_INCLUDES) $(LOCAL_PATH)/$(SRCDIR)/Glitch64
 LOCAL_SRC_FILES := $(MY_LOCAL_SRC_FILES) $(SRCDIR)/Glitch64/OGLcombiner.cpp \
     $(SRCDIR)/Glitch64/OGLgeometry.cpp $(SRCDIR)/../../OGLglitchmainEGL.cpp \
     $(SRCDIR)/Glitch64/OGLtextures.cpp
 LOCAL_CFLAGS := $(MY_LOCAL_CFLAGS) -DEGL -DSDL_VIDEO_OPENGL -D_SDL_opengl_h
-LOCAL_CPPFLAGS := $(MY_LOCAL_CPPFLAGS) -include $(SRCDIR)/../../../ndkLibs/GL/GL/EGLLoader.h
+LOCAL_CPPFLAGS := $(MY_LOCAL_CPPFLAGS) -include GL/EGLLoader.h
 LOCAL_CPP_FEATURES := $(MY_LOCAL_CPP_FEATURES)
 LOCAL_LDFLAGS := $(MY_LOCAL_LDFLAGS)
 LOCAL_LDLIBS :=  $(MY_LOCAL_LDLIBS) -lEGL
 include $(BUILD_SHARED_LIBRARY)
+
+$(call import-module,prefab/ndk-libs)

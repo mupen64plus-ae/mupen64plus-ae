@@ -67,6 +67,9 @@ LOCAL_LDFLAGS := $(COMMON_LDFLAGS) -Wl,-version-script,$(LOCAL_PATH)/$(SRCDIR)/v
 
 LOCAL_LDLIBS :=         \
     -lGLESv2            \
-    -llog
+    -llog               \
+    -lz
 
 include $(BUILD_SHARED_LIBRARY)
+
+$(call import-module,prefab/ndk-libs)

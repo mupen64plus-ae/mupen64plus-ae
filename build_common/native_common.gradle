@@ -40,6 +40,10 @@ android {
         }
     }
 
+    buildFeatures {
+        prefab = true
+    }
+
     sourceSets {
         main {
             manifest.srcFile 'AndroidManifest.xml'

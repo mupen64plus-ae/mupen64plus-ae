@@ -8,8 +8,8 @@ SUBLIBS := ./upstream/subprojects
 ASM_DEFINE_PATH := $(LOCAL_PATH)/upstream/src/asm_defines
 
 LOCAL_MODULE := mupen64plus-core
-LOCAL_STATIC_LIBRARIES := png
-LOCAL_SHARED_LIBRARIES := SDL2_net
+LOCAL_STATIC_LIBRARIES := png SDL2_net
+LOCAL_LDLIBS := -lz
 LOCAL_ARM_MODE := arm
 LOCAL_DISABLE_FATAL_LINKER_WARNINGS := true
 
@@ -181,3 +181,5 @@ $(info Generating asm_defines_nasm.h and asm_defines_gas.h)
 $(shell $(AWK_CMD) -v dest_dir="$(ASM_DEFINE_PATH)/$(TARGET_ARCH_ABI)" -f $(LOCAL_PATH)/upstream/tools/gen_asm_defines.awk $(ASM_DEFINE_PATH)/$(TARGET_ARCH_ABI)/asm_defines.o)
 
 include $(BUILD_SHARED_LIBRARY)
+
+$(call import-module,prefab/ndk-libs)

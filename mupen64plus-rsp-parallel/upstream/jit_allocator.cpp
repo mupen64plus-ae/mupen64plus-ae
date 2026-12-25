@@ -3,6 +3,7 @@
 #include <windows.h>
 #else
 #include <sys/mman.h>
+#include <unistd.h>
 #endif
 #include <limits>
 #include <algorithm>
@@ -29,9 +30,25 @@ Allocator::~Allocator()
 #endif
 }
 
+static size_t get_page_size()
+{
+#ifdef _WIN32
+	SYSTEM_INFO si;
+	GetSystemInfo(&si);
+	return static_cast<size_t>(si.dwPageSize);
+#else
+	static const size_t page_size = []() {
+		long ps = sysconf(_SC_PAGESIZE);
+		return ps > 0 ? static_cast<size_t>(ps) : size_t(4096);
+	}();
+	return page_size;
+#endif
+}
+
 static size_t align_page(size_t offset)
 {
-	return (offset + 4095) & ~size_t(4095);
+	const size_t mask = get_page_size() - 1;
+	return (offset + mask) & ~mask;
 }
 
 static bool commit_read_write(void *ptr, size_t size)
@@ -49,7 +66,7 @@ static bool commit_execute(void *ptr, size_t size)
 	DWORD old_protect;
 	return VirtualProtect(ptr, align_page(size), PAGE_EXECUTE, &old_protect) != 0;
 #else
-	return mprotect(ptr, size, PROT_EXEC) == 0;
+	return mprotect(ptr, align_page(size), PROT_EXEC) == 0;
 #endif
 }
 

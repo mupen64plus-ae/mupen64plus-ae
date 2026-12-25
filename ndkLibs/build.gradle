@@ -1,0 +1,136 @@
+apply plugin: 'com.android.library'
+apply from: '../build_common/version_common.gradle'
+
+def prefabHeadersDir = file("${buildDir}/prefab-headers")
+
+tasks.register('stagePrefabHeaders', Sync) {
+    into prefabHeadersDir
+
+    // libpng public headers
+    from('png') {
+        include 'png.h', 'pngconf.h', 'pnglibconf.h'
+        into 'png'
+    }
+
+    // EGLLoader / GL headers (included as <GL/EGLLoader.h>, <GL/gl.h>, etc.)
+    from('GL/GL') {
+        include '*.h'
+        into 'EGLLoader/GL'
+    }
+
+    // miniupnpc headers (included as <miniupnpc/miniupnpc.h>, etc.)
+    from('miniupnp/miniupnpc') {
+        include '*.h'
+        into 'miniupnp/miniupnpc'
+    }
+    from('miniupnp-build') {
+        include 'miniupnpcstrings.h'
+        into 'miniupnp/miniupnpc'
+    }
+
+    // libnatpmp headers (included as <libnatpmp/natpmp.h>)
+    from('libnatpmp') {
+        include 'natpmp.h', 'natpmp_declspec.h'
+        into 'natpmp/libnatpmp'
+    }
+}
+
+// Ensure staged header directories exist at configuration time for AGP Prefab validation
+['png', 'EGLLoader', 'miniupnp', 'natpmp'].each { name ->
+    new File(prefabHeadersDir, name).mkdirs()
+}
+
+android {
+    namespace = "org.mupen64plusae.ndklibs"
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            ndk {
+                debugSymbolLevel = 'FULL'
+            }
+        }
+        debug {
+            minifyEnabled false
+            jniDebuggable true
+            ndk {
+                debugSymbolLevel = 'FULL'
+            }
+        }
+        android {
+        }
+    }
+
+    buildFeatures {
+        prefabPublishing = true
+    }
+
+    prefab {
+        png {
+            headers "${prefabHeadersDir}/png"
+        }
+        freetype {
+            headers "freetype/include"
+        }
+        EGLLoader {
+            headers "${prefabHeadersDir}/EGLLoader"
+        }
+        rcheevos {
+            headers "rcheevos/include"
+        }
+        SDL2_net {
+            headers "SDL_net/include"
+        }
+        soundtouch {
+            headers "soundtouch/include"
+        }
+        soundtouch_fp {
+            headers "soundtouch/include"
+        }
+        miniupnp {
+            headers "${prefabHeadersDir}/miniupnp"
+        }
+        natpmp {
+            headers "${prefabHeadersDir}/natpmp"
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            version = "3.22.1"
+            path "CMakeLists.txt"
+        }
+    }
+
+    defaultConfig {
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_STL=c++_shared",
+                        "-DANDROID_ARM_NEON=TRUE",
+                        "-DANDROID_TOOLCHAIN=clang"
+                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+            }
+        }
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+        }
+    }
+
+    packagingOptions {
+        jniLibs {
+            excludes += [
+                'lib/x86/libc++_shared.so',
+                'lib/x86_64/libc++_shared.so',
+                'lib/armeabi-v7a/libc++_shared.so',
+                'lib/arm64-v8a/libc++_shared.so'
+            ]
+        }
+    }
+}
+
+tasks.matching { it.name.startsWith('prefab') && it.name.contains('ConfigurePackage') }.configureEach {
+    dependsOn tasks.named('stagePrefabHeaders')
+}

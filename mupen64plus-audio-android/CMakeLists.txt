@@ -2,43 +2,13 @@ cmake_minimum_required(VERSION 3.22)
 
 project( Audio-Android )
 
-if( CMAKE_BUILD_TYPE STREQUAL "Debug")
-    set( BUILD_VARIANT "debug" )
-else()
-    set( BUILD_VARIANT "release" )
-endif()
-
 add_definitions(-DANDROID)
 
-set( SOUNDTOUCH_INCLUDE_DIRS "${ANDROID_LIB_PATH}/soundtouch/include" )
+include_directories(${M64API_INCLUDE_PATH})
 
-add_library( SOUNDTOUCH SHARED IMPORTED )
-set_target_properties( # Specifies the target library.
-        SOUNDTOUCH
-
-        # Specifies the parameter you want to define.
-        PROPERTIES IMPORTED_LOCATION
-
-        # Provides the path to the library you want to import.
-        ${ANDROID_LIB_PATH}/libs/${BUILD_VARIANT}/${ANDROID_ABI}/libsoundtouch.so)
-
-add_library( SOUNDTOUCHFP SHARED IMPORTED )
-set_target_properties( # Specifies the target library.
-        SOUNDTOUCHFP
-
-        # Specifies the parameter you want to define.
-        PROPERTIES IMPORTED_LOCATION
-
-        # Provides the path to the library you want to import.
-        ${ANDROID_LIB_PATH}/libs/${BUILD_VARIANT}/${ANDROID_ABI}/libsoundtouch_fp.so)
-
-
-include_directories(
-        ${SOUNDTOUCH_INCLUDE_DIRS}
-        ${M64API_INCLUDE_PATH})
-
-# Find the Oboe package
+# Find Prefab packages
 find_package (oboe REQUIRED CONFIG)
+find_package (ndk-libs REQUIRED CONFIG)
 
 SET(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -O3 -ffast-math")
 
@@ -50,7 +20,7 @@ add_library (mupen64plus-audio-android SHARED
 target_compile_definitions(mupen64plus-audio-android PUBLIC -D__SOFTFP__ -DSOUNDTOUCH_USE_NEON -DANDROID)
 
 # Specify the libraries which our native library is dependent on, including Oboe
-target_link_libraries(mupen64plus-audio-android log oboe::oboe SOUNDTOUCH)
+target_link_libraries(mupen64plus-audio-android log oboe::oboe ndk-libs::soundtouch)
 
 # Build our own native library
 add_library (mupen64plus-audio-android-fp SHARED
@@ -61,4 +31,4 @@ add_library (mupen64plus-audio-android-fp SHARED
 target_compile_definitions(mupen64plus-audio-android-fp PUBLIC -DFP_ENABLED -DSOUNDTOUCH_USE_NEON -DSOUNDTOUCH_FLOAT_SAMPLES -DANDROID)
 
 # Specify the libraries which our native library is dependent on, including Oboe
-target_link_libraries(mupen64plus-audio-android-fp log oboe::oboe SOUNDTOUCHFP)
+target_link_libraries(mupen64plus-audio-android-fp log oboe::oboe ndk-libs::soundtouch_fp)

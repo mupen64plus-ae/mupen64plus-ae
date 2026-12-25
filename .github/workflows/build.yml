@@ -45,6 +45,9 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends file gawk
 
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v4
+
     - name: Build artifact
       run: ./gradlew assemble
 
