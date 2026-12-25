@@ -262,3 +262,20 @@ add_library(natpmp STATIC
 target_include_directories(natpmp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(natpmp PRIVATE ENABLE_STRNATPMPERR)
 target_compile_options(natpmp PRIVATE ${NDKLIBS_COMMON_FLAGS})
+
+# ==============================================================================
+# 9. zstd (static)
+# ==============================================================================
+file(GLOB ZSTD_SOURCES
+    zstd/lib/common/*.c
+    zstd/lib/compress/*.c
+    zstd/lib/decompress/*.c
+)
+
+add_library(zstd STATIC ${ZSTD_SOURCES})
+target_include_directories(zstd
+    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/zstd/lib
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/zstd/lib/common
+)
+target_compile_definitions(zstd PRIVATE ZSTD_DISABLE_ASM=1)
+target_compile_options(zstd PRIVATE -O3 -fno-omit-frame-pointer)
