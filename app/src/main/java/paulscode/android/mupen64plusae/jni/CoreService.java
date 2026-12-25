@@ -597,7 +597,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
             }
 
             if(!NativeConfigFiles.syncConfigFiles( getApplicationContext(), mGamePrefs, mGlobalPrefs, mAppData,
-                    mVideoRenderWidth, mVideoRenderHeight, mUsingNetplay)) {
+                    mVideoRenderWidth, mVideoRenderHeight, mUsingNetplay, mCoreInterface.getAeBridgeLibrary())) {
                 //Stop the service
                 forceExit();
                 return;

@@ -638,6 +638,11 @@
             android:key="txDump"
             android:summary="@string/gliden64_tx_dump_summary"
             android:title="@string/gliden64_tx_dump_title" />
+        <paulscode.android.mupen64plusae.preference.StringCheckBoxPreference
+            android:defaultValue="False"
+            android:key="txStrongCRC"
+            android:summary="@string/gliden64_tx_strong_crc_summary"
+            android:title="@string/gliden64_tx_strong_crc_title" />
     </androidx.preference.PreferenceCategory>
         
     <androidx.preference.PreferenceCategory
@@ -699,6 +704,10 @@
             android:defaultValue="True"
             android:key="viIntegerScaling"
             android:title="@string/angrylion_vi_integer_scaling_title" />
+        <paulscode.android.mupen64plusae.preference.StringCheckBoxPreference
+            android:defaultValue="False"
+            android:key="viVsync"
+            android:title="@string/angrylion_vi_vsync_title" />
         <paulscode.android.mupen64plusae.preference.CompatListPreference
             android:defaultValue="@string/angrylion_compatibility_mode_default"
             android:entries="@array/angrylion_compatibility_mode_entries"

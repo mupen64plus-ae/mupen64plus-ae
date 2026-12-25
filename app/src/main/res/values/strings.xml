@@ -392,6 +392,8 @@
     <string name="gliden64_hybrid_filter_summary">Enables GLideN64 hybrid integer scaling texture filter. This can hurt performance.</string>
     <string name="gliden64_threaded_video_title">GLideN64 Threaded video</string>
     <string name="gliden64_threaded_video_summary">Enable threaded OpenGL video backend</string>
+    <string name="gliden64_async_shader_compilation_title">GLideN64 Async shader compilation</string>
+    <string name="gliden64_async_shader_compilation_summary">Compile new shader programs asynchronously to reduce stuttering when supported by the GPU driver</string>
     <string name="videoPlugin_title">Video plugin</string>
     <string name="videoPlugin_entryNone">None (video disabled)</string>
     <string name="videoPlugin_entryGln64">gln64\n&lt;small>(adaptation of GLN64 v0.4.1)&lt;/small></string>
@@ -553,6 +555,8 @@
     <string name="gliden64_tx_hires_texture_file_storage_summary">Use file storage instead of memory cache for hires textures.</string>
     <string name="gliden64_tx_dump_title">Dump textures</string>
     <string name="gliden64_tx_dump_summary">Dump in-game textures as they are encountered</string>
+    <string name="gliden64_tx_strong_crc_title">Use strong CRC for texture dump</string>
+    <string name="gliden64_tx_strong_crc_summary">Use strong CRC when dumping textures to reduce hash collisions</string>
     <string name="gliden64_category_gamma_title">Gamma Correction</string>
     <string name="gliden64_force_gamma_correction_title">Force gamma correction</string>
     <string name="gliden64_gamma_correction_level">Gamma correction value</string>
@@ -568,8 +572,10 @@
     <string name="angrylion_vi_interpolation_title">VI Interpolation</string>
     <string name="angrylion_vi_interpolation_entry_nearest_neighbor">Nearest Neighbor</string>
     <string name="angrylion_vi_interpolation_entry_linear">Linear</string>
+    <string name="angrylion_vi_interpolation_entry_soft">Soft</string>
     <string name="angrylion_hide_overscan_title">Hide overscan</string>
     <string name="angrylion_vi_integer_scaling_title">Integer scaling</string>
+    <string name="angrylion_vi_vsync_title">VSync</string>
     <string name="angrylion_compatibility_mode_title">Compatiblity mode</string>
     <string name="angrylion_compatibility_mode_fast">Fast</string>
     <string name="angrylion_compatibility_mode_moderate">Moderate</string>

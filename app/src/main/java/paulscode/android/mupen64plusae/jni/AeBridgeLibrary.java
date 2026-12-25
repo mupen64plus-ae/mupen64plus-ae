@@ -80,4 +80,7 @@ public interface AeBridgeLibrary extends Library {
 
     // RetroAchievements: enable (1) or disable (0) unofficial achievement loading
     void rcheevosSetUnofficialEnabled(int enabled);
+
+    // Decompress the first outLen bytes of a zstd-compressed file (e.g. GLideN64 .htc cache)
+    int readZstdFilePrefix(String path, byte[] outBuf, int outLen);
 }

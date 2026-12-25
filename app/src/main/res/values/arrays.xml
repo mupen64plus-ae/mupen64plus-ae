@@ -1143,10 +1143,12 @@
     <string-array name="angrylion_vi_interpolation_entries">
         <item>@string/angrylion_vi_interpolation_entry_nearest_neighbor</item>
         <item>@string/angrylion_vi_interpolation_entry_linear</item>
+        <item>@string/angrylion_vi_interpolation_entry_soft</item>
     </string-array>
     <string-array name="angrylion_vi_interpolation_values" translatable="false">
         <item>0</item>
         <item>1</item>
+        <item>2</item>
     </string-array>
     <string name="angrylion_vi_interpolation_default" translatable="false">0</string>
 

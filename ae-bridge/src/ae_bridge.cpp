@@ -6,7 +6,9 @@
 #include <android/native_window_jni.h>
 #include <android/log.h>
 #include <string.h>
+#include <stdio.h>
 #include <time.h>
+#include <zstd.h>
 #include <math.h>
 #include <mutex>
 #include <thread>
@@ -1171,4 +1173,57 @@ extern "C" DECLSPEC int unloadLibrary(void* handle, const char* libName)
 		LOGE("Failed to unload lib%s.so", libName);
 	checkLibraryError(libName);
 	return code;
+}
+
+extern "C" DECLSPEC int readZstdFilePrefix(const char* path, uint8_t* outBuf, int outLen)
+{
+	if (!path || !outBuf || outLen <= 0)
+		return -1;
+
+	FILE* fp = fopen(path, "rb");
+	if (!fp)
+		return -1;
+
+	ZSTD_DStream* dstream = ZSTD_createDStream();
+	if (!dstream) {
+		fclose(fp);
+		return -1;
+	}
+
+	size_t initResult = ZSTD_initDStream(dstream);
+	if (ZSTD_isError(initResult)) {
+		ZSTD_freeDStream(dstream);
+		fclose(fp);
+		return -1;
+	}
+
+	uint8_t inBuf[4096];
+	ZSTD_outBuffer output = { outBuf, static_cast<size_t>(outLen), 0 };
+	int result = -1;
+
+	while (output.pos < output.size) {
+		size_t bytesRead = fread(inBuf, 1, sizeof(inBuf), fp);
+		if (bytesRead == 0)
+			break;
+
+		ZSTD_inBuffer input = { inBuf, bytesRead, 0 };
+		while (input.pos < input.size && output.pos < output.size) {
+			size_t ret = ZSTD_decompressStream(dstream, &output, &input);
+			if (ZSTD_isError(ret)) {
+				LOGE("readZstdFilePrefix: ZSTD_decompressStream error: %s", ZSTD_getErrorName(ret));
+				ZSTD_freeDStream(dstream);
+				fclose(fp);
+				return -1;
+			}
+			if (ret == 0) {
+				// End of frame reached
+				break;
+			}
+		}
+	}
+
+	result = static_cast<int>(output.pos);
+	ZSTD_freeDStream(dstream);
+	fclose(fp);
+	return result;
 }

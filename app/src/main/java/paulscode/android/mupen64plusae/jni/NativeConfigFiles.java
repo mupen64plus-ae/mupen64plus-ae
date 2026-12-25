@@ -59,7 +59,7 @@ class NativeConfigFiles
      * Populates the core configuration files with the user preferences.
      */
     static boolean syncConfigFiles(Context context, GamePrefs game, GlobalPrefs global, AppData appData,
-                                   int renderWidth, int renderHeight, boolean usingNetplay)
+                                   int renderWidth, int renderHeight, boolean usingNetplay, AeBridgeLibrary aeBridge)
     {
         //@formatter:off
 
@@ -115,6 +115,7 @@ class NativeConfigFiles
         mupen64plus_cfg.put( "Core", "TlbHack", usingNetplay ? String.valueOf(0) : String.valueOf( game.ignoreTlbExceptions ? 1 : 0 ) );
         mupen64plus_cfg.put( "Core", "CurrentStateSlot", String.valueOf(game.currentStateSlot));
         mupen64plus_cfg.put( "Core", "SaveDiskFormat", String.valueOf(0) );
+        mupen64plus_cfg.put( "Core", "SaveFilenameFormat", String.valueOf(1) );
         mupen64plus_cfg.put( "Core", "SiDmaDuration", String.valueOf(-1) );
         mupen64plus_cfg.put( "Core", "RandomizeInterrupt", String.valueOf(game.randomizeInterrupts ? 1 : 0) );
         mupen64plus_cfg.put( "Core", "CountPerScanlineOverride", usingNetplay ?String.valueOf(0) : String.valueOf( game.viRefreshRate ) );
@@ -217,7 +218,7 @@ class NativeConfigFiles
         if( game.emulationProfile.get( "WidescreenHack", "False" ).equals("True") )
             aspectRatio = "3";
 
-        readHiResSettings(game, global);
+        readHiResSettings(game, global, aeBridge);
 
         // gln64 config file
         final ConfigFile glideN64_conf = new ConfigFile(context, appData.glideN64_conf);
@@ -229,6 +230,7 @@ class NativeConfigFiles
         putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "PolygonOffsetFactor", String.valueOf( global.videoPolygonOffset ) );
         putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "PolygonOffsetUnits", String.valueOf( global.videoPolygonOffset ) );
         putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "ThreadedVideo", boolToTF( global.threadedGLideN64 ));
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "AsyncShaderCompilation", boolToTF( global.asyncShaderCompilationGLideN64 ));
         putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableHybridFilter", boolToTF( global.hybridTextureFilterGLideN64 ));
         putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "FXAA", boolToTF( game.glideN64Prefs.fxaa ));
         putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "bilinearMode", boolToTF( game.glideN64Prefs.bilinearMode ) );
@@ -285,6 +287,7 @@ class NativeConfigFiles
             putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txHiresTextureFileStorage", boolToTF( game.glideN64Prefs.txHiresTextureFileStorage ) );
         }
         putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txDump", boolToTF( game.glideN64Prefs.txDump ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txStrongCRC", boolToTF( game.glideN64Prefs.txStrongCRC ) );
         putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txDumpPath", global.textureDumpDir);
         putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txHiresVramLimit", String.valueOf(game.glideN64Prefs.txHiresVramLimit) );
         putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txHresAltCRC", boolToTF( game.glideN64Prefs.txHresAltCRC ) );
@@ -315,15 +318,16 @@ class NativeConfigFiles
         mupen64plus_cfg.put( "Video-Rice", "Mipmapping", "0" );
         mupen64plus_cfg.put( "Video-Rice", "FogMethod", boolToNum( game.isRiceFogEnabled ) );
 
-        mupen64plus_cfg.put( "Video-Angrylion-Plus", "Parallel", boolToTF( game.angrylionPlusPrefs.parallel ) );
-        mupen64plus_cfg.put( "Video-Angrylion-Plus", "BusyLoop", boolToTF( game.angrylionPlusPrefs.busyLoop ) );
-        mupen64plus_cfg.put( "Video-Angrylion-Plus", "NumWorkers", String.valueOf(game.angrylionPlusPrefs.numWorkers));
-        mupen64plus_cfg.put( "Video-Angrylion-Plus", "ViMode", String.valueOf(game.angrylionPlusPrefs.viMode) );
-        mupen64plus_cfg.put( "Video-Angrylion-Plus", "ViInterpolation", String.valueOf(game.angrylionPlusPrefs.viInterpolation) );
-        mupen64plus_cfg.put( "Video-Angrylion-Plus", "ViWidescreen", boolToTF( game.angrylionPlusPrefs.viWidescreen ) );
-        mupen64plus_cfg.put( "Video-Angrylion-Plus", "ViHideOverscan", boolToTF( game.angrylionPlusPrefs.viHideOverscan ) );
-        mupen64plus_cfg.put( "Video-Angrylion-Plus", "ViIntegerScaling", boolToTF( game.angrylionPlusPrefs.viIntegerScaling ) );
-        mupen64plus_cfg.put( "Video-Angrylion-Plus", "DpCompat", String.valueOf(game.angrylionPlusPrefs.dpCompatibilityMode) );
+        mupen64plus_cfg.put( "Video-AngrylionPlus", "Parallel", boolToTF( game.angrylionPlusPrefs.parallel ) );
+        mupen64plus_cfg.put( "Video-AngrylionPlus", "BusyLoop", boolToTF( game.angrylionPlusPrefs.busyLoop ) );
+        mupen64plus_cfg.put( "Video-AngrylionPlus", "NumWorkers", String.valueOf(game.angrylionPlusPrefs.numWorkers));
+        mupen64plus_cfg.put( "Video-AngrylionPlus", "ViMode", String.valueOf(game.angrylionPlusPrefs.viMode) );
+        mupen64plus_cfg.put( "Video-AngrylionPlus", "ViInterpolation", String.valueOf(game.angrylionPlusPrefs.viInterpolation) );
+        mupen64plus_cfg.put( "Video-AngrylionPlus", "ViWidescreen", boolToTF( game.angrylionPlusPrefs.viWidescreen ) );
+        mupen64plus_cfg.put( "Video-AngrylionPlus", "ViHideOverscan", boolToTF( game.angrylionPlusPrefs.viHideOverscan ) );
+        mupen64plus_cfg.put( "Video-AngrylionPlus", "ViIntegerScaling", boolToTF( game.angrylionPlusPrefs.viIntegerScaling ) );
+        mupen64plus_cfg.put( "Video-AngrylionPlus", "ViVsync", boolToTF( game.angrylionPlusPrefs.viVsync ) );
+        mupen64plus_cfg.put( "Video-AngrylionPlus", "DpCompat", String.valueOf(game.angrylionPlusPrefs.dpCompatibilityMode) );
 
         mupen64plus_cfg.put( "Video-Parallel", "ScreenWidth", String.valueOf( renderWidth ) );
         mupen64plus_cfg.put( "Video-Parallel", "ScreenHeight", String.valueOf( renderHeight ) );
@@ -360,7 +364,7 @@ class NativeConfigFiles
         return b ? "1" : "0";
     }
 
-    private static void readHiResSettings( GamePrefs game, GlobalPrefs global)
+    private static void readHiResSettings( GamePrefs game, GlobalPrefs global, AeBridgeLibrary aeBridge )
     {
         final String hiResHtc = global.textureCacheDir + "/" + game.gameHeaderName + "_HIRESTEXTURES.htc";
         final String hiResHts = global.textureCacheDir + "/" + game.gameHeaderName + "_HIRESTEXTURES.hts";
@@ -385,17 +389,43 @@ class NativeConfigFiles
 
             try
             {
-                stream = new FileInputStream(actualFile);
+                final byte[] buffer = new byte[4];
+                int readInput = 0;
+
                 if (!txHiresTextureFileStorage)
                 {
-                    stream = new GZIPInputStream(stream);
+                    // Check magic bytes to distinguish zstd (GLideN64 >= 2023) from legacy gzip .htc caches
+                    final byte[] magic = new byte[4];
+                    int magicRead;
+                    try (FileInputStream magicStream = new FileInputStream(actualFile)) {
+                        magicRead = magicStream.read(magic);
+                    }
+                    final boolean isZstd = magicRead == 4
+                            && (magic[0] & 0xFF) == 0x28
+                            && (magic[1] & 0xFF) == 0xB5
+                            && (magic[2] & 0xFF) == 0x2F
+                            && (magic[3] & 0xFF) == 0xFD;
+
+                    if (isZstd) {
+                        if (aeBridge != null) {
+                            readInput = aeBridge.readZstdFilePrefix(actualFile.getAbsolutePath(), buffer, buffer.length);
+                        }
+                        if (readInput < buffer.length) {
+                            hiresTexHTCPresent = false;
+                            return;
+                        }
+                    } else {
+                        stream = new GZIPInputStream(new FileInputStream(actualFile));
+                        readInput = stream.read(buffer);
+                    }
+                }
+                else
+                {
+                    stream = new FileInputStream(actualFile);
+                    readInput = stream.read(buffer);
                 }
 
-                final byte[] buffer = new byte[4];
-
-                int readInput = stream.read(buffer);
-
-                if (readInput != 0) {
+                if (readInput == buffer.length) {
                     final ByteBuffer wrapped = ByteBuffer.wrap(buffer);
                     wrapped.order(ByteOrder.LITTLE_ENDIAN);
                     final int config = wrapped.getInt();

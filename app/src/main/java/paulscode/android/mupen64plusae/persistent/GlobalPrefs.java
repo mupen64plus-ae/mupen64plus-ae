@@ -290,6 +290,9 @@ public class GlobalPrefs
     /** Enable threading in GLideN64*/
     public final boolean threadedGLideN64;
 
+    /** Enable async shader compilation in GLideN64 */
+    public final boolean asyncShaderCompilationGLideN64;
+
     /** Enable GLideN64 hybrid texture filter*/
     public final boolean hybridTextureFilterGLideN64;
 
@@ -633,6 +636,7 @@ public class GlobalPrefs
         }
 
         threadedGLideN64 = mPreferences.getBoolean( "threadedGLideN64", true );
+        asyncShaderCompilationGLideN64 = mPreferences.getBoolean( "asyncShaderCompilationGLideN64", true );
         hybridTextureFilterGLideN64 = mPreferences.getBoolean( "hybridTextureFilter_v2", true );
 
         // Audio prefs

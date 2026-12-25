@@ -180,6 +180,9 @@ public class GLideN64Prefs {
     /** Dump textures */
     public final boolean txDump;
 
+    /** Use strong CRC for texture dump */
+    public final boolean txStrongCRC;
+
     /** Limit hi-res textures size in VRAM (in MB, 0 = no limit) */
     public final long txHiresVramLimit;
 
@@ -239,6 +242,7 @@ public class GLideN64Prefs {
         txEnhancedTextureFileStorage = emulationProfile.get( "txEnhancedTextureFileStorage", "False" ).equals( "True" );
         txHiresTextureFileStorage = emulationProfile.get( "txHiresTextureFileStorage", "False" ).equals( "True" );
         txDump = emulationProfile.get( "txDump", "False" ).equals( "True" );
+        txStrongCRC = emulationProfile.get( "txStrongCRC", "False" ).equals( "True" );
 
         ActivityManager actManager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
         ActivityManager.MemoryInfo memInfo = new ActivityManager.MemoryInfo();

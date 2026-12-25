@@ -19,7 +19,7 @@ public class AngrylionPlusPrefs {
     /** VI mode (0=Filtered, 1=Unfiltered, 2=Depth, 3=Coverage) */
     public final int viMode;
 
-    /** Scaling interpolation type (0=NN, 1=Linear) */
+    /** Scaling interpolation type (0=Blocky/NN, 1=Blurry/Linear, 2=Soft) */
     public final int viInterpolation;
 
     /** Use anamorphic 16:9 output mode if True */
@@ -30,6 +30,9 @@ public class AngrylionPlusPrefs {
 
     /** Display upscaled pixels as groups of 1x1, 2x2, 3x3, etc. if True */
     public final boolean viIntegerScaling;
+
+    /** Enable vsync to prevent tearing */
+    public final boolean viVsync;
 
     /** Compatibility mode (0=Fast 1=Moderate 2=Slow */
     public final int dpCompatibilityMode;
@@ -45,6 +48,7 @@ public class AngrylionPlusPrefs {
         viWidescreen = false;
         viHideOverscan = emulationProfile.get( "viHideOverscan", "False" ).equals( "True" );
         viIntegerScaling = emulationProfile.get( "viIntegerScaling", "True" ).equals( "True" );
-        dpCompatibilityMode = getSafeInt(emulationProfile, "DpCompat", 0);;
+        viVsync = emulationProfile.get( "viVsync", "False" ).equals( "True" );
+        dpCompatibilityMode = getSafeInt(emulationProfile, "DpCompat", 0);
     }
 }

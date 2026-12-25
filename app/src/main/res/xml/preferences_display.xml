@@ -108,6 +108,12 @@
 
     <androidx.preference.CheckBoxPreference
         android:defaultValue="true"
+        android:key="asyncShaderCompilationGLideN64"
+        android:summary="@string/gliden64_async_shader_compilation_summary"
+        android:title="@string/gliden64_async_shader_compilation_title" />
+
+    <androidx.preference.CheckBoxPreference
+        android:defaultValue="true"
         android:key="hybridTextureFilter_v2"
         android:summary="@string/gliden64_hybrid_filter_summary"
         android:title="@string/gliden64_hybrid_filter_title" />
