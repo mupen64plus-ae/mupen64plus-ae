@@ -1,6 +1,6 @@
 /*
   SDL_net:  An example cross-platform network library for use with SDL
-  Copyright (C) 1997-2022 Sam Lantinga <slouken@libsdl.org>
+  Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>
   Copyright (C) 2012 Simeon Maxein <smaxein@googlemail.com>
 
   This software is provided 'as-is', without any express or implied
@@ -183,7 +183,7 @@ int SDLNet_ResolveHost(IPaddress *address, const char *host, Uint16 port)
 
             hp = gethostbyname(host);
             if ( hp ) {
-                SDL_memcpy(&address->host,hp->h_addr,hp->h_length);
+                SDL_memcpy(&address->host,hp->h_addr_list[0],hp->h_length);
             } else {
                 retval = -1;
             }
@@ -270,10 +270,12 @@ int SDLNet_GetLocalAddresses(IPaddress *addresses, int maxcount)
     }
 
     if ((dwRetVal = GetAdaptersInfo(pAdapterInfo, &ulOutBufLen)) == ERROR_BUFFER_OVERFLOW) {
-        pAdapterInfo = (IP_ADAPTER_INFO *) SDL_realloc(pAdapterInfo, ulOutBufLen);
-        if (pAdapterInfo == NULL) {
+        PIP_ADAPTER_INFO pAdapterInfoTmp = (PIP_ADAPTER_INFO) SDL_realloc(pAdapterInfo, ulOutBufLen);
+        if (pAdapterInfoTmp == NULL) {
+            SDL_free(pAdapterInfo);
             return 0;
         }
+        pAdapterInfo = pAdapterInfoTmp;
         dwRetVal = GetAdaptersInfo(pAdapterInfo, &ulOutBufLen);
     }
 

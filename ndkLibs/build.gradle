@@ -19,7 +19,7 @@ tasks.register('stagePrefabHeaders', Sync) {
     }
 
     // miniupnpc headers (included as <miniupnpc/miniupnpc.h>, etc.)
-    from('miniupnp/miniupnpc') {
+    from('miniupnp/miniupnpc/include') {
         include '*.h'
         into 'miniupnp/miniupnpc'
     }

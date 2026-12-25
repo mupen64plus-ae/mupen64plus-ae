@@ -27,7 +27,7 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 */
 #ifdef __linux__
-#define _BSD_SOURCE 1
+#define _DEFAULT_SOURCE 1
 #endif
 #include <string.h>
 #include <time.h>
@@ -207,10 +207,15 @@ NATPMP_LIBSPEC int readnatpmpresponse(natpmp_t * p, natpmpresp_t * response)
 	unsigned char buf[16];
 	struct sockaddr_in addr;
 	socklen_t addrlen = sizeof(addr);
+	int ret;
+#ifdef _WIN32
+	int n;
+#else
 	ssize_t n;
-	if(!p)
+#endif
+	if(!p || !response)
 		return NATPMP_ERR_INVALIDARGS;
-	n = recvfrom(p->s, buf, sizeof(buf), 0,
+	n = recvfrom(p->s, (char *)buf, sizeof(buf), 0,
 	             (struct sockaddr *)&addr, &addrlen);
 	if(n<0)
 #ifdef _WIN32
@@ -220,65 +225,68 @@ NATPMP_LIBSPEC int readnatpmpresponse(natpmp_t * p, natpmpresp_t * response)
 #endif
 		/*case EAGAIN:*/
 		case EWOULDBLOCK:
-			n = NATPMP_TRYAGAIN;
+			ret = NATPMP_TRYAGAIN;
 			break;
 		case ECONNREFUSED:
-			n = NATPMP_ERR_NOGATEWAYSUPPORT;
+			ret = NATPMP_ERR_NOGATEWAYSUPPORT;
 			break;
 		default:
-			n = NATPMP_ERR_RECVFROM;
+			ret = NATPMP_ERR_RECVFROM;
 		}
 	/* check that addr is correct (= gateway) */
 	else if(addr.sin_addr.s_addr != p->gateway)
-		n = NATPMP_ERR_WRONGPACKETSOURCE;
+		ret = NATPMP_ERR_WRONGPACKETSOURCE;
 	else {
-		response->resultcode = ntohs(*((uint16_t *)(buf + 2)));
-		response->epoch = ntohl(*((uint32_t *)(buf + 4)));
+		response->resultcode = (buf[2] << 8) | buf[3];
+		response->epoch = ((uint32_t)buf[4] << 24) | ((uint32_t)buf[5] << 16) |
+		                  ((uint32_t)buf[6] << 8) | (uint32_t)buf[7];
 		if(buf[0] != 0)
-			n = NATPMP_ERR_UNSUPPORTEDVERSION;
+			ret = NATPMP_ERR_UNSUPPORTEDVERSION;
 		else if(buf[1] < 128 || buf[1] > 130)
-			n = NATPMP_ERR_UNSUPPORTEDOPCODE;
+			ret = NATPMP_ERR_UNSUPPORTEDOPCODE;
 		else if(response->resultcode != 0) {
 			switch(response->resultcode) {
 			case 1:
-				n = NATPMP_ERR_UNSUPPORTEDVERSION;
+				ret = NATPMP_ERR_UNSUPPORTEDVERSION;
 				break;
 			case 2:
-				n = NATPMP_ERR_NOTAUTHORIZED;
+				ret = NATPMP_ERR_NOTAUTHORIZED;
 				break;
 			case 3:
-				n = NATPMP_ERR_NETWORKFAILURE;
+				ret = NATPMP_ERR_NETWORKFAILURE;
 				break;
 			case 4:
-				n = NATPMP_ERR_OUTOFRESOURCES;
+				ret = NATPMP_ERR_OUTOFRESOURCES;
 				break;
 			case 5:
-				n = NATPMP_ERR_UNSUPPORTEDOPCODE;
+				ret = NATPMP_ERR_UNSUPPORTEDOPCODE;
 				break;
 			default:
-				n = NATPMP_ERR_UNDEFINEDERROR;
+				ret = NATPMP_ERR_UNDEFINEDERROR;
 			}
 		} else {
 			response->type = buf[1] & 0x7f;
 			if(buf[1] == 128) {
-				//response->publicaddress.addr = *((uint32_t *)(buf + 8));
-				response->pnu.publicaddress.addr.s_addr = *((uint32_t *)(buf + 8));
-				n = 0;
+				memcpy(&response->pnu.publicaddress.addr.s_addr, buf + 8, 4);
+				ret = 0;
 			} else {
 				/* check that the private port matches our current request */
-				if(*(uint16_t*)(p->pending_request + 4) == *((uint16_t*)(buf + 8))) {
-					response->pnu.newportmapping.privateport = ntohs(*((uint16_t*)(buf + 8)));
-					response->pnu.newportmapping.mappedpublicport = ntohs(*((uint16_t*)(buf + 10)));
-					response->pnu.newportmapping.lifetime = ntohl(*((uint32_t*)(buf + 12)));
-					n = 0;
+				if(p->pending_request[4] == buf[8] && p->pending_request[5] == buf[9]) {
+					response->pnu.newportmapping.privateport = (buf[8] << 8) | buf[9];
+					response->pnu.newportmapping.mappedpublicport = (buf[10] << 8) | buf[11];
+					response->pnu.newportmapping.lifetime = ((uint32_t)buf[12] << 24) |
+					                                        ((uint32_t)buf[13] << 16) |
+					                                        ((uint32_t)buf[14] << 8) |
+					                                        (uint32_t)buf[15];
+					ret = 0;
 				} else {
 					/* ignore the old response and continue waiting */
-					n = NATPMP_TRYAGAIN;
+					ret = NATPMP_TRYAGAIN;
 				}
 			}
 		}
 	}
-	return n;
+	return ret;
 }
 
 NATPMP_LIBSPEC int readnatpmpresponseorretry(natpmp_t * p, natpmpresp_t * response)
@@ -315,7 +323,14 @@ NATPMP_LIBSPEC int readnatpmpresponseorretry(natpmp_t * p, natpmpresp_t * respon
 			}
 		}
 	} else {
-		p->has_pending_request = 0;
+		// check the response type
+		// we may receive reply from another type being reply to previous request because of network latency and retry mechanisms
+		if (p->pending_request[1] != response->type) {
+			n = NATPMP_TRYAGAIN;
+			// not a timeout : DON'T increment p->try_number and keep p->retry_time to trigger immediate receive retry, without new sending
+		} else {
+			p->has_pending_request = 0;
+		}
 	}
 	return n;
 }

@@ -387,7 +387,7 @@ endif(ANDROID)
 
 if(ANDROID)
   find_package(ndk-libs REQUIRED CONFIG)
-  set(FREETYPE_LIBRARIES ndk-libs::freetype ndk-libs::png z)
+  set(FREETYPE_LIBRARIES ndk-libs::freetype z)
 else(ANDROID)
   if(UNIX OR BCMHOST)
     set( FREETYPE_INCLUDE_DIRS "/usr/include/freetype2/" )

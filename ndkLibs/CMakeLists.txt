@@ -43,6 +43,7 @@ if(ANDROID_ABI STREQUAL "armeabi-v7a" OR ANDROID_ABI STREQUAL "arm64-v8a")
     list(APPEND PNG_SOURCES
         png/arm/arm_init.c
         png/arm/filter_neon_intrinsics.c
+        png/arm/palette_neon_intrinsics.c
     )
     if(ANDROID_ABI STREQUAL "armeabi-v7a")
         list(APPEND PNG_SOURCES png/arm/filter_neon.S)
@@ -65,43 +66,16 @@ endif()
 target_link_libraries(png PUBLIC z m)
 
 # ==============================================================================
-# 2. freetype (static)
+# 2. freetype (static, via upstream CMakeLists.txt)
 # ==============================================================================
-set(FREETYPE_SOURCES
-    freetype/src/base/ftbbox.c
-    freetype/src/base/ftbitmap.c
-    freetype/src/base/ftfstype.c
-    freetype/src/base/ftglyph.c
-    freetype/src/base/ftlcdfil.c
-    freetype/src/base/ftstroke.c
-    freetype/src/base/fttype1.c
-    freetype/src/base/ftxf86.c
-    freetype/src/base/ftbase.c
-    freetype/src/base/ftsystem.c
-    freetype/src/base/ftinit.c
-    freetype/src/base/ftgasp.c
-    freetype/src/gzip/ftgzip.c
-    freetype/src/raster/raster.c
-    freetype/src/sfnt/sfnt.c
-    freetype/src/smooth/smooth.c
-    freetype/src/autofit/autofit.c
-    freetype/src/truetype/truetype.c
-    freetype/src/cff/cff.c
-    freetype/src/psnames/psnames.c
-    freetype/src/pshinter/pshinter.c
-)
-
-add_library(freetype STATIC ${FREETYPE_SOURCES})
-target_include_directories(freetype
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/freetype/include
-    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/freetype/builds
-)
-target_compile_definitions(freetype PRIVATE
-    DARWIN_NO_CARBON
-    FT2_BUILD_LIBRARY
-)
-target_compile_options(freetype PRIVATE -O2 -fPIC -DPIC -fno-omit-frame-pointer)
-target_link_libraries(freetype PUBLIC png z m)
+set(BUILD_SHARED_LIBS OFF)
+set(DISABLE_FORCE_DEBUG_POSTFIX ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_HARFBUZZ ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_BZIP2 ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_BROTLI ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_PNG ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_ZLIB OFF CACHE BOOL "" FORCE)
+add_subdirectory(freetype)
 
 # ==============================================================================
 # 3. EGLLoader (static)
@@ -182,6 +156,7 @@ add_library(SDL2_net STATIC
 )
 target_include_directories(SDL2_net
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/SDL_net/include
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/SDL_net/src
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/SDL2_stub
 )
 target_compile_definitions(SDL2_net PRIVATE
@@ -204,7 +179,6 @@ set(SOUNDTOUCH_SOURCES
     soundtouch/source/SoundTouch/FIRFilter.cpp
     soundtouch/source/SoundTouch/cpu_detect_x86.cpp
     soundtouch/source/SoundTouch/sse_optimized.cpp
-    soundtouch/source/SoundStretch/WavFile.cpp
     soundtouch/source/SoundTouch/RateTransposer.cpp
     soundtouch/source/SoundTouch/SoundTouch.cpp
     soundtouch/source/SoundTouch/InterpolateCubic.cpp
@@ -247,29 +221,30 @@ target_link_libraries(soundtouch_fp PUBLIC log)
 # 7. miniupnp (static)
 # ==============================================================================
 set(MINIUPNP_SOURCES
-    miniupnp/miniupnpc/addr_is_reserved.c
-    miniupnp/miniupnpc/connecthostport.c
-    miniupnp/miniupnpc/igd_desc_parse.c
-    miniupnp/miniupnpc/minisoap.c
-    miniupnp/miniupnpc/minissdpc.c
-    miniupnp/miniupnpc/miniupnpc.c
-    miniupnp/miniupnpc/miniwget.c
-    miniupnp/miniupnpc/minixml.c
-    miniupnp/miniupnpc/minixmlvalid.c
-    miniupnp/miniupnpc/portlistingparse.c
-    miniupnp/miniupnpc/receivedata.c
-    miniupnp/miniupnpc/upnpcommands.c
-    miniupnp/miniupnpc/upnpdev.c
-    miniupnp/miniupnpc/upnperrors.c
-    miniupnp/miniupnpc/upnpreplyparse.c
+    miniupnp/miniupnpc/src/addr_is_reserved.c
+    miniupnp/miniupnpc/src/connecthostport.c
+    miniupnp/miniupnpc/src/igd_desc_parse.c
+    miniupnp/miniupnpc/src/minisoap.c
+    miniupnp/miniupnpc/src/minissdpc.c
+    miniupnp/miniupnpc/src/miniupnpc.c
+    miniupnp/miniupnpc/src/miniwget.c
+    miniupnp/miniupnpc/src/minixml.c
+    miniupnp/miniupnpc/src/minixmlvalid.c
+    miniupnp/miniupnpc/src/portlistingparse.c
+    miniupnp/miniupnpc/src/receivedata.c
+    miniupnp/miniupnpc/src/upnpcommands.c
+    miniupnp/miniupnpc/src/upnpdev.c
+    miniupnp/miniupnpc/src/upnperrors.c
+    miniupnp/miniupnpc/src/upnpreplyparse.c
 )
 
 add_library(miniupnp STATIC ${MINIUPNP_SOURCES})
 target_include_directories(miniupnp
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/miniupnp
+    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/miniupnp/miniupnpc/include
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/miniupnp/miniupnpc/src
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/miniupnp-build
 )
-target_compile_definitions(miniupnp PRIVATE __STDC_CONSTANT_MACROS)
+target_compile_definitions(miniupnp PRIVATE __STDC_CONSTANT_MACROS MINIUPNP_STATICLIB)
 if(ANDROID_ABI STREQUAL "x86")
     target_compile_definitions(miniupnp PRIVATE _M_IX86)
 elseif(ANDROID_ABI STREQUAL "x86_64")
