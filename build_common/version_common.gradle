@@ -12,8 +12,8 @@ plugins.withId('com.android.application') {
     android {
         defaultConfig {
             targetSdk = 37
-            versionCode = 249
-            versionName = "3.0.249 (beta)"
+            versionCode = 400
+            versionName = "3.0.400 (beta)"
         }
     }
 }
