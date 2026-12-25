@@ -68,6 +68,12 @@ void vk_blit(unsigned &width, unsigned &height)
 
 		scanout.fence->wait();
 		uint8_t* color_data = screen_get_texture_data();
+		if (!color_data)
+		{
+			width = 0;
+			height = 0;
+			return;
+		}
 		memcpy(color_data, device->map_host_buffer(*scanout.buffer, Vulkan::MEMORY_ACCESS_READ_BIT),
 			   width * height * sizeof(uint32_t));
 		device->unmap_host_buffer(*scanout.buffer, Vulkan::MEMORY_ACCESS_READ_BIT);

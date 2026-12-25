@@ -2,6 +2,7 @@
 #include "gfx_m64p.h"
 #include "parallel_imp.h"
 
+#include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
 #include <stdbool.h>
@@ -82,6 +83,7 @@ static GLuint vao;
 static GLuint buffer;
 static GLuint texture[2];
 static uint8_t *buffer_data;
+static bool use_pbo;
 static uint32_t buffer_size = (640*8) * (480*8) * sizeof(uint32_t);
 
 int32_t tex_width[2];
@@ -184,9 +186,14 @@ static GLuint gl_shader_link(GLuint vert, GLuint frag)
 
 void screen_write(struct frame_buffer *fb)
 {
+    if (!buffer_data)
+    {
+        return;
+    }
     bool buffer_size_changed = tex_width[toggle_buffer] != fb->width || tex_height[toggle_buffer] != fb->height;
-    char* offset = NULL;
-    offset += toggle_buffer * buffer_size;
+    const void* pixels = use_pbo
+        ? (const void*)(uintptr_t)(toggle_buffer * buffer_size)
+        : (const void*)(buffer_data + (toggle_buffer * buffer_size));
 
     glBindTexture(GL_TEXTURE_2D, texture[toggle_buffer]);
     // check if the framebuffer size has changed
@@ -198,13 +205,13 @@ void screen_write(struct frame_buffer *fb)
         glPixelStorei(GL_UNPACK_ROW_LENGTH, fb->pitch);
         // reallocate texture buffer on GPU
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, tex_width[toggle_buffer],
-                     tex_height[toggle_buffer], 0, TEX_FORMAT, TEX_TYPE, offset);
+                     tex_height[toggle_buffer], 0, TEX_FORMAT, TEX_TYPE, pixels);
     }
     else
     {
         // copy local buffer to GPU texture buffer
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, tex_width[toggle_buffer], tex_height[toggle_buffer],
-                        TEX_FORMAT, TEX_TYPE, offset);
+                        TEX_FORMAT, TEX_TYPE, pixels);
     }
 
     toggle_buffer = !toggle_buffer;
@@ -262,15 +269,30 @@ void gl_screen_clear(void)
 
 void gl_screen_close(void)
 {
-    glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
+    if (use_pbo)
+    {
+        glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
+        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+        glDeleteBuffers(1, &buffer);
+    }
+    else
+    {
+        free(buffer_data);
+    }
+    buffer_data = NULL;
+    buffer = 0;
+    use_pbo = false;
     glDeleteTextures(2, &texture[0]);
     glDeleteVertexArrays(1, &vao);
-    glDeleteBuffers(1, &buffer);
     glDeleteProgram(program);
 }
 
 uint8_t* screen_get_texture_data()
 {
+    if (!buffer_data)
+    {
+        return NULL;
+    }
     return buffer_data + (toggle_buffer * buffer_size);
 }
 
@@ -372,10 +394,30 @@ void screen_init()
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
-    glGenBuffers(1, &buffer);
-    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, buffer);
-    glBufferStorage(GL_PIXEL_UNPACK_BUFFER, buffer_size * 2, 0, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
-    buffer_data = glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, buffer_size * 2, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
+    use_pbo = false;
+    buffer = 0;
+    buffer_data = NULL;
+    if (glBufferStorage != NULL)
+    {
+        glGenBuffers(1, &buffer);
+        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, buffer);
+        glBufferStorage(GL_PIXEL_UNPACK_BUFFER, buffer_size * 2, 0, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
+        buffer_data = glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, buffer_size * 2, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
+        if (buffer_data != NULL)
+        {
+            use_pbo = true;
+        }
+        else
+        {
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+            glDeleteBuffers(1, &buffer);
+            buffer = 0;
+        }
+    }
+    if (!use_pbo)
+    {
+        buffer_data = (uint8_t *)malloc(buffer_size * 2);
+    }
 
     // check if there was an error when using any of the commands above
     gl_check_errors();
