@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/mupen64plus-ae/parallel-rsp.git
 	branch = master
-	commit = a6566dad6c09a925e7ae7d714b8fd24fb9667627
-	parent = ba065e8cd0c40ec4f03c3010be589ff1a4366775
+	commit = 2e40e6e59b112de8e83fa07136d615edfcd8266d
+	parent = 6621a94f2eaf2d9e39ca783aa8ba6860f8bd3333
 	method = merge
-	cmdver = 0.4.0
+	cmdver = 0.4.9

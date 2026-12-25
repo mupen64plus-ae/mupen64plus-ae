@@ -2,8 +2,8 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #else
-#include <sys/mman.h>
 #include <unistd.h>
+#include <sys/mman.h>
 #endif
 #include <limits>
 #include <algorithm>
@@ -14,7 +14,11 @@ namespace RSP
 {
 namespace JIT
 {
+#ifdef IOS // iOS/tvOS is 64bit but does not allow an infinite amount of VA space
+static constexpr bool huge_va = false;
+#else
 static constexpr bool huge_va = std::numeric_limits<size_t>::max() > 0x100000000ull;
+#endif
 // On 64-bit systems, we will never allocate more than one block, this is important since we must ensure that
 // relative jumps are reachable in 32-bits.
 // We won't actually allocate 1 GB on 64-bit, but just reserve VA space for it, which we have basically an infinite amount of.
@@ -30,25 +34,18 @@ Allocator::~Allocator()
 #endif
 }
 
-static size_t get_page_size()
-{
-#ifdef _WIN32
-	SYSTEM_INFO si;
-	GetSystemInfo(&si);
-	return static_cast<size_t>(si.dwPageSize);
-#else
-	static const size_t page_size = []() {
-		long ps = sysconf(_SC_PAGESIZE);
-		return ps > 0 ? static_cast<size_t>(ps) : size_t(4096);
-	}();
-	return page_size;
-#endif
-}
-
 static size_t align_page(size_t offset)
 {
-	const size_t mask = get_page_size() - 1;
-	return (offset + mask) & ~mask;
+#ifndef _WIN32
+	static const size_t page_mask = []() {
+		long ps = sysconf(_SC_PAGESIZE);
+		return (ps > 0 ? static_cast<size_t>(ps) : size_t(4096)) - 1;
+	}();
+	return (offset + page_mask) & ~page_mask;
+#else
+	size_t pagesize = 4095;
+	return (offset + pagesize) & ~size_t(pagesize);
+#endif
 }
 
 static bool commit_read_write(void *ptr, size_t size)

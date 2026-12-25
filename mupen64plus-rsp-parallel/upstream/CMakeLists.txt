@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 3.5)
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_C_STANDARD 99)
 project(parallel-rsp LANGUAGES CXX C)
@@ -44,7 +44,6 @@ add_library(${NAME_PLUGIN_M64P} SHARED
 		arch/simd/rsp/vcmp.h
 		arch/simd/rsp/vdivh.h
 		arch/simd/rsp/vmac.h
-		arch/simd/rsp/vmov.h
 		arch/simd/rsp/vmrg.h
 		arch/simd/rsp/vmudh.h
 		arch/simd/rsp/vmul.h
@@ -93,6 +92,7 @@ if (PARALLEL_RSP_BAKED_LIGHTNING)
 		target_sources(lightning PRIVATE win32/mman/sys/mman.c)
 		target_include_directories(lightning PRIVATE win32/mman)
 	endif()
+	target_compile_definitions(lightning PUBLIC HAVE_MMAP=1)
 endif()
 target_link_libraries(${NAME_PLUGIN_M64P} PUBLIC lightning)
 #target_compile_definitions(${NAME_PLUGIN_M64P} PUBLIC DEBUG_JIT)
