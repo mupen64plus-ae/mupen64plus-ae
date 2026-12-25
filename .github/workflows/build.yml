@@ -8,20 +8,16 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: android-actions/setup-android@v4
-      with:
-        packages: |
-          platform-tools
-          cmake;3.22.1
-          ndk;28.0.13004108
-
     - uses: actions/setup-java@v6
       with:
-        java-version: 21
+        java-version: '21'
         distribution: 'temurin'
 
-    - name: Set up environment variables
+    - uses: android-actions/setup-android@v4
+
+    - name: Install Android NDK and CMake
       run: |
+        sdkmanager "cmake;3.22.1" "ndk;28.0.13004108"
         echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.0.13004108" >> "$GITHUB_ENV"
         echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
 
