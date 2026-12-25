@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/mupen64plus-ae/mupen64plus-input-raphnetraw.git
 	branch = master
-	commit = 5715b943fd70f3ed801f1493e9b92cd5b38ab84a
-	parent = c34aa0b9b29d33e62f05059f66de475f28943522
+	commit = 4ecd5343764bdf544eea3a95a03dc5f4732b526c
+	parent = c5923e220157a56173af3971ab60d9a2a9228f5c
 	method = merge
-	cmdver = 0.4.0
+	cmdver = 0.4.9
