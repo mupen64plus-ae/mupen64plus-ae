@@ -592,6 +592,11 @@ EGLint const defaultContextAttribs[] = {
         EGL_NONE
 };
 
+EGLint const defaultGlEs3ContextAttribs[] = {
+		EGL_CONTEXT_CLIENT_VERSION, 3,
+		EGL_NONE
+};
+
 EGLint const defaultGlEsContextAttribs[] = {
 		EGL_CONTEXT_CLIENT_VERSION, 2,
 		EGL_NONE
@@ -713,9 +718,27 @@ extern DECLSPEC m64p_error VidExtFuncSetMode(int Width, int Height, int BitsPerP
 		}
 
 		if (!(context = eglCreateContext(display, config, EGL_NO_CONTEXT, contextAttribs))) {
-			//If creating the context failed, just try to create a GLES2/3 context
-			//This is useful because GLideN64 requests an OpenGL 3.3 core context.
-			if (!(context = eglCreateContext(display, config, EGL_NO_CONTEXT, defaultGlEsContextAttribs))) {
+			// If creating the context failed (e.g., GLideN64/ParaLLEl request OpenGL 3.3 core),
+			// try creating a GLES 3 context first, then fall back to GLES 2.
+			size_t rtIdx = FindIndex(attribList, sizeof(attribList), EGL_RENDERABLE_TYPE);
+			if (rtIdx != static_cast<size_t>(-1)) {
+				EGLint origRt = attribList[rtIdx + 1];
+				attribList[rtIdx + 1] = EGL_OPENGL_ES3_BIT;
+				EGLConfig es3Config = nullptr;
+				EGLint es3NumConfig = 0;
+				if (eglChooseConfig(display, attribList, &es3Config, 1, &es3NumConfig) && es3NumConfig > 0) {
+					context = eglCreateContext(display, es3Config, EGL_NO_CONTEXT, defaultGlEs3ContextAttribs);
+					if (context != EGL_NO_CONTEXT) {
+						config = es3Config;
+					}
+				}
+				if (context == EGL_NO_CONTEXT) {
+					attribList[rtIdx + 1] = origRt;
+				}
+			}
+			if (context == EGL_NO_CONTEXT &&
+				!(context = eglCreateContext(display, config, EGL_NO_CONTEXT, defaultGlEs3ContextAttribs)) &&
+				!(context = eglCreateContext(display, config, EGL_NO_CONTEXT, defaultGlEsContextAttribs))) {
 				LOGE("eglCreateContext() returned error %d", eglGetError());
 				return M64ERR_INVALID_STATE;
 			}
@@ -754,7 +777,8 @@ extern DECLSPEC m64p_error VidExtFuncSetMode(int Width, int Height, int BitsPerP
 		EGLLoader::loadEGLFunctions();
 
 		const char * strVersion = reinterpret_cast<const char*>(g_glGetString(GL_VERSION));
-		isGLES2 = strstr(strVersion, "OpenGL ES 2") != nullptr;
+		LOGI("VidExtFuncSetMode: GL_VERSION=%s", strVersion ? strVersion : "(null)");
+		isGLES2 = strVersion != nullptr && strstr(strVersion, "OpenGL ES 2") != nullptr;
 	}
 
     return M64ERR_SUCCESS;
