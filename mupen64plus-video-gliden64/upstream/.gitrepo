@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/fzurita/GLideN64.git
 	branch = master
-	commit = 94af3a123beec3d066bf844500cacd32884e0c0c
-	parent = 0adf013c4492ee07220165812b5a793e8829cc4f
+	commit = 658c3b6b1e9b1461a9cc197a5194d7cc26f07323
+	parent = 2a53ea112b260124884657a059f984ab9c38b838
 	method = merge
 	cmdver = 0.4.9
