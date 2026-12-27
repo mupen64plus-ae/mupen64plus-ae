@@ -42,12 +42,16 @@ void AudioHandler::closeAudio() {
 
 void AudioHandler::closeAudioLocked() {
 	mStreamOpenSuccess = false;
+	mSoundBufferPool.abortWait();
 	if (mOutStream != nullptr) {
 		mOutStream->stop();
 		mOutStream->close();
 		mOutStream.reset();
 	}
 	// Stream callbacks are guaranteed to have stopped before resetting or freeing mWorkingBuffer
+	mPlaybackPaused = false;
+	mResetPending = false;
+	mSpeedFactor = 100;
 	reset();
 	/* Delete working buffer */
 	if (mWorkingBuffer != nullptr) {
@@ -144,6 +148,7 @@ void AudioHandler::initializeAudio(int _freq) {
 
 	reset();
 	mResetPending = false;
+	mSoundBufferPool.resetAbort();
 
 	if (openSuccess && !mPlaybackPaused.load()) {
 		mOutStream->requestStart();
@@ -156,7 +161,6 @@ void AudioHandler::pushData(const int16_t *_data, int _samples,
     	return;
     }
 
-	static int failedToStartCount = 0;
 	bool streamReady = false;
 	{
 		std::lock_guard<std::mutex> lock(mStreamMutex);
@@ -165,11 +169,11 @@ void AudioHandler::pushData(const int16_t *_data, int _samples,
 
 	if (!streamReady) {
 
-		if (failedToStartCount++ == 100) {
+		if (mFailedToStartCount++ == 100) {
 			mForceSles = 1;
 			initializeAudio(mInputFreq);
 			DebugMessage(M64MSG_WARNING, "Reinitializing audio");
-			failedToStartCount = 0;
+			mFailedToStartCount = 0;
 		}
 		return;
 	}
@@ -239,8 +243,6 @@ AudioHandler::onAudioReady(oboe::AudioStream *oboeStream, void *audioData, int32
 
 bool AudioHandler::audioProviderStretch(void *outAudioData, int32_t outNumFrames) {
 
-	static bool drainQueue = false;
-
 	//Sound queue ran dry, device is running slow
 	int ranDry;
 
@@ -253,8 +255,6 @@ bool AudioHandler::audioProviderStretch(void *outAudioData, int32_t outNumFrames
 	static const double maxSlowValue = 10.0;
 	static const float maxRateOffset = 0.5;
 	static const float defaultSampleLength = 0.008336;
-
-	static double prevTime = 0;
 
 	int queueLength = static_cast<int>(static_cast<float>(mSoundTouch.numSamples())/static_cast<float>(mOutputFreq)*1000);
 
@@ -271,9 +271,9 @@ bool AudioHandler::audioProviderStretch(void *outAudioData, int32_t outNumFrames
 		mSoundBufferPool.removeBufferFromPool(currQueueData.data);
 
 		//Figure out how much to slow down by
-		double timeDiff = currQueueData.timeSinceStart - prevTime;
+		double timeDiff = currQueueData.timeSinceStart - mPrevTime;
 
-		prevTime = currQueueData.timeSinceStart;
+		mPrevTime = currQueueData.timeSinceStart;
 
 		// Ignore really big numbers since that can happen because prevTime initializes to zero or negative
 		// if the game was paused
@@ -307,7 +307,7 @@ bool AudioHandler::audioProviderStretch(void *outAudioData, int32_t outNumFrames
 	int minQueueSize = static_cast<int>(mTargetBuffersMs * bufferMultiplier) + queueSizeOffset;
 	ranDry = queueLength < minQueueSize;
 
-	static const int bufferLimit = static_cast<int>(static_cast<double>(maxBufferSizeMs - 20) * bufferMultiplier) + queueSizeOffset;
+	const int bufferLimit = static_cast<int>(static_cast<double>(maxBufferSizeMs - 20) * bufferMultiplier) + queueSizeOffset;
 
 	int maxQueueSize = static_cast<int> ((mTargetBuffersMs + 60.0 + queueSizeOffset) * bufferMultiplier);
 
@@ -330,8 +330,8 @@ bool AudioHandler::audioProviderStretch(void *outAudioData, int32_t outNumFrames
 	} else {
 
 		//Game is running too fast speed up audio
-		if ((queueLength > maxQueueSize || drainQueue) && !ranDry) {
-			drainQueue = true;
+		if ((queueLength > maxQueueSize || mDrainQueue) && !ranDry) {
+			mDrainQueue = true;
 			currAdjustment = currentGameRate +
 							 static_cast<float> (queueLength - minQueueSize) /
 							 static_cast<float> (maxQueueSize - minQueueSize) *
@@ -339,7 +339,7 @@ bool AudioHandler::audioProviderStretch(void *outAudioData, int32_t outNumFrames
 		}
 		//Device can't keep up with the game
 		else if (ranDry) {
-			drainQueue = false;
+			mDrainQueue = false;
 			currAdjustment = currentGameRate +
 							 static_cast<float> (queueLength - minQueueSize) /
 							 static_cast<float> (maxQueueSize - minQueueSize) *
@@ -393,11 +393,10 @@ bool AudioHandler::audioProviderNoStretch(void *audioData, int32_t numFrames) {
 	if (mSamplingType == 0) {
 		return processAudioTrivial(mWorkingBufferValidBytes, audioData, numFrames);
 	} else {
-		static int lastSpeedFactor = mSpeedFactor.load();
 		int currentSpeedFactor = mSpeedFactor.load();
 
-		if (lastSpeedFactor != currentSpeedFactor) {
-			lastSpeedFactor = currentSpeedFactor;
+		if (mLastNoStretchSpeedFactor != currentSpeedFactor) {
+			mLastNoStretchSpeedFactor = currentSpeedFactor;
 			mSoundTouch.setTempo(static_cast<double>(currentSpeedFactor) / 100.0);
 		}
 
@@ -611,6 +610,7 @@ void AudioHandler::pausePlayback() {
 	if (!mPlaybackPaused.load()) {
 		mPlaybackPaused = true;
 		mResetPending = true;
+		mSoundBufferPool.abortWait();
 
 		if (mOutStream != nullptr && mStreamOpenSuccess.load()) {
 			mOutStream->requestStop();
@@ -627,6 +627,7 @@ void AudioHandler::resumePlayback() {
 	std::lock_guard<std::mutex> lock(mStreamMutex);
 	if (mPlaybackPaused.load()) {
 		mPlaybackPaused = false;
+		mSoundBufferPool.resetAbort();
 
 		if (mOutStream != nullptr && mStreamOpenSuccess.load()) {
 			mOutStream->requestStart();
@@ -653,6 +654,10 @@ void AudioHandler::reset()
 	mPrimeComplete = false;
 	mPrimingTimeMs = 0;
 	mWorkingBufferValidBytes = 0;
+	mFailedToStartCount = 0;
+	mDrainQueue = false;
+	mPrevTime = 0.0;
+	mLastNoStretchSpeedFactor = mSpeedFactor.load();
 	mFeedTimes.fill(0.0);
 	mGameTimes.fill(0.0);
 	mFeedTimeIndex = 0;

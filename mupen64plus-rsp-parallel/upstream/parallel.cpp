@@ -141,7 +141,11 @@ extern "C"
 
 	EXPORT void CALL RomClosed(void)
 	{
-		*RSP::rsp.SP_PC_REG = 0x00000000;
+		if (RSP::rsp.SP_PC_REG != nullptr)
+			*RSP::rsp.SP_PC_REG = 0x00000000;
+#ifndef DEBUG_JIT
+		RSP::cpu.reset_session();
+#endif
 	}
 
 	EXPORT void CALL InitiateRSP(RSP_INFO Rsp_Info, unsigned int *CycleCount)
@@ -154,6 +158,9 @@ extern "C"
 		if (Rsp_Info.DMEM == Rsp_Info.IMEM) /* usually dummy RSP data for testing */
 			return; /* DMA is not executed just because plugin initiates. */
 
+#ifndef DEBUG_JIT
+		RSP::cpu.reset_session();
+#endif
 		RSP::rsp = Rsp_Info;
 		*RSP::rsp.SP_PC_REG = 0x04001000 & 0x00000FFF; /* task init bug on Mupen64 */
 
@@ -201,6 +208,9 @@ extern "C"
 
 	EXPORT m64p_error CALL PluginShutdown(void)
 	{
+		l_DebugCallback = NULL;
+		l_DebugCallContext = NULL;
+		RSP::rsp = {};
 		return M64ERR_SUCCESS;
 	}
 

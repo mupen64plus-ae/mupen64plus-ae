@@ -158,12 +158,32 @@ extern jint JNI_OnLoad(JavaVM* vm, void* reserved)
 // JNI exported function definitions
 //*****************************************************************************
 
+static double actualXAxis[4] = {0};
+static double actualYAxis[4] = {0};
+
+static void resetInputState()
+{
+    memset(androidButtonState, 0, sizeof(androidButtonState));
+    memset(androidAnalogX, 0, sizeof(androidAnalogX));
+    memset(androidAnalogY, 0, sizeof(androidAnalogY));
+    memset(isAnalogDigital, 0, sizeof(isAnalogDigital));
+    memset(actualXAxis, 0, sizeof(actualXAxis));
+    memset(actualYAxis, 0, sizeof(actualYAxis));
+}
+
 extern "C" JNIEXPORT void Java_paulscode_android_mupen64plusae_jni_NativeInput_init(JNIEnv* env, jclass cls)
 {
     DebugMessage(M64MSG_INFO, "init()");
 
-    // Discard stale pointer
+    // Discard stale pointer and state
     controllerInfos = nullptr;
+    resetInputState();
+
+    if (mActivityClass != nullptr)
+    {
+        env->DeleteGlobalRef(mActivityClass);
+        mActivityClass = nullptr;
+    }
 
     mActivityClass = (jclass) env->NewGlobalRef(cls);
     jniRumble = env->GetStaticMethodID(cls, "rumble", "(IZ)V");
@@ -195,9 +215,17 @@ extern "C" JNIEXPORT void Java_paulscode_android_mupen64plusae_jni_NativeInput_s
 extern "C" JNIEXPORT void Java_paulscode_android_mupen64plusae_jni_NativeInput_setState(JNIEnv* env, jclass jcls, jint controllerNum, jbooleanArray mp64pButtons,
         jdouble mp64pXAxis, jdouble mp64pYAxis, jboolean isDigital)
 {
-    jboolean* elements = env->GetBooleanArrayElements(mp64pButtons, nullptr);
+    if (controllerNum < 0 || controllerNum >= 4)
+    {
+        return;
+    }
     jsize len = env->GetArrayLength(mp64pButtons);
     if (len < 16)
+    {
+        return;
+    }
+    jboolean* elements = env->GetBooleanArrayElements(mp64pButtons, nullptr);
+    if (elements == nullptr)
     {
         return;
     }
@@ -219,6 +247,9 @@ extern "C" JNIEXPORT void Java_paulscode_android_mupen64plusae_jni_NativeInput_s
 
 extern "C" JNIEXPORT void JNI_Rumble(int controllerNum, int active)
 {
+    if (mJavaVM == nullptr || mActivityClass == nullptr || jniRumble == nullptr)
+        return;
+
     JNIEnv *env;
     if (mJavaVM->GetEnv((void**) &env, JNI_VERSION_1_6) != JNI_OK)
         return;
@@ -299,6 +330,11 @@ extern "C" EXPORT m64p_error CALL PluginShutdown()
     if (!pluginInitialized)
         return M64ERR_NOT_INIT;
 
+    for (int i = 0; i < 4; i++) {
+        JNI_Rumble(i, 0);
+    }
+    controllerInfos = nullptr;
+    resetInputState();
     pluginInitialized = 0;
     return M64ERR_SUCCESS;
 }
@@ -372,8 +408,6 @@ extern "C" EXPORT void CALL GetKeys(int controllerNum, BUTTONS* keys)
 
     // Limit the speed of the analog stick under certain circumstances
     if (isAnalogDigital[controllerNum]) {
-        static double actualXAxis[4] = {0};
-        static double actualYAxis[4] = {0};
         static const double maxChange = 0.375;
         static const double distanceForInstantChange = 1.4375;
 
@@ -439,6 +473,11 @@ extern "C" EXPORT void CALL ReadController(int control, unsigned char* command)
 
 extern "C" EXPORT void CALL RomClosed()
 {
+    for (int i = 0; i < 4; i++) {
+        JNI_Rumble(i, 0);
+    }
+    controllerInfos = nullptr;
+    resetInputState();
 }
 
 extern "C" EXPORT int CALL RomOpen()

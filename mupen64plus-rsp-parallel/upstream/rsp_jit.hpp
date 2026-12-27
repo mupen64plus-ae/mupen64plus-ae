@@ -108,6 +108,7 @@ public:
 	}
 
 	void invalidate_imem();
+	void reset_session();
 
 	CPUState &get_state()
 	{

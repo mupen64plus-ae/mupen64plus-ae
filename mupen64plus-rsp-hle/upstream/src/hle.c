@@ -82,6 +82,7 @@ void hle_init(struct hle_t* hle,
     unsigned int* dpc_tmem,
     void* user_defined)
 {
+    memset(hle, 0, sizeof(*hle));
     hle->dram         = dram;
     hle->dmem         = dmem;
     hle->imem         = imem;

@@ -46,12 +46,19 @@ public:
 	// buffer is not valid
 	void removeBufferFromPool(PoolBufferPointer _poolBufferPointer);
 
+	// Unblock any thread waiting in createPoolBuffer
+	void abortWait();
+
+	// Allow createPoolBuffer to wait again
+	void resetAbort();
+
 private:
 	std::atomic<size_t> m_inUseStartOffset;
 	std::atomic<size_t> m_inUseEndOffset;
 	std::vector<char> m_poolBuffer;
 	std::mutex m_mutex;
 	std::atomic<bool> m_full;
+	std::atomic<bool> m_aborted{false};
 	std::condition_variable_any m_condition;
 	size_t m_maxBufferPoolSize;
 	static const size_t m_startBufferPoolSize = 1024 * 1024;

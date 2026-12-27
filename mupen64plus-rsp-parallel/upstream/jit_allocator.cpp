@@ -25,13 +25,21 @@ static constexpr bool huge_va = std::numeric_limits<size_t>::max() > 0x100000000
 static constexpr size_t block_size = huge_va ? (1024 * 1024 * 1024) : (2 * 1024 * 1024);
 Allocator::~Allocator()
 {
+	reset();
+}
+
+void Allocator::reset()
+{
 #ifdef _WIN32
 	for (auto &block : blocks)
-		VirtualFree(block.code, 0, MEM_RELEASE);
+		if (block.code)
+			VirtualFree(block.code, 0, MEM_RELEASE);
 #else
 	for (auto &block : blocks)
-		munmap(block.code, block.size);
+		if (block.code)
+			munmap(block.code, block.size);
 #endif
+	blocks.clear();
 }
 
 static size_t align_page(size_t offset)
@@ -113,8 +121,8 @@ Allocator::Block Allocator::reserve_block(size_t size)
 	block.size = size;
 	return block;
 #else
-	block.code = static_cast<uint8_t *>(mmap(nullptr, size, PROT_NONE, MAP_ANONYMOUS | MAP_PRIVATE,
-	                                         -1, 0));
+	void *mapped = mmap(nullptr, size, PROT_NONE, MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
+	block.code = (mapped == MAP_FAILED) ? nullptr : static_cast<uint8_t *>(mapped);
 	block.size = size;
 	return block;
 #endif

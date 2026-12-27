@@ -205,11 +205,23 @@ EXPORT m64p_error CALL PluginStartup(m64p_dynlib_handle CoreLibHandle, void *Con
     return M64ERR_SUCCESS;
 }
 
+static void (*l_PrevSigIllHandler)(int) = SIG_DFL;
+static int l_SigIllInstalled = 0;
+
 EXPORT m64p_error CALL PluginShutdown(void)
 {
     if (!l_PluginInit)
         return M64ERR_NOT_INIT;
 
+    if (l_SigIllInstalled) {
+        signal(SIGILL, l_PrevSigIllHandler);
+        l_PrevSigIllHandler = SIG_DFL;
+        l_SigIllInstalled = 0;
+    }
+
+    l_DebugCallback = NULL;
+    l_DebugCallContext = NULL;
+    l_ConfigRsp = NULL;
     l_PluginInit = 0;
     return M64ERR_SUCCESS;
 }
@@ -562,7 +574,10 @@ EXPORT void CALL InitiateRSP(RSP_INFO Rsp_Info, pu32 CycleCount)
     if (GBI_phase == NULL)
         GBI_phase = no_LLE;
 
-    signal(SIGILL, ISA_op_illegal);
+    if (!l_SigIllInstalled) {
+        l_PrevSigIllHandler = signal(SIGILL, ISA_op_illegal);
+        l_SigIllInstalled = 1;
+    }
 #ifndef _WIN32
     // Core always has 16 MB allocated
     su_max_address = 0xFFFFFF; /* 16 MiB */
@@ -582,7 +597,14 @@ EXPORT void CALL InitiateRSP(RSP_INFO Rsp_Info, pu32 CycleCount)
 
 EXPORT void CALL RomClosed(void)
 {
-    GET_RCP_REG(SP_PC_REG) = 0x04001000;
+    if (l_SigIllInstalled) {
+        signal(SIGILL, l_PrevSigIllHandler);
+        l_PrevSigIllHandler = SIG_DFL;
+        l_SigIllInstalled = 0;
+    }
+    if (GET_RSP_INFO(SP_PC_REG) != NULL) {
+        GET_RCP_REG(SP_PC_REG) = 0x04001000;
+    }
 
 /*
  * Sometimes the end user won't correctly install to the right directory. :(

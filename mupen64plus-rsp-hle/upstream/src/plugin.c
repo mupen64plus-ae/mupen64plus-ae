@@ -184,6 +184,10 @@ static void setup_rsp_fallback(const char* rsp_fallback_path)
     return;
 
 close_handle:
+    l_PluginShutdown = NULL;
+    l_DoRspCycles = NULL;
+    l_InitiateRSP = NULL;
+    l_RomClosed = NULL;
     osal_dynlib_close(handle);
 }
 
@@ -389,12 +393,13 @@ EXPORT m64p_error CALL PluginShutdown(void)
     if (!l_PluginInit)
         return M64ERR_NOT_INIT;
 
+    teardown_rsp_fallback();
+
     /* reset some local variable */
     l_DebugCallback = NULL;
     l_DebugCallContext = NULL;
     l_CoreHandle = NULL;
-
-    teardown_rsp_fallback();
+    l_ConfigRspHle = NULL;
 
     l_PluginInit = 0;
     return M64ERR_SUCCESS;

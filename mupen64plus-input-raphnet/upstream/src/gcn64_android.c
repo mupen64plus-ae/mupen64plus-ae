@@ -181,7 +181,20 @@ int gcn64_init(int verbose)
 
 void gcn64_shutdown(void)
 {
-	libusb_exit(s_libusb_context);
+	int i;
+	for (i = 0; i < s_n_devices; i++) {
+		if (s_devices[i].dev) {
+			libusb_unref_device(s_devices[i].dev);
+			s_devices[i].dev = NULL;
+		}
+	}
+	memset(s_devices, 0, sizeof(s_devices));
+	s_n_devices = 0;
+
+	if (s_libusb_context) {
+		libusb_exit(s_libusb_context);
+		s_libusb_context = NULL;
+	}
 }
 
 struct gcn64_list_ctx *gcn64_allocListCtx(void)
@@ -270,6 +283,11 @@ gcn64_hdl_t gcn64_openDevice(struct gcn64_info *dev)
 
 	if (IS_VERBOSE()) {
 		printf("'Opening' device index %d'\n", dev->index);
+	}
+
+	if (!dev || dev->index < 0 || dev->index >= s_n_devices || !s_devices[dev->index].dev) {
+		fprintf(stderr, "gcn64_openDevice: invalid device or null libusb_device\n");
+		return NULL;
 	}
 
 	hdl = malloc(sizeof(struct _gcn64_hdl_t));

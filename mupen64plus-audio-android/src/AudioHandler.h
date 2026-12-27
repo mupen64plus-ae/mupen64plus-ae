@@ -276,7 +276,7 @@ private:
 	// Size of a single hardware audio buffer in output samples */
 	int mHardwareBufferSize = defaultHardwareBufferSize;
 	// Time stretched audio enabled */
-	bool mTimeStretchEnabled = true;
+	std::atomic<bool> mTimeStretchEnabled{true};
 	// Sampling type 0=trivial 1=Soundtouch*/
 	int mSamplingType = 0;
 	// True to swap left/right channels
@@ -325,6 +325,11 @@ private:
 
 	// The number of valid bytes int the working buffer
 	int mWorkingBufferValidBytes = 0;
+
+	int mFailedToStartCount = 0;
+	bool mDrainQueue = false;
+	double mPrevTime = 0.0;
+	int mLastNoStretchSpeedFactor = 100;
 
 	// Window size used to figure out time average times
 	static const int windowSize = 15;

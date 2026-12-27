@@ -256,16 +256,45 @@ EXPORT m64p_error CALL PluginStartup(m64p_dynlib_handle CoreLibHandle, void *Con
     return M64ERR_SUCCESS;
 }
 
+static bool l_hasBeenReset = false;
+static unsigned long l_totalElapsedSamples = 0;
+static std::chrono::time_point<std::chrono::steady_clock, std::chrono::duration<double>> l_gameStartTime;
+static std::chrono::time_point<std::chrono::steady_clock, std::chrono::duration<double>> l_gameStartTimeNonAdjusted;
+static int l_lastSpeedFactor = 100;
+static bool l_lastSpeedLimiterEnabledState = false;
+static bool l_busyWait = false;
+static int l_busyWaitEnableCount = 0;
+static int l_busyWaitDisableCount = 0;
+
+static void resetTimingState(void)
+{
+    l_hasBeenReset = false;
+    l_totalElapsedSamples = 0;
+    l_gameStartTime = {};
+    l_gameStartTimeNonAdjusted = {};
+    l_lastSpeedFactor = 100;
+    l_lastSpeedLimiterEnabledState = false;
+    l_busyWait = false;
+    l_busyWaitEnableCount = 0;
+    l_busyWaitDisableCount = 0;
+}
+
 EXPORT m64p_error CALL PluginShutdown(void)
 {
     if (!l_PluginInit)
         return M64ERR_NOT_INIT;
 
     AudioHandler::get().closeAudio();
+    AudioHandler::get().setLoggingFunction(nullptr, nullptr);
 
     /* reset some local variables */
     l_DebugCallback = nullptr;
     l_DebugCallContext = nullptr;
+    l_ConfigAudio = nullptr;
+    GameFreq = defaultFrequency;
+    speed_factor = 100;
+    isUsingNetplay = false;
+    resetTimingState();
     l_PluginInit = 0;
 
     return M64ERR_SUCCESS;
@@ -331,15 +360,6 @@ EXPORT void CALL AiLenChanged(void) {
     static const double minSleepNeededForReset = -5.0;
     static const double minSleepNeeded = -0.05;
     static const double maxSleepNeeded = 0.5;
-    static bool hasBeenReset = false;
-    static unsigned long totalElapsedSamples = 0;
-    static std::chrono::time_point<std::chrono::steady_clock, std::chrono::duration<double>> gameStartTime;
-    static std::chrono::time_point<std::chrono::steady_clock, std::chrono::duration<double>> gameStartTimeNonAdjusted;
-    static int lastSpeedFactor = 100;
-    static bool lastSpeedLimiterEnabledState = false;
-    static bool busyWait = false;
-    static int busyWaitEnableCount = 0;
-    static int busyWaitDisableCount = 0;
     static const int busyWaitCheck = 30;
 
     if (!l_PluginInit)
@@ -350,67 +370,66 @@ EXPORT void CALL AiLenChanged(void) {
     auto currentTime = std::chrono::steady_clock::now();
 
     //if this is the first time or we are resuming from pause
-    if (gameStartTime.time_since_epoch().count() == 0 || !hasBeenReset ||
-        lastSpeedFactor != speed_factor || lastSpeedLimiterEnabledState != coreLimiterEnabled) {
-        lastSpeedLimiterEnabledState = coreLimiterEnabled;
-        gameStartTime = currentTime;
-		gameStartTimeNonAdjusted = currentTime;
-        totalElapsedSamples = 0;
-        hasBeenReset = true;
-        totalElapsedSamples = 0;
+    if (l_gameStartTime.time_since_epoch().count() == 0 || !l_hasBeenReset ||
+        l_lastSpeedFactor != speed_factor || l_lastSpeedLimiterEnabledState != coreLimiterEnabled) {
+        l_lastSpeedLimiterEnabledState = coreLimiterEnabled;
+        l_gameStartTime = currentTime;
+		l_gameStartTimeNonAdjusted = currentTime;
+        l_totalElapsedSamples = 0;
+        l_hasBeenReset = true;
     }
 
-    lastSpeedFactor = speed_factor;
+    l_lastSpeedFactor = speed_factor;
 
     unsigned int LenReg = *AudioInfo.AI_LEN_REG;
     unsigned char *inputAudio = AudioInfo.RDRAM + (*AudioInfo.AI_DRAM_ADDR_REG & 0xFFFFFF);
 
     // Push data to the audio handler
-    std::chrono::duration<double> timeSinceStart = currentTime - gameStartTime;
-    std::chrono::duration<double> timeSinceStartNonAdjusted = currentTime - gameStartTimeNonAdjusted;
+    std::chrono::duration<double> timeSinceStart = currentTime - l_gameStartTime;
+    std::chrono::duration<double> timeSinceStartNonAdjusted = currentTime - l_gameStartTimeNonAdjusted;
 	AudioHandler::get().pushData(reinterpret_cast<int16_t*>(inputAudio), LenReg/N64_SAMPLE_BYTES, timeSinceStartNonAdjusted);
 
     //Calculate total ellapsed game time
-    totalElapsedSamples += LenReg / N64_SAMPLE_BYTES;
+    l_totalElapsedSamples += LenReg / N64_SAMPLE_BYTES;
     double speedFactor = static_cast<double>(speed_factor) / 100.0;
-    double totalElapsedGameTime = ((double) totalElapsedSamples) / (double) GameFreq / speedFactor;
+    double totalElapsedGameTime = ((double) l_totalElapsedSamples) / (double) GameFreq / speedFactor;
 
     //Slow the game down if sync game to audio is enabled
     if (!coreLimiterEnabled) {
         double sleepNeeded = totalElapsedGameTime - timeSinceStart.count();
 
         if (sleepNeeded < minSleepNeededForReset || sleepNeeded > (maxSleepNeeded / speedFactor)) {
-            hasBeenReset = false;
+            l_hasBeenReset = false;
         }
 
         //We don't want to let the game get too far ahead, otherwise we may have a sudden burst of speed
         if (sleepNeeded < minSleepNeeded) {
-            gameStartTime -= std::chrono::duration<double>(minSleepNeeded);
+            l_gameStartTime -= std::chrono::duration<double>(minSleepNeeded);
         }
 
         //Enable busywait mode if we have X callbacks of negative sleep. Don't disable busywait
         //until we have X positive callbacks
         if (sleepNeeded <= 0.0) {
-            ++busyWaitEnableCount;
+            ++l_busyWaitEnableCount;
         } else {
-            busyWaitEnableCount = 0;
+            l_busyWaitEnableCount = 0;
         }
 
         // Don't busy wait until threshold is reached OR the sampling rate selection is set to "Game frequency" since
         // that corresponds to the low performance mode
-        if (busyWaitEnableCount >= busyWaitCheck && samplingRateSelection != 0) {
-            busyWait = true;
-            busyWaitEnableCount = 0;
-            busyWaitDisableCount = 0;
+        if (l_busyWaitEnableCount >= busyWaitCheck && samplingRateSelection != 0) {
+            l_busyWait = true;
+            l_busyWaitEnableCount = 0;
+            l_busyWaitDisableCount = 0;
         }
 
-        if (busyWait) {
+        if (l_busyWait) {
             if (sleepNeeded > 0) {
-                ++busyWaitDisableCount;
+                ++l_busyWaitDisableCount;
             }
 
-            if (busyWaitDisableCount == busyWaitCheck) {
-                busyWait = false;
+            if (l_busyWaitDisableCount == busyWaitCheck) {
+                l_busyWait = false;
             }
         }
 
@@ -420,7 +439,7 @@ EXPORT void CALL AiLenChanged(void) {
         if (sleepNeeded > 0.0 && sleepNeeded < (maxSleepNeeded / speedFactor)) {
             auto endTime = currentTime + std::chrono::duration<double>(sleepNeeded);
 
-            if (busyWait) {
+            if (l_busyWait) {
                 while (std::chrono::steady_clock::now() < endTime) {
                     std::this_thread::yield();
                 }
@@ -442,7 +461,7 @@ EXPORT void CALL AiLenChanged(void) {
         std::chrono::duration<double> sleepTime = timeEnd - timeStart;
         if (sleepTime.count() > 0.050) {
             DebugMessage(M64MSG_ERROR, "Slept for too long: %f seconds, resetting", sleepTime.count());
-            hasBeenReset = false;
+            l_hasBeenReset = false;
         }
     }
 }
@@ -459,6 +478,10 @@ EXPORT int CALL RomOpen(void) {
     if (!l_PluginInit)
         return 0;
 
+    resetTimingState();
+    GameFreq = defaultFrequency;
+    speed_factor = 100;
+    AudioHandler::get().setSpeedFactor(speed_factor);
     ReadConfig();
     AudioHandler::get().initializeAudio(GameFreq);
 
@@ -472,6 +495,10 @@ EXPORT void CALL RomClosed(void) {
     DebugMessage(M64MSG_VERBOSE, "Cleaning up Android sound plugin...");
 
     AudioHandler::get().closeAudio();
+    GameFreq = defaultFrequency;
+    speed_factor = 100;
+    isUsingNetplay = false;
+    resetTimingState();
 }
 
 EXPORT void CALL ProcessAList(void) {
@@ -508,18 +535,26 @@ EXPORT const char *CALL VolumeGetString(void) {
 }
 
 extern "C" EXPORT void pauseEmulator(void) {
+    if (!l_PluginInit)
+        return;
 	AudioHandler::get().pausePlayback();
 }
 
 extern "C" EXPORT void CALL resumeEmulator(void) {
+    if (!l_PluginInit)
+        return;
 	AudioHandler::get().resumePlayback();
 }
 
 extern "C" EXPORT void CALL setVolume(int volume) {
+    if (!l_PluginInit)
+        return;
 	AudioHandler::get().setVolume(volume);
 }
 
 extern "C" EXPORT void CALL usingNetplay(int netplay) {
+    if (!l_PluginInit)
+        return;
     isUsingNetplay = netplay != 0;
 
     // Always force time stretching to be enabled when using netplay

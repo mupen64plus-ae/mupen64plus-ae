@@ -41,6 +41,23 @@ CPU::~CPU()
 	finish_jit();
 }
 
+void CPU::reset_session()
+{
+	memset(state.sr, 0, sizeof(state.sr));
+	memset(&state.cp2, 0, sizeof(state.cp2));
+	state.pc = 0;
+	state.branch_target = 0;
+	state.has_delay_slot = 0;
+	state.dirty_blocks = 0;
+	memset(blocks, 0, sizeof(blocks));
+	memset(cached_imem, 0, sizeof(cached_imem));
+	for (auto &cb : cached_blocks)
+		cb.clear();
+	allocator.reset();
+	thunks = {};
+	init_jit_thunks();
+}
+
 void CPU::invalidate_imem()
 {
 	for (unsigned i = 0; i < CODE_BLOCKS; i++)

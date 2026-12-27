@@ -17,6 +17,7 @@ public:
 
 	void *allocate_code(size_t size);
 	static bool commit_code(void *code, size_t size);
+	void reset();
 
 private:
 	struct Block

@@ -90,10 +90,16 @@ PoolBufferPointer RingBufferPool::createPoolBuffer(const char* _buffer, size_t _
 				{
 					std::unique_lock<std::mutex> lock(m_mutex);
 					m_condition.wait(lock, [this, realBufferSize] {
+						if (m_aborted.load()) {
+							return true;
+						}
 						const size_t tempInUseStartLocal = m_inUseStartOffset;
 						return realBufferSize < tempInUseStartLocal ||
 							   tempInUseStartLocal == m_inUseEndOffset;
 					});
+					if (m_aborted.load()) {
+						return PoolBufferPointer();
+					}
 				}
 				return createPoolBuffer(_buffer, _bufferSize);
 			}
@@ -119,6 +125,9 @@ PoolBufferPointer RingBufferPool::createPoolBuffer(const char* _buffer, size_t _
 			}
 
 			m_condition.wait(lock, [this, realBufferSize] {
+				if (m_aborted.load()) {
+					return true;
+				}
 				const size_t tempInUseStartLocal = m_inUseStartOffset;
 				const size_t remainingLocal =
 					tempInUseStartLocal > m_inUseEndOffset || m_full ? static_cast<size_t>(
@@ -127,6 +136,9 @@ PoolBufferPointer RingBufferPool::createPoolBuffer(const char* _buffer, size_t _
 
 				return remainingLocal >= realBufferSize;
 			});
+			if (m_aborted.load()) {
+				return PoolBufferPointer();
+			}
 		}
 
 		return createPoolBuffer(_buffer, _bufferSize);
@@ -157,4 +169,17 @@ void RingBufferPool::removeBufferFromPool(PoolBufferPointer _poolBufferPointer)
 		m_full = false;
 		m_condition.notify_one();
 	}
+}
+
+void RingBufferPool::abortWait()
+{
+	std::unique_lock<std::mutex> lock(m_mutex);
+	m_aborted = true;
+	m_condition.notify_all();
+}
+
+void RingBufferPool::resetAbort()
+{
+	std::unique_lock<std::mutex> lock(m_mutex);
+	m_aborted = false;
 }
