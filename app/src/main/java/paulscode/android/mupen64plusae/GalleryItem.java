@@ -218,6 +218,11 @@ public class GalleryItem
             mObjects = objects;
             mLoadBitMapTask = new LoadBitmapTask(activity);
         }
+
+        public void shutdown()
+        {
+            mLoadBitMapTask.Shutdown();
+        }
         
         @Override
         public int getItemCount()

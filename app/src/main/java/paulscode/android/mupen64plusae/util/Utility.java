@@ -66,31 +66,37 @@ public final class Utility
     public static String executeShellCommand(String... args)
     {
         StringBuilder result = new StringBuilder();
+        Process process = null;
+        ExecutorService executor = Executors.newFixedThreadPool(1);
 
         try {
-            Process process = Runtime.getRuntime().exec(args);
-            BufferedReader reader = new BufferedReader( new InputStreamReader( process.getInputStream() ) );
+            process = Runtime.getRuntime().exec(args);
+            try (BufferedReader reader = new BufferedReader( new InputStreamReader( process.getInputStream() ) )) {
+                // Read data with timeout
+                Callable<String> readTask = reader::readLine;
 
-            ExecutorService executor = Executors.newFixedThreadPool(1);
+                String line;
 
-            // Read data with timeout
-            Callable<String> readTask = reader::readLine;
+                do
+                {
+                    Future<String> future = executor.submit(readTask);
+                    line = future.get(1000, TimeUnit.MILLISECONDS);
 
-            String line;
-
-            do
-            {
-                Future<String> future = executor.submit(readTask);
-                line = future.get(1000, TimeUnit.MILLISECONDS);
-
-                result.append(line).append("\n");
+                    result.append(line).append("\n");
+                }
+                while(line != null);
             }
-            while(line != null);
-
         }
         catch( InterruptedException | ExecutionException | TimeoutException| IOException e )
         {
             e.printStackTrace();
+        }
+        finally
+        {
+            executor.shutdownNow();
+            if (process != null) {
+                process.destroy();
+            }
         }
 
         return result.toString();

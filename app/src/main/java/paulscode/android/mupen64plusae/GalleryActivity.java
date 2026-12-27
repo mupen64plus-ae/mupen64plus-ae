@@ -221,68 +221,80 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
     private void loadGameFromExtras( Bundle extras) {
 
         Intent intent = new Intent(CoreService.SERVICE_EVENT);
+        intent.setPackage(getPackageName());
         if (extras != null) {
+            final Bundle pendingExtras = new Bundle(extras);
+            getIntent().replaceExtras((Bundle)null);
 
-            // You can also include some extra data.
-            intent.putExtra(CoreService.SERVICE_QUIT, true);
-            sendBroadcast(intent);
+            if (CoreService.isServiceRunning()) {
+                intent.putExtra(CoreService.SERVICE_QUIT, true);
+                sendBroadcast(intent);
 
-            int currentAttempt = 0;
-            while (ActivityHelper.isServiceRunning(this, ActivityHelper.coreServiceProcessName) &&
-                    currentAttempt++ < 100) {
-                Log.i("GalleryActivity", "Waiting on pevious instance to exit");
+                // Poll asynchronously on the main handler so CoreService's receiver and
+                // onDestroy() can actually run on the shared main thread.
+                final int maxAttempts = 200;
+                final Runnable waitForStop = new Runnable() {
+                    int attempt = 0;
 
-                // Sleep for 10 ms to prevent a tight loop
-                try {
-                    Thread.sleep(10);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }
-
-            if (!extras.getBoolean(KEY_IS_LEANBACK)) {
-                Log.i("GalleryActivity", "Loading ROM from other app");
-                final String givenRomPath = extras.getString( ActivityHelper.Keys.ROM_PATH );
-
-                if( !TextUtils.isEmpty( givenRomPath ) ) {
-                    getIntent().replaceExtras((Bundle)null);
-
-                    launchGameOnCreation(givenRomPath, true);
-                }
+                    @Override
+                    public void run() {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        if (CoreService.isServiceRunning() && attempt++ < maxAttempts) {
+                            Log.i("GalleryActivity", "Waiting on previous instance to exit");
+                            mHandler.postDelayed(this, 25);
+                        } else {
+                            launchGameFromResolvedExtras(pendingExtras);
+                        }
+                    }
+                };
+                mHandler.postDelayed(waitForStop, 25);
             } else {
-
-                mGameStartedExternally = true;
-                
-                Log.i("GalleryActivity", "Loading ROM from leanback");
-                String romPath = extras.getString(ActivityHelper.Keys.ROM_PATH );
-                String zipPath = extras.getString(ActivityHelper.Keys.ZIP_PATH );
-                String md5 = extras.getString(ActivityHelper.Keys.ROM_MD5);
-                String crc = extras.getString(ActivityHelper.Keys.ROM_CRC);
-                String headerName = extras.getString(ActivityHelper.Keys.ROM_HEADER_NAME);
-
-                byte countryCode;
-                if (extras.getBoolean(KEY_IS_SHORTCUT)) {
-                    countryCode = (byte)extras.getInt(ActivityHelper.Keys.ROM_COUNTRY_CODE);
-                } else {
-                    countryCode = extras.getByte(ActivityHelper.Keys.ROM_COUNTRY_CODE);
-                }
-
-                String artPath = extras.getString(ActivityHelper.Keys.ROM_ART_PATH);
-                String goodName = extras.getString(ActivityHelper.Keys.ROM_GOOD_NAME);
-                String displayName = extras.getString(ActivityHelper.Keys.ROM_DISPLAY_NAME);
-
-                if (displayName == null) {
-                    displayName = goodName;
-                }
-
-                launchGameActivity( romPath, zipPath,  md5, crc, headerName, countryCode, artPath, goodName, displayName, true,
-                        false, false);
-                getIntent().replaceExtras((Bundle)null);
+                launchGameFromResolvedExtras(pendingExtras);
             }
         } else {
             // You can also include some extra data.
             intent.putExtra(CoreService.SERVICE_RESUME, true);
             sendBroadcast(intent);
+        }
+    }
+
+    private void launchGameFromResolvedExtras(Bundle extras) {
+        if (!extras.getBoolean(KEY_IS_LEANBACK)) {
+            Log.i("GalleryActivity", "Loading ROM from other app");
+            final String givenRomPath = extras.getString( ActivityHelper.Keys.ROM_PATH );
+
+            if( !TextUtils.isEmpty( givenRomPath ) ) {
+                launchGameOnCreation(givenRomPath, true);
+            }
+        } else {
+            mGameStartedExternally = true;
+
+            Log.i("GalleryActivity", "Loading ROM from leanback");
+            String romPath = extras.getString(ActivityHelper.Keys.ROM_PATH );
+            String zipPath = extras.getString(ActivityHelper.Keys.ZIP_PATH );
+            String md5 = extras.getString(ActivityHelper.Keys.ROM_MD5);
+            String crc = extras.getString(ActivityHelper.Keys.ROM_CRC);
+            String headerName = extras.getString(ActivityHelper.Keys.ROM_HEADER_NAME);
+
+            byte countryCode;
+            if (extras.getBoolean(KEY_IS_SHORTCUT)) {
+                countryCode = (byte)extras.getInt(ActivityHelper.Keys.ROM_COUNTRY_CODE);
+            } else {
+                countryCode = extras.getByte(ActivityHelper.Keys.ROM_COUNTRY_CODE);
+            }
+
+            String artPath = extras.getString(ActivityHelper.Keys.ROM_ART_PATH);
+            String goodName = extras.getString(ActivityHelper.Keys.ROM_GOOD_NAME);
+            String displayName = extras.getString(ActivityHelper.Keys.ROM_DISPLAY_NAME);
+
+            if (displayName == null) {
+                displayName = goodName;
+            }
+
+            launchGameActivity( romPath, zipPath, md5, crc, headerName, countryCode, artPath, goodName, displayName, true,
+                    false, false);
         }
     }
 
@@ -566,7 +578,7 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
             }
         }
 
-        if(ActivityHelper.isServiceRunning(this, ActivityHelper.coreServiceProcessName)) {
+        if(CoreService.isServiceRunning()) {
             Log.i("GalleryActivity", "CoreService is running");
         }
 
@@ -595,6 +607,16 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
         GridLayoutManager layoutManager = (GridLayoutManager)mGridView.getLayoutManager();
         if (layoutManager != null) {
             mCurrentVisiblePosition = ((GridLayoutManager)mGridView.getLayoutManager()).findFirstCompletelyVisibleItemPosition();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        mHandler.removeCallbacksAndMessages(null);
+        if (mGridView != null && mGridView.getAdapter() instanceof GalleryItem.Adapter) {
+            ((GalleryItem.Adapter) mGridView.getAdapter()).shutdown();
+            mGridView.setAdapter(null);
         }
     }
 
@@ -1172,6 +1194,9 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
         mGridView.setFocusableInTouchMode(false);
 
         List<GalleryItem> galleryItems = items;
+        if (mGridView.getAdapter() instanceof GalleryItem.Adapter) {
+            ((GalleryItem.Adapter) mGridView.getAdapter()).shutdown();
+        }
         mGridView.setAdapter( new GalleryItem.Adapter( this, items ) );
 
         if (mSelectedItem != null) {

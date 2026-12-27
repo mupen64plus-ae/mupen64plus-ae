@@ -150,23 +150,23 @@ public class CoreTypes {
     public static class m64p_media_loader extends Structure {
 
         interface get_gb_cart_rom extends Callback {
-            String invoke(Pointer cb_data, int controller_num);
+            Pointer invoke(Pointer cb_data, int controller_num);
         }
 
         interface get_gb_cart_ram extends Callback {
-            String invoke(Pointer cb_data, int controller_num);
+            Pointer invoke(Pointer cb_data, int controller_num);
         }
 
         interface set_dd_rom_region extends Callback {
-            String invoke(Pointer cb_data, int region);
+            void invoke(Pointer cb_data, byte region);
         }
 
         interface get_dd_rom extends Callback {
-            String invoke(Pointer cb_data);
+            Pointer invoke(Pointer cb_data);
         }
 
         interface get_dd_disk extends Callback {
-            String invoke(Pointer cb_data);
+            Pointer invoke(Pointer cb_data);
         }
 
         /* Frontend-defined callback data. */

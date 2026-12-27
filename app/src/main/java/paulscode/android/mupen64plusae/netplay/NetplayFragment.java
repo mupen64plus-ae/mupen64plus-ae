@@ -63,7 +63,28 @@ public class NetplayFragment extends Fragment implements NetplayService.NetplayS
 
         //Service connection for the progress dialog
         private ServiceConnection mServiceConnection;
+        private Context mBoundAppContext;
+        private boolean mIsServiceBound = false;
         private NetplayService.LocalBinder mNetplayServiceBinder;
+
+        void unbindServiceSafely() {
+            if (mIsServiceBound && mBoundAppContext != null && mServiceConnection != null) {
+                mIsServiceBound = false;
+                try {
+                    mBoundAppContext.unbindService(mServiceConnection);
+                } catch (IllegalArgumentException ignored) {
+                }
+                mServiceConnection = null;
+                mNetplayServiceBinder = null;
+                mBoundAppContext = null;
+            }
+        }
+
+        @Override
+        protected void onCleared() {
+            super.onCleared();
+            unbindServiceSafely();
+        }
 
         private boolean mIsNetplayRunning = false;
         private NetplayFragment mCurrentFragment = null;
@@ -110,9 +131,12 @@ public class NetplayFragment extends Fragment implements NetplayService.NetplayS
             }
         };
 
-        Intent intent = new Intent(activity.getApplicationContext(), NetplayService.class);
-        activity.getApplicationContext().startService(intent);
-        activity.getApplicationContext().bindService(intent, mViewModel.mServiceConnection, 0);
+        Context appContext = activity.getApplicationContext();
+        Intent intent = new Intent(appContext, NetplayService.class);
+        appContext.startService(intent);
+        mViewModel.mBoundAppContext = appContext;
+        mViewModel.mIsServiceBound = true;
+        appContext.bindService(intent, mViewModel.mServiceConnection, 0);
 
         mViewModel.mIsNetplayRunning = true;
     }
@@ -154,8 +178,8 @@ public class NetplayFragment extends Fragment implements NetplayService.NetplayS
 
                 Activity activity = requireActivity();
                 Intent intent = new Intent(activity.getApplicationContext(), NetplayService.class);
+                mViewModel.unbindServiceSafely();
                 activity.stopService(intent);
-                mViewModel.mServiceConnection = null;
 
             } catch (IllegalStateException e) {
                 e.printStackTrace();

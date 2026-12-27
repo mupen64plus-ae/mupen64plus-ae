@@ -1605,6 +1605,11 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
 
     public void finishActivity()
     {
+        if (mGameSurface != null) {
+            mGameSurface.setSurfaceTextureDestroyed();
+            mGameSurface.stopGlContext();
+        }
+
         if(mCoreFragment != null)
         {
             mCoreFragment.setCoreEventListener(null);

@@ -228,23 +228,23 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
         Log.i(TAG, "stopGlContext");
 
         if (mRenderThread == null) {
+            mGlContextStarted = false;
             return;
         }
 
-        if (mSurfaceAvailable && mGlContextStarted) {
-            RenderHandler rh = mRenderThread.getHandler();
+        RenderHandler rh = mRenderThread.getHandler();
+        if (rh != null) {
             rh.sendShutdown();
-
-            try {
-                mRenderThread.join();
-            } catch (InterruptedException ie) {
-                // not expected
-                ie.printStackTrace();
-            }
-            mRenderThread = null;
-
-            mGlContextStarted = false;
         }
+
+        try {
+            mRenderThread.join();
+        } catch (InterruptedException ie) {
+            // not expected
+            ie.printStackTrace();
+        }
+        mRenderThread = null;
+        mGlContextStarted = false;
     }
 
     public float getFps() {

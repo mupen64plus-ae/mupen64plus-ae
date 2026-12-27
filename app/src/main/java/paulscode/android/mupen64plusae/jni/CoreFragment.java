@@ -146,7 +146,28 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
 
         //Service connection for the progress dialog
         ServiceConnection mServiceConnection;
+        Context mBoundAppContext;
+        boolean mIsServiceBound = false;
         CoreService.LocalBinder mBinder;
+
+        void unbindServiceSafely() {
+            if (mIsServiceBound && mBoundAppContext != null && mServiceConnection != null) {
+                mIsServiceBound = false;
+                try {
+                    mBoundAppContext.unbindService(mServiceConnection);
+                } catch (IllegalArgumentException ignored) {
+                }
+                mServiceConnection = null;
+                mBinder = null;
+                mBoundAppContext = null;
+            }
+        }
+
+        @Override
+        protected void onCleared() {
+            super.onCleared();
+            unbindServiceSafely();
+        }
 
         GamePrefs mGamePrefs = null;
         String mRomGoodName = null;
@@ -262,6 +283,9 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         }
 
         mCoreService = null;
+        if (mViewModel != null) {
+            mViewModel.unbindServiceSafely();
+        }
     }
 
     @Override
@@ -450,7 +474,10 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         params.setVideoRenderHeight(mViewModel.mVideoRenderHeight);
         params.setUsingNetplay(mViewModel.mUsingNetplay);
 
-        ActivityHelper.startCoreService(activity.getApplicationContext(), mViewModel.mServiceConnection, params);
+        Context appContext = activity.getApplicationContext();
+        mViewModel.mBoundAppContext = appContext;
+        mViewModel.mIsServiceBound = true;
+        ActivityHelper.startCoreService(appContext, mViewModel.mServiceConnection, params);
     }
 
     public void resumeEmulator()

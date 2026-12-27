@@ -168,9 +168,19 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
     //Service attributes
     private int mStartId;
+    private HandlerThread mHandlerThread = null;
     private ServiceHandler mServiceHandler;
-    private boolean mIsShuttingDown = false;
+    private volatile boolean mIsShuttingDown = false;
     private boolean mIsForeground = false;
+
+    private static final java.util.concurrent.atomic.AtomicBoolean sIsServiceRunning =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    public static boolean isServiceRunning() {
+        return sIsServiceRunning.get();
+    }
+
+    private final ArrayList<CoreInterface.OnStateCallbackListener> mOwnedStateListeners = new ArrayList<>();
 
     private final IBinder mBinder = new LocalBinder();
     private CoreServiceListener mListener = null;
@@ -309,13 +319,14 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                         Log.e(TAG, "Unable to save file due to bad return: " + latestSave);
                     }
 
-                    final CoreInterface.OnStateCallbackListener saveCompleteListener = this;
+                    mCoreInterface.removeOnStateCallbackListener(this);
+                    synchronized (mOwnedStateListeners) {
+                        mOwnedStateListeners.remove(this);
+                    }
 
                     // Don't do this on teh same thread since the core doesn't like to be called
                     // back to again on a call back
                     mShutdownHandler.postDelayed(() -> {
-                        mCoreInterface.removeOnStateCallbackListener(this);
-
                         if (shutdownOnFinish) {
                             shutdownEmulator();
                         }
@@ -327,6 +338,9 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
             }
         };
 
+        synchronized (mOwnedStateListeners) {
+            mOwnedStateListeners.add(saveComplete);
+        }
         mCoreInterface.addOnStateCallbackListener(saveComplete);
 
         RetroAchievementsManager.saveProgress(latestSave);
@@ -496,7 +510,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     }
 
     PixelBuffer.SurfaceTextureWithSize getSurfaceTexture() {
-        return mPixelBuffer.getSurfaceTexture();
+        return mPixelBuffer != null ? mPixelBuffer.getSurfaceTexture() : null;
     }
 
     private void setSurface(Surface surface)
@@ -625,79 +639,58 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
             }
 
             boolean loadingSuccess;
+            boolean coreStarted = false;
+            boolean romOpened = false;
+            boolean pluginsAttached = false;
+            boolean raInitialized = false;
 
-            loadingSuccess = mCoreInterface.coreStartup(mGamePrefs.getCoreUserConfigDir(), null, mGlobalPrefs.coreUserDataDir,
-                    mGlobalPrefs.coreUserCacheDir) == 0;
+            try {
+                loadingSuccess = mCoreInterface.coreStartup(mGamePrefs.getCoreUserConfigDir(), null, mGlobalPrefs.coreUserDataDir,
+                        mGlobalPrefs.coreUserCacheDir) == 0;
+                coreStarted = loadingSuccess;
 
-            if (loadingSuccess && mGlobalPrefs.retroAchievementsEnabled
-                    && !mGlobalPrefs.retroAchievementsUsername.isEmpty()
-                    && !mGlobalPrefs.retroAchievementsToken.isEmpty()) {
-                RetroAchievementsManager.init(mCoreInterface.getAeBridgeLibrary(),
-                        getApplicationContext(),
-                        mGlobalPrefs.retroAchievementsUsername,
-                        mGlobalPrefs.retroAchievementsToken);
-            }
-
-            // Disk only games still require a ROM image, so use a dummy test ROM
-            if (loadingSuccess) {
-                if (isNdd) {
-                    loadingSuccess = !TextUtils.isEmpty(mGlobalPrefs.japanIplPath);
-
-                    InputStream inputStream;
-                    try {
-                        inputStream = getApplicationContext().getAssets().open(mAppData.mupen64plus_test_rom_v64);
-                        loadingSuccess = loadingSuccess && mCoreInterface.openRom(getApplicationContext(), inputStream);
-                    } catch (IOException e) {
-                        loadingSuccess = false;
-                    }
-                } else {
-                    if (TextUtils.isEmpty(mZipPath)) {
-                        loadingSuccess = mCoreInterface.openRom(getApplicationContext(), mRomPath);
-                    } else {
-                        loadingSuccess = mCoreInterface.openZip(getApplicationContext(), mZipPath, mRomPath);
-                    }
+                if (loadingSuccess && mGlobalPrefs.retroAchievementsEnabled
+                        && !mGlobalPrefs.retroAchievementsUsername.isEmpty()
+                        && !mGlobalPrefs.retroAchievementsToken.isEmpty()) {
+                    RetroAchievementsManager.init(mCoreInterface.getAeBridgeLibrary(),
+                            getApplicationContext(),
+                            mGlobalPrefs.retroAchievementsUsername,
+                            mGlobalPrefs.retroAchievementsToken);
+                    raInitialized = true;
                 }
-            }
 
-            if (mLoadingDataListener != null) mLoadingDataListener.loadingFinished();
+                // Disk only games still require a ROM image, so use a dummy test ROM
+                if (loadingSuccess) {
+                    if (isNdd) {
+                        loadingSuccess = !TextUtils.isEmpty(mGlobalPrefs.japanIplPath);
 
-            if (loadingSuccess)
-            {
-                // Attach all the plugins
-                try {
-                    // When using netplay, these plugins will be set when the server tell us what they are
-                    if (!mUsingNetplay) {
-                        mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_GFX, mGamePrefs.videoPluginLib.getPluginLib(), true);
-                        mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_AUDIO, mGamePrefs.audioPluginLib.getPluginLib(), true);
-
-                        if (mUseRaphnetDevicesIfAvailable) {
-                            mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_INPUT, AppData.InputPlugin.RAPHNET.getPluginLib(), false);
-                        } else {
-                            mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_INPUT, AppData.InputPlugin.ANDROID.getPluginLib(), true);
+                        InputStream inputStream;
+                        try {
+                            inputStream = getApplicationContext().getAssets().open(mAppData.mupen64plus_test_rom_v64);
+                            loadingSuccess = loadingSuccess && mCoreInterface.openRom(getApplicationContext(), inputStream);
+                        } catch (IOException e) {
+                            loadingSuccess = false;
                         }
-
-                        mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_RSP, mGamePrefs.rspPluginLib.getPluginLib(), false);
-
                     } else {
-                        if (mListener != null) {
-                            mListener.onNetplayReady();
+                        if (TextUtils.isEmpty(mZipPath)) {
+                            loadingSuccess = mCoreInterface.openRom(getApplicationContext(), mRomPath);
+                        } else {
+                            loadingSuccess = mCoreInterface.openZip(getApplicationContext(), mZipPath, mRomPath);
                         }
+                    }
+                    romOpened = loadingSuccess;
+                }
 
-                        synchronized (mWaitForNetPlay) {
-                            while (!mNetplayReady) {
-                                try {
-                                    Log.i(TAG, "Waiting on netplay to start");
-                                    mWaitForNetPlay.wait();
-                                } catch (InterruptedException e) {
-                                    e.printStackTrace();
-                                }
-                            }
-                        }
+                if (mLoadingDataListener != null) mLoadingDataListener.loadingFinished();
 
-                        Log.i(TAG, "Netplay is ready!");
-
-                        if (mNetplayInitSuccess) {
-                            mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_GFX, netplayVideoPlugin, true);
+                if (loadingSuccess)
+                {
+                    // Attach all the plugins
+                    try {
+                        // When using netplay, these plugins will be set when the server tell us what they are
+                        if (!mUsingNetplay) {
+                            pluginsAttached = true;
+                            mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_GFX, mGamePrefs.videoPluginLib.getPluginLib(), true);
                             mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_AUDIO, mGamePrefs.audioPluginLib.getPluginLib(), true);
 
                             if (mUseRaphnetDevicesIfAvailable) {
@@ -706,81 +699,124 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                                 mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_INPUT, AppData.InputPlugin.ANDROID.getPluginLib(), true);
                             }
 
-                            mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_RSP, netplayRspPlugin, false);
+                            mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_RSP, mGamePrefs.rspPluginLib.getPluginLib(), false);
+
                         } else {
-                            loadingSuccess = false;
+                            if (mListener != null) {
+                                mListener.onNetplayReady();
+                            }
+
+                            synchronized (mWaitForNetPlay) {
+                                while (!mNetplayReady) {
+                                    try {
+                                        Log.i(TAG, "Waiting on netplay to start");
+                                        mWaitForNetPlay.wait();
+                                    } catch (InterruptedException e) {
+                                        e.printStackTrace();
+                                    }
+                                }
+                            }
+
+                            Log.i(TAG, "Netplay is ready!");
+
+                            if (mNetplayInitSuccess) {
+                                pluginsAttached = true;
+                                mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_GFX, netplayVideoPlugin, true);
+                                mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_AUDIO, mGamePrefs.audioPluginLib.getPluginLib(), true);
+
+                                if (mUseRaphnetDevicesIfAvailable) {
+                                    mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_INPUT, AppData.InputPlugin.RAPHNET.getPluginLib(), false);
+                                } else {
+                                    mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_INPUT, AppData.InputPlugin.ANDROID.getPluginLib(), true);
+                                }
+
+                                mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_RSP, netplayRspPlugin, false);
+                            } else {
+                                loadingSuccess = false;
+                            }
                         }
+
+                        mCoreInterface.setSelectedAudioPlugin(mGamePrefs.audioPluginLib);
+
+                    } catch (IllegalArgumentException e) {
+                        loadingSuccess = false;
                     }
-
-                    mCoreInterface.setSelectedAudioPlugin(mGamePrefs.audioPluginLib);
-
-                } catch (IllegalArgumentException e) {
-                    loadingSuccess = false;
                 }
-            }
 
-            if (loadingSuccess) {
+                if (loadingSuccess) {
 
-                if (mUsingNetplay) {
-                    mCoreInterface.emuSetFramelimiter(true);
-                    mCoreInterface.usingNetplay(true);
-                } else {
-                    mCoreInterface.emuSetFramelimiter(mGlobalPrefs.isFramelimiterEnabled);
+                    if (mUsingNetplay) {
+                        mCoreInterface.emuSetFramelimiter(true);
+                        mCoreInterface.usingNetplay(true);
+                    } else {
+                        mCoreInterface.emuSetFramelimiter(mGlobalPrefs.isFramelimiterEnabled);
 
-                    for (GamePrefs.CheatSelection selection : mGamePrefs.getEnabledCheats())
-                    {
-                        if (selection.getIndex() < mCheats.size()) {
-                            CheatUtils.Cheat cheatText = mCheats.get(selection.getIndex());
-                            ArrayList<CoreTypes.m64p_cheat_code> cheats = getCheat(cheatText, selection.getOption());
-                            if (!cheats.isEmpty()) {
-                                mCoreInterface.coreAddCheat(cheatText.name, cheats);
+                        for (GamePrefs.CheatSelection selection : mGamePrefs.getEnabledCheats())
+                        {
+                            if (selection.getIndex() < mCheats.size()) {
+                                CheatUtils.Cheat cheatText = mCheats.get(selection.getIndex());
+                                ArrayList<CoreTypes.m64p_cheat_code> cheats = getCheat(cheatText, selection.getOption());
+                                if (!cheats.isEmpty()) {
+                                    mCoreInterface.coreAddCheat(cheatText.name, cheats);
+                                }
                             }
                         }
                     }
-                }
 
-                if (mListener != null) {
-                    mListener.onCoreServiceStarted();
-                }
-
-                if (!mIsShuttingDown) {
-                    if (!mIsRestarting)
-                    {
-                        final String latestSave = mGameDataManager.getLatestAutoSave();
-                        RetroAchievementsManager.loadProgress(latestSave);
-                        mCoreInterface.emuLoadFile(latestSave);
+                    if (mListener != null) {
+                        mListener.onCoreServiceStarted();
                     }
 
-                    // This call blocks until emulation is stopped
-                    mCoreInterface.emuStart();
-                }
+                    if (!mIsShuttingDown) {
+                        if (!mIsRestarting)
+                        {
+                            final String latestSave = mGameDataManager.getLatestAutoSave();
+                            RetroAchievementsManager.loadProgress(latestSave);
+                            mCoreInterface.emuLoadFile(latestSave);
+                        }
 
+                        // This call blocks until emulation is stopped
+                        mCoreInterface.emuStart();
+                    }
+                }
+            } finally {
                 if (mNetplayInitSuccess) {
                     mCoreInterface.closeNetplay();
+                    mNetplayInitSuccess = false;
                 }
 
-                // Detach all the plugins
-                mCoreInterface.coreDetachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_GFX);
-                mCoreInterface.coreDetachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_RSP);
-                mCoreInterface.coreDetachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_AUDIO);
-                mCoreInterface.coreDetachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_INPUT);
+                if (pluginsAttached) {
+                    // Detach and shut down all plugins
+                    mCoreInterface.coreDetachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_GFX);
+                    mCoreInterface.coreDetachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_RSP);
+                    mCoreInterface.coreDetachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_AUDIO);
+                    mCoreInterface.coreDetachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_INPUT);
 
-                mCoreInterface.writeGbRamData(getApplicationContext(), gbRamPaths);
-            }
-
-            // Clean up the working directory
-            FileUtil.deleteFolder(new File(workingDir));
-
-            if (loadingSuccess) {
-                mGameDataManager.clearOldest();
-
-                if (mGlobalPrefs.useExternalStorge) {
-                    copyGameContentsToSdCard();
+                    mCoreInterface.writeGbRamData(getApplicationContext(), gbRamPaths);
                 }
 
-                RetroAchievementsManager.shutdown();
-                mCoreInterface.closeRom();
-                mCoreInterface.emuShutdown();
+                // Clean up the working directory
+                FileUtil.deleteFolder(new File(workingDir));
+
+                if (raInitialized) {
+                    RetroAchievementsManager.shutdown();
+                }
+
+                if (romOpened) {
+                    mGameDataManager.clearOldest();
+
+                    if (mGlobalPrefs.useExternalStorge) {
+                        copyGameContentsToSdCard();
+                    }
+
+                    mCoreInterface.closeRom();
+                }
+
+                if (coreStarted) {
+                    mCoreInterface.emuShutdown();
+                }
+
+                mIsRunning = false;
             }
 
             if(mListener != null && !mIsShuttingDown)
@@ -798,6 +834,8 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                 mListener.onFinish();
                 mListener = null;
             }
+
+            mIsShuttingDown = false;
 
             //Stop the service
             exitGracefully();
@@ -917,17 +955,18 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     public void onCreate() {
 
         Log.i(TAG, "OnCreate");
+        sIsServiceRunning.set(true);
 
         // Start up the thread running the service.  Note that we create a
         // separate thread because the service normally runs in the process's
         // main thread, which we don't want to block.  We also make it
         // background priority so CPU-intensive work will not disrupt our UI.
-        HandlerThread thread = new HandlerThread("ServiceStartArguments",
+        mHandlerThread = new HandlerThread("ServiceStartArguments",
                 Process.THREAD_PRIORITY_DEFAULT);
-        thread.start();
+        mHandlerThread.start();
 
         // Get the HandlerThread's Looper and use it for our Handler
-        Looper serviceLooper = thread.getLooper();
+        Looper serviceLooper = mHandlerThread.getLooper();
         mServiceHandler = new ServiceHandler(serviceLooper);
 
         mAppData = new AppData(this);
@@ -1059,6 +1098,12 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
         if(intent != null)
         {
+            if (mIsRunning || mIsShuttingDown) {
+                Log.w(TAG, "CoreService already running or shutting down; ignoring new start command");
+                mStartId = startId;
+                return START_NOT_STICKY;
+            }
+
             Bundle extras = intent.getExtras();
 
             if(extras == null) {
@@ -1136,8 +1181,27 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     {
         Log.i(TAG, "onDestroy");
 
+        mFpsCangedHandler.removeCallbacks(mLastFpsChangedChecker);
+        mPeriodicActionHandler.removeCallbacks(mPeriodicAction);
+        mShutdownHandler.removeCallbacksAndMessages(null);
+
+        mCoreInterface.removeOnFpsChangedListener(this);
+        synchronized (mOwnedStateListeners) {
+            for (CoreInterface.OnStateCallbackListener listener : mOwnedStateListeners) {
+                mCoreInterface.removeOnStateCallbackListener(listener);
+            }
+            mOwnedStateListeners.clear();
+        }
+
         // Unregister since the activity is about to be closed.
-        unregisterReceiver(mMessageReceiver);
+        try {
+            unregisterReceiver(mMessageReceiver);
+        } catch (IllegalArgumentException ignored) {
+        }
+
+        if (mUseRaphnetDevicesIfAvailable && mRaphnetHandler != null) {
+            mRaphnetHandler.shutdownAccess();
+        }
 
         if (mPixelBuffer != null) {
             unsetSurface();
@@ -1146,13 +1210,22 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
             mPixelBuffer = null;
         }
 
-        forceExit();
+        if (mHandlerThread != null) {
+            mHandlerThread.quitSafely();
+            mHandlerThread = null;
+        }
+
+        mIsForeground = false;
+        sIsServiceRunning.set(false);
     }
 
     public void forceExit()
     {
-        exitGracefully();
-        android.os.Process.killProcess(android.os.Process.myPid());
+        if (mIsRunning) {
+            shutdownEmulator();
+        } else {
+            exitGracefully();
+        }
     }
 
     @SuppressWarnings({"deprecation", "RedundantSuppression"})
@@ -1161,6 +1234,13 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         mFpsCangedHandler.removeCallbacks(mLastFpsChangedChecker);
         mPeriodicActionHandler.removeCallbacks(mPeriodicAction);
         mShutdownHandler.removeCallbacksAndMessages(null);
+
+        synchronized (mOwnedStateListeners) {
+            for (CoreInterface.OnStateCallbackListener listener : mOwnedStateListeners) {
+                mCoreInterface.removeOnStateCallbackListener(listener);
+            }
+            mOwnedStateListeners.clear();
+        }
 
         if (mUseRaphnetDevicesIfAvailable && mRaphnetHandler != null) {
             mRaphnetHandler.shutdownAccess();

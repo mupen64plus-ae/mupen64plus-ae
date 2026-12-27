@@ -64,6 +64,11 @@ public class ShaderDrawer {
 
             mGameTexture = surface.mSurfaceTexture;
 
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && mGameTexture.isReleased()) {
+                mGameTexture = null;
+                return;
+            }
+
             try {
                 mGameTexture.attachToGLContext(texture);
             } catch (RuntimeException e) {
@@ -122,10 +127,12 @@ public class ShaderDrawer {
         if (mGameTexture != null) {
             Log.i(TAG, "Dettaching texture");
 
-            try {
-                mGameTexture.detachFromGLContext();
-            } catch (RuntimeException e) {
-                e.printStackTrace();
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O || !mGameTexture.isReleased()) {
+                try {
+                    mGameTexture.detachFromGLContext();
+                } catch (RuntimeException e) {
+                    e.printStackTrace();
+                }
             }
             mGameTexture = null;
         }
@@ -152,6 +159,10 @@ public class ShaderDrawer {
 
     public void onDrawFrame() {
         if (mGameTexture != null) {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && mGameTexture.isReleased()) {
+                mGameTexture = null;
+                return;
+            }
             try {
                 mGameTexture.updateTexImage();
             } catch (RuntimeException e) {

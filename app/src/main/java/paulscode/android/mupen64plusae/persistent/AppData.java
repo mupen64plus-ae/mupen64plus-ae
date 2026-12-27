@@ -660,6 +660,7 @@ public class AppData
         {
             PixelBuffer buffer = new PixelBuffer(320,240);
             String versionString = buffer.getGLVersion();
+            buffer.releaseSurfaceTexture();
             buffer.destroyGlContext();
 
             int firstDot = -1;
@@ -702,6 +703,7 @@ public class AppData
         {
             PixelBuffer buffer = new PixelBuffer(320,240);
             openGlRenderer = buffer.getGLRenderer();
+            buffer.releaseSurfaceTexture();
             buffer.destroyGlContext();
             Log.i("AppData", "GL Renderer = " + openGlRenderer);
         }
@@ -724,7 +726,9 @@ public class AppData
         if (isAngleRenderer == null) {
             PixelBuffer buffer = new PixelBuffer(320,240);
             String versionString = buffer.getGLVersion();
-            isAngleRenderer = versionString.contains("ANGLE");
+            buffer.releaseSurfaceTexture();
+            buffer.destroyGlContext();
+            isAngleRenderer = versionString != null && versionString.contains("ANGLE");
         }
 
         return isAngleRenderer;

@@ -187,7 +187,8 @@ public class RetroAchievementsManager {
      * @param handle   Opaque handle to pass back to rcheevosServerResponse
      */
     public static void onServerCall(final String url, final String postData, final long handle) {
-        if (sAeBridge == null) return;
+        final AeBridgeLibrary bridge = sAeBridge;
+        if (bridge == null) return;
         new Thread(() -> {
             int httpStatus = 0;
             String body = "";
@@ -221,7 +222,7 @@ public class RetroAchievementsManager {
                 // Tells rcheevos this is a transient failure it should retry
                 httpStatus = -2;
             }
-            sAeBridge.rcheevosServerResponse(handle, httpStatus, body);
+            bridge.rcheevosServerResponse(handle, httpStatus, body);
         }, "RA-HTTP").start();
     }
 

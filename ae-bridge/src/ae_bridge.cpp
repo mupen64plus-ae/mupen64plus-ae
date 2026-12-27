@@ -11,6 +11,7 @@
 #include <zstd.h>
 #include <math.h>
 #include <mutex>
+#include <pthread.h>
 #include <thread>
 #include <vector>
 #include <unistd.h>
@@ -41,7 +42,9 @@ int64_t oldTime;
 int vsync = 0;
 int oldVsync = 1;
 bool isPaused = false;
+static bool surfaceWaitCancelled = false;
 static bool detachOnQuitCore = false;
+static pthread_t attachedFpsThread;
 
 m64p_dynlib_handle CoreHandle = NULL;
 ptr_CoreOverrideVidExt  CoreOverrideVidExt = NULL;
@@ -56,6 +59,8 @@ void (*fpsCounterCallback)(int);
 
 extern JavaVM* mJavaVM;  // defined in JNI_OnLoad below
 
+static std::recursive_mutex g_ra_mutex;
+static uint64_t      g_ra_session_id = 0;
 static rc_client_t*  g_rc_client  = nullptr;
 static uint8_t*      g_rdram      = nullptr;
 
@@ -85,6 +90,7 @@ static void ra_apply_progress_file(const char* path);
 struct PendingServerCall {
     rc_client_server_callback_t callback;
     void* callback_data;
+    uint64_t session_id;
 };
 
 static JNIEnv* ra_get_env(bool* attached) {
@@ -123,7 +129,7 @@ static void ra_server_call(const rc_api_request_t* request,
     }
     bool attached;
     JNIEnv* env = ra_get_env(&attached);
-    auto* pending = new PendingServerCall{callback, callback_data};
+    auto* pending = new PendingServerCall{callback, callback_data, g_ra_session_id};
     jstring url   = env->NewStringUTF(request->url);
     jstring body  = request->post_data ? env->NewStringUTF(request->post_data) : nullptr;
     env->CallStaticVoidMethod(g_ra_class, g_ra_server_call, url, body, (jlong)(uintptr_t)pending);
@@ -309,7 +315,13 @@ static void ra_login_callback(int result, const char* error_message,
 
 // JNA-callable: create client and log in with a saved token
 extern "C" DECLSPEC void rcheevosInit(const char* username, const char* token) {
+    std::lock_guard<std::recursive_mutex> lock(g_ra_mutex);
+    ++g_ra_session_id;
     if (g_rc_client) rc_client_destroy(g_rc_client);
+    g_rdram = nullptr;
+    g_has_pending_progress = false;
+    g_pending_progress_path.clear();
+    g_achievements_json.clear();
     g_rc_client = rc_client_create(ra_read_memory, ra_server_call);
     rc_client_enable_logging(g_rc_client, RC_CLIENT_LOG_LEVEL_INFO, ra_log_callback);
     rc_client_set_hardcore_enabled(g_rc_client, 0);
@@ -448,6 +460,7 @@ static void ra_game_loaded_callback(int result, const char* error_message,
 
 // JNA-callable: identify ROM from its raw bytes and load achievements
 extern "C" DECLSPEC void rcheevosLoadGameData(const uint8_t* data, uint32_t size) {
+    std::lock_guard<std::recursive_mutex> lock(g_ra_mutex);
     if (!g_rc_client) return;
     RALOGI("Loading game data (%u bytes)", size);
     rc_client_begin_identify_and_load_game(g_rc_client,
@@ -456,22 +469,28 @@ extern "C" DECLSPEC void rcheevosLoadGameData(const uint8_t* data, uint32_t size
 
 // JNA-callable: returns the achievement list as a JSON array (valid until next call)
 extern "C" DECLSPEC const char* rcheevosGetAchievementsJson() {
+    std::lock_guard<std::recursive_mutex> lock(g_ra_mutex);
     return g_achievements_json.empty() ? "[]" : g_achievements_json.c_str();
 }
 
 // JNA-callable: Java delivers the HTTP response for a pending server call
 extern "C" DECLSPEC void rcheevosServerResponse(jlong handle, jint httpStatus, const char* body) {
     auto* pending = (PendingServerCall*)(uintptr_t)handle;
-    rc_api_server_response_t resp;
-    resp.body             = body ? body : "";
-    resp.body_length      = body ? (uint32_t)strlen(body) : 0;
-    resp.http_status_code = (int)httpStatus;
-    pending->callback(&resp, pending->callback_data);
+    if (!pending) return;
+    std::lock_guard<std::recursive_mutex> lock(g_ra_mutex);
+    if (g_rc_client && pending->session_id == g_ra_session_id) {
+        rc_api_server_response_t resp;
+        resp.body             = body ? body : "";
+        resp.body_length      = body ? (uint32_t)strlen(body) : 0;
+        resp.http_status_code = (int)httpStatus;
+        pending->callback(&resp, pending->callback_data);
+    }
     delete pending;
 }
 
 // JNA-callable: serialize rcheevos runtime state alongside a save state file
 extern "C" DECLSPEC void rcheevosSaveProgress(const char* path) {
+    std::lock_guard<std::recursive_mutex> lock(g_ra_mutex);
     if (!g_rc_client || !path) return;
     size_t sz = rc_client_progress_size(g_rc_client);
     if (sz == 0) return;
@@ -532,6 +551,7 @@ static void ra_apply_progress_file(const char* path) {
 
 // JNA-callable: restore rcheevos runtime state from a save state companion file
 extern "C" DECLSPEC void rcheevosLoadProgress(const char* path) {
+    std::lock_guard<std::recursive_mutex> lock(g_ra_mutex);
     if (!g_rc_client) return;
 
     // Game identification is asynchronous (it needs a server round trip), so on
@@ -551,12 +571,14 @@ extern "C" DECLSPEC void rcheevosLoadProgress(const char* path) {
 
 // JNA-callable: called when the emulator resets (user-initiated restart)
 extern "C" DECLSPEC void rcheevosReset() {
+    std::lock_guard<std::recursive_mutex> lock(g_ra_mutex);
     if (g_rc_client) rc_client_reset(g_rc_client);
 }
 
 // JNA-callable: returns the current rich presence message, or null if none
 static char g_rp_buf[256];
 extern "C" DECLSPEC const char* rcheevosGetRichPresence() {
+    std::lock_guard<std::recursive_mutex> lock(g_ra_mutex);
     if (!g_rc_client || !rc_client_has_rich_presence(g_rc_client)) return nullptr;
     size_t n = rc_client_get_rich_presence_message(g_rc_client, g_rp_buf, sizeof(g_rp_buf));
     return n > 0 ? g_rp_buf : nullptr;
@@ -564,10 +586,14 @@ extern "C" DECLSPEC const char* rcheevosGetRichPresence() {
 
 // JNA-callable: clean up on emulator shutdown
 extern "C" DECLSPEC void rcheevosShutdown() {
+    std::lock_guard<std::recursive_mutex> lock(g_ra_mutex);
+    ++g_ra_session_id;
     if (g_rc_client) { rc_client_destroy(g_rc_client); g_rc_client = nullptr; }
     g_rdram = nullptr;
     g_has_pending_progress = false;
     g_pending_progress_path.clear();
+    g_achievements_json.clear();
+    g_rp_buf[0] = '\0';
 }
 
 // ----------------------------------------
@@ -667,6 +693,13 @@ extern DECLSPEC m64p_error VidExtFuncInit()
 	std::unique_lock<std::mutex> guard(nativeWindowAccess);
 
     frameCount = 0;
+    struct timespec spec;
+    clock_gettime(CLOCK_MONOTONIC, &spec);
+    oldTime = (int64_t) spec.tv_sec * 1000000000LL + spec.tv_nsec;
+    isPaused = false;
+    isGLES2 = 1;
+    oldVsync = 1;
+    surfaceWaitCancelled = false;
     surface = EGL_NO_SURFACE;
     context = EGL_NO_CONTEXT;
     display = EGL_NO_DISPLAY;
@@ -746,11 +779,15 @@ extern DECLSPEC m64p_error VidExtFuncSetMode(int Width, int Height, int BitsPerP
 	}
 
 	// Wait for the native window to be set before continuing
-	while (true) {
+	for (int waitAttempts = 0; waitAttempts < 5000; ++waitAttempts) {
 		{
 			std::unique_lock<std::mutex> guard(nativeWindowAccess);
 			if (native_window != nullptr) {
 				break;
+			}
+			if (surfaceWaitCancelled) {
+				LOGW("VidExtFuncSetMode: Aborting wait for native window due to shutdown");
+				return M64ERR_INVALID_STATE;
 			}
 		}
 		usleep(1000);
@@ -966,12 +1003,16 @@ void FPSCounter(int fps)
 {
 	JNIEnv *env;
 	if (mJavaVM->GetEnv((void**) &env, JNI_VERSION_1_6) != JNI_OK) {
-		mJavaVM->AttachCurrentThread(&env, nullptr);
-		detachOnQuitCore = true;
+		if (mJavaVM->AttachCurrentThread(&env, nullptr) == JNI_OK) {
+			attachedFpsThread = pthread_self();
+			detachOnQuitCore = true;
+		}
 		return;
 	}
 
-	fpsCounterCallback(fps);
+	if (fpsCounterCallback) {
+		fpsCounterCallback(fps);
+	}
 }
 
 extern DECLSPEC m64p_error VidExtFuncGLSwapBuf()
@@ -1023,11 +1064,14 @@ extern DECLSPEC m64p_error VidExtFuncGLSwapBuf()
 		}
 	}
 
-	if (g_rc_client) {
-		if (isPaused)
-			rc_client_idle(g_rc_client);
-		else
-			rc_client_do_frame(g_rc_client);
+	{
+		std::lock_guard<std::recursive_mutex> raLock(g_ra_mutex);
+		if (g_rc_client) {
+			if (isPaused)
+				rc_client_idle(g_rc_client);
+			else
+				rc_client_do_frame(g_rc_client);
+		}
 	}
 
 	if (FPSRecalcPeriod > 0) {
@@ -1059,6 +1103,7 @@ extern "C" DECLSPEC void setNativeWindow(JNIEnv* env, jobject native_surface)
 
 	native_window = ANativeWindow_fromSurface(env, native_surface);
 	new_surface = (native_window != nullptr);
+	surfaceWaitCancelled = false;
 }
 
 extern "C" DECLSPEC void unsetNativeWindow(void)
@@ -1066,6 +1111,7 @@ extern "C" DECLSPEC void unsetNativeWindow(void)
 	std::unique_lock<std::mutex> guard(nativeWindowAccess);
 
 	LOGI("unsetNativeWindow: Native window has been unset");
+	surfaceWaitCancelled = true;
 
 	if(native_window != nullptr)
 	{
@@ -1082,6 +1128,7 @@ extern "C" DECLSPEC void emuDestroySurface(void)
 	LOGI("emuDestroySurface: Deleting surface");
 
 	std::unique_lock<std::mutex> guard(nativeWindowAccess);
+	surfaceWaitCancelled = true;
 
 	if(native_window != nullptr)
 	{
@@ -1133,9 +1180,10 @@ extern DECLSPEC m64p_error VidExtFuncQuit()
 	}
 
 	new_surface = false;
+	isPaused = false;
 	oldVsync = 1;
 
-	if (detachOnQuitCore) {
+	if (detachOnQuitCore && pthread_equal(pthread_self(), attachedFpsThread)) {
 		detachOnQuitCore = false;
 		JNIEnv *env = nullptr;
 		if (mJavaVM != nullptr && mJavaVM->GetEnv((void**)&env, JNI_VERSION_1_6) == JNI_OK) {
@@ -1190,10 +1238,16 @@ extern DECLSPEC void resumeEmulator()
 
 extern "C" DECLSPEC void overrideAeVidExtFuncs(void)
 {
-	CoreHandle = dlopen("libmupen64plus-core.so", RTLD_NOW);
-	CoreOverrideVidExt    = (ptr_CoreOverrideVidExt)   dlsym(CoreHandle, "CoreOverrideVidExt");
-	DebugMemGetPointer    = (ptr_DebugMemGetPointer)    dlsym(CoreHandle, "DebugMemGetPointer");
-	CoreOverrideVidExt(&vidExtFunctions);
+	if (CoreHandle == NULL) {
+		CoreHandle = dlopen("libmupen64plus-core.so", RTLD_NOW);
+		if (CoreHandle != NULL) {
+			CoreOverrideVidExt = (ptr_CoreOverrideVidExt) dlsym(CoreHandle, "CoreOverrideVidExt");
+			DebugMemGetPointer = (ptr_DebugMemGetPointer) dlsym(CoreHandle, "DebugMemGetPointer");
+		}
+	}
+	if (CoreOverrideVidExt != NULL) {
+		CoreOverrideVidExt(&vidExtFunctions);
+	}
 }
 
 void checkLibraryError(const char* message)

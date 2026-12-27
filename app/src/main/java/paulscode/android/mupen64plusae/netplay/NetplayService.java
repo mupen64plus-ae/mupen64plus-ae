@@ -97,6 +97,7 @@ public class NetplayService extends Service
     private GlobalPrefs mGlobalPrefs = null;
 
     private int mStartId;
+    private HandlerThread mHandlerThread;
     private Looper mServiceLooper;
     private ServiceHandler mServiceHandler;
     private boolean mRunning = false;
@@ -206,12 +207,12 @@ public class NetplayService extends Service
         // separate thread because the service normally runs in the process's
         // main thread, which we don't want to block.  We also make it
         // background priority so CPU-intensive work will not disrupt our UI.
-        HandlerThread thread = new HandlerThread("ServiceStartArguments",
+        mHandlerThread = new HandlerThread("ServiceStartArguments",
               Process.THREAD_PRIORITY_BACKGROUND);
-        thread.start();
+        mHandlerThread.start();
 
         // Get the HandlerThread's Looper and use it for our Handler
-        mServiceLooper = thread.getLooper();
+        mServiceLooper = mHandlerThread.getLooper();
         mServiceHandler = new ServiceHandler(mServiceLooper);
 
         Intent stopIntent = new Intent(this, NetplayService.class);
@@ -421,9 +422,10 @@ public class NetplayService extends Service
     @Override
     public void onDestroy()
     {
-        // Stop the service using the startId, so that we don't stop
-        // the service in the middle of handling another job
+        if (mHandlerThread != null) {
+            mHandlerThread.quitSafely();
+            mHandlerThread = null;
+        }
         stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelf();
     }
 }

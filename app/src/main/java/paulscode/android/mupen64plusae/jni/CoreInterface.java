@@ -50,6 +50,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -132,6 +133,9 @@ class CoreInterface
     private final AndroidAudioLibrary mAndroidAudioLibraryFp = Native.load("mupen64plus-audio-android-fp", AndroidAudioLibrary.class);
     private AppData.AudioPlugin mSelectedAudioPlugin = AppData.AudioPlugin.DUMMY;
     private final HashMap<CoreTypes.m64p_plugin_type, PluginLibrary> mPlugins = new HashMap<>();
+    private final HashMap<CoreTypes.m64p_plugin_type, Pointer> mPluginHandles = new HashMap<>();
+    private final HashMap<CoreTypes.m64p_plugin_type, String> mPluginNames = new HashMap<>();
+    private Pointer mCoreHandle = null;
 
     private Pointer mCoreContext;
 
@@ -172,37 +176,41 @@ class CoreInterface
         }
     };
 
-    private final CoreTypes.m64p_media_loader.get_gb_cart_rom mGbCartRomCallback = (cb_data, controller_num) -> {
-        if (new File(mGbRomPaths.get(controller_num + 1)).exists()) {
-            return mGbRomPaths.get(controller_num + 1);
-        } else {
+    /**
+     * Allocates a C heap string via malloc() whose ownership is transferred to mupen64plus-core.
+     * Using JNA String callback returns would allocate a JNA Memory whose Cleaner double-frees
+     * the pointer after mupen64plus-core calls free() on it.
+     */
+    private static Pointer allocCoreOwnedFilePath(String path) {
+        if (TextUtils.isEmpty(path)) {
             return null;
         }
-    };
+        File file = new File(path);
+        if (!file.isFile()) {
+            return null;
+        }
+        byte[] bytes = path.getBytes(StandardCharsets.UTF_8);
+        long peer = Native.malloc(bytes.length + 1);
+        if (peer == 0) {
+            return null;
+        }
+        Pointer ptr = new Pointer(peer);
+        ptr.write(0, bytes, 0, bytes.length);
+        ptr.setByte(bytes.length, (byte) 0);
+        return ptr;
+    }
 
-    private final CoreTypes.m64p_media_loader.get_gb_cart_ram mGbCartRamCallback = (cb_data, controller_num) -> {
-        if (new File(mGbRamPaths.get(controller_num + 1)).exists()) {
-            return mGbRamPaths.get(controller_num + 1);
-        } else {
-            return null;
-        }
-    };
+    private final CoreTypes.m64p_media_loader.get_gb_cart_rom mGbCartRomCallback =
+            (cb_data, controller_num) -> allocCoreOwnedFilePath(mGbRomPaths.get(controller_num + 1));
 
-    private final CoreTypes.m64p_media_loader.get_dd_rom mDdRomCallback = cb_data -> {
-        if (new File(mDdRom).exists()) {
-            return mDdRom;
-        } else {
-            return null;
-        }
-    };
+    private final CoreTypes.m64p_media_loader.get_gb_cart_ram mGbCartRamCallback =
+            (cb_data, controller_num) -> allocCoreOwnedFilePath(mGbRamPaths.get(controller_num + 1));
 
-    private final CoreTypes.m64p_media_loader.get_dd_disk mDdDiskCallback = cb_data -> {
-        if (new File(mDdDisk).exists()) {
-            return mDdDisk;
-        } else {
-            return null;
-        }
-    };
+    private final CoreTypes.m64p_media_loader.get_dd_rom mDdRomCallback =
+            cb_data -> allocCoreOwnedFilePath(mDdRom);
+
+    private final CoreTypes.m64p_media_loader.get_dd_disk mDdDiskCallback =
+            cb_data -> allocCoreOwnedFilePath(mDdDisk);
 
     private final AeBridgeLibrary.FpsCounterCallback mFpsCounterCallback = fps -> {
         synchronized (mFpsListeners)
@@ -606,7 +614,12 @@ class CoreInterface
             return 0;
         }
 
-        mPlugins.put(pluginType, Native.load(pluginName, PluginLibrary.class));
+        if (mPlugins.containsKey(pluginType)) {
+            coreDetachPlugin(pluginType);
+        }
+
+        PluginLibrary pluginLib = Native.load(pluginName, PluginLibrary.class);
+        mPlugins.put(pluginType, pluginLib);
 
         IntByReference pluginTypeInt = new IntByReference(0);
         IntByReference pluginVersion = new IntByReference(0);
@@ -614,17 +627,47 @@ class CoreInterface
         PointerByReference pluginNameReference = new PointerByReference();
         IntByReference capabilities = new IntByReference(0);
 
-        mPlugins.get(pluginType).PluginGetVersion(pluginTypeInt, pluginVersion, apiVersion, pluginNameReference, capabilities);
+        pluginLib.PluginGetVersion(pluginTypeInt, pluginVersion, apiVersion, pluginNameReference, capabilities);
 
-        Pointer coreHandle = mAeBridgeLibrary.loadLibrary("mupen64plus-core");
+        if (mCoreHandle == null) {
+            mCoreHandle = mAeBridgeLibrary.loadLibrary("mupen64plus-core");
+        }
         byte[] bytes = pluginName.getBytes(Charset.defaultCharset());
-        mPluginContext.put(pluginType, new Memory(bytes.length + 1));
+        Pointer pluginContext = new Memory(bytes.length + 1);
+        pluginContext.setString(0, pluginName);
+        mPluginContext.put(pluginType, pluginContext);
 
-        mPluginContext.get(pluginType).setString(0, pluginName);
-        mPlugins.get(pluginType).PluginStartup(coreHandle, mPluginContext.get(pluginType), loggingEnabled ? mDebugCallBackPlugin : null);
+        int startupResult = pluginLib.PluginStartup(mCoreHandle, pluginContext, loggingEnabled ? mDebugCallBackPlugin : null);
+        if (startupResult != CoreTypes.m64p_error.M64ERR_SUCCESS.ordinal()) {
+            Log.e(TAG, "PluginStartup failed for " + pluginName + " with error " + startupResult);
+            mPlugins.remove(pluginType);
+            mPluginContext.remove(pluginType);
+            return startupResult;
+        }
 
         Pointer handle = mAeBridgeLibrary.loadLibrary(pluginName);
-        return mMupen64PlusLibrary.CoreAttachPlugin(pluginType.ordinal(), handle);
+        if (handle == null) {
+            Log.e(TAG, "loadLibrary failed for " + pluginName);
+            pluginLib.PluginShutdown();
+            mPlugins.remove(pluginType);
+            mPluginContext.remove(pluginType);
+            return CoreTypes.m64p_error.M64ERR_SYSTEM_FAIL.ordinal();
+        }
+        mPluginHandles.put(pluginType, handle);
+        mPluginNames.put(pluginType, pluginName);
+
+        int attachResult = mMupen64PlusLibrary.CoreAttachPlugin(pluginType.ordinal(), handle);
+        if (attachResult != CoreTypes.m64p_error.M64ERR_SUCCESS.ordinal()) {
+            Log.e(TAG, "CoreAttachPlugin failed for " + pluginName + " with error " + attachResult);
+            mMupen64PlusLibrary.CoreDetachPlugin(pluginType.ordinal());
+            pluginLib.PluginShutdown();
+            mPlugins.remove(pluginType);
+            mPluginContext.remove(pluginType);
+            mPluginHandles.remove(pluginType);
+            mPluginNames.remove(pluginType);
+            mAeBridgeLibrary.unloadLibrary(handle, pluginName);
+        }
+        return attachResult;
     }
 
     void setSelectedAudioPlugin(AppData.AudioPlugin audioPlugin) {
@@ -638,7 +681,18 @@ class CoreInterface
      */
     int coreDetachPlugin(CoreTypes.m64p_plugin_type pluginType)
     {
-        return mMupen64PlusLibrary.CoreDetachPlugin(pluginType.ordinal());
+        int ret = mMupen64PlusLibrary.CoreDetachPlugin(pluginType.ordinal());
+        PluginLibrary plugin = mPlugins.remove(pluginType);
+        if (plugin != null) {
+            plugin.PluginShutdown();
+        }
+        mPluginContext.remove(pluginType);
+        Pointer handle = mPluginHandles.remove(pluginType);
+        String name = mPluginNames.remove(pluginType);
+        if (handle != null) {
+            mAeBridgeLibrary.unloadLibrary(handle, name);
+        }
+        return ret;
     }
 
     /* coreAddCheat()
@@ -686,6 +740,10 @@ class CoreInterface
     void emuShutdown()
     {
         mMupen64PlusLibrary.CoreShutdown();
+        mSelectedAudioPlugin = AppData.AudioPlugin.DUMMY;
+        synchronized (mStateCallbackLock) {
+            mStateCallbackListeners.clear();
+        }
     }
 
     void closeRom()
