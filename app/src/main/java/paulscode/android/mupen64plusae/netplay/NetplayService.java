@@ -155,11 +155,16 @@ public class NetplayService extends Service
             int port = mGlobalPrefs.useUpnpToMapNetplayPorts ? 0 : mGlobalPrefs.netplayServerUdpTcpPort;
 
             mTcpServer.setPort(port);
-            mNetplayServiceListener.onPortObtained(mTcpServer.getPort());
-            mUdpServer.setPort(mTcpServer.getPort());
+            int tcpPort = mTcpServer.getPort();
+            if (tcpPort > 0) {
+                mNetplayServiceListener.onPortObtained(tcpPort);
+                mUdpServer.setPort(tcpPort);
 
-            mUdpServer.waitForServerToEnd();
-            mTcpServer.waitForServerToEnd();
+                mUdpServer.waitForServerToEnd();
+                mTcpServer.waitForServerToEnd();
+            } else {
+                Log.e(TAG, "Failed to bind TCP server port");
+            }
 
             Log.i(TAG, "Netplay service finished");
             mRunning = false;
@@ -313,24 +318,32 @@ public class NetplayService extends Service
 
     private boolean mapPortsUpnp()
     {
+        int tcpPort = mTcpServer != null ? mTcpServer.getPort() : -1;
+        if (tcpPort <= 0) {
+            return false;
+        }
         mUsingUpnp = true;
 
         mMiniUpnpLibrary.UPnPInit(2000);
         boolean port1Success = mMiniUpnpLibrary.UPnP_Add("TCP","M64Plus Room", mRoomPort, mRoomPort);
-        boolean port2Success = mMiniUpnpLibrary.UPnP_Add("TCP", "M64Plus Core TCP", mTcpServer.getPort(), mTcpServer.getPort());
-        boolean port3Success = mMiniUpnpLibrary.UPnP_Add("UDP", "M64Plus Core UDP", mTcpServer.getPort(), mTcpServer.getPort());
+        boolean port2Success = mMiniUpnpLibrary.UPnP_Add("TCP", "M64Plus Core TCP", tcpPort, tcpPort);
+        boolean port3Success = mMiniUpnpLibrary.UPnP_Add("UDP", "M64Plus Core UDP", tcpPort, tcpPort);
 
         return port1Success && port2Success && port3Success;
     }
 
     private boolean mapPortsNatPmp(int gatewayAddress)
     {
+        int tcpPort = mTcpServer != null ? mTcpServer.getPort() : -1;
+        if (tcpPort <= 0) {
+            return false;
+        }
         mUsingUpnp = false;
 
         mMiniUpnpLibrary.NATPMP_Init(gatewayAddress);
         boolean port1Success = mMiniUpnpLibrary.NATPMP_Add("TCP", mRoomPort, mRoomPort);
-        boolean port2Success = mMiniUpnpLibrary.NATPMP_Add("TCP", mTcpServer.getPort(), mTcpServer.getPort());
-        boolean port3Success = mMiniUpnpLibrary.NATPMP_Add("UDP", mTcpServer.getPort(), mTcpServer.getPort());
+        boolean port2Success = mMiniUpnpLibrary.NATPMP_Add("TCP", tcpPort, tcpPort);
+        boolean port3Success = mMiniUpnpLibrary.NATPMP_Add("UDP", tcpPort, tcpPort);
 
         return port1Success && port2Success && port3Success;
     }

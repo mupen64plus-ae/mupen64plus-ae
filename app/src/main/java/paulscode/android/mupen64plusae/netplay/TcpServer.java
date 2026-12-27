@@ -129,16 +129,28 @@ public class TcpServer {
     {
         try {
             mServerSocket = new ServerSocket(port);
-            mServerThread = new Thread(this::runTcpServer);
-            mServerThread.start();
         } catch (IOException e) {
-            e.printStackTrace();
+            Log.w("TcpServer", "Failed to bind TCP port " + port, e);
+            if (port != 0) {
+                try {
+                    mServerSocket = new ServerSocket(0);
+                } catch (IOException fallbackException) {
+                    fallbackException.printStackTrace();
+                    mServerSocket = null;
+                    return;
+                }
+            } else {
+                mServerSocket = null;
+                return;
+            }
         }
+        mServerThread = new Thread(this::runTcpServer);
+        mServerThread.start();
     }
 
     public int getPort()
     {
-        return mServerSocket.getLocalPort();
+        return mServerSocket != null ? mServerSocket.getLocalPort() : -1;
     }
 
     public int getBufferTarget()
@@ -149,8 +161,12 @@ public class TcpServer {
     public void stopServer() {
         try {
             mRunning = false;
-            mServerSocket.close();
-            mServerThread.join();
+            if (mServerSocket != null) {
+                mServerSocket.close();
+            }
+            if (mServerThread != null) {
+                mServerThread.join();
+            }
         } catch (IOException|InterruptedException e) {
             e.printStackTrace();
         }
@@ -158,7 +174,9 @@ public class TcpServer {
 
     public void waitForServerToEnd() {
         try {
-            mServerThread.join();
+            if (mServerThread != null) {
+                mServerThread.join();
+            }
             Log.i("TcpServer", "Server thread finished");
         } catch (InterruptedException e) {
             e.printStackTrace();
