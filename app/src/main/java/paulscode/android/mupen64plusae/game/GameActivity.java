@@ -1920,24 +1920,24 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     {
         mCoreFragment.startNetplay();
 
-        if (mIsNetplayServer && mNetplayServerDialog != null) {
-            mNetplayServerDialog.dismiss();
+        if (mIsNetplayServer && mNetplayServerDialog != null && mNetplayServerDialog.isAdded()) {
+            mNetplayServerDialog.dismissAllowingStateLoss();
         }
 
-        if (!mIsNetplayServer && mNetplayClientDialog != null) {
-            mNetplayClientDialog.dismiss();
+        if (!mIsNetplayServer && mNetplayClientDialog != null && mNetplayClientDialog.isAdded()) {
+            mNetplayClientDialog.dismissAllowingStateLoss();
         }
     }
 
     @Override
     public void cancel()
     {
-        if (mIsNetplayServer && mNetplayServerDialog != null) {
-            mNetplayServerDialog.dismiss();
+        if (mIsNetplayServer && mNetplayServerDialog != null && mNetplayServerDialog.isAdded()) {
+            mNetplayServerDialog.dismissAllowingStateLoss();
         }
 
-        if (!mIsNetplayServer && mNetplayClientDialog != null) {
-            mNetplayClientDialog.dismiss();
+        if (!mIsNetplayServer && mNetplayClientDialog != null && mNetplayClientDialog.isAdded()) {
+            mNetplayClientDialog.dismissAllowingStateLoss();
         }
 
         if (mNetplayFragment != null) {
