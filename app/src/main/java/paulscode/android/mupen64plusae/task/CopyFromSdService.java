@@ -20,6 +20,7 @@
  */
 package paulscode.android.mupen64plusae.task;
 
+import android.app.ForegroundServiceStartNotAllowedException;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -226,7 +227,17 @@ public class CopyFromSdService extends Service
           .setContentTitle(getString(R.string.importExportActivity_importDialogTitle))
           .setContentText(getString(R.string.toast_pleaseWait))
           .setContentIntent(pendingIntent);
-      startForeground(ONGOING_NOTIFICATION_ID, builder.build());
+      try {
+          startForeground(ONGOING_NOTIFICATION_ID, builder.build());
+      } catch (IllegalStateException e) {
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                  && e instanceof ForegroundServiceStartNotAllowedException) {
+              Log.w("CopyFromSdService", "Unable to start foreground service from background", e);
+              stopSelf();
+          } else {
+              throw e;
+          }
+      }
     }
 
     @Override
@@ -249,8 +260,8 @@ public class CopyFromSdService extends Service
 
         mStartId = startId;
 
-        // If we get killed, after returning from here, restart
-        return START_STICKY;
+        // Don't restart service if killed
+        return START_NOT_STICKY;
     }
     
     @Override

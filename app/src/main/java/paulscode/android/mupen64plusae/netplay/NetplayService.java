@@ -20,6 +20,7 @@
  */
 package paulscode.android.mupen64plusae.netplay;
 
+import android.app.ForegroundServiceStartNotAllowedException;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -220,7 +221,17 @@ public class NetplayService extends Service
           .setContentTitle(getString(R.string.netplay_running_title))
                   .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .addAction(R.drawable.ic_box, getString(R.string.inputMapActivity_stop), stopPendingIntent);
-        startForeground(ONGOING_NOTIFICATION_ID, builder.build());
+        try {
+            startForeground(ONGOING_NOTIFICATION_ID, builder.build());
+        } catch (IllegalStateException e) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    && e instanceof ForegroundServiceStartNotAllowedException) {
+                Log.w(TAG, "Unable to start foreground service from background", e);
+                stopSelf();
+            } else {
+                throw e;
+            }
+        }
     }
 
         @Override
@@ -242,8 +253,8 @@ public class NetplayService extends Service
 
         mStartId = startId;
 
-        // If we get killed, after returning from here, restart
-        return START_STICKY;
+        // Don't restart service if killed
+        return START_NOT_STICKY;
     }
 
     @Override
