@@ -4,7 +4,7 @@
 ; git-subrepo command. See https://github.com/git-commands/git-subrepo#readme
 ;
 [subrepo]
-	remote = https://github.com/mupen64plus/mupen64plus-video-rice.git
+	remote = https://github.com/mupen64plus-ae/mupen64plus-video-rice.git
 	branch = master
 	commit = d59b63b2edf8a6946ec47be645ad62a75ad7b3aa
 	parent = c05646691b82d18af2ec7578d755bb5b3716d179

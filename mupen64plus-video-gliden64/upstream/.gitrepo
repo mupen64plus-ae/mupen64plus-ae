@@ -4,7 +4,7 @@
 ; git-subrepo command. See https://github.com/git-commands/git-subrepo#readme
 ;
 [subrepo]
-	remote = https://github.com/fzurita/GLideN64.git
+	remote = https://github.com/mupen64plus-ae/GLideN64.git
 	branch = master
 	commit = 658c3b6b1e9b1461a9cc197a5194d7cc26f07323
 	parent = 2a53ea112b260124884657a059f984ab9c38b838

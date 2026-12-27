@@ -4,7 +4,7 @@
 ; git-subrepo command. See https://github.com/git-commands/git-subrepo#readme
 ;
 [subrepo]
-	remote = https://github.com/ata4/angrylion-rdp-plus.git
+	remote = https://github.com/mupen64plus-ae/angrylion-rdp-plus.git
 	branch = master
 	commit = 9c8b9ed3e7d7f00dff8bc872ccdd3fba1a3673fc
 	parent = 8804664f9762a88f05a82d096ef36b415aed5766

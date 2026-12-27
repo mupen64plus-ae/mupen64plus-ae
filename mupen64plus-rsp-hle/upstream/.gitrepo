@@ -4,7 +4,7 @@
 ; git-subrepo command. See https://github.com/git-commands/git-subrepo#readme
 ;
 [subrepo]
-	remote = https://github.com/mupen64plus/mupen64plus-rsp-hle.git
+	remote = https://github.com/mupen64plus-ae/mupen64plus-rsp-hle.git
 	branch = master
 	commit = ca44fa35480c337c3c927bfb6fe39c0748180a8e
 	parent = e67c51dfced826592b21ed6d8ad6d4afe53bc2c6
