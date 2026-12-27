@@ -348,8 +348,10 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         mIsNetplayEnabled = extras.getBoolean( ActivityHelper.Keys.NETPLAY_ENABLED, false );
         mIsNetplayServer = extras.getBoolean( ActivityHelper.Keys.NETPLAY_SERVER, false );
 
-        if( TextUtils.isEmpty( mRomPath ) || TextUtils.isEmpty( mRomMd5 ) )
+        if( TextUtils.isEmpty( mRomPath ) || TextUtils.isEmpty( mRomMd5 ) ) {
             finish();
+            return;
+        }
 
         // Get app data and user preferences
         mGlobalPrefs = new GlobalPrefs( this, mAppData );

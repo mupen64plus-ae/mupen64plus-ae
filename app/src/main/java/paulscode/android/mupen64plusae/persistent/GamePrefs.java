@@ -340,15 +340,15 @@ public class GamePrefs
     {
         mAppData = appData;
         mGlobalPrefs = globalPrefs;
-        gameHeaderName = headerName;
-        gameGoodName = goodName;
-        romMd5 = md5;
-        gameCrc = crc;
+        gameHeaderName = headerName != null ? headerName : "";
+        gameGoodName = goodName != null ? goodName : "";
+        romMd5 = md5 != null ? md5 : "";
+        gameCrc = crc != null ? crc : "";
         mSharedPrefsName = romMd5.replace(' ', '_' ) + "_preferences";
         mPreferences = context.getSharedPreferences( mSharedPrefsName, Context.MODE_PRIVATE );
 
         // Game-specific data
-        gameDataDir = getGameDataPath( romMd5, headerName, countrySymbol);
+        gameDataDir = getGameDataPath( romMd5, gameHeaderName, countrySymbol != null ? countrySymbol : "" );
         setGameDirs(appData, globalPrefs, getGameDataDir());
 
         // Attempt to make base game dir first, if we can't, switch to alternate
@@ -360,8 +360,8 @@ public class GamePrefs
             FileUtil.makeDirs(getGameDataDir());
         }
 
-        isDpadGame = isDpadGame(headerName, goodName);
-        is64DdGame = is64ddGame(headerName);
+        isDpadGame = isDpadGame(gameHeaderName, gameGoodName);
+        is64DdGame = is64ddGame(gameHeaderName);
 
 
         // Emulation profile
@@ -386,10 +386,10 @@ public class GamePrefs
 
         // Some plugins can't even play these games, so if they are selected, choose a different emulation
         // profile instead
-        if (headerName.toLowerCase().contains("indiana jones") ||
-                headerName.toLowerCase().contains("rogue squadron") ||
-                headerName.toLowerCase().contains("battle for naboo") ||
-                headerName.toLowerCase().contains("gauntlet legends")
+        if (gameHeaderName.toLowerCase().contains("indiana jones") ||
+                gameHeaderName.toLowerCase().contains("rogue squadron") ||
+                gameHeaderName.toLowerCase().contains("battle for naboo") ||
+                gameHeaderName.toLowerCase().contains("gauntlet legends")
 
         ) {
             Plugin tempVideoPlugin = new Plugin( tempEmulationProfile, "videoPlugin" );
