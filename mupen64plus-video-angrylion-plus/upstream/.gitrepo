@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/mupen64plus-ae/angrylion-rdp-plus.git
 	branch = master
-	commit = 9c8b9ed3e7d7f00dff8bc872ccdd3fba1a3673fc
-	parent = 8804664f9762a88f05a82d096ef36b415aed5766
+	commit = d2aa53e2cadb27ecfbaa99ccd4590732d578eb73
+	parent = 10060c58572d1ed57dbab84e47c703bc4437dc62
 	method = merge
 	cmdver = 0.4.9
