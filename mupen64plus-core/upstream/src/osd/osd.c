@@ -266,6 +266,9 @@ void osd_exit(void)
 {
     osd_message_t *msg, *safe;
 
+    if (!l_OsdInitialized)
+        return;
+
     // delete font renderer
     if (l_font)
     {
@@ -274,18 +277,23 @@ void osd_exit(void)
     }
 
     // delete message queue
-    SDL_LockMutex(osd_list_lock);
-    list_for_each_entry_safe_t(msg, safe, &l_messageQueue, osd_message_t, list) {
-        osd_remove_message(msg);
-        if (!msg->user_managed)
-            free(msg);
+    if (osd_list_lock) {
+        SDL_LockMutex(osd_list_lock);
+        list_for_each_entry_safe_t(msg, safe, &l_messageQueue, osd_message_t, list) {
+            osd_remove_message(msg);
+            if (!msg->user_managed)
+                free(msg);
+        }
+        SDL_UnlockMutex(osd_list_lock);
+        SDL_DestroyMutex(osd_list_lock);
+        osd_list_lock = NULL;
     }
-    SDL_UnlockMutex(osd_list_lock);
 
     // shut down the Freetype library
     OGLFT_Uninit_FT();
 
-    SDL_DestroyMutex(osd_list_lock);
+    l_fLineHeight = -1.0;
+    pglActiveTexture = NULL;
 
     // reset initialized flag
     l_OsdInitialized = 0;

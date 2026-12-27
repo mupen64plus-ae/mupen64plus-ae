@@ -56,6 +56,10 @@
 #include "backends/file_storage.h"
 #include "cheat.h"
 #include "device/device.h"
+#if defined(DYNAREC) && defined(NEW_DYNAREC)
+#include "device/r4300/cached_interp.h"
+#include "device/r4300/new_dynarec/new_dynarec.h"
+#endif
 #include "device/dd/disk.h"
 #include "device/controllers/vru_controller.h"
 #include "device/controllers/paks/biopak.h"
@@ -125,6 +129,9 @@ static int   l_TakeScreenshot = 0;       // Tell OSD Rendering callback to take 
 static int   l_SpeedFactor = 100;        // percentage of nominal game speed at which emulator is running
 static int   l_FrameAdvance = 0;         // variable to check if we pause on next frame
 static int   l_MainSpeedLimit = 1;       // insert delay during vi_interrupt to keep speed at real-time
+static int   l_FastForwardState = 0;
+static int   l_FastForwardSavedSpeed = 100;
+static int   l_SpeedLimiterResetNeeded = 1;
 
 static osd_message_t *l_msgVol = NULL;
 static osd_message_t *l_msgFF = NULL;
@@ -512,13 +519,10 @@ void main_set_fastforward(int enable)
     if (netplay_is_init())
         return;
 
-    static int ff_state = 0;
-    static int SavedSpeedFactor = 100;
-
-    if (enable && !ff_state)
+    if (enable && !l_FastForwardState)
     {
-        ff_state = 1; /* activate fast-forward */
-        SavedSpeedFactor = l_SpeedFactor;
+        l_FastForwardState = 1; /* activate fast-forward */
+        l_FastForwardSavedSpeed = l_SpeedFactor;
         l_SpeedFactor = 250;
         audio.setSpeedFactor(l_SpeedFactor);
         StateChanged(M64CORE_SPEED_FACTOR, l_SpeedFactor);
@@ -527,10 +531,10 @@ void main_set_fastforward(int enable)
         osd_message_set_static(l_msgFF);
         osd_message_set_user_managed(l_msgFF);
     }
-    else if (!enable && ff_state)
+    else if (!enable && l_FastForwardState)
     {
-        ff_state = 0; /* de-activate fast-forward */
-        l_SpeedFactor = SavedSpeedFactor;
+        l_FastForwardState = 0; /* de-activate fast-forward */
+        l_SpeedFactor = l_FastForwardSavedSpeed;
         audio.setSpeedFactor(l_SpeedFactor);
         StateChanged(M64CORE_SPEED_FACTOR, l_SpeedFactor);
         // remove message
@@ -981,11 +985,12 @@ static void apply_speed_limiter(void)
     const double AdjustedLimit = VILimitMilliseconds * SpeedFactorMultiple;
 
     //if this is the first time or we are resuming from pause
-    if(StartFPSTime == 0 || !resetOnce || lastSpeedFactor != l_SpeedFactor)
+    if(StartFPSTime == 0 || !resetOnce || l_SpeedLimiterResetNeeded || lastSpeedFactor != l_SpeedFactor)
     {
        StartFPSTime = CurrentFPSTime;
        totalVIs = 0;
        resetOnce = 1;
+       l_SpeedLimiterResetNeeded = 0;
     }
     else
     {
@@ -1967,8 +1972,18 @@ m64p_error main_run(void)
     /* set up the SDL key repeat and event filter to catch keyboard/joystick commands for the core */
     event_initialize();
 
-    /* initialize frame counter */
+    /* initialize frame counter and per-session state */
     l_CurrentFrame = 0;
+    l_TakeScreenshot = 0;
+    l_FrameAdvance = 0;
+    l_FastForwardState = 0;
+    l_FastForwardSavedSpeed = 100;
+    l_SpeedLimiterResetNeeded = 1;
+    g_rom_pause = 0;
+    g_gs_vi_counter = 0;
+    l_msgVol = NULL;
+    l_msgFF = NULL;
+    l_msgPause = NULL;
 
     /* initialize the on-screen display */
     if (ConfigGetParamBool(g_CoreConfig, "OnScreenDisplay"))
@@ -2002,8 +2017,15 @@ m64p_error main_run(void)
 
     if (setjmp(jump_exit) == 0)
         run_device(&g_dev);
-    else
+    else {
         DebugMessage(M64MSG_STATUS, "Exit requested");
+#if defined(DYNAREC) && defined(NEW_DYNAREC)
+        if (g_dev.r4300.emumode == EMUMODE_DYNAREC) {
+            new_dynarec_cleanup();
+            free_blocks(&g_dev.r4300.cached_interp);
+        }
+#endif
+    }
 
     /* now begin to shut down */
 #ifdef WITH_LIRC
@@ -2038,6 +2060,16 @@ m64p_error main_run(void)
     {
         osd_exit();
     }
+    l_msgVol = NULL;
+    l_msgFF = NULL;
+    l_msgPause = NULL;
+    l_FastForwardState = 0;
+    l_SpeedFactor = 100;
+    l_FrameAdvance = 0;
+    g_rom_pause = 0;
+    g_gs_vi_counter = 0;
+    netplay_clear_cin_compats();
+    SDL_SetEventFilter(NULL, NULL);
 
     rsp.romClosed();
     input.romClosed();
@@ -2079,6 +2111,7 @@ on_gfx_open_failure:
 
     /* reset pif */
     close_pif();
+    netplay_clear_cin_compats();
 
     return failure_rval;
 }

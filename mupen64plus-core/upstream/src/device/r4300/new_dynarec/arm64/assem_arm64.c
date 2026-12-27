@@ -4605,10 +4605,10 @@ static void do_clear_cache(void)
               end+=4096;
               j++;
             }else{
-              cache_flush((char *)start,(char *)end);
               break;
             }
           }
+          cache_flush((char *)start,(char *)end);
         }
       }
       needs_clear_cache[i]=0;
@@ -4645,6 +4645,8 @@ static void arch_init(void) {
   jump_table_symbols[8] = (intptr_t)cached_interp_DDIV;
   jump_table_symbols[9] = (intptr_t)cached_interp_DDIVU;
 
+  memset(needs_clear_cache, 0, sizeof(needs_clear_cache));
+
   // Trampolines for jumps >128MB
   intptr_t *ptr,*ptr2,*ptr3;
   jit_write_begin();
@@ -4668,4 +4670,6 @@ static void arch_init(void) {
     ptr3+=2;
   }
   jit_write_end();
+  cache_flush((char *)base_addr_rx+(1<<TARGET_SIZE_2)-JUMP_TABLE_SIZE,
+              (char *)base_addr_rx+(1<<TARGET_SIZE_2));
 }

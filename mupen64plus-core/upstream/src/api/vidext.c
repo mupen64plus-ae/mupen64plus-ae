@@ -191,6 +191,10 @@ EXPORT m64p_error CALL VidExt_Quit(void)
         if (rval == M64ERR_SUCCESS)
         {
             l_VideoOutputActive = 0;
+            l_Fullscreen = 0;
+#ifndef USE_GLES
+            l_ForceCompatibilityContext = 1;
+#endif
             StateChanged(M64CORE_VIDEO_MODE, M64VIDEO_NONE);
         }
         return rval;
@@ -225,6 +229,10 @@ EXPORT m64p_error CALL VidExt_Quit(void)
 #endif
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
     l_VideoOutputActive = 0;
+    l_Fullscreen = 0;
+#ifndef USE_GLES
+    l_ForceCompatibilityContext = 1;
+#endif
     StateChanged(M64CORE_VIDEO_MODE, M64VIDEO_NONE);
 
     return M64ERR_SUCCESS;

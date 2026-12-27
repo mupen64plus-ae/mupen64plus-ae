@@ -51,6 +51,7 @@ void netplay_sync_settings(uint32_t *count_per_op, uint32_t *count_per_op_denom_
 void netplay_check_sync(struct cp0* cp0);
 int netplay_next_controller();
 void netplay_read_registration(struct controller_input_compat* cin_compats);
+void netplay_clear_cin_compats(void);
 void netplay_update_input(struct pif* pif);
 m64p_error netplay_send_config(char* data, int size);
 m64p_error netplay_receive_config(char* data, int size);
@@ -110,6 +111,10 @@ static osal_inline int netplay_next_controller()
 }
 
 static osal_inline void netplay_read_registration(struct controller_input_compat* cin_compats)
+{
+}
+
+static osal_inline void netplay_clear_cin_compats(void)
 {
 }
 

@@ -85,24 +85,34 @@ EXPORT m64p_error CALL CoreStartup(int APIVersion, const char *ConfigPath, const
     plugin_connect(M64PLUGIN_GFX, NULL);
     plugin_connect(M64PLUGIN_AUDIO, NULL);
     plugin_connect(M64PLUGIN_INPUT, NULL);
-    plugin_connect(M64PLUGIN_CORE, NULL);
+    plugin_connect(M64PLUGIN_RSP, NULL);
 
     savestates_init();
 
     /* next, start up the configuration handling code by loading and parsing the config file */
-    if (ConfigInit(ConfigPath, DataPath) != M64ERR_SUCCESS)
+    if (ConfigInit(ConfigPath, DataPath) != M64ERR_SUCCESS) {
+        savestates_deinit();
         return M64ERR_INTERNAL;
+    }
 
     /* set default configuration parameter values for Core */
-    if (ConfigOpenSection("Core", &g_CoreConfig) != M64ERR_SUCCESS || g_CoreConfig == NULL)
+    if (ConfigOpenSection("Core", &g_CoreConfig) != M64ERR_SUCCESS || g_CoreConfig == NULL) {
+        ConfigShutdown();
+        savestates_deinit();
         return M64ERR_INTERNAL;
+    }
 
-    if (!main_set_core_defaults())
+    if (!main_set_core_defaults()) {
+        ConfigShutdown();
+        savestates_deinit();
         return M64ERR_INTERNAL;
+    }
 
     /* allocate base memory */
     g_mem_base = init_mem_base();
     if (g_mem_base == NULL) {
+        ConfigShutdown();
+        savestates_deinit();
         return M64ERR_NO_MEMORY;
     }
 
@@ -120,11 +130,38 @@ EXPORT m64p_error CALL CoreShutdown(void)
     if (!l_CoreInit)
         return M64ERR_NOT_INIT;
 
+    if (netplay_is_init()) {
+        netplay_stop();
+    }
+
+    if (l_ROMOpen) {
+        l_ROMOpen = 0;
+        cheat_delete_all(&g_cheat_ctx);
+        cheat_uninit(&g_cheat_ctx);
+        close_rom();
+    }
+
+    if (l_DiskOpen) {
+        l_DiskOpen = 0;
+        cheat_delete_all(&g_cheat_ctx);
+        cheat_uninit(&g_cheat_ctx);
+        close_disk();
+    }
+
+    /* drain workqueue BEFORE tearing down config/savestates */
+    workqueue_shutdown();
+
     /* close down some core sub-systems */
     romdatabase_close();
     ConfigShutdown();
-    workqueue_shutdown();
+    g_CoreConfig = NULL;
     savestates_deinit();
+
+    g_FrameCallback = NULL;
+    memset(&g_media_loader, 0, sizeof(g_media_loader));
+
+    /* unregister SDL event filter before quitting or returning to host SDL */
+    SDL_SetEventFilter(NULL, NULL);
 
     /* if the calling code is using SDL, don't shut it down */
     if (!l_CallerUsingSDL)
@@ -155,8 +192,10 @@ EXPORT m64p_error CALL CoreAttachPlugin(m64p_plugin_type PluginType, m64p_dynlib
         return rval;
 
     rval = plugin_start(PluginType);
-    if (rval != M64ERR_SUCCESS)
+    if (rval != M64ERR_SUCCESS) {
+        plugin_connect(PluginType, NULL);
         return rval;
+    }
 
     return M64ERR_SUCCESS;
 }

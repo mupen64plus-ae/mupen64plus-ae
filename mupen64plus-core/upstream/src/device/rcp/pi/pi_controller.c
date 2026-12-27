@@ -143,6 +143,10 @@ void init_pi(struct pi_controller* pi,
     {
         l_ForceAlignmentOfPiDmaCartMask = UINT32_C(0xffffffff);
     }
+    else
+    {
+        l_ForceAlignmentOfPiDmaCartMask = ~UINT32_C(1);
+    }
 
     pi->get_pi_dma_handler = get_pi_dma_handler;
     pi->cart = cart;

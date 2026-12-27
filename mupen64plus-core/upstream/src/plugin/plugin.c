@@ -159,6 +159,7 @@ static void plugin_disconnect_gfx(void)
     gfx = dummy_gfx;
     l_GfxAttached = 0;
     l_mainRenderCallback = NULL;
+    l_old1SetRenderingCallback = NULL;
 }
 
 static m64p_error plugin_connect_gfx(m64p_dynlib_handle plugin_handle)

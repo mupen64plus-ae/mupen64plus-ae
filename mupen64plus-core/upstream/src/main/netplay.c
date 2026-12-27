@@ -166,26 +166,33 @@ m64p_error netplay_start(const char* host, int port)
     return M64ERR_SUCCESS;
 }
 
+void netplay_clear_cin_compats(void)
+{
+    if (l_cin_compats != NULL)
+    {
+        for (int i = 0; i < 4; ++i)
+        {
+            struct netplay_event* current = l_cin_compats[i].event_first;
+            struct netplay_event* next;
+            while (current != NULL)
+            {
+                next = current->next;
+                free(current);
+                current = next;
+            }
+            l_cin_compats[i].event_first = NULL;
+        }
+        l_cin_compats = NULL;
+    }
+}
+
 m64p_error netplay_stop()
 {
     if (l_udpSocket == NULL)
         return M64ERR_INVALID_STATE;
     else
     {
-        if (l_cin_compats != NULL)
-        {
-            for (int i = 0; i < 4; ++i)
-            {
-                struct netplay_event* current = l_cin_compats[i].event_first;
-                struct netplay_event* next;
-                while (current != NULL)
-                {
-                    next = current->next;
-                    free(current);
-                    current = next;
-                }
-            }
-        }
+        netplay_clear_cin_compats();
 
         char output_data[5];
         output_data[0] = TCP_DISCONNECT_NOTICE;

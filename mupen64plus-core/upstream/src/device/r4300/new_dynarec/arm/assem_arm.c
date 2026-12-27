@@ -3956,10 +3956,10 @@ static void do_clear_cache(void)
               end+=4096;
               j++;
             }else{
-              cache_flush((void *)start,(void *)end);
               break;
             }
           }
+          cache_flush((void *)start,(void *)end);
         }
       }
       needs_clear_cache[i]=0;
@@ -3998,6 +3998,8 @@ static void arch_init(void) {
   g_dev.r4300.new_dynarec_hot_state.ram_offset=((int)g_dev.rdram.dram-(int)0x80000000)>>2;
   #endif
 
+  memset(needs_clear_cache, 0, sizeof(needs_clear_cache));
+
   // Trampolines for jumps >32M
   int *ptr,*ptr2;
   ptr=(int *)jump_table_symbols;
@@ -4015,6 +4017,8 @@ static void arch_init(void) {
     ptr++;
     ptr2++;
   }
+  cache_flush((void *)((char *)base_addr+(1<<TARGET_SIZE_2)-JUMP_TABLE_SIZE),
+              (void *)((char *)base_addr+(1<<TARGET_SIZE_2)));
 
   // Jumping thru the trampolines created above slows things down by about 1%.
   // If part of the cache is beyond the 32M limit, avoid using this area

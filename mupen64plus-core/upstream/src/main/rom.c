@@ -265,6 +265,10 @@ m64p_error close_rom(void)
 {
     /* Clear Byte-swapped flag, since ROM is now deleted. */
     g_RomWordsLittleEndian = 0;
+    g_rom_size = 0;
+    ROM_PARAMS.cheats = NULL;
+    memset(&ROM_HEADER, 0, sizeof(ROM_HEADER));
+    memset(&ROM_SETTINGS, 0, sizeof(ROM_SETTINGS));
     DebugMessage(M64MSG_STATUS, "Rom closed.");
 
     return M64ERR_SUCCESS;
@@ -626,9 +630,9 @@ void romdatabase_open(void)
     g_romdatabase.have_database = 1;
 
     /* Clear premade indices. */
-    for(counter = 0; counter < 255; ++counter)
+    for(counter = 0; counter < 256; ++counter)
         g_romdatabase.crc_lists[counter] = NULL;
-    for(counter = 0; counter < 255; ++counter)
+    for(counter = 0; counter < 256; ++counter)
         g_romdatabase.md5_lists[counter] = NULL;
     g_romdatabase.list = NULL;
 
@@ -922,6 +926,8 @@ void romdatabase_close(void)
         g_romdatabase.list = search;
         }
 
+    memset(g_romdatabase.crc_lists, 0, sizeof(g_romdatabase.crc_lists));
+    memset(g_romdatabase.md5_lists, 0, sizeof(g_romdatabase.md5_lists));
     g_romdatabase.have_database = 0;
 }
 

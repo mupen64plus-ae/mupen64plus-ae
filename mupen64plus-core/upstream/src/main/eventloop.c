@@ -440,6 +440,7 @@ void event_initialize(void)
 
 
     /* set up SDL event filter and disable key repeat */
+    GamesharkActive = 0;
     SDL_SetEventFilter(event_sdl_filter, NULL);
 }
 

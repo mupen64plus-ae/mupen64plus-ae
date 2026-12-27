@@ -8781,8 +8781,20 @@ static void pagespan_ds(void)
 }
 
 /**** Recompiler ****/
+static int l_new_dynarec_initialized = 0;
+
 void new_dynarec_init(void)
 {
+  if (l_new_dynarec_initialized) {
+    new_dynarec_cleanup();
+  }
+  int clear_idx;
+  for(clear_idx=0;clear_idx<4096;clear_idx++) {
+    ll_clear(jump_in+clear_idx);
+    ll_clear(jump_out+clear_idx);
+    ll_clear(jump_dirty+clear_idx);
+  }
+  copy_size=0;
   DebugMessage(M64MSG_INFO, "Init new dynarec");
   ensure_dynarec_cache_alignment();
 
@@ -8898,10 +8910,16 @@ void new_dynarec_init(void)
 
   tlb_speed_hacks();
   arch_init();
+  l_new_dynarec_initialized = 1;
 }
 
 void new_dynarec_cleanup(void)
 {
+  if (!l_new_dynarec_initialized) {
+    return;
+  }
+  l_new_dynarec_initialized = 0;
+
 #if defined(RECOMPILER_DEBUG) && !defined(RECOMP_DBG)
   recomp_dbg_cleanup();
 #endif
@@ -8910,10 +8928,14 @@ void new_dynarec_cleanup(void)
   for(n=0;n<4096;n++) ll_clear(jump_in+n);
   for(n=0;n<4096;n++) ll_clear(jump_out+n);
   for(n=0;n<4096;n++) ll_clear(jump_dirty+n);
-  assert(copy_size==0);
+  copy_size = 0;
 #if !defined(RECOMP_DBG)
   #if defined(WIN32)
-    VirtualFree(base_addr, 0, MEM_RELEASE);
+    DWORD dummy;
+    VirtualProtect(base_addr, 33554432, PAGE_READWRITE, &dummy);
+  #elif NEW_DYNAREC == NEW_DYNAREC_ARM64 && CACHE_ADDR==DOUBLE_CACHE_ADDR
+    if (munmap (base_addr_rx, 1<<TARGET_SIZE_2) < 0) {DebugMessage(M64MSG_ERROR, "munmap() failed");}
+    if (munmap (base_addr, 1<<TARGET_SIZE_2) < 0) {DebugMessage(M64MSG_ERROR, "munmap() failed");}
   #elif NEW_DYNAREC == NEW_DYNAREC_ARM64 && CACHE_ADDR!=FIXED_CACHE_ADDR
     if (munmap (base_addr_rx, 1<<TARGET_SIZE_2) < 0) {DebugMessage(M64MSG_ERROR, "munmap() failed");}
   #else

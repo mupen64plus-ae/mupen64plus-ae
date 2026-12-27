@@ -191,6 +191,11 @@ void run_r4300(struct r4300_core* r4300)
 
         /* Prevent segfault on failed cached_interpreter_jump_to */
         if (!r4300->cached_interp.actual->block) {
+            free_blocks(&r4300->cached_interp);
+#ifdef OSAL_SSE
+            _MM_SET_DENORMALS_ZERO_MODE(daz);
+            _MM_SET_FLUSH_ZERO_MODE(ftz);
+#endif
             return;
         }
 
