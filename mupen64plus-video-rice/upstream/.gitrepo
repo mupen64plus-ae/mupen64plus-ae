@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/mupen64plus-ae/mupen64plus-video-rice.git
 	branch = master
-	commit = d59b63b2edf8a6946ec47be645ad62a75ad7b3aa
-	parent = c05646691b82d18af2ec7578d755bb5b3716d179
+	commit = 23af8f6111196008872e47decc382dc6b5e520ba
+	parent = 33c88db9164e5302c6d3023d966b559f347f8200
 	method = merge
 	cmdver = 0.4.9
