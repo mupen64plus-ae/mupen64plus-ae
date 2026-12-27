@@ -36,11 +36,19 @@ AudioHandler::AudioHandler() :
 }
 
 void AudioHandler::closeAudio() {
+	std::lock_guard<std::mutex> lock(mStreamMutex);
+	closeAudioLocked();
+}
+
+void AudioHandler::closeAudioLocked() {
+	mStreamOpenSuccess = false;
 	if (mOutStream != nullptr) {
 		mOutStream->stop();
 		mOutStream->close();
-		mOutStream = nullptr;
+		mOutStream.reset();
 	}
+	// Stream callbacks are guaranteed to have stopped before resetting or freeing mWorkingBuffer
+	reset();
 	/* Delete working buffer */
 	if (mWorkingBuffer != nullptr) {
 		delete[] mWorkingBuffer;
@@ -67,6 +75,8 @@ void AudioHandler::initializeAudio(int _freq) {
 	if (_freq < 4000)
 		return;
 
+	std::lock_guard<std::mutex> lock(mStreamMutex);
+
 	/* This is important for the sync */
 	mInputFreq = _freq;
 
@@ -85,7 +95,7 @@ void AudioHandler::initializeAudio(int _freq) {
 	}
 
 	/* Close everything because InitializeAudio can be called more than once */
-	closeAudio();
+	closeAudioLocked();
 
 	oboe::DefaultStreamValues::SampleRate = (int32_t) mOutputFreq;
 	oboe::DefaultStreamValues::FramesPerBurst = (int32_t) mHardwareBufferSize;
@@ -109,8 +119,9 @@ void AudioHandler::initializeAudio(int _freq) {
 #endif
 
 	builder.setCallback(this);
-	mStreamOpenSuccess = builder.openStream(mOutStream) == oboe::Result::OK;
-	if (mStreamOpenSuccess) {
+	bool openSuccess = (builder.openStream(mOutStream) == oboe::Result::OK) && (mOutStream != nullptr);
+	mStreamOpenSuccess = openSuccess;
+	if (openSuccess) {
 
 		if (mOutStream->getAudioApi() == oboe::AudioApi::AAudio) {
 			mOutputFreq = mOutStream->getSampleRate();
@@ -127,25 +138,32 @@ void AudioHandler::initializeAudio(int _freq) {
 	mSoundTouch.setChannels(numberOfChannels);
 	mSoundTouch.setSetting(SETTING_USE_QUICKSEEK, 1);
 	mSoundTouch.setSetting(SETTING_USE_AA_FILTER, 1);
-	double speedFactor = static_cast<double>(mSpeedFactor) / 100.0;
+	double speedFactor = static_cast<double>(mSpeedFactor.load()) / 100.0;
 	mSoundTouch.setTempo(speedFactor);
 	mSoundTouch.setRate((double) mInputFreq / (double) mOutputFreq);
 
 	reset();
+	mResetPending = false;
 
-	if (mOutStream != nullptr) {
+	if (openSuccess && !mPlaybackPaused.load()) {
 		mOutStream->requestStart();
 	}
 }
 
 void AudioHandler::pushData(const int16_t *_data, int _samples,
 							std::chrono::duration<double> timeSinceStart) {
-    if (mPlaybackPaused) {
+    if (mPlaybackPaused.load()) {
     	return;
     }
 
 	static int failedToStartCount = 0;
-	if (mOutStream == nullptr || mOutStream->getState() != oboe::StreamState::Started) {
+	bool streamReady = false;
+	{
+		std::lock_guard<std::mutex> lock(mStreamMutex);
+		streamReady = (mOutStream != nullptr && mOutStream->getState() == oboe::StreamState::Started);
+	}
+
+	if (!streamReady) {
 
 		if (failedToStartCount++ == 100) {
 			mForceSles = 1;
@@ -176,6 +194,9 @@ void AudioHandler::waitForBufferToClear()
 
 	mWaitForBufferToClearCv.wait(lock, [this]
 	{
+		if (mPlaybackPaused.load() || !mStreamOpenSuccess.load()) {
+			return true;
+		}
 		int queueSizeMs = static_cast<int>(static_cast<double>(mSamplesWaiting) / mOutputFreq * 1000);
 		return queueSizeMs < mTargetBuffersMs + 50;
 	}
@@ -184,6 +205,15 @@ void AudioHandler::waitForBufferToClear()
 
 oboe::DataCallbackResult
 AudioHandler::onAudioReady(oboe::AudioStream *oboeStream, void *audioData, int32_t numFrames) {
+
+	if (mResetPending.exchange(false)) {
+		reset();
+	}
+
+	if (mPlaybackPaused.load() || mWorkingBuffer == nullptr) {
+		injectSilence(audioData, numFrames);
+		return oboe::DataCallbackResult::Continue;
+	}
 
 	mPrimingTimeMs += static_cast<int>(static_cast<double>(numFrames) / mOutputFreq * 1000);
 
@@ -234,8 +264,10 @@ bool AudioHandler::audioProviderStretch(void *outAudioData, int32_t outNumFrames
 	while (mAudioConsumerQueue.try_dequeue(currQueueData)) {
 		auto shortData = reinterpret_cast<const int16_t *>(mSoundBufferPool.getBufferFromPool(
 				currQueueData.data));
-		workingBufferValidBytes = convertBufferToHwBuffer(shortData, currQueueData.samples, mWorkingBuffer,
-														  workingBufferValidBytes);
+		if (shortData != nullptr && mWorkingBuffer != nullptr) {
+			workingBufferValidBytes = convertBufferToHwBuffer(shortData, currQueueData.samples, mWorkingBuffer,
+															  workingBufferValidBytes);
+		}
 		mSoundBufferPool.removeBufferFromPool(currQueueData.data);
 
 		//Figure out how much to slow down by
@@ -351,19 +383,22 @@ bool AudioHandler::audioProviderNoStretch(void *audioData, int32_t numFrames) {
 	while (mAudioConsumerQueue.try_dequeue(currQueueData)) {
 		auto shortData = reinterpret_cast<const int16_t *>(mSoundBufferPool.getBufferFromPool(
 				currQueueData.data));
-		mWorkingBufferValidBytes = convertBufferToHwBuffer(shortData, currQueueData.samples, mWorkingBuffer,
-														   mWorkingBufferValidBytes);
+		if (shortData != nullptr && mWorkingBuffer != nullptr) {
+			mWorkingBufferValidBytes = convertBufferToHwBuffer(shortData, currQueueData.samples, mWorkingBuffer,
+															   mWorkingBufferValidBytes);
+		}
 		mSoundBufferPool.removeBufferFromPool(currQueueData.data);
 	}
 
 	if (mSamplingType == 0) {
 		return processAudioTrivial(mWorkingBufferValidBytes, audioData, numFrames);
 	} else {
-		static int lastSpeedFactor = mSpeedFactor;
+		static int lastSpeedFactor = mSpeedFactor.load();
+		int currentSpeedFactor = mSpeedFactor.load();
 
-		if (lastSpeedFactor != mSpeedFactor) {
-			lastSpeedFactor = mSpeedFactor;
-			mSoundTouch.setTempo(static_cast<double>(mSpeedFactor) / 100.0);
+		if (lastSpeedFactor != currentSpeedFactor) {
+			lastSpeedFactor = currentSpeedFactor;
+			mSoundTouch.setTempo(static_cast<double>(currentSpeedFactor) / 100.0);
 		}
 
 		return processAudioSoundTouch(mWorkingBufferValidBytes, audioData, numFrames);
@@ -373,16 +408,21 @@ bool AudioHandler::audioProviderNoStretch(void *audioData, int32_t numFrames) {
 int AudioHandler::convertBufferToHwBuffer(const int16_t *inputBuffer, unsigned int inputSamples,
 										  unsigned char *outputBuffer, int outputBufferStart) {
 
-	static const auto maxWorkingBufferBytes = (unsigned int) (workingBufferSize * hwSamplesBytes);
+	if (inputBuffer == nullptr || outputBuffer == nullptr || outputBufferStart < 0) {
+		return std::max(0, outputBufferStart);
+	}
 
-	if ((outputBufferStart + inputSamples) * hwSamplesBytes < maxWorkingBufferBytes) {
+	static const size_t maxWorkingBufferBytes = static_cast<size_t>(workingBufferSize) * hwSamplesBytes;
+	const size_t inputBytes = static_cast<size_t>(inputSamples) * hwSamplesBytes;
+
+	if (static_cast<size_t>(outputBufferStart) + inputBytes <= maxWorkingBufferBytes) {
 
 #ifndef FP_ENABLED
 		auto outputBufferType = reinterpret_cast<int16_t*>(outputBuffer);
 		int outputStart = outputBufferStart / static_cast<int>(sizeof(int16_t));
-		float volume = static_cast<float>(mVolume) / 100.0f;
-		for (int sampleIndex = 0; sampleIndex < inputSamples; ++sampleIndex) {
-			int bufferIndex = sampleIndex * numberOfChannels;
+		float volume = static_cast<float>(mVolume.load()) / 100.0f;
+		for (unsigned int sampleIndex = 0; sampleIndex < inputSamples; ++sampleIndex) {
+			unsigned int bufferIndex = sampleIndex * numberOfChannels;
 			if (mSwapChannels == 0) {
 				// Left channel
 				outputBufferType[outputStart + bufferIndex] = static_cast<int16_t>(static_cast<float>(inputBuffer[bufferIndex + 1])*volume);
@@ -398,9 +438,9 @@ int AudioHandler::convertBufferToHwBuffer(const int16_t *inputBuffer, unsigned i
 #else
 		auto outputBufferType = reinterpret_cast<float*>(outputBuffer);
 		int outputStart = outputBufferStart/static_cast<int>(sizeof(float));
-		float volume = static_cast<float>(mVolume)/100.0f;
-		for (int sampleIndex = 0; sampleIndex < inputSamples; ++sampleIndex) {
-			int bufferIndex = sampleIndex*numberOfChannels;
+		float volume = static_cast<float>(mVolume.load())/100.0f;
+		for (unsigned int sampleIndex = 0; sampleIndex < inputSamples; ++sampleIndex) {
+			unsigned int bufferIndex = sampleIndex*numberOfChannels;
 			if (mSwapChannels == 0) {
 				// Left channel
 				outputBufferType[outputStart + bufferIndex] = static_cast<float>(inputBuffer[bufferIndex + 1])/32767.0*volume;
@@ -415,7 +455,7 @@ int AudioHandler::convertBufferToHwBuffer(const int16_t *inputBuffer, unsigned i
 		}
 #endif
 
-		outputBufferStart += static_cast<int>(inputSamples) * hwSamplesBytes;
+		outputBufferStart += static_cast<int>(inputBytes);
 	} else
 		DebugMessage(M64MSG_WARNING, "convertBufferToHwBuffer(): Audio working buffer overflow.");
 
@@ -567,32 +607,30 @@ void AudioHandler::setSwapChannels(bool _swapChannels) {
 }
 
 void AudioHandler::pausePlayback() {
-	if (!mPlaybackPaused) {
-
+	std::lock_guard<std::mutex> lock(mStreamMutex);
+	if (!mPlaybackPaused.load()) {
 		mPlaybackPaused = true;
+		mResetPending = true;
 
-		std::thread asyncCall( [this] {
-			if (mOutStream != nullptr) {
-				mOutStream->requestStop();
-			}
-		});
-		asyncCall.detach();
+		if (mOutStream != nullptr && mStreamOpenSuccess.load()) {
+			mOutStream->requestStop();
+		}
 
-		reset();
+		{
+			std::unique_lock<std::mutex> cvLock(mWaitForBufferToClearMutex);
+			mWaitForBufferToClearCv.notify_all();
+		}
 	}
 }
 
 void AudioHandler::resumePlayback() {
-	if (mPlaybackPaused) {
-
+	std::lock_guard<std::mutex> lock(mStreamMutex);
+	if (mPlaybackPaused.load()) {
 		mPlaybackPaused = false;
 
-		std::thread asyncCall( [this] {
-			if (mOutStream != nullptr && mStreamOpenSuccess) {
-				mOutStream->requestStart();
-			}
-		});
-		asyncCall.detach();
+		if (mOutStream != nullptr && mStreamOpenSuccess.load()) {
+			mOutStream->requestStart();
+		}
 	}
 }
 

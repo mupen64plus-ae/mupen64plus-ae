@@ -7,6 +7,9 @@
 #include <oboe/Oboe.h>
 #include <thread>
 #include <array>
+#include <atomic>
+#include <mutex>
+#include <condition_variable>
 
 using namespace moodycamel;
 
@@ -245,6 +248,11 @@ private:
 	static void injectSilence (void *audioData, int32_t numFrames);
 
 	/**
+	 * Stops audio processing (caller must hold mStreamMutex)
+	 */
+	void closeAudioLocked();
+
+	/**
 	 * Reset Audio processing
 	 */
 	void reset();
@@ -280,14 +288,14 @@ private:
 	int mTargetBuffersMs = 16;
     // Selected samplin rate
 	int mSamplingRateSelection = 0;
-    // Audio voljume
-	int mVolume = 100;
+    // Audio volume
+	std::atomic<int> mVolume{100};
 	// Force SLES audio
 	int mForceSles = 0;
     // Output Audio frequency
 	int mOutputFreq = defaultFreq;
 	// Audio speed factor (0-100)
-	int mSpeedFactor = 100;
+	std::atomic<int> mSpeedFactor{100};
 
 	// Queue used to communicate with the audio consumer thread
 	BlockingReaderWriterQueue<QueueData> mAudioConsumerQueue;
@@ -295,8 +303,9 @@ private:
 	// Soundtouch library
 	soundtouch::SoundTouch mSoundTouch;
 
-	// Oboe audio stream
+	// Oboe audio stream (protected by mStreamMutex)
 	std::shared_ptr<oboe::AudioStream> mOutStream;
+	std::mutex mStreamMutex;
 
 	// Memory pool used to store samples until they are processed by the
 	// sound processing thread
@@ -304,6 +313,9 @@ private:
 
 	// True if playback is paused
 	std::atomic<bool> mPlaybackPaused;
+
+	// True when a reset should be performed on the audio consumer thread
+	std::atomic<bool> mResetPending{false};
 
 	// Amount of injected silence to allow the buffers to prime
 	int mPrimingTimeMs = 0;
@@ -346,6 +358,6 @@ private:
 	std::atomic_int mSamplesWaiting;
 
 	// True if we have successfully opened a stream
-	bool mStreamOpenSuccess = false;
+	std::atomic<bool> mStreamOpenSuccess{false};
 };
 
