@@ -674,14 +674,12 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
      */
     private boolean terminateEGL()
     {
-        // Terminate display connection
+        // Do not call EGL14.eglTerminate() on EGL_DEFAULT_DISPLAY: the default display is
+        // process-global and shared with ae-bridge, PixelBuffer, and Android HWUI in
+        // :EmulationProcess. Terminating it tears down contexts/surfaces still in use on
+        // other threads (particularly under ANGLE on Android 15-17).
         if( mEglDisplay != null && mEglDisplay != EGL14.EGL_NO_DISPLAY )
         {
-            if( !EGL14.eglTerminate( mEglDisplay ) )
-            {
-                Log.e( TAG, EGL_TERMINATE_FAIL );
-                return false;
-            }
             mEglConfig = null;
             mEglDisplay = null;
             Log.v( TAG, EGL_TERMINATE );

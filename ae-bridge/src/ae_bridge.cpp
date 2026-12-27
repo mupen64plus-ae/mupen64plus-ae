@@ -746,7 +746,13 @@ extern DECLSPEC m64p_error VidExtFuncSetMode(int Width, int Height, int BitsPerP
 	}
 
 	// Wait for the native window to be set before continuing
-	while (native_window == nullptr) {
+	while (true) {
+		{
+			std::unique_lock<std::mutex> guard(nativeWindowAccess);
+			if (native_window != nullptr) {
+				break;
+			}
+		}
 		usleep(1000);
 	}
 
@@ -972,7 +978,7 @@ extern DECLSPEC m64p_error VidExtFuncGLSwapBuf()
 {
 	std::unique_lock<std::mutex> guard(nativeWindowAccess);
 
-	if(native_window != nullptr)
+	if(native_window != nullptr && display != EGL_NO_DISPLAY)
 	{
 		if (new_surface) {
 
@@ -980,14 +986,19 @@ extern DECLSPEC m64p_error VidExtFuncGLSwapBuf()
 
 			LOGI("VidExtFuncGLSwapBuf: New surface has been detected");
 
-			if (!(surface = eglCreateWindowSurface(display, config, (EGLNativeWindowType)native_window, windowAttribList))) {
-				LOGE("eglCreateWindowSurface() returned error %d", eglGetError());
+			// Unbind and destroy any previous surface before creating a new one
+			if (!eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT)) {
+				LOGE("eglMakeCurrent() returned error %d", eglGetError());
 				return M64ERR_INVALID_STATE;
 			}
 
-			// This first eglMakeCurrent is needed for badly behaving GPU drivers
-			if (!eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT)) {
-				LOGE("eglMakeCurrent() returned error %d", eglGetError());
+			if (surface != EGL_NO_SURFACE) {
+				eglDestroySurface(display, surface);
+				surface = EGL_NO_SURFACE;
+			}
+
+			if (!(surface = eglCreateWindowSurface(display, config, (EGLNativeWindowType)native_window, windowAttribList))) {
+				LOGE("eglCreateWindowSurface() returned error %d", eglGetError());
 				return M64ERR_INVALID_STATE;
 			}
 
@@ -1041,8 +1052,13 @@ extern "C" DECLSPEC void setNativeWindow(JNIEnv* env, jobject native_surface)
 
 	LOGI("setNativeWindow: New surface has been set");
 
+	if (native_window != nullptr) {
+		ANativeWindow_release(native_window);
+		native_window = nullptr;
+	}
+
 	native_window = ANativeWindow_fromSurface(env, native_surface);
-	new_surface = true;
+	new_surface = (native_window != nullptr);
 }
 
 extern "C" DECLSPEC void unsetNativeWindow(void)
@@ -1076,11 +1092,15 @@ extern "C" DECLSPEC void emuDestroySurface(void)
 		usleep(50000);
 	}
 
-    if (display != EGL_NO_DISPLAY && surface != EGL_NO_SURFACE)
-        eglDestroySurface(display, surface);
-    surface = EGL_NO_SURFACE;
-
-	native_window = nullptr;
+	// Only destroy the EGLSurface if it is not currently bound on another thread.
+	// When called from the main thread during shutdown, VidExtFuncQuit() on the
+	// emulation thread will unbind and destroy the surface safely.
+	if (display != EGL_NO_DISPLAY && surface != EGL_NO_SURFACE &&
+	    (context == EGL_NO_CONTEXT || eglGetCurrentContext() == context)) {
+		eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+		eglDestroySurface(display, surface);
+		surface = EGL_NO_SURFACE;
+	}
 }
 
 extern DECLSPEC m64p_error VidExtFuncQuit()
@@ -1089,11 +1109,22 @@ extern DECLSPEC m64p_error VidExtFuncQuit()
 
 	LOGI("VidExtFuncQuit");
 
-	eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+	if (display != EGL_NO_DISPLAY) {
+		eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 
-	if (surface != EGL_NO_SURFACE) {
-		eglDestroySurface(display, surface);
-		surface = EGL_NO_SURFACE;
+		if (surface != EGL_NO_SURFACE) {
+			eglDestroySurface(display, surface);
+			surface = EGL_NO_SURFACE;
+		}
+
+		if (context != EGL_NO_CONTEXT) {
+			eglDestroyContext(display, context);
+			context = EGL_NO_CONTEXT;
+		}
+
+		// Do not call eglTerminate() on EGL_DEFAULT_DISPLAY: the default display is
+		// process-global and shared with GameSurface, PixelBuffer, and Android HWUI.
+		display = EGL_NO_DISPLAY;
 	}
 
 	if(native_window != nullptr) {
@@ -1101,18 +1132,15 @@ extern DECLSPEC m64p_error VidExtFuncQuit()
 		native_window = nullptr;
 	}
 
-	if (context != EGL_NO_CONTEXT) {
-		eglDestroyContext(display, context);
-		context = EGL_NO_CONTEXT;
-	}
-
-	if (display != EGL_NO_DISPLAY) {
-		eglTerminate(display);
-		display = EGL_NO_DISPLAY;
-	}
+	new_surface = false;
+	oldVsync = 1;
 
 	if (detachOnQuitCore) {
-        mJavaVM->DetachCurrentThread();
+		detachOnQuitCore = false;
+		JNIEnv *env = nullptr;
+		if (mJavaVM != nullptr && mJavaVM->GetEnv((void**)&env, JNI_VERSION_1_6) == JNI_OK) {
+			mJavaVM->DetachCurrentThread();
+		}
 	}
 
 	return M64ERR_SUCCESS;

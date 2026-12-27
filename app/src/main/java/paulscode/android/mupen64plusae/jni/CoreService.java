@@ -1110,9 +1110,10 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         unregisterReceiver(mMessageReceiver);
 
         if (mPixelBuffer != null) {
-            mPixelBuffer.releaseSurfaceTexture();
             unsetSurface();
             destroySurface();
+            mPixelBuffer.releaseSurfaceTexture();
+            mPixelBuffer = null;
         }
 
         forceExit();
