@@ -52,6 +52,7 @@ import java.io.OutputStream;
 import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -171,7 +172,10 @@ public final class FileUtil
      * @param folder The folder to delete.
      */
     public static void deleteFolder(File folder) {
-        if (folder.exists() && folder.isDirectory()) {
+        if (folder == null) {
+            return;
+        }
+        if (folder.exists() && folder.isDirectory() && !Files.isSymbolicLink(folder.toPath())) {
             File[] files = folder.listFiles();
             if (files != null) {
                 for (File child : files)
@@ -209,9 +213,16 @@ public final class FileUtil
      * @param folder The folder to delete.
      */
     public static void deleteFolderFilter(File folder, String filter) {
-        if (folder.exists() && folder.isDirectory() && folder.listFiles() != null)
-            for (File child : folder.listFiles())
-                deleteFolderFilter(child,filter);
+        if (folder == null) {
+            return;
+        }
+        if (folder.exists() && folder.isDirectory() && !Files.isSymbolicLink(folder.toPath())) {
+            File[] files = folder.listFiles();
+            if (files != null) {
+                for (File child : files)
+                    deleteFolderFilter(child, filter);
+            }
+        }
 
         if (folder.getName().contains(filter) && !folder.delete()) {
             Log.w("deleteFolderFilter", "Couldn't delete " + folder.getPath());
