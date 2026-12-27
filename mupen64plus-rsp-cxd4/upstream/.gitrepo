@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/mupen64plus-ae/mupen64plus-rsp-cxd4.git
 	branch = master
-	commit = 749be561b8f52bc796e4f362a2a44442752afbaa
-	parent = 5e0b3f019a58c516c914e4ae1083da49f838844c
+	commit = 12d84fdfcf5ed95f055bd45ae706fcf1d815de83
+	parent = 7211a37e7075f87af97d43fc885a1d3c9f3d4709
 	method = merge
 	cmdver = 0.4.9
