@@ -141,6 +141,10 @@ EXPORT m64p_error CALL PluginShutdown(void)
     /* reset some local variable */
     debug_callback = NULL;
     debug_call_context = NULL;
+    render_callback = NULL;
+    CoreLibHandle = NULL;
+    configVideoGeneral = NULL;
+    configVideoAngrylionPlus = NULL;
 
     plugin_initialized = false;
     return M64ERR_SUCCESS;

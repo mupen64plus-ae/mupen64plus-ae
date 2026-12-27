@@ -47,9 +47,37 @@ UVFlagMap OGLXUVFlagMaps[] =
     {TEXTURE_UV_FLAG_CLAMP, GL_CLAMP},
 };
 
+static uint32 s_texFilterMinFlag[8] = {0};
+static uint32 s_texFilterMagFlag[8] = {0};
+static uint32 s_texFilterTex[8] = {0};
+static GLuint s_texWrapSFlag[8] = {0};
+static GLuint s_texWrapSTex[8] = {0};
+static GLuint s_texWrapTFlag[8] = {0};
+static GLuint s_texWrapTTex[8] = {0};
+static GLint s_vpX = 0, s_vpY = 0;
+static GLsizei s_vpWidth = 0, s_vpHeight = 0;
+static bool s_vpFlag = true;
+
+static void ResetOGLRenderStateCache()
+{
+    memset(s_texFilterMinFlag, 0, sizeof(s_texFilterMinFlag));
+    memset(s_texFilterMagFlag, 0, sizeof(s_texFilterMagFlag));
+    memset(s_texFilterTex, 0, sizeof(s_texFilterTex));
+    memset(s_texWrapSFlag, 0, sizeof(s_texWrapSFlag));
+    memset(s_texWrapSTex, 0, sizeof(s_texWrapSTex));
+    memset(s_texWrapTFlag, 0, sizeof(s_texWrapTFlag));
+    memset(s_texWrapTTex, 0, sizeof(s_texWrapTTex));
+    s_vpX = 0;
+    s_vpY = 0;
+    s_vpWidth = 0;
+    s_vpHeight = 0;
+    s_vpFlag = true;
+}
+
 //===================================================================
 OGLRender::OGLRender()
 {
+    ResetOGLRenderStateCache();
 }
 
 OGLRender::~OGLRender()
@@ -123,9 +151,9 @@ TextureFilterMap OglTexFilterMap[2]=
 
 void OGLRender::ApplyTextureFilter()
 {
-
-    static uint32 minflag[8], magflag[8];
-    static uint32 mtex[8];
+    uint32* minflag = s_texFilterMinFlag;
+    uint32* magflag = s_texFilterMagFlag;
+    uint32* mtex = s_texFilterTex;
 
     int iMinFilter, iMagFilter;
 
@@ -460,24 +488,20 @@ void OGLRender::SetAddressVAllStages(uint32 dwTile, TextureUVFlag dwFlag)
 
 void OGLRender::SetTexWrapS(int unitno,GLuint flag)
 {
-    static GLuint mflag[8];
-    static GLuint mtex[8];
-    if( m_curBoundTex[unitno] != mtex[unitno] || mflag[unitno] != flag )
+    if( m_curBoundTex[unitno] != s_texWrapSTex[unitno] || s_texWrapSFlag[unitno] != flag )
     {
-        mtex[unitno] = m_curBoundTex[0];
-        mflag[unitno] = flag;
+        s_texWrapSTex[unitno] = m_curBoundTex[unitno];
+        s_texWrapSFlag[unitno] = flag;
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, flag);
         OPENGL_CHECK_ERRORS;
     }
 }
 void OGLRender::SetTexWrapT(int unitno,GLuint flag)
 {
-    static GLuint mflag[8];
-    static GLuint mtex[8];
-    if( m_curBoundTex[unitno] != mtex[unitno] || mflag[unitno] != flag )
+    if( m_curBoundTex[unitno] != s_texWrapTTex[unitno] || s_texWrapTFlag[unitno] != flag )
     {
-        mtex[unitno] = m_curBoundTex[0];
-        mflag[unitno] = flag;
+        s_texWrapTTex[unitno] = m_curBoundTex[unitno];
+        s_texWrapTFlag[unitno] = flag;
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, flag);
         OPENGL_CHECK_ERRORS;
     }
@@ -1005,18 +1029,13 @@ void OGLRender::EndRendering(void)
 // TODO: Seems to be useless now.
 void OGLRender::glViewportWrapper(GLint x, GLint y, GLsizei width, GLsizei height, bool flag)
 {
-    
-    static GLint mx=0,my=0;
-    static GLsizei m_width=0, m_height=0;
-    static bool mflag=true;
-
-    if( x!=mx || y!=my || width!=m_width || height!=m_height || mflag!=flag)
+    if( x!=s_vpX || y!=s_vpY || width!=s_vpWidth || height!=s_vpHeight || s_vpFlag!=flag)
     {
-        mx=x;
-        my=y;
-        m_width=width;
-        m_height=height;
-        mflag=flag;
+        s_vpX=x;
+        s_vpY=y;
+        s_vpWidth=width;
+        s_vpHeight=height;
+        s_vpFlag=flag;
         glLoadIdentity();
         OPENGL_CHECK_ERRORS;
         glViewport(x,y,width,height);

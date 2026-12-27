@@ -581,7 +581,7 @@ void TextureCache_Destroy()
         TextureCache_RemoveBottom();
 
     glDeleteTextures( 32, cache.glNoiseNames );
-    glDeleteTextures( 1, &cache.dummy->glName  );
+    cache.dummy = NULL;
 
 #ifdef __HASHMAP_OPT
     cache.hash.destroy();

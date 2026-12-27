@@ -160,12 +160,21 @@ EXPORT m64p_error CALL PluginShutdown(void)
         return M64ERR_NOT_INIT;
     }
 
+    if (vk_initialized)
+    {
+        vk_destroy();
+        vk_initialized = false;
+    }
+
     /* reset some local variable */
     debug_callback = NULL;
     debug_call_context = NULL;
+    render_callback = NULL;
+    configVideoParallel = NULL;
+    CoreLibHandle = NULL;
+    CoreGetVersion = NULL;
 
     plugin_initialized = false;
-    vk_initialized = false;
 
     return M64ERR_SUCCESS;
 }
@@ -256,12 +265,15 @@ EXPORT int CALL RomOpen(void)
 
 EXPORT void CALL RomClosed(void)
 {
-    ConfigSetParameter(configVideoParallel, KEY_SCREEN_WIDTH, M64TYPE_INT, &window_width);
-    ConfigSetParameter(configVideoParallel, KEY_SCREEN_HEIGHT, M64TYPE_INT, &window_height);
-    ConfigSaveSection("Video-Parallel");
-
     if (vk_initialized)
+    {
+        ConfigSetParameter(configVideoParallel, KEY_SCREEN_WIDTH, M64TYPE_INT, &window_width);
+        ConfigSetParameter(configVideoParallel, KEY_SCREEN_HEIGHT, M64TYPE_INT, &window_height);
+        ConfigSaveSection("Video-Parallel");
+
         vk_destroy();
+        vk_initialized = false;
+    }
 }
 
 EXPORT void CALL ShowCFB(void)

@@ -220,6 +220,8 @@ void OGL_ResizeWindow(int x, int y, int width, int height)
             config.framebuffer.width, config.framebuffer.height);
 }
 
+static bool s_oglStopped = true;
+
 bool OGL_VidExt_Start()
 {
     /* Initialize VidExt */
@@ -379,29 +381,37 @@ bool OGL_Start()
     gSP.changed = gDP.changed = 0xFFFFFFFF;
     VI.displayNum = 0;
     glGetError();
+    s_oglStopped = false;
 
     return TRUE;
 }
 
 void OGL_Stop()
 {
-    LOG(LOG_MINIMAL, "Stopping OpenGL\n");
+    if (s_oglStopped)
+        return;
+    s_oglStopped = true;
 
-    CoreVideo_Quit();
+    LOG(LOG_MINIMAL, "Stopping OpenGL\n");
 
     if (config.framebuffer.enable)
     {
         glDeleteFramebuffers(1, &OGL.framebuffer.fb);
         glDeleteTextures(1, &OGL.framebuffer.color_buffer);
         glDeleteRenderbuffers(1, &OGL.framebuffer.depth_buffer);
+        OGL.framebuffer.fb = 0;
+        OGL.framebuffer.color_buffer = 0;
+        OGL.framebuffer.depth_buffer = 0;
     }
 
-    glDeleteShader(OGL.defaultFragShader);
-    glDeleteShader(OGL.defaultVertShader);
-    glDeleteProgram(OGL.defaultProgram);
+    if (OGL.defaultFragShader) { glDeleteShader(OGL.defaultFragShader); OGL.defaultFragShader = 0; }
+    if (OGL.defaultVertShader) { glDeleteShader(OGL.defaultVertShader); OGL.defaultVertShader = 0; }
+    if (OGL.defaultProgram) { glDeleteProgram(OGL.defaultProgram); OGL.defaultProgram = 0; }
 
     ShaderCombiner_Destroy();
     TextureCache_Destroy();
+
+    CoreVideo_Quit();
 }
 
 void OGL_UpdateCullFace()

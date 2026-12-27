@@ -282,9 +282,14 @@ void gl_screen_close(void)
     buffer_data = NULL;
     buffer = 0;
     use_pbo = false;
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
     glDeleteTextures(2, &texture[0]);
+    texture[0] = 0;
+    texture[1] = 0;
     glDeleteVertexArrays(1, &vao);
+    vao = 0;
     glDeleteProgram(program);
+    program = 0;
 }
 
 uint8_t* screen_get_texture_data()
@@ -438,7 +443,10 @@ void screen_swap(bool blank)
         gl_screen_render();
     }
 
-    (*render_callback)(1);
+    if (render_callback != NULL)
+    {
+        (*render_callback)(1);
+    }
     CoreVideo_GL_SwapBuffers();
 }
 

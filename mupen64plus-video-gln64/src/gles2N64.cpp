@@ -188,6 +188,7 @@ EXPORT void CALL ResizeVideoOutput(int Width, int Height)
 
 EXPORT void CALL RomClosed (void)
 {
+    OGL_Stop();
 }
 
 EXPORT int CALL RomOpen (void)
@@ -199,6 +200,7 @@ EXPORT int CALL RomOpen (void)
     OGL.mustRenderDlist = false;
 
     frameSkipper.setTargetFPS(config.romPAL ? 50 : 60);
+    frameSkipper.start();
     return 1;
 }
 

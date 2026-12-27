@@ -383,6 +383,9 @@ static void StopVideo()
         RDP_Cleanup();
 
         CDeviceBuilder::GetBuilder()->DeleteRender();
+        if (g_pFrameBufferManager) {
+            g_pFrameBufferManager->CloseUp();
+        }
         CGraphicsContext::Get()->CleanUp();
         CDeviceBuilder::GetBuilder()->DeleteGraphicsContext();
         }

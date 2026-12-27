@@ -33,10 +33,17 @@ public:
         m_all_tasks_done--;
     }
 
-    virtual ~Parallel()
+    void stop()
     {
+        if (m_workers.empty()) {
+            return;
+        }
+
         // wait for all workers to finish their current work
         wait();
+
+        // replace task with no-op before signaling exit
+        m_task = [](std::uint32_t) {};
 
         // exit worker main loops
         m_accept_work = false;
@@ -44,11 +51,18 @@ public:
 
         // join worker threads to make sure they have finished
         for (auto& thread : m_workers) {
-            thread.join();
+            if (thread.joinable()) {
+                thread.join();
+            }
         }
 
         // destroy all worker threads
         m_workers.clear();
+    }
+
+    virtual ~Parallel()
+    {
+        stop();
     }
 
     void begin()
@@ -161,6 +175,11 @@ class ParallelBusy : public Parallel
 public:
     ParallelBusy(std::uint32_t num_workers) : Parallel(num_workers)
     {
+    }
+
+    ~ParallelBusy() override
+    {
+        stop();
     }
 
     virtual void create_worker(std::uint32_t worker_id)

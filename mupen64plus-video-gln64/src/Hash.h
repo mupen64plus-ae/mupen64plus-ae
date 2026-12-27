@@ -16,7 +16,10 @@ public:
 
     void destroy()
     {
-        free(_hashmap);
+        if (_hashmap != NULL) {
+            free(_hashmap);
+            _hashmap = NULL;
+        }
     }
 
     void reset()

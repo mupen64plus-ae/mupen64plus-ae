@@ -12,9 +12,9 @@ static int cmd_cur;
 static int cmd_ptr;
 static uint32_t cmd_data[0x00040000 >> 2];
 
-static unique_ptr<RDP::CommandProcessor> frontend;
-static unique_ptr<Device> device;
 static unique_ptr<Context> context;
+static unique_ptr<Device> device;
+static unique_ptr<RDP::CommandProcessor> frontend;
 
 int32_t vk_rescaling;
 bool vk_ssreadbacks;
@@ -210,6 +210,8 @@ void vk_process_commands()
 void vk_destroy()
 {
 	running = false;
+	cmd_cur = 0;
+	cmd_ptr = 0;
 	frontend.reset();
 	device.reset();
 	context.reset();
@@ -220,15 +222,26 @@ void vk_destroy()
 bool vk_init()
 {
 	running = false;
+	cmd_cur = 0;
+	cmd_ptr = 0;
+	frontend.reset();
+	device.reset();
+	context.reset();
+
 	screen_init();
 	context.reset(new Context);
 	device.reset(new Device);
-	frontend.reset();
 
 	if (!::Vulkan::Context::init_loader(nullptr))
+	{
+		vk_destroy();
 		return false;
+	}
 	if (!context->init_instance_and_device(nullptr, 0, nullptr, 0, 0))
+	{
+		vk_destroy();
 		return false;
+	}
 
 	uintptr_t aligned_rdram = reinterpret_cast<uintptr_t>(gfx.RDRAM);
 	uintptr_t offset = 0;
@@ -241,6 +254,7 @@ bool vk_init()
 
 		if (offset)
 		{
+			vk_destroy();
 			return false;
 		}
 		aligned_rdram -= offset;
@@ -276,7 +290,7 @@ bool vk_init()
 											 offset, rdram_size, rdram_size / 2, flags));
 	if (!frontend->device_is_supported())
 	{
-		frontend.reset();
+		vk_destroy();
 		return false;
 	}
 

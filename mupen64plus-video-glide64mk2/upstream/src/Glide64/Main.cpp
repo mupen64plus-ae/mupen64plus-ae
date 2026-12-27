@@ -1595,7 +1595,12 @@ EXPORT m64p_error CALL PluginStartup(m64p_dynlib_handle CoreLibHandle, void *Con
 EXPORT m64p_error CALL PluginShutdown(void)
 {
   VLOG("CALL PluginShutdown ()\n");
-    return M64ERR_SUCCESS;
+  ClearCache();
+  if (fullscreen && evoodoo)
+    ReleaseGfx();
+  l_DebugCallback = NULL;
+  l_DebugCallContext = NULL;
+  return M64ERR_SUCCESS;
 }
 
 EXPORT m64p_error CALL PluginGetVersion(m64p_plugin_type *PluginType, int *PluginVersion, int *APIVersion, const char **PluginNamePtr, int *Capabilities)
@@ -1862,6 +1867,7 @@ EXPORT void CALL RomClosed (void)
 
   CLOSE_RDP_LOG ();
   CLOSE_RDP_E_LOG ();
+  ClearCache();
   rdp.window_changed = TRUE;
   romopen = FALSE;
   if (fullscreen && evoodoo)

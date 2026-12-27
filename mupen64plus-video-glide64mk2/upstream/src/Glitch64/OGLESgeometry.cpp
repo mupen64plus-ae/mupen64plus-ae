@@ -56,9 +56,13 @@ static int vertex_buffer_count = 0;
 static GLenum vertex_draw_mode;
 static bool vertex_buffer_enabled = false;
 
+static int g_cullOldMode = -1;
+static int g_cullOldInv = -1;
+
 void vbo_init()
 {
-  
+  vertex_buffer_count = 0;
+  vertex_buffer_enabled = false;
 }
 
 void vbo_draw()
@@ -151,6 +155,8 @@ void init_geometry()
   xy_en = q_en = pargb_en = st0_en = st1_en = z_en = 0;
   w_buffer_mode = 0;
   inverted_culling = 0;
+  g_cullOldMode = -1;
+  g_cullOldInv = -1;
 
   glDisable(GL_CULL_FACE);
   glDisable(GL_DEPTH_TEST);
@@ -214,12 +220,11 @@ FX_ENTRY void FX_CALL
 grCullMode( GrCullMode_t mode )
 {
   LOG("grCullMode(%d)\r\n", mode);
-  static int oldmode = -1, oldinv = -1;
   culling_mode = mode;
-  if (inverted_culling == oldinv && oldmode == mode)
+  if (inverted_culling == g_cullOldInv && g_cullOldMode == mode)
     return;
-  oldmode = mode;
-  oldinv = inverted_culling;
+  g_cullOldMode = mode;
+  g_cullOldInv = inverted_culling;
   switch(mode)
   {
   case GR_CULL_DISABLE:

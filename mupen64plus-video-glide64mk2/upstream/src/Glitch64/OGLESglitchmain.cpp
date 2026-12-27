@@ -800,9 +800,15 @@ grSstWinClose( GrContext_t context )
       glDeleteRenderbuffers( 1, &(fbs[i].zbid) );
     }
   }
+  fbs.clear();
+  render_to_texture = 0;
+  curBufferAddr = 0;
+  texbuf_i = 0;
 #endif
   delete [] frameBuffer;
+  frameBuffer = NULL;
   delete [] depthBuffer;
+  depthBuffer = NULL;
 
   free_textures();
 #ifndef _WIN32

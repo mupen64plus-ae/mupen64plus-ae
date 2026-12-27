@@ -177,7 +177,7 @@ void n64video_init(struct n64video_config* _config)
         config = *_config;
     }
 
-    // initialize static lookup tables and RDP state, once is enough
+    // initialize static lookup tables, once is enough
     static bool static_init;
     if (!static_init) {
         blender_init_lut();
@@ -186,12 +186,14 @@ void n64video_init(struct n64video_config* _config)
         tex_init_lut();
         z_init_lut();
 
-        for (uint32_t i = 1; i < PARALLEL_MAX_WORKERS; i++) {
-            rdp_init(&state[i]);
-        }
-
         static_init = true;
     }
+
+    // always reset all worker RDP states cleanly so internal self-pointers stay valid
+    for (uint32_t i = 0; i < PARALLEL_MAX_WORKERS; i++) {
+        rdp_init(&state[i]);
+    }
+    rdp_cmd_buf_pos = 0;
 
     // enable sync switches depending on compatibility mode
     memset(rdp_cmd_sync, 0, sizeof(rdp_cmd_sync));
@@ -216,11 +218,6 @@ void n64video_init(struct n64video_config* _config)
     if (config.parallel) {
         // init worker system, use busy looping
         parallel_init(config.num_workers, config.busyloop);
-
-        // sync states from main worker
-        for (uint32_t i = 1; i < parallel_num_workers(); i++) {
-            memcpy(&state[i], &state[0], sizeof(struct rdp_state));
-        }
 
         // init workers
         parallel_run(n64video_init_parallel);
