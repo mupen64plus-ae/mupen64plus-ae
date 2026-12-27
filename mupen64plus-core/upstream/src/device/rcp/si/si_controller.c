@@ -55,18 +55,26 @@ static void copy_pif_rdram(struct si_controller* si)
     size_t i;
     /* DRAM address must be word-aligned */
     uint32_t dram_addr = si->regs[SI_DRAM_ADDR_REG] & ~UINT32_C(3);
+    uint32_t dram_word_idx = rdram_dram_address(dram_addr);
+    size_t dram_word_count = si->ri->rdram->dram_size / sizeof(uint32_t);
 
     uint32_t* pif_ram = (uint32_t*)si->pif->ram;
-    uint32_t* dram = (uint32_t*)(&si->ri->rdram->dram[rdram_dram_address(dram_addr)]);
+    uint32_t* dram = si->ri->rdram->dram;
 
     if (si->dma_dir == SI_DMA_WRITE) {
         for(i = 0; i < (PIF_RAM_SIZE / 4); ++i) {
-            pif_ram[i] = fromhl(dram[i]);
+            if ((size_t)dram_word_idx + i < dram_word_count) {
+                pif_ram[i] = fromhl(dram[dram_word_idx + i]);
+            } else {
+                pif_ram[i] = 0;
+            }
         }
     }
     else if (si->dma_dir == SI_DMA_READ) {
         for(i = 0; i < (PIF_RAM_SIZE / 4); ++i) {
-            dram[i] = tohl(pif_ram[i]);
+            if ((size_t)dram_word_idx + i < dram_word_count) {
+                dram[dram_word_idx + i] = tohl(pif_ram[i]);
+            }
         }
     }
 }
