@@ -20,6 +20,8 @@
  */
 package paulscode.android.mupen64plusae.jni;
 
+import android.app.ForegroundServiceStartNotAllowedException;
+import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -168,6 +170,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     private int mStartId;
     private ServiceHandler mServiceHandler;
     private boolean mIsShuttingDown = false;
+    private boolean mIsForeground = false;
 
     private final IBinder mBinder = new LocalBinder();
     private CoreServiceListener mListener = null;
@@ -242,8 +245,10 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         mFpsCangedHandler.removeCallbacks(mLastFpsChangedChecker);
         mFpsCangedHandler.postDelayed(mLastFpsChangedChecker, 500);
 
-        mIsShuttingDown = true;
-        updateNotification();
+        if (!mIsShuttingDown) {
+            mIsShuttingDown = true;
+            updateNotification();
+        }
 
         // Tell the core to quit
         mCoreInterface.emuStop();
@@ -1020,7 +1025,32 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         builder.addAction(R.drawable.ic_box, getString(R.string.inputMapActivity_stop), pendingExitIntent);
         builder.addAction(R.drawable.ic_undo, getString(R.string.menuItem_exit), pendingForceExitIntent);
 
-        startForeground(ONGOING_NOTIFICATION_ID, builder.build());
+        Notification notification = builder.build();
+        if (mIsForeground) {
+            NotificationManager notificationManager =
+                    (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (notificationManager != null) {
+                notificationManager.notify(ONGOING_NOTIFICATION_ID, notification);
+            }
+            return;
+        }
+
+        try {
+            startForeground(ONGOING_NOTIFICATION_ID, notification);
+            mIsForeground = true;
+        } catch (IllegalStateException e) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    && e instanceof ForegroundServiceStartNotAllowedException) {
+                Log.w(TAG, "Unable to promote CoreService to foreground from background", e);
+                NotificationManager notificationManager =
+                        (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (notificationManager != null) {
+                    notificationManager.notify(ONGOING_NOTIFICATION_ID, notification);
+                }
+            } else {
+                throw e;
+            }
+        }
     }
 
     @Override
@@ -1128,11 +1158,16 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     @SuppressWarnings({"deprecation", "RedundantSuppression"})
     public void exitGracefully()
     {
-        if (mUseRaphnetDevicesIfAvailable) {
+        mFpsCangedHandler.removeCallbacks(mLastFpsChangedChecker);
+        mPeriodicActionHandler.removeCallbacks(mPeriodicAction);
+        mShutdownHandler.removeCallbacksAndMessages(null);
+
+        if (mUseRaphnetDevicesIfAvailable && mRaphnetHandler != null) {
             mRaphnetHandler.shutdownAccess();
         }
 
         //Stop the service
+        mIsForeground = false;
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
     }
