@@ -540,15 +540,19 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
                     r.getDisplayMetrics()
             );
 
+            androidx.core.graphics.Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+
             if (floatingActionButton != null) {
                 CoordinatorLayout.LayoutParams params = (CoordinatorLayout.LayoutParams)floatingActionButton.getLayoutParams();
-                params.bottomMargin = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom + margin;
+                params.bottomMargin = bars.bottom + margin;
                 floatingActionButton.setLayoutParams(params);
             }
 
             DrawerLayout.LayoutParams params = (DrawerLayout.LayoutParams)coordLayout.getLayoutParams();
-            params.topMargin = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
-            params.rightMargin = insets.getInsets(WindowInsetsCompat.Type.systemBars()).right;
+            params.topMargin = bars.top;
+            params.leftMargin = bars.left;
+            params.rightMargin = bars.right;
             coordLayout.setLayoutParams(params);
 
             return insets;

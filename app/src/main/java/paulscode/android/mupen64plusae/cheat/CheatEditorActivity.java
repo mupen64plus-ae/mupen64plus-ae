@@ -61,6 +61,7 @@ import paulscode.android.mupen64plusae.persistent.AppData;
 import paulscode.android.mupen64plusae.persistent.GlobalPrefs;
 import paulscode.android.mupen64plusae.task.ExtractCheatsTask;
 import paulscode.android.mupen64plusae.task.ExtractCheatsTask.ExtractCheatListener;
+import paulscode.android.mupen64plusae.util.DisplayWrapper;
 import paulscode.android.mupen64plusae.util.FileUtil;
 import paulscode.android.mupen64plusae.util.LocaleContextWrapper;
 
@@ -160,6 +161,7 @@ public class CheatEditorActivity extends AppCompatListActivity implements Extrac
                 + ", country code = " + mRomCountryCode);
         
         setContentView( R.layout.cheat_editor );
+        DisplayWrapper.applySystemBarInsets( this );
         reload( mRomCrc, mRomCountryCode );
         findViewById( R.id.imgBtnChtAdd ).setOnClickListener(v -> {
             //Add a cheat

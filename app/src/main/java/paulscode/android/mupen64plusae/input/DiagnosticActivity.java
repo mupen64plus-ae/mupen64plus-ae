@@ -35,6 +35,7 @@ import java.util.Locale;
 
 import paulscode.android.mupen64plusae.input.provider.AbstractProvider;
 import paulscode.android.mupen64plusae.util.DeviceUtil;
+import paulscode.android.mupen64plusae.util.DisplayWrapper;
 import paulscode.android.mupen64plusae.util.LocaleContextWrapper;
 
 public class DiagnosticActivity extends AppCompatActivity
@@ -56,6 +57,7 @@ public class DiagnosticActivity extends AppCompatActivity
     {
         super.onCreate( savedInstanceState );
         setContentView( R.layout.diagnostic_activity );
+        DisplayWrapper.applySystemBarInsets( this );
     }
     
     @Override

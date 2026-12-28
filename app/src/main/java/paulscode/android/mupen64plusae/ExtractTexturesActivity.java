@@ -1,6 +1,7 @@
 package paulscode.android.mupen64plusae;
 
 import paulscode.android.mupen64plusae.persistent.AppData;
+import paulscode.android.mupen64plusae.util.DisplayWrapper;
 import paulscode.android.mupen64plusae.util.FileUtil;
 import paulscode.android.mupen64plusae.util.LegacyFilePicker;
 import paulscode.android.mupen64plusae.util.LocaleContextWrapper;
@@ -107,6 +108,7 @@ public class ExtractTexturesActivity extends AppCompatActivity implements Extrac
         }
 
         setContentView(R.layout.extract_textures_activity);
+        DisplayWrapper.applySystemBarInsets(this);
 
         Button filePickerButtont = findViewById(R.id.buttonFilePicker);
         filePickerButtont.setOnClickListener(v -> startFilePicker());

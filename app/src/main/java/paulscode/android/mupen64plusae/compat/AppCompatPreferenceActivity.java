@@ -238,14 +238,15 @@ public abstract class AppCompatPreferenceActivity extends AppCompatActivity impl
     @Override
     public void onViewCreation(View view) {
         ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
-
-            mBottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-            mRightInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).right;
-            mLeftInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).left;
-            mTopInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
+            androidx.core.graphics.Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            mBottomInset = bars.bottom;
+            mRightInset = bars.right;
+            mLeftInset = bars.left;
+            mTopInset = bars.top;
 
             view.setPadding(mLeftInset, mTopInset, mRightInset, mBottomInset);
-            
+
             return insets;
         });
 

@@ -95,6 +95,7 @@ public class LegacyFilePicker extends AppCompatActivity implements OnItemClickLi
         }
 
         setContentView(R.layout.legacy_file_picker);
+        DisplayWrapper.applySystemBarInsets(this);
 
         Button cancelButton = findViewById(R.id.buttonCancel);
         cancelButton.setOnClickListener(v -> {

@@ -29,6 +29,7 @@ import java.io.File;
 import paulscode.android.mupen64plusae.dialog.Prompt;
 import paulscode.android.mupen64plusae.persistent.AppData;
 import paulscode.android.mupen64plusae.persistent.GlobalPrefs;
+import paulscode.android.mupen64plusae.util.DisplayWrapper;
 import paulscode.android.mupen64plusae.util.LegacyFilePicker;
 import paulscode.android.mupen64plusae.util.LocaleContextWrapper;
 
@@ -118,6 +119,7 @@ public class ScanRomsActivity extends AppCompatActivity {
         }
 
         setContentView(R.layout.scan_roms_activity);
+        DisplayWrapper.applySystemBarInsets(this);
 
         Button folderPickerButton = findViewById(R.id.buttonFolderPicker);
         folderPickerButton.setOnClickListener(v -> startFolderPicker());

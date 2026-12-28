@@ -42,6 +42,7 @@ public class LogcatActivity extends AppCompatActivity
         super.onCreate(savedInstanceState);
 
         setContentView(R.layout.logcat_activity);
+        DisplayWrapper.applySystemBarInsets(this);
 
         mTextScroll = findViewById( R.id.logcatScroll );
 

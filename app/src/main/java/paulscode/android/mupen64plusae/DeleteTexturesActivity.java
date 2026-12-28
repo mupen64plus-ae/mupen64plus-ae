@@ -22,6 +22,7 @@ import paulscode.android.mupen64plusae.dialog.ConfirmationDialog.PromptConfirmLi
 import paulscode.android.mupen64plusae.dialog.Prompt;
 import paulscode.android.mupen64plusae.persistent.AppData;
 import paulscode.android.mupen64plusae.persistent.GlobalPrefs;
+import paulscode.android.mupen64plusae.util.DisplayWrapper;
 import paulscode.android.mupen64plusae.util.FileUtil;
 import paulscode.android.mupen64plusae.DeleteFilesFragment.DeleteFilesFinishedListener;
 import paulscode.android.mupen64plusae.util.LocaleContextWrapper;
@@ -77,6 +78,7 @@ public class DeleteTexturesActivity extends AppCompatActivity implements OnItemC
         }
          
         setContentView(R.layout.delete_textures_activity);
+        DisplayWrapper.applySystemBarInsets(this);
 
         AppData appData = new AppData( this );
         mGlobalPrefs = new GlobalPrefs( this, appData );

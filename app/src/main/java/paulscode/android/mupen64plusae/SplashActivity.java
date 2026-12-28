@@ -63,6 +63,7 @@ import paulscode.android.mupen64plusae.task.ExtractAssetsOrCleanupTask.ExtractAs
 import paulscode.android.mupen64plusae.task.ExtractAssetsOrCleanupTask.Failure;
 import paulscode.android.mupen64plusae.task.SyncProgramsJobService;
 import paulscode.android.mupen64plusae.util.DeviceUtil;
+import paulscode.android.mupen64plusae.util.DisplayWrapper;
 import paulscode.android.mupen64plusae.util.FileUtil;
 import paulscode.android.mupen64plusae.util.LocaleContextWrapper;
 import paulscode.android.mupen64plusae.util.Notifier;
@@ -182,6 +183,7 @@ public class SplashActivity extends AppCompatActivity implements ExtractAssetsLi
         try {
             // Lay out the content
             setContentView( R.layout.splash_activity );
+            DisplayWrapper.applySystemBarInsets( this );
 
         // Sanity check to make sure resources are present, this can happen if app is not installed
         // correctly
