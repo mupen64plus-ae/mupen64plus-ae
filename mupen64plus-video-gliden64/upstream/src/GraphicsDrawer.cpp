@@ -113,13 +113,27 @@ void GraphicsDrawer::_updateDepthUpdate() const
 	gfxContext.enableDepthWrite(gDP.otherMode.depthUpdate != 0);
 }
 
-void GraphicsDrawer::_updateDepthCompare() const
+void GraphicsDrawer::dropRenderState()
+{
+	m_drawingState = DrawingState::Non;
+	if (!Context::ArmFetchDepth && config.frameBufferEmulation.enable != 0 &&
+		(gDP.otherMode.depthUpdate != 0 || isCurrentColorImageDepthImage())) {
+		FrameBuffer * pCurBuf = frameBufferList().getCurrent();
+		if (pCurBuf != nullptr && pCurBuf->m_pDepthBuffer != nullptr && pCurBuf->m_pDepthBuffer->m_copied) {
+			pCurBuf->m_pDepthBuffer->m_copied = false;
+			if (isDecalDepthCompareEnabled())
+				gDP.changed |= CHANGED_RENDERMODE;
+		}
+	}
+}
+
+void GraphicsDrawer::_updateDepthCompare(bool _force, bool _useDecalDepth) const
 {
 	if (config.frameBufferEmulation.N64DepthCompare != Config::dcDisable) {
 		gfxContext.enable(enable::DEPTH_TEST, false);
 		gfxContext.enableDepthWrite(false);
 	}
-	else if ((gDP.changed & (CHANGED_RENDERMODE | CHANGED_CYCLETYPE)) != 0) {
+	else if (_force || (gDP.changed & (CHANGED_RENDERMODE | CHANGED_CYCLETYPE)) != 0) {
 		if (((gSP.geometryMode & G_ZBUFFER) || gDP.otherMode.depthSource == G_ZS_PRIM) && gDP.otherMode.cycleType <= G_CYC_2CYCLE) {
 			if (gDP.otherMode.depthCompare != 0) {
 				switch (gDP.otherMode.depthMode) {
@@ -139,8 +153,13 @@ void GraphicsDrawer::_updateDepthCompare() const
 						gfxContext.setDepthCompare(compare::LESS);
 					break;
 				case ZMODE_DEC:
-					gfxContext.enable(enable::POLYGON_OFFSET_FILL, true);
-					gfxContext.setDepthCompare(compare::LEQUAL);
+					if (_useDecalDepth) {
+						gfxContext.enable(enable::POLYGON_OFFSET_FILL, false);
+						gfxContext.setDepthCompare(compare::ALWAYS);
+					} else {
+						gfxContext.enable(enable::POLYGON_OFFSET_FILL, true);
+						gfxContext.setDepthCompare(compare::LEQUAL);
+					}
 					break;
 				}
 			} else {
@@ -651,12 +670,14 @@ void GraphicsDrawer::_updateStates(DrawingState _drawingState) const
 	cmbInfo.setPolygonMode(_drawingState);
 	cmbInfo.update();
 
-	if (gSP.changed & CHANGED_GEOMETRYMODE) {
+	const bool geomChanged = (gSP.changed & CHANGED_GEOMETRYMODE) != 0;
+	if (geomChanged) {
 		_updateCullFace();
 		gSP.changed &= ~CHANGED_GEOMETRYMODE;
 	}
 
-	_updateDepthCompare();
+	const bool useDecalDepth = (cmbInfo.getCurrent() != nullptr && cmbInfo.getCurrent()->getKey().isDecalKey());
+	_updateDepthCompare(geomChanged || cmbInfo.isChanged(), useDecalDepth);
 
 	if (gDP.changed & CHANGED_SCISSOR)
 		updateScissor(frameBufferList().getCurrent());
@@ -677,6 +698,23 @@ void GraphicsDrawer::_updateStates(DrawingState _drawingState) const
 	}
 
 	cmbInfo.updateParameters();
+
+	if (useDecalDepth && !Context::ArmFetchDepth) {
+		FrameBuffer * pCurBuf = frameBufferList().getCurrent();
+		if (pCurBuf != nullptr && pCurBuf->m_pDepthBuffer != nullptr) {
+			CachedTexture * pDepthTexture = pCurBuf->m_pDepthBuffer->copyDepthBufferTexture(pCurBuf);
+			if (pDepthTexture != nullptr) {
+				Context::TexParameters params;
+				params.handle = pDepthTexture->name;
+				params.target = textureTarget::TEXTURE_2D;
+				params.textureUnitIndex = textureIndices::DepthTex;
+				params.maxMipmapLevel = 0;
+				params.minFilter = textureParameters::FILTER_NEAREST;
+				params.magFilter = textureParameters::FILTER_NEAREST;
+				gfxContext.setTextureParameters(params);
+			}
+		}
+	}
 
 	if (config.generalEmulation.enableFragmentDepthWrite == 0u)
 		return;

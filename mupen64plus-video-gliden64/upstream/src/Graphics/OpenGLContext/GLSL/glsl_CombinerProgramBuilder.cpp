@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <Log.h>
 #include <Config.h>
+#include <Graphics/OpenGLContext/opengl_CachedFunctions.h>
 #include "glsl_Utils.h"
 #include "glsl_CombinerInputs.h"
 #include "glsl_CombinerProgramImpl.h"
@@ -360,6 +361,7 @@ GLuint CombinerProgramBuilder::_createProgram(Combiner & _color,
 	const bool bUseLod = combinerInputs.usesLOD();
 	const bool bUseTextures = combinerInputs.usesTexture();
 	const bool bIsRect = _key.isRectKey();
+	const bool bIsDecal = _key.isDecalKey() && config.frameBufferEmulation.N64DepthCompare == Config::dcDisable;
 	const bool bUseHWLight = !bIsRect && // Rects not use lighting
 							 isHWLightingAllowed() &&
 							 combinerInputs.usesShadeColor();
@@ -383,6 +385,8 @@ GLuint CombinerProgramBuilder::_createProgram(Combiner & _color,
 		_writeFragmentHeaderNoise(ssShader);
 		_writeFragmentHeaderWriteDepth(ssShader);
 		_writeFragmentHeaderDepthCompare(ssShader);
+		if (bIsDecal)
+			_writeFragmentHeaderDecalDepth(ssShader);
 		_writeFragmentHeaderReadMSTex(ssShader);
 		_writeFragmentHeaderClampWrapMirrorEngine(ssShader);
 		if (bUseLod)
@@ -402,6 +406,8 @@ GLuint CombinerProgramBuilder::_createProgram(Combiner & _color,
 		_writeFragmentHeaderNoise(ssShader);
 		_writeFragmentHeaderWriteDepth(ssShader);
 		_writeFragmentHeaderDepthCompare(ssShader);
+		if (bIsDecal)
+			_writeFragmentHeaderDecalDepth(ssShader);
 	}
 
 	if (bUseHWLight)
@@ -412,6 +418,9 @@ GLuint CombinerProgramBuilder::_createProgram(Combiner & _color,
 		_writeFragmentMain2Cycle(ssShader);
 	else
 		_writeFragmentMain(ssShader);
+
+	if (bIsDecal)
+		_writeFragmentCallDecalDepth(ssShader);
 
 
 	if (CombinerProgramBuilder::s_cycleType <= G_CYC_2CYCLE)
@@ -493,6 +502,9 @@ GLuint CombinerProgramBuilder::_createProgram(Combiner & _color,
 
 	_writeShaderN64DepthRender(ssShader);
 
+	if (bIsDecal)
+		_writeShaderDecalDepthCompare(ssShader);
+
 	const std::string strFragmentShader(ssShader.str());
 
 	/* Create shader program */
@@ -555,10 +567,17 @@ void CombinerProgramBuilder::getCompiledCombinerPrograms(graphics::Combiners & _
 	auto it = m_pendingPrograms.begin();
 	while (it != m_pendingPrograms.end()) {
 		bool ready = true;
-		if (!_wait && m_parallelShaderCompile) {
-			GLint status = GL_FALSE;
-			glGetProgramiv(it->program, GL_COMPLETION_STATUS_ARB, &status);
-			ready = status == GL_TRUE;
+		if (m_parallelShaderCompile) {
+			if (!_wait) {
+				GLint status = GL_FALSE;
+				glGetProgramiv(it->program, GL_COMPLETION_STATUS_ARB, &status);
+				ready = status == GL_TRUE;
+			} else {
+				// Block until background linking completes even in Release builds
+				// where assert(Utils::checkProgramLinkStatus) is compiled out.
+				GLint status = GL_FALSE;
+				glGetProgramiv(it->program, GL_LINK_STATUS, &status);
+			}
 		}
 		if (ready) {
 			_compiled[it->key] = _finishProgram(it->program, it->key, it->inputs);
@@ -570,9 +589,22 @@ void CombinerProgramBuilder::getCompiledCombinerPrograms(graphics::Combiners & _
 
 void CombinerProgramBuilder::dropPendingCombinerPrograms()
 {
-	for (const PendingCombinerProgram & pending : m_pendingPrograms)
+	if (m_useProgram != nullptr)
+		m_useProgram->useProgram(graphics::ObjectHandle::null);
+
+	for (const PendingCombinerProgram & pending : m_pendingPrograms) {
+		if (m_parallelShaderCompile) {
+			// Ensure background shader compiler threads finish linking before
+			// deleting the program to avoid driver races (e.g. Mali teardown).
+			GLint status = GL_FALSE;
+			glGetProgramiv(pending.program, GL_LINK_STATUS, &status);
+		}
 		glDeleteProgram(pending.program);
+	}
 	m_pendingPrograms.clear();
+
+	// Drain any in-flight GPU work referencing programs before teardown deletes them.
+	glFinish();
 }
 
 CombinerProgramBuilder::CombinerProgramBuilder(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram,

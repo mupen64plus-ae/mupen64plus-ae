@@ -1174,7 +1174,7 @@ namespace opengl {
 		GLsync returnValue;
 
 		if (m_threaded_wrapper)
-			executePriorityCommand(GlFenceSyncCommand::get(condition, flags, returnValue));
+			executeCommand(GlFenceSyncCommand::get(condition, flags, returnValue));
 		else
 			returnValue = ptrFenceSync(condition, flags);
 
@@ -1184,7 +1184,7 @@ namespace opengl {
 	void FunctionWrapper::wrClientWaitSync(GLsync sync, GLbitfield flags, GLuint64 timeout)
 	{
 		if (m_threaded_wrapper)
-			executePriorityCommand(GlClientWaitSyncCommand::get(sync, flags, timeout));
+			executeCommand(GlClientWaitSyncCommand::get(sync, flags, timeout));
 		else
 			ptrClientWaitSync(sync, flags, timeout);
 	}
@@ -1463,6 +1463,16 @@ namespace opengl {
 
 		return returnValue;
 	}
+
+#ifdef EGL
+	void FunctionWrapper::ewrCreateNativeFenceFDAsync(std::shared_ptr<NativeFenceState> _state)
+	{
+		if (m_threaded_wrapper)
+			executeCommand(EglCreateNativeFenceFDCommand::get(std::move(_state)));
+		else
+			createNativeFenceOnCurrentThread(_state);
+	}
+#endif
 
 #endif
 

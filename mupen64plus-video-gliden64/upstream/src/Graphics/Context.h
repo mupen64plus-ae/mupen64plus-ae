@@ -24,6 +24,7 @@ namespace graphics {
 		ImageTextures,
 		IntegerTextures,
 		N64DepthWithFbFetchDepth,
+		ArmFetchDepth,
 		FramebufferFetchColor,
 		TextureBarrier,
 		EglImage,
@@ -311,6 +312,7 @@ namespace graphics {
 		static bool ImageTextures;
 		static bool IntegerTextures;
 		static bool FramebufferFetchDepth;
+		static bool ArmFetchDepth;
 		static bool FramebufferFetchColor;
 		static bool TextureBarrier;
 		static bool EglImage;

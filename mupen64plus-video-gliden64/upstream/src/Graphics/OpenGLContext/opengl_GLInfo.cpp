@@ -215,6 +215,14 @@ void GLInfo::init() {
 	}
 
 	eglImageFramebuffer = eglImage && !isGLES2;
+#if defined(EGL) && defined(OS_ANDROID)
+	eglNativeFenceSync = eglImage &&
+		Utils::isEGLExtensionSupported("EGL_KHR_fence_sync") &&
+		Utils::isEGLExtensionSupported("EGL_ANDROID_native_fence_sync") &&
+		IS_GL_FUNCTION_VALID(CreateSyncKHR) &&
+		IS_GL_FUNCTION_VALID(DestroySyncKHR) &&
+		IS_GL_FUNCTION_VALID(DupNativeFenceFDANDROID);
+#endif
 
 	if (config.frameBufferEmulation.N64DepthCompare != Config::dcDisable) {
 		if (config.frameBufferEmulation.N64DepthCompare == Config::dcFast) {

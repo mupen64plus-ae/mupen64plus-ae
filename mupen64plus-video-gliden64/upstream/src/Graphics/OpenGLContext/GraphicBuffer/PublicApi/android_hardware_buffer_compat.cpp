@@ -61,7 +61,7 @@ bool AndroidHardwareBufferCompat::IsSupportAvailable() {
 
     if (!apiLevelChecked)
     {
-        char *androidApiLevel = new char[PROP_VALUE_MAX];
+        char androidApiLevel[PROP_VALUE_MAX] = {};
 
         int valid = __system_property_get("ro.build.version.sdk", androidApiLevel);
 
@@ -69,6 +69,7 @@ bool AndroidHardwareBufferCompat::IsSupportAvailable() {
             std::stringstream convert(androidApiLevel);
             convert >> apiLevel;
         }
+        apiLevelChecked = true;
     }
 
     return apiLevel >= 26;

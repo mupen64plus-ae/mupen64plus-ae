@@ -39,6 +39,7 @@ struct GLInfo {
 	bool n64DepthWithFbFetch = false;
 	bool eglImage = false;
 	bool eglImageFramebuffer = false;
+	bool eglNativeFenceSync = false;
 	bool dual_source_blending = false;
 	bool anisotropic_filtering = false;
 	bool coverage = false;

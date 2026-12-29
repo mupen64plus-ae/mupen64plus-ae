@@ -309,6 +309,9 @@ CachedTexture * DepthBuffer::copyDepthBufferTexture(FrameBuffer * _pBuffer)
 	if (m_copied)
 		return m_pDepthBufferCopyTexture;
 
+	if (_pBuffer->m_pTexture->frameBufferTexture == CachedTexture::fbMultiSample && _pBuffer->m_pResolveTexture == nullptr)
+		return nullptr;
+
 	DepthBuffer::copyDepthBufferTexture(_pBuffer, m_pDepthBufferCopyTexture, m_copyFBO);
 	m_copied = true;
 	return m_pDepthBufferCopyTexture;
@@ -479,8 +482,10 @@ void DepthBufferList::saveBuffer(u32 _address)
 
 void DepthBufferList::clearBuffer()
 {
-	if (m_pCurrent != nullptr)
+	if (m_pCurrent != nullptr) {
 		m_pCurrent->m_cleared = true;
+		m_pCurrent->m_copied = false;
+	}
 
 	if (config.frameBufferEmulation.enable == 0 || config.frameBufferEmulation.N64DepthCompare == Config::dcDisable) {
 		gfxContext.clearDepthBuffer();

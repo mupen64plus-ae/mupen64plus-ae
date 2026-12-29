@@ -2,6 +2,7 @@
 #include <vector>
 #include <Types.h>
 #include <Textures.h>
+#include "ObjectHandle.h"
 
 namespace graphics {
 
@@ -11,7 +12,8 @@ public:
 	ColorBufferReader(CachedTexture * _pTexture);
 	virtual ~ColorBufferReader() = default;
 
-	virtual const u8 * readPixels(s32 _x0, s32 _y0, u32 _width, u32 _height, u32 _size, bool _sync);
+	virtual const u8 * readPixels(s32 _x0, s32 _y0, u32 _width, u32 _height, u32 _size, bool _sync, bool _useColorFb = true);
+	virtual ObjectHandle getDrawFramebuffer() const { return ObjectHandle::null; }
 	virtual void cleanUp() = 0;
 
 protected:
@@ -21,6 +23,7 @@ protected:
 		u32 width;
 		u32 height;
 		bool sync;
+		bool useColorFb;
 		ColorFormatParam colorFormat;
 		DatatypeParam colorType;
 		u32 colorFormatBytes;

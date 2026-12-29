@@ -543,12 +543,17 @@ CachedTexture * FrameBuffer::getColorFbTexture()
 
 graphics::ObjectHandle FrameBuffer::getColorFbFbo()
 {
+	if (m_bufferReader) {
+		graphics::ObjectHandle readerFbo = m_bufferReader->getDrawFramebuffer();
+		if (readerFbo.isNotNull())
+			return readerFbo;
+	}
 	return m_ColorBufferFBO;
 }
 
 const u8 * FrameBuffer::readPixels(s32 _x0, s32 _y0, u32 _width, u32 _height, u32 _size, bool _sync)
 {
-	return m_bufferReader->readPixels(_x0, _y0, _width, _height, _size, _sync);
+	return m_bufferReader->readPixels(_x0, _y0, _width, _height, _size, _sync, !isAuxiliary());
 }
 
 void FrameBuffer::cleanUp()

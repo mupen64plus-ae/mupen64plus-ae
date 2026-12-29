@@ -582,18 +582,22 @@ public:
 	UDepthSource(GLuint _program) {
 		LocateUniform(uDepthSource);
 		LocateUniform(uPrimDepth);
+		LocateUniform(uDeltaZ);
 	}
 
 	void update(bool _force) override
 	{
 		uDepthSource.set(gDP.otherMode.depthSource, _force);
-		if (gDP.otherMode.depthSource == G_ZS_PRIM)
+		if (gDP.otherMode.depthSource == G_ZS_PRIM) {
 			uPrimDepth.set(gDP.primDepth.z, _force);
+			uDeltaZ.set(gDP.primDepth.deltaZ, _force);
+		}
 	}
 
 private:
 	iUniform uDepthSource;
 	fUniform uPrimDepth;
+	fUniform uDeltaZ;
 };
 
 class URenderTarget : public UniformGroup

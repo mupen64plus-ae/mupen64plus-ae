@@ -47,23 +47,53 @@ bool GraphicBufferWrapper::isPublicSupportAvailable() {
 
 bool GraphicBufferWrapper::allocate(const AHardwareBuffer_Desc *desc) {
 
+	m_stride = 0;
 	if (m_private) {
-		return m_privateGraphicBuffer->reallocate(desc->width, desc->height, desc->format, desc->usage);
+		if (m_privateGraphicBuffer == nullptr)
+			return false;
+		if (!m_privateGraphicBuffer->reallocate(desc->width, desc->height, desc->format, desc->usage))
+			return false;
+		m_stride = m_privateGraphicBuffer->getStride();
+		return true;
 	} else {
-		return AndroidHardwareBufferCompat::GetInstance().Allocate(desc, &m_publicGraphicBuffer) == 0;
+		if (AndroidHardwareBufferCompat::GetInstance().Allocate(desc, &m_publicGraphicBuffer) != 0) {
+			m_publicGraphicBuffer = nullptr;
+			return false;
+		}
+		AHardwareBuffer_Desc bufferInfo{};
+		AndroidHardwareBufferCompat::GetInstance().Describe(m_publicGraphicBuffer, &bufferInfo);
+		m_stride = bufferInfo.stride;
+		return true;
 	}
 }
 
-int GraphicBufferWrapper::lock(uint64_t usage, void **out_virtual_address) {
+bool GraphicBufferWrapper::lock(uint64_t usage, void **out_virtual_address) {
+	return lock(usage, nullptr, out_virtual_address);
+}
 
-	int returnValue = 0;
+bool GraphicBufferWrapper::lock(uint64_t usage, const ARect *rect, void **out_virtual_address) {
+
+	if (out_virtual_address == nullptr)
+		return false;
+
+	*out_virtual_address = nullptr;
 	if (m_private) {
-		returnValue = m_privateGraphicBuffer->lock(usage, out_virtual_address);
+		if (m_privateGraphicBuffer == nullptr)
+			return false;
+		if (rect != nullptr) {
+			return m_privateGraphicBuffer->lock(static_cast<unsigned int>(usage),
+				rect->left, rect->top, rect->right - rect->left, rect->bottom - rect->top,
+				out_virtual_address) && *out_virtual_address != nullptr;
+		}
+		return m_privateGraphicBuffer->lock(static_cast<unsigned int>(usage), out_virtual_address)
+			&& *out_virtual_address != nullptr;
 	} else {
-		returnValue = AndroidHardwareBufferCompat::GetInstance().Lock(m_publicGraphicBuffer, usage, -1, nullptr, out_virtual_address);
-	};
-
-	return returnValue;
+		if (m_publicGraphicBuffer == nullptr)
+			return false;
+		return AndroidHardwareBufferCompat::GetInstance().Lock(
+			m_publicGraphicBuffer, usage, -1, rect, out_virtual_address) == 0
+			&& *out_virtual_address != nullptr;
+	}
 }
 
 void GraphicBufferWrapper::release() {
@@ -71,6 +101,7 @@ void GraphicBufferWrapper::release() {
 		AndroidHardwareBufferCompat::GetInstance().Release(m_publicGraphicBuffer);
 		m_publicGraphicBuffer = nullptr;
 	}
+	m_stride = 0;
 }
 
 void GraphicBufferWrapper::unlock() {
@@ -87,8 +118,9 @@ void GraphicBufferWrapper::unlock() {
 EGLClientBuffer GraphicBufferWrapper::getClientBuffer() {
 	EGLClientBuffer clientBuffer = nullptr;
 	if (m_private) {
-		clientBuffer = (EGLClientBuffer)m_privateGraphicBuffer->getNativeBuffer();
-	} else {
+		if (m_privateGraphicBuffer != nullptr)
+			clientBuffer = (EGLClientBuffer)m_privateGraphicBuffer->getNativeBuffer();
+	} else if (m_publicGraphicBuffer != nullptr) {
 		clientBuffer = eglGetNativeClientBufferANDROID(m_publicGraphicBuffer);
 	}
 
@@ -96,13 +128,7 @@ EGLClientBuffer GraphicBufferWrapper::getClientBuffer() {
 }
 
 unsigned GraphicBufferWrapper::getStride() const {
-	if (m_private) {
-		return m_privateGraphicBuffer->getStride();
-	} else {
-		AHardwareBuffer_Desc bufferInfo;
-		AndroidHardwareBufferCompat::GetInstance().Describe(m_publicGraphicBuffer, &bufferInfo);
-		return bufferInfo.stride;
-	}
+	return m_stride;
 }
 
 int GraphicBufferWrapper::getApiLevel()
@@ -112,7 +138,7 @@ int GraphicBufferWrapper::getApiLevel()
 
 	if (!apiLevelChecked)
 	{
-		char *androidApiLevel = new char[PROP_VALUE_MAX];
+		char androidApiLevel[PROP_VALUE_MAX] = {};
 
 		int valid = __system_property_get("ro.build.version.sdk", androidApiLevel);
 
@@ -120,6 +146,7 @@ int GraphicBufferWrapper::getApiLevel()
 			std::stringstream convert(androidApiLevel);
 			convert >> apiLevel;
 		}
+		apiLevelChecked = true;
 	}
 	return apiLevel;
 }

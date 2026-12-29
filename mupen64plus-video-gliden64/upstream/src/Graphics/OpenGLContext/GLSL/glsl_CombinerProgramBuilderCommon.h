@@ -41,6 +41,7 @@ private:
 	void _writeFragmentHeaderNoise(std::stringstream& ssShader) const override;
 	void _writeFragmentHeaderWriteDepth(std::stringstream& ssShader) const override;
 	void _writeFragmentHeaderDepthCompare(std::stringstream& ssShader) const override;
+	void _writeFragmentHeaderDecalDepth(std::stringstream& ssShader) const override;
 	void _writeFragmentHeaderMipMap(std::stringstream& ssShader) const override;
 	void _writeFragmentGlobalVariablesNotex(std::stringstream& ssShader) const override;
 	void _writeFragmentHeaderCalcLight(std::stringstream& ssShader) const override;
@@ -50,6 +51,7 @@ private:
 	void _writeShaderCoverage(std::stringstream& ssShader) const override;
 	void _writeFragmentReadTexMipmap(std::stringstream& ssShader) const override;
 	void _writeFragmentCallN64Depth(std::stringstream& ssShader) const override;
+	void _writeFragmentCallDecalDepth(std::stringstream& ssShader) const override;
 	void _writeFragmentRenderTarget(std::stringstream& ssShader) const override;
 	void _writeShaderFragmentMainEnd(std::stringstream& ssShader) const override;
 	void _writeShaderCalcLight(std::stringstream& ssShader) const override;
@@ -58,6 +60,7 @@ private:
 	void _writeShaderWriteDepth(std::stringstream& ssShader) const override;
 	void _writeShaderN64DepthCompare(std::stringstream& ssShader) const override;
 	void _writeShaderN64DepthRender(std::stringstream& ssShader) const override;
+	void _writeShaderDecalDepthCompare(std::stringstream& ssShader) const override;
 
 	ShaderPartPtr m_blender1;
 	ShaderPartPtr m_blender2;
@@ -84,11 +87,13 @@ private:
 	ShaderPartPtr m_fragmentHeaderMipMap;
 	ShaderPartPtr m_fragmentHeaderDither;
 	ShaderPartPtr m_fragmentHeaderDepthCompare;
+	ShaderPartPtr m_fragmentHeaderDecalDepth;
 	ShaderPartPtr m_fragmentMain;
 	ShaderPartPtr m_fragmentMain2Cycle;
 	ShaderPartPtr m_fragmentBlendMux;
 	ShaderPartPtr m_fragmentReadTexMipmap;
 	ShaderPartPtr m_fragmentCallN64Depth;
+	ShaderPartPtr m_fragmentCallDecalDepth;
 	ShaderPartPtr m_fragmentRenderTarget;
 	ShaderPartPtr m_shaderFragmentMainEnd;
 
@@ -98,6 +103,7 @@ private:
 	ShaderPartPtr m_shaderCalcLight;
 	ShaderPartPtr m_shaderN64DepthCompare;
 	ShaderPartPtr m_shaderN64DepthRender;
+	ShaderPartPtr m_shaderDecalDepthCompare;
 	ShaderPartPtr m_shaderCoverage;
 
 	u32 m_combinerOptionsBits;

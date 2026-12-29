@@ -131,10 +131,12 @@ void CombinerInfo::destroy()
 		if (config.generalEmulation.enableShadersStorage != 0) {
 			// Finalize pending programs, so they can be saved to the shaders storage.
 			processPendingCombiners(true);
-		} else
-			gfxContext.dropPendingCombinerPrograms();
+		}
 		m_pendingCombiners.clear();
 	}
+	// Always drop any remaining pending programs and flush GPU work before
+	// deleting shader programs during shutdown.
+	gfxContext.dropPendingCombinerPrograms();
 
 	m_shadowmapProgram.reset();
 	m_texrectUpscaleCopyProgram.reset();

@@ -109,12 +109,13 @@ bool ColorBufferToRDRAM::_prepareCopy(u32& _startAddress)
 		blitParams.filter = m_pCurFrameBuffer->m_scale == 1.0f ? textureParameters::FILTER_NEAREST : textureParameters::FILTER_LINEAR;
 		blitParams.tex[0] = pInputTexture;
 		blitParams.combiner = CombinerInfo::get().getTexrectDownscaleCopyProgram();
+		const ObjectHandle colorFbFbo = pBuffer->getColorFbFbo();
 		blitParams.readBuffer = readBuffer;
-		blitParams.drawBuffer = pBuffer->getColorFbFbo();
+		blitParams.drawBuffer = colorFbFbo;
 		blitParams.mask = blitMask::COLOR_BUFFER;
 		wnd.getDrawer().blitOrCopyTexturedRect(blitParams);
 
-		gfxContext.bindFramebuffer(bufferTarget::READ_FRAMEBUFFER, pBuffer->getColorFbFbo());
+		gfxContext.bindFramebuffer(bufferTarget::READ_FRAMEBUFFER, colorFbFbo);
 	} else {
 		gfxContext.bindFramebuffer(bufferTarget::READ_FRAMEBUFFER, readBuffer);
 	}

@@ -20,6 +20,8 @@ public:
 
 	bool isHWLSupported() const;
 
+	bool isDecalKey() const;
+
 	u32 getCycleType() const;
 
 	u32 getBilerp() const;

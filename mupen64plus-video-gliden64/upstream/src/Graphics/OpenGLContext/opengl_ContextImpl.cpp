@@ -374,7 +374,10 @@ graphics::ColorBufferReader * ContextImpl::createColorBufferReader(CachedTexture
 {
 #if defined(EGL) && defined(OS_ANDROID)
 	if (m_glInfo.eglImage)
-		return new ColorBufferReaderWithEGLImage(_pTexture, m_cachedFunctions->getCachedBindTexture());
+		return new ColorBufferReaderWithEGLImage(_pTexture,
+			m_cachedFunctions->getCachedBindTexture(),
+			m_cachedFunctions->getCachedBindFramebuffer(),
+			m_glInfo);
 #endif
 
 	if (m_glInfo.bufferStorage && m_glInfo.renderer != Renderer::Intel)
@@ -543,6 +546,8 @@ bool ContextImpl::isSupported(graphics::SpecialFeatures _feature) const
 		return !m_glInfo.isGLES2;
 	case graphics::SpecialFeatures::N64DepthWithFbFetchDepth:
 		return m_glInfo.n64DepthWithFbFetch;
+	case graphics::SpecialFeatures::ArmFetchDepth:
+		return m_glInfo.isGLESX && m_glInfo.fetch_depth;
 	case graphics::SpecialFeatures::FramebufferFetchColor:
 		return m_glInfo.ext_fetch || m_glInfo.ext_fetch_arm;
 	case graphics::SpecialFeatures::TextureBarrier:

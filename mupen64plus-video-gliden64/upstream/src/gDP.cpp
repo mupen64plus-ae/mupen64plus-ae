@@ -43,6 +43,21 @@ bool isDepthCompareEnabled()
 		((gSP.geometryMode & G_ZBUFFER) || gDP.otherMode.depthSource == G_ZS_PRIM);
 }
 
+bool isDecalDepthCompareEnabled()
+{
+	if (config.frameBufferEmulation.N64DepthCompare != Config::dcDisable)
+		return false;
+	if (!graphics::Context::IntegerTextures)
+		return false;
+	if (!graphics::Context::ArmFetchDepth) {
+		if (config.frameBufferEmulation.enable == 0 || !graphics::Context::DepthFramebufferTextures)
+			return false;
+	}
+	return isDepthCompareEnabled() &&
+		gDP.otherMode.depthMode == ZMODE_DEC &&
+		!isCurrentColorImageDepthImage();
+}
+
 f32 calcShiftScaleS(const gDPTile & _tile, s16 * _s)
 {
 	if (_tile.shifts > 10) {

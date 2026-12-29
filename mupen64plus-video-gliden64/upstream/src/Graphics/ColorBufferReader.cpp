@@ -92,15 +92,28 @@ namespace graphics {
 		if (_height > rowsReadable)
 			_height = static_cast<u32>(rowsReadable);
 
-		for (u32 index = 0; index < _height; ++index) {
-			memcpy(pixelDataAlloc + index * widthBytes, _gpuData + ((index + _heightOffset) * strideBytes), widthBytes);
+		if (_gpuData == pixelDataAlloc) {
+			if (_heightOffset != 0 || _stride != _width) {
+				for (u32 index = 0; index < _height; ++index) {
+					memmove(pixelDataAlloc + index * widthBytes, _gpuData + ((index + _heightOffset) * strideBytes), widthBytes);
+				}
+			}
+			return pixelDataAlloc;
+		}
+
+		if (_stride == _width) {
+			memcpy(pixelDataAlloc, _gpuData + (_heightOffset * strideBytes), static_cast<size_t>(_height) * widthBytes);
+		} else {
+			for (u32 index = 0; index < _height; ++index) {
+				memcpy(pixelDataAlloc + index * widthBytes, _gpuData + ((index + _heightOffset) * strideBytes), widthBytes);
+			}
 		}
 
 		return pixelDataAlloc;
 	}
 
 
-	const u8 * ColorBufferReader::readPixels(s32 _x0, s32 _y0, u32 _width, u32 _height, u32 _size, bool _sync)
+	const u8 * ColorBufferReader::readPixels(s32 _x0, s32 _y0, u32 _width, u32 _height, u32 _size, bool _sync, bool _useColorFb)
 	{
 		const FramebufferTextureFormats & fbTexFormat = gfxContext.getFramebufferTextureFormats();
 
@@ -110,6 +123,7 @@ namespace graphics {
 		params.width = _width;
 		params.height = _height;
 		params.sync = _sync;
+		params.useColorFb = _useColorFb;
 
 		if (_size > G_IM_SIZ_8b) {
 			params.colorFormat = fbTexFormat.colorFormat;

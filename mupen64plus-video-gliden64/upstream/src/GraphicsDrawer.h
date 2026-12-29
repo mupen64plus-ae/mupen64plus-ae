@@ -155,7 +155,7 @@ public:
 
 	DrawingState getDrawingState() const { return m_drawingState; }
 
-	void dropRenderState() { m_drawingState = DrawingState::Non; }
+	void dropRenderState();
 
 	void flush() { m_texrectDrawer.draw(); }
 
@@ -209,7 +209,7 @@ private:
 	void _updateCullFace() const;
 	void _updateViewport(const FrameBuffer * _pBuffer = nullptr, const f32 scale = 0.0f) const;
 	void _updateDepthUpdate() const;
-	void _updateDepthCompare() const;
+	void _updateDepthCompare(bool _force = false, bool _useDecalDepth = false) const;
 	void _updateTextures() const;
 	void _updateStates(DrawingState _drawingState) const;
 	void _prepareDrawTriangle(DrawingState _drawingState);

@@ -19,6 +19,12 @@
 #include "opengl_Command.h"
 #include "RingBufferPool.h"
 
+#if defined(EGL) && defined(OS_ANDROID)
+#include <errno.h>
+#include <poll.h>
+#include <unistd.h>
+#endif
+
 #ifdef MUPENPLUSAPI
 #include <mupenplus/GLideN64_mupenplus.h>
 #else
@@ -5089,6 +5095,139 @@ private:
 	const struct AHardwareBuffer *m_buffer;
 	EGLClientBuffer* m_returnValue;
 };
+
+#ifdef EGL
+struct NativeFenceState
+{
+	std::mutex mutex;
+	std::condition_variable cv;
+	int fd = EGL_NO_NATIVE_FENCE_FD_ANDROID;
+	bool ready = false;
+	bool failed = false;
+
+	~NativeFenceState()
+	{
+		if (fd >= 0) {
+			close(fd);
+			fd = EGL_NO_NATIVE_FENCE_FD_ANDROID;
+		}
+	}
+
+	void signal(int _fd, bool _failed)
+	{
+		{
+			std::lock_guard<std::mutex> lock(mutex);
+			if (fd >= 0)
+				close(fd);
+			fd = _fd;
+			failed = _failed;
+			ready = true;
+		}
+		cv.notify_all();
+	}
+
+	bool waitAndConsume()
+	{
+		int localFd = EGL_NO_NATIVE_FENCE_FD_ANDROID;
+		bool localFailed = false;
+		{
+			std::unique_lock<std::mutex> lock(mutex);
+			cv.wait(lock, [this]() { return ready; });
+			localFd = fd;
+			localFailed = failed;
+			fd = EGL_NO_NATIVE_FENCE_FD_ANDROID;
+		}
+
+		if (localFailed || localFd < 0)
+			return false;
+
+		struct pollfd pfd;
+		pfd.fd = localFd;
+		pfd.events = POLLIN;
+		pfd.revents = 0;
+
+		int ret = 0;
+		do {
+			ret = poll(&pfd, 1, -1);
+		} while (ret < 0 && errno == EINTR);
+
+		close(localFd);
+		return ret > 0 && (pfd.revents & (POLLERR | POLLNVAL)) == 0;
+	}
+};
+
+inline void createNativeFenceOnCurrentThread(const std::shared_ptr<NativeFenceState>& _state)
+{
+	if (!_state)
+		return;
+
+	if (ptrCreateSyncKHR == nullptr || ptrDestroySyncKHR == nullptr || ptrDupNativeFenceFDANDROID == nullptr) {
+		_state->signal(EGL_NO_NATIVE_FENCE_FD_ANDROID, true);
+		return;
+	}
+
+	EGLDisplay display = eglGetCurrentDisplay();
+	if (display == EGL_NO_DISPLAY)
+		display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+
+	EGLSyncKHR sync = ptrCreateSyncKHR(display, EGL_SYNC_NATIVE_FENCE_ANDROID, nullptr);
+	if (sync == EGL_NO_SYNC_KHR) {
+		_state->signal(EGL_NO_NATIVE_FENCE_FD_ANDROID, true);
+		return;
+	}
+
+	// EGL_ANDROID_native_fence_sync requires flushing the command stream before
+	// duplicating the native fence file descriptor.
+	ptrFlush();
+
+	const int fenceFd = ptrDupNativeFenceFDANDROID(display, sync);
+	ptrDestroySyncKHR(display, sync);
+
+	if (fenceFd == EGL_NO_NATIVE_FENCE_FD_ANDROID) {
+		_state->signal(EGL_NO_NATIVE_FENCE_FD_ANDROID, true);
+		return;
+	}
+
+	_state->signal(fenceFd, false);
+}
+
+class EglCreateNativeFenceFDCommand : public OpenGlCommand
+{
+public:
+	EglCreateNativeFenceFDCommand() :
+		OpenGlCommand(false, false, "eglCreateNativeFenceFD")
+	{
+	}
+
+	~EglCreateNativeFenceFDCommand()
+	{
+		if (m_state)
+			m_state->signal(EGL_NO_NATIVE_FENCE_FD_ANDROID, true);
+	}
+
+	static std::shared_ptr<OpenGlCommand> get(std::shared_ptr<NativeFenceState> _state)
+	{
+		static int poolId = OpenGlCommandPool::get().getNextAvailablePool();
+		auto ptr = getFromPool<EglCreateNativeFenceFDCommand>(poolId);
+		ptr->set(std::move(_state));
+		return ptr;
+	}
+
+	void commandToExecute() override
+	{
+		auto state = std::move(m_state);
+		createNativeFenceOnCurrentThread(state);
+	}
+
+private:
+	void set(std::shared_ptr<NativeFenceState> _state)
+	{
+		m_state = std::move(_state);
+	}
+
+	std::shared_ptr<NativeFenceState> m_state;
+};
+#endif
 #endif
 #ifdef MUPENPLUSAPI
 //Vid ext functions

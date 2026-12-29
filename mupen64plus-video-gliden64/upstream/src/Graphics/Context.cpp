@@ -13,6 +13,7 @@ bool Context::ShaderProgramBinary = false;
 bool Context::ImageTextures = false;
 bool Context::IntegerTextures = false;
 bool Context::FramebufferFetchDepth = false;
+bool Context::ArmFetchDepth = false;
 bool Context::FramebufferFetchColor = false;
 bool Context::TextureBarrier = false;
 bool Context::EglImage = false;
@@ -40,6 +41,7 @@ void Context::init()
 	ImageTextures = m_impl->isSupported(SpecialFeatures::ImageTextures);
 	IntegerTextures = m_impl->isSupported(SpecialFeatures::IntegerTextures);
 	FramebufferFetchDepth = m_impl->isSupported(SpecialFeatures::N64DepthWithFbFetchDepth);
+	ArmFetchDepth = m_impl->isSupported(SpecialFeatures::ArmFetchDepth);
 	FramebufferFetchColor = m_impl->isSupported(SpecialFeatures::FramebufferFetchColor);
 	TextureBarrier = m_impl->isSupported(SpecialFeatures::TextureBarrier);
 	EglImage = m_impl->isSupported(SpecialFeatures::EglImage);

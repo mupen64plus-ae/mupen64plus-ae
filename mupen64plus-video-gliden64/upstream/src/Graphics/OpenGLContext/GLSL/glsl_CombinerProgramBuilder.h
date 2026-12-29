@@ -114,6 +114,7 @@ private:
 	virtual void _writeFragmentHeaderNoise(std::stringstream& ssShader) const = 0;
 	virtual void _writeFragmentHeaderWriteDepth(std::stringstream& ssShader) const = 0;
 	virtual void _writeFragmentHeaderDepthCompare(std::stringstream& ssShader) const = 0;
+	virtual void _writeFragmentHeaderDecalDepth(std::stringstream& ssShader) const = 0;
 	virtual void _writeFragmentHeaderReadMSTex(std::stringstream& ssShader) const = 0;
 	virtual void _writeFragmentHeaderClampWrapMirrorEngine(std::stringstream& ssShader) const = 0;
 	virtual void _writeFragmentHeaderMipMap(std::stringstream& ssShader) const = 0;
@@ -133,6 +134,7 @@ private:
 	virtual void _writeFragmentReadTex1(std::stringstream& ssShader) const = 0;
 	virtual void _writeFragmentReadTexCopyMode(std::stringstream& ssShader) const = 0;
 	virtual void _writeFragmentCallN64Depth(std::stringstream& ssShader) const = 0;
+	virtual void _writeFragmentCallDecalDepth(std::stringstream& ssShader) const = 0;
 	virtual void _writeFragmentRenderTarget(std::stringstream& ssShader) const = 0;
 	virtual void _writeShaderFragmentMainEnd(std::stringstream& ssShader) const = 0;
 	virtual void _writeShaderCalcLight(std::stringstream& ssShader) const = 0;
@@ -145,6 +147,7 @@ private:
 	virtual void _writeShaderWriteDepth(std::stringstream& ssShader) const = 0;
 	virtual void _writeShaderN64DepthCompare(std::stringstream& ssShader) const = 0;
 	virtual void _writeShaderN64DepthRender(std::stringstream& ssShader) const = 0;
+	virtual void _writeShaderDecalDepthCompare(std::stringstream& ssShader) const = 0;
 
 	virtual GLuint _getVertexShaderRect() const = 0;
 	virtual GLuint _getVertexShaderTriangle() const = 0;

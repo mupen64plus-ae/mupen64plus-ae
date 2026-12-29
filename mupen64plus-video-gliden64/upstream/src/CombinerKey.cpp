@@ -16,13 +16,16 @@ CombinerKey::CombinerKey(u64 _mux, bool _setModeBits)
 	// [3 - 3] bi_lerp1
 	// [4 - 4] bi_lerp0
 	// [5 - 5] is HWL supported
+	// [6 - 6] decal depth compare (ZMODE_DEC)
 	u32 flags = CombinerInfo::get().isRectMode() ? 1U : 0U;
 	const u32 cycleType = gDP.otherMode.cycleType;
 	const u32 bilerp = (gDP.otherMode.h >> 10) & 3;
 	const u32 isHWLSupported = static_cast<u32>(GBI.isHWLSupported());
+	const u32 isDecal = isDecalDepthCompareEnabled() ? 1U : 0U;
 	flags |= (cycleType << 1);
 	flags |= (bilerp << 3);
 	flags |= (isHWLSupported << 5);
+	flags |= (isDecal << 6);
 
 	m_key.muxs0 |= (flags << 24);
 }
@@ -70,6 +73,11 @@ bool CombinerKey::isRectKey() const
 bool CombinerKey::isHWLSupported() const
 {
 	return ((m_key.muxs0 >> 29) & 1) != 0;
+}
+
+bool CombinerKey::isDecalKey() const
+{
+	return ((m_key.muxs0 >> 30) & 1) != 0;
 }
 
 void CombinerKey::read(std::istream & _is)

@@ -72,7 +72,7 @@ public:
 			"IN highp vec2 aBaryCoords;										\n"
 			"																\n"
 			"uniform lowp int uFogUsage;									\n"
-			"uniform mediump vec2 uFogScale;								\n"
+			"uniform highp vec2 uFogScale;									\n"
 			"uniform mediump vec2 uScreenCoordsScale;						\n"
 			"uniform mediump vec2 uVTrans;									\n"
 			"uniform mediump vec2 uVScale;									\n"
@@ -107,7 +107,7 @@ public:
 			"  if ((aModify[3]) != 0.0)										\n"
 			"    vNumLights = 0.0;											\n"
 			"  if (uFogUsage > 0) {											\n"
-			"    lowp float fp;												\n"
+			"    highp float fp;											\n"
 			"    if (aPosition.z < -aPosition.w && aModify[1] == 0.0)		\n"
 			"      fp = -uFogScale.s + uFogScale.t;							\n"
 			"    else														\n"
@@ -807,6 +807,17 @@ public:
 	}
 };
 
+class ShaderFragmentHeaderDecalDepth : public ShaderPart
+{
+public:
+	ShaderFragmentHeaderDecalDepth(const opengl::GLInfo & _glinfo)
+	{
+		if (config.frameBufferEmulation.N64DepthCompare == Config::dcDisable && !_glinfo.isGLES2) {
+			m_part = "bool decal_depth_compare(highp float curZ);\n";
+		}
+	}
+};
+
 class ShaderFragmentMain : public ShaderPart
 {
 public:
@@ -943,6 +954,17 @@ public:
 
 			m_part += "  if (should_discard) discard;	\n";
 
+		}
+	}
+};
+
+class ShaderFragmentCallDecalDepth : public ShaderPart
+{
+public:
+	ShaderFragmentCallDecalDepth(const opengl::GLInfo & _glinfo)
+	{
+		if (config.frameBufferEmulation.N64DepthCompare == Config::dcDisable && !_glinfo.isGLES2) {
+			m_part = "  if (!decal_depth_compare(fragDepth)) discard;\n";
 		}
 	}
 };
@@ -1383,6 +1405,63 @@ public:
 	}
 };
 
+class ShaderDecalDepthCompare : public ShaderPart
+{
+public:
+	ShaderDecalDepthCompare(const opengl::GLInfo & _glinfo)
+	{
+		if (config.frameBufferEmulation.N64DepthCompare == Config::dcDisable && !_glinfo.isGLES2) {
+			m_part =
+				"uniform mediump float uDeltaZ;											\n"
+				"highp float decalCoplanarTolerance(highp float surfaceDepth)			\n"
+				"{																		\n"
+				"  highp float oneMinusZ = max(1.0 - surfaceDepth, 1.0 / 262144.0);		\n"
+				"  highp float exponent = clamp(floor(-log2(oneMinusZ)), 0.0, 3.0);		\n"
+				"  return 0.0005 * exp2(-exponent);										\n"
+				"}																		\n"
+				"bool decal_depth_compare(highp float curZ)								\n"
+				"{																		\n"
+				;
+			if (_glinfo.isGLESX && _glinfo.fetch_depth) {
+				m_part +=
+				"  highp float rawBufZ = gl_LastFragDepthARM;							\n"
+				;
+			} else {
+				m_part +=
+				"  highp float rawBufZ = texelFetch(uDepthTex, ivec2(gl_FragCoord.xy), 0).r; \n"
+				;
+			}
+
+			if (config.generalEmulation.enableFragmentDepthWrite != 0) {
+				m_part +=
+				"  highp float surfaceDepth = rawBufZ;									\n"
+				"  highp float pixelDepth = curZ;										\n"
+				;
+			} else if (_glinfo.isGLESX && !_glinfo.noPerspective && config.generalEmulation.enableClipping != 0) {
+				m_part +=
+				"  highp float surfaceDepth = clamp(8.0 * (rawBufZ - 0.5) + 0.5, 0.0, 1.0); \n"
+				"  highp float pixelDepth = (uDepthSource != 0) ? uPrimDepth :			\n"
+				"      clamp(8.0 * (gl_FragCoord.z - 0.5) + 0.5, 0.0, 1.0);				\n"
+				;
+			} else {
+				m_part +=
+				"  highp float surfaceDepth = rawBufZ;									\n"
+				"  highp float pixelDepth = (uDepthSource != 0) ? uPrimDepth : gl_FragCoord.z; \n"
+				;
+			}
+
+			m_part +=
+				"  highp float dz = (uDepthSource != 0) ? uDeltaZ :						\n"
+				"      (abs(dFdx(pixelDepth)) * uScreenScale.x + abs(dFdy(pixelDepth)) * uScreenScale.y); \n"
+				"  if (surfaceDepth >= 1.0) return false;								\n"
+				"  highp float depthTolerance = max(decalCoplanarTolerance(surfaceDepth), dz); \n"
+				"  return abs(pixelDepth - surfaceDepth) <= depthTolerance;				\n"
+				"}																		\n"
+				;
+		}
+	}
+};
+
 class ShaderCoverage : public ShaderPart {
 public:
 	ShaderCoverage() {
@@ -1452,11 +1531,13 @@ CombinerProgramBuilderCommon::CombinerProgramBuilderCommon(const opengl::GLInfo 
 , m_fragmentHeaderMipMap(new ShaderFragmentHeaderMipMap(_glinfo))
 , m_fragmentHeaderDither(new ShaderFragmentHeaderDither(_glinfo))
 , m_fragmentHeaderDepthCompare(new ShaderFragmentHeaderDepthCompare(_glinfo))
+, m_fragmentHeaderDecalDepth(new ShaderFragmentHeaderDecalDepth(_glinfo))
 , m_fragmentMain(new ShaderFragmentMain(_glinfo))
 , m_fragmentMain2Cycle(new ShaderFragmentMain2Cycle(_glinfo))
 , m_fragmentBlendMux(new ShaderFragmentBlendMux(_glinfo))
 , m_fragmentReadTexMipmap(new ShaderFragmentReadTexMipmap(_glinfo))
 , m_fragmentCallN64Depth(new ShaderFragmentCallN64Depth(_glinfo))
+, m_fragmentCallDecalDepth(new ShaderFragmentCallDecalDepth(_glinfo))
 , m_fragmentRenderTarget(new ShaderFragmentRenderTarget(_glinfo))
 , m_shaderFragmentMainEnd(new ShaderFragmentMainEnd(_glinfo))
 , m_shaderNoise(new ShaderNoise(_glinfo))
@@ -1465,6 +1546,7 @@ CombinerProgramBuilderCommon::CombinerProgramBuilderCommon(const opengl::GLInfo 
 , m_shaderCalcLight(new ShaderCalcLight(_glinfo))
 , m_shaderN64DepthCompare(new ShaderN64DepthCompare(_glinfo))
 , m_shaderN64DepthRender(new ShaderN64DepthRender(_glinfo))
+, m_shaderDecalDepthCompare(new ShaderDecalDepthCompare(_glinfo))
 , m_shaderCoverage(new ShaderCoverage())
 , m_combinerOptionsBits(graphics::CombinerProgram::getShaderCombinerOptionsBits())
 {
@@ -1606,6 +1688,11 @@ void CombinerProgramBuilderCommon::_writeFragmentHeaderDepthCompare(std::strings
 	 m_fragmentHeaderDepthCompare->write(ssShader);
 }
 
+void CombinerProgramBuilderCommon::_writeFragmentHeaderDecalDepth(std::stringstream& ssShader)const
+{
+	 m_fragmentHeaderDecalDepth->write(ssShader);
+}
+
 void CombinerProgramBuilderCommon::_writeFragmentHeaderMipMap(std::stringstream& ssShader)const
 {
 	 m_fragmentHeaderMipMap->write(ssShader);
@@ -1651,6 +1738,11 @@ void CombinerProgramBuilderCommon::_writeFragmentCallN64Depth(std::stringstream&
 	 m_fragmentCallN64Depth->write(ssShader);
 }
 
+void CombinerProgramBuilderCommon::_writeFragmentCallDecalDepth(std::stringstream& ssShader)const
+{
+	 m_fragmentCallDecalDepth->write(ssShader);
+}
+
 void CombinerProgramBuilderCommon::_writeFragmentRenderTarget(std::stringstream& ssShader)const
 {
 	 m_fragmentRenderTarget->write(ssShader);
@@ -1689,6 +1781,11 @@ void CombinerProgramBuilderCommon::_writeShaderN64DepthCompare(std::stringstream
 void CombinerProgramBuilderCommon::_writeShaderN64DepthRender(std::stringstream& ssShader)const
 {
 	 m_shaderN64DepthRender->write(ssShader);
+}
+
+void CombinerProgramBuilderCommon::_writeShaderDecalDepthCompare(std::stringstream& ssShader)const
+{
+	 m_shaderDecalDepthCompare->write(ssShader);
 }
 
 }
