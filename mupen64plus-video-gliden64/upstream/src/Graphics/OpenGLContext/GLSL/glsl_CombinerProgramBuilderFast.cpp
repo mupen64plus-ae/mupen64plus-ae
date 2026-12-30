@@ -1,6 +1,7 @@
 #include <Config.h>
 #include "glsl_CombinerProgramBuilderFast.h"
 #include "glsl_CombinerProgramUniformFactoryFast.h"
+#include "glsl_UniformBufferManager.h"
 
 namespace {
 using namespace glsl;
@@ -39,23 +40,29 @@ public:
 			"IN highp vec4 aModify;								\n"
 			"IN highp vec2 aBaryCoords;							\n"
 			"													\n"
-			"uniform int uTexturePersp;							\n"
 			"uniform lowp int uTextureFilterMode;				\n"
-			"													\n"
 			"uniform lowp int uFogUsage;						\n"
-			"uniform highp vec2 uFogScale;						\n"
-			"uniform mediump vec2 uScreenCoordsScale;			\n"
-			"													\n"
 			"uniform mediump vec2 uTexScale;					\n"
 			"uniform mediump vec2 uTexOffset[2];				\n"
 			"uniform mediump vec2 uCacheScale[2];				\n"
 			"uniform mediump vec2 uCacheOffset[2];				\n"
 			"uniform mediump vec2 uCacheShiftScale[2];			\n"
-			"uniform mediump vec2 uVTrans;						\n"
-			"uniform mediump vec2 uVScale;						\n"
-			"uniform mediump vec2 uAdjustTrans;					\n"
-			"uniform mediump vec2 uAdjustScale;					\n"
 			"uniform lowp ivec2 uCacheFrameBuffer;				\n"
+		;
+		if (_glinfo.uniformBuffer) {
+			m_part += CombinerUBOManager::getVertBlockGLSL();
+		} else {
+			m_part +=
+				"uniform int uTexturePersp;							\n"
+				"uniform highp vec2 uFogScale;						\n"
+				"uniform mediump vec2 uScreenCoordsScale;			\n"
+				"uniform mediump vec2 uVTrans;						\n"
+				"uniform mediump vec2 uVScale;						\n"
+				"uniform mediump vec2 uAdjustTrans;					\n"
+				"uniform mediump vec2 uAdjustScale;					\n"
+			;
+		}
+		m_part +=
 			"OUT highp vec2 vTexCoord0;							\n"
 			"OUT highp vec2 vTexCoord1;							\n"
 			"OUT mediump vec2 vLodTexCoord;						\n"
@@ -139,8 +146,11 @@ public:
 			m_part += "noperspective OUT lowp vec4 vShadeColorNoperspective;\n";
 		else
 			m_part += "OUT lowp vec4 vShadeColorNoperspective;				\n";
+		if (_glinfo.uniformBuffer)
+			m_part += CombinerUBOManager::getVertBlockGLSL();
+		else
+			m_part += "uniform lowp vec4 uRectColor;						\n";
 		m_part +=
-			"uniform lowp vec4 uRectColor;						\n"
 			"void main()										\n"
 			"{													\n"
 			"  gl_Position = aRectPosition;						\n"
@@ -158,94 +168,135 @@ class ShaderFragmentGlobalVariablesTexFast : public ShaderPart
 public:
 	ShaderFragmentGlobalVariablesTexFast(const opengl::GLInfo & _glinfo)
 	{
-		m_part =
-			"uniform sampler2D uTex0;		\n"
-			"uniform sampler2D uTex1;		\n"
-			"uniform lowp vec4 uFogColor;	\n"
-			"uniform lowp vec4 uCenterColor;\n"
-			"uniform lowp vec4 uScaleColor;	\n"
-			"uniform lowp vec4 uBlendColor;	\n"
-			"uniform lowp vec4 uEnvColor;	\n"
-			"uniform lowp vec4 uPrimColor;	\n"
-			"uniform lowp float uPrimLod;	\n"
-			"uniform lowp float uK4;		\n"
-			"uniform lowp float uK5;		\n"
-			"uniform lowp int uAlphaCompareMode;	\n"
-			"uniform lowp ivec2 uFbMonochrome;		\n"
-			"uniform lowp ivec2 uFbFixedAlpha;		\n"
-			"uniform lowp int uEnableAlphaTest;		\n"
-			"uniform lowp int uCvgXAlpha;			\n"
-			"uniform lowp int uAlphaCvgSel;			\n"
-			"uniform lowp float uAlphaTestValue;	\n"
-			"uniform lowp int uDepthSource;			\n"
-			"uniform highp float uPrimDepth;		\n"
-			"uniform mediump vec2 uScreenScale;		\n"
-			"uniform highp vec4 uTexClamp0;			\n"
-			"uniform highp vec4 uTexClamp1;			\n"
-			"uniform highp vec2 uTexWrap0;			\n"
-			"uniform highp vec2 uTexWrap1;			\n"
-			"uniform lowp vec2 uTexMirror0;			\n"
-			"uniform lowp vec2 uTexMirror1;			\n"
-			"uniform highp vec2 uTexScale0;			\n"
-			"uniform highp vec2 uTexScale1;			\n"
-			"uniform highp vec2 uTexCoordOffset[2];	\n"
-			"uniform lowp int uUseTexCoordBounds;	\n"
-			"uniform highp vec4 uTexCoordBounds0;	\n"
-			"uniform highp vec4 uTexCoordBounds1;	\n"
-			"uniform lowp int uScreenSpaceTriangle;	\n"
-			"highp vec2 texCoord0;					\n"
-			"highp vec2 texCoord1;					\n"
-			"uniform lowp int uCvgDest;				\n"
-			"uniform lowp int uBlendAlphaMode;		\n"
-			"lowp float cvg;		\n"
+		if (_glinfo.uniformBuffer) {
+			m_part =
+				"uniform sampler2D uTex0;		\n"
+				"uniform sampler2D uTex1;		\n"
 			;
-
-		if (config.texture.anisotropy > 1) {
-			// Continuous texture-coordinate gradient (pre-wrap), set per tile before each
-			// filtered read and fed to textureGrad() so hardware AF gets a correct footprint
-			// across texture-repeat seams and for HD textures (which have a real mip chain).
+			m_part += CombinerUBOManager::getFragBlockGLSL();
 			m_part +=
-				"highp vec2 afGradX;	\n"
-				"highp vec2 afGradY;	\n"
-				;
-		}
-
-		if (config.generalEmulation.enableLegacyBlending != 0) {
-			m_part +=
-				"uniform lowp int uFogUsage;		\n"
-			;
-		} else {
-			m_part +=
-				"uniform lowp ivec4 uBlendMux1;		\n"
-				"uniform lowp int uForceBlendCycle1;\n"
-			;
-		}
-
-		if (!_glinfo.isGLES2) {
-			m_part +=
+				"uniform highp vec4 uTexClamp0;			\n"
+				"uniform highp vec4 uTexClamp1;			\n"
+				"uniform highp vec2 uTexWrap0;			\n"
+				"uniform highp vec2 uTexWrap1;			\n"
+				"uniform lowp vec2 uTexMirror0;			\n"
+				"uniform lowp vec2 uTexMirror1;			\n"
+				"uniform highp vec2 uTexScale0;			\n"
+				"uniform highp vec2 uTexScale1;			\n"
+				"uniform highp vec2 uTexCoordOffset[2];	\n"
+				"uniform lowp int uUseTexCoordBounds;	\n"
+				"uniform highp vec4 uTexCoordBounds0;	\n"
+				"uniform highp vec4 uTexCoordBounds1;	\n"
+				"highp vec2 texCoord0;					\n"
+				"highp vec2 texCoord1;					\n"
+				"lowp float cvg;		\n"
 				"uniform sampler2D uDepthTex;		\n"
-				"uniform lowp int uAlphaDitherMode;	\n"
-				"uniform lowp int uColorDitherMode;	\n"
-				"uniform lowp int uRenderTarget;	\n"
-				"uniform mediump vec2 uDepthScale;	\n"
-				;
-			if (config.frameBufferEmulation.N64DepthCompare != Config::dcDisable) {
+			;
+			if (config.texture.anisotropy > 1) {
 				m_part +=
-					"uniform lowp int uEnableDepthCompare;	\n"
+					"highp vec2 afGradX;	\n"
+					"highp vec2 afGradY;	\n"
 					;
 			}
+			if (config.generalEmulation.enableLegacyBlending != 0) {
+				m_part += "uniform lowp int uFogUsage;		\n";
+			}
+			if (config.video.multisampling > 0) {
+				m_part +=
+					"uniform lowp sampler2DMS uMSTex0;	\n"
+					"uniform lowp sampler2DMS uMSTex1;	\n"
+				;
+			}
 		} else {
-			m_part +=
-				"lowp int nCurrentTile;			\n"
-			;
-		}
+			m_part =
+				"uniform sampler2D uTex0;		\n"
+				"uniform sampler2D uTex1;		\n"
+				"uniform lowp vec4 uFogColor;	\n"
+				"uniform lowp vec4 uCenterColor;\n"
+				"uniform lowp vec4 uScaleColor;	\n"
+				"uniform lowp vec4 uBlendColor;	\n"
+				"uniform lowp vec4 uEnvColor;	\n"
+				"uniform lowp vec4 uPrimColor;	\n"
+				"uniform lowp float uPrimLod;	\n"
+				"uniform lowp float uK4;		\n"
+				"uniform lowp float uK5;		\n"
+				"uniform lowp int uAlphaCompareMode;	\n"
+				"uniform lowp ivec2 uFbMonochrome;		\n"
+				"uniform lowp ivec2 uFbFixedAlpha;		\n"
+				"uniform lowp int uEnableAlphaTest;		\n"
+				"uniform lowp int uCvgXAlpha;			\n"
+				"uniform lowp int uAlphaCvgSel;			\n"
+				"uniform lowp float uAlphaTestValue;	\n"
+				"uniform lowp int uDepthSource;			\n"
+				"uniform highp float uPrimDepth;		\n"
+				"uniform mediump vec2 uScreenScale;		\n"
+				"uniform highp vec4 uTexClamp0;			\n"
+				"uniform highp vec4 uTexClamp1;			\n"
+				"uniform highp vec2 uTexWrap0;			\n"
+				"uniform highp vec2 uTexWrap1;			\n"
+				"uniform lowp vec2 uTexMirror0;			\n"
+				"uniform lowp vec2 uTexMirror1;			\n"
+				"uniform highp vec2 uTexScale0;			\n"
+				"uniform highp vec2 uTexScale1;			\n"
+				"uniform highp vec2 uTexCoordOffset[2];	\n"
+				"uniform lowp int uUseTexCoordBounds;	\n"
+				"uniform highp vec4 uTexCoordBounds0;	\n"
+				"uniform highp vec4 uTexCoordBounds1;	\n"
+				"uniform lowp int uScreenSpaceTriangle;	\n"
+				"highp vec2 texCoord0;					\n"
+				"highp vec2 texCoord1;					\n"
+				"uniform lowp int uCvgDest;				\n"
+				"uniform lowp int uBlendAlphaMode;		\n"
+				"lowp float cvg;		\n"
+				;
 
-		if (config.video.multisampling > 0) {
-			m_part +=
-				"uniform lowp ivec2 uMSTexEnabled;	\n"
-				"uniform lowp sampler2DMS uMSTex0;	\n"
-				"uniform lowp sampler2DMS uMSTex1;	\n"
-			;
+			if (config.texture.anisotropy > 1) {
+				// Continuous texture-coordinate gradient (pre-wrap), set per tile before each
+				// filtered read and fed to textureGrad() so hardware AF gets a correct footprint
+				// across texture-repeat seams and for HD textures (which have a real mip chain).
+				m_part +=
+					"highp vec2 afGradX;	\n"
+					"highp vec2 afGradY;	\n"
+					;
+			}
+
+			if (config.generalEmulation.enableLegacyBlending != 0) {
+				m_part +=
+					"uniform lowp int uFogUsage;		\n"
+				;
+			} else {
+				m_part +=
+					"uniform lowp ivec4 uBlendMux1;		\n"
+					"uniform lowp int uForceBlendCycle1;\n"
+				;
+			}
+
+			if (!_glinfo.isGLES2) {
+				m_part +=
+					"uniform sampler2D uDepthTex;		\n"
+					"uniform lowp int uAlphaDitherMode;	\n"
+					"uniform lowp int uColorDitherMode;	\n"
+					"uniform lowp int uRenderTarget;	\n"
+					"uniform mediump vec2 uDepthScale;	\n"
+					;
+				if (config.frameBufferEmulation.N64DepthCompare != Config::dcDisable) {
+					m_part +=
+						"uniform lowp int uEnableDepthCompare;	\n"
+						;
+				}
+			} else {
+				m_part +=
+					"lowp int nCurrentTile;			\n"
+				;
+			}
+
+			if (config.video.multisampling > 0) {
+				m_part +=
+					"uniform lowp ivec2 uMSTexEnabled;	\n"
+					"uniform lowp sampler2DMS uMSTex0;	\n"
+					"uniform lowp sampler2DMS uMSTex1;	\n"
+				;
+			}
 		}
 
 		if (!_glinfo.isGLESX || _glinfo.noPerspective)
@@ -1314,8 +1365,8 @@ public:
 
 namespace glsl {
 
-CombinerProgramBuilderFast::CombinerProgramBuilderFast(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram)
-: CombinerProgramBuilderCommon(_glinfo, _useProgram, std::make_unique<CombinerProgramUniformFactoryFast>(_glinfo))
+CombinerProgramBuilderFast::CombinerProgramBuilderFast(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram, CombinerUBOManager * _uboManager)
+: CombinerProgramBuilderCommon(_glinfo, _useProgram, std::make_unique<CombinerProgramUniformFactoryFast>(_glinfo), _uboManager)
 , m_vertexTexturedTriangle(new VertexShaderTexturedTriangleFast(_glinfo))
 , m_vertexTexturedRect(new VertexShaderTexturedRectFast(_glinfo))
 , m_fragmentGlobalVariablesTex(new ShaderFragmentGlobalVariablesTexFast(_glinfo))

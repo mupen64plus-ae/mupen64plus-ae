@@ -132,6 +132,7 @@ namespace opengl {
 		GetUniformIndices,
 		GetActiveUniformsiv,
 		BindBufferBase,
+		BindBufferRange,
 		BufferSubData,
 		GetProgramBinary,
 		ProgramBinary,

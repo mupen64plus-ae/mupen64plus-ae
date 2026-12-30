@@ -110,10 +110,17 @@ namespace opengl {
 	};
 
 
-	class CachedBindFramebuffer : public Cached2<graphics::Parameter, graphics::ObjectHandle>
+	class CachedBindFramebuffer
 	{
 	public:
 		void bind(graphics::Parameter _target, graphics::ObjectHandle _name);
+		void reset();
+
+	private:
+		graphics::ObjectHandle m_drawFbo;
+		graphics::ObjectHandle m_readFbo;
+		bool m_drawValid = false;
+		bool m_readValid = false;
 	};
 
 	class CachedBindRenderbuffer : public Cached2<graphics::Parameter, graphics::ObjectHandle>
@@ -122,16 +129,34 @@ namespace opengl {
 		void bind(graphics::Parameter _target, graphics::ObjectHandle _name);
 	};
 
-	class CachedBindBuffer : public Cached2<graphics::Parameter, graphics::ObjectHandle>
+	class CachedBindBuffer
 	{
 	public:
 		void bind(graphics::Parameter _target, graphics::ObjectHandle _name);
+		void reset();
+
+	private:
+		static constexpr size_t kNumSlots = 4; // ARRAY, UNIFORM, PIXEL_PACK, PIXEL_UNPACK
+		std::array<graphics::ObjectHandle, kNumSlots> m_handles;
+		std::array<bool, kNumSlots> m_valid{{ false, false, false, false }};
 	};
 
-	class CachedBindTexture : public Cached2<graphics::Parameter, graphics::ObjectHandle>
+	class CachedBindTexture
 	{
 	public:
 		void bind(graphics::Parameter _tmuIndex, graphics::Parameter _target, graphics::ObjectHandle _name);
+		void invalidate(graphics::ObjectHandle _name);
+		void reset();
+
+	private:
+		static constexpr size_t kMaxTmus = 16;
+		struct Slot {
+			GLenum target = 0;
+			graphics::ObjectHandle name;
+			bool valid = false;
+		};
+		std::array<Slot, kMaxTmus> m_slots;
+		u32 m_activeTmu = ~0u;
 	};
 
 	class CachedCullFace : public Cached1<graphics::Parameter>

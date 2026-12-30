@@ -702,6 +702,11 @@ namespace opengl {
 			ptrBindBufferBase(c->target, c->index, c->buffer);
 			return false;
 		}
+		case CommandOpcode::BindBufferRange: {
+			const auto* c = reinterpret_cast<const CmdBindBufferRange*>(_cmd);
+			ptrBindBufferRange(c->target, c->index, c->buffer, c->offset, c->size);
+			return false;
+		}
 		case CommandOpcode::BufferSubData: {
 			const auto* c = reinterpret_cast<const CmdBufferSubData*>(_cmd);
 			const char* data = OpenGlCommand::resolvePayload(c, alignCommandSize(sizeof(*c)), c->data);

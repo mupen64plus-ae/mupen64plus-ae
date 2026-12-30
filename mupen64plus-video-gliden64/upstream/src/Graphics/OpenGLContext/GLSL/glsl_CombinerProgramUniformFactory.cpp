@@ -1,4 +1,5 @@
 #include "glsl_CombinerProgramUniformFactory.h"
+#include "glsl_UniformBufferManager.h"
 
 #include <Config.h>
 #include <Graphics/Parameters.h>
@@ -18,6 +19,50 @@ void CombinerProgramUniformFactory::buildUniforms(GLuint _program,
 												  const CombinerInputs &_inputs,
 												  const CombinerKey &_key,
 												  UniformGroups &_uniforms) {
+
+	if (m_glInfo.uniformBuffer) {
+		CombinerUBOManager::bindProgramBlocks(_program);
+
+		_addRasterInfo(_program, _uniforms);
+
+		if (!m_glInfo.isGLES2)
+			_addDepthTex(_program, _uniforms);
+
+		if (_inputs.usesTexture()) {
+			_addTextures(_program, _uniforms);
+
+			if (config.video.multisampling != 0)
+				_addMSAATextures(_program, _uniforms);
+
+			if (_inputs.usesLOD()) {
+				_addMipmap(_program, _uniforms);
+				if (config.generalEmulation.enableLOD != 0)
+					_addMipmap2(_program, _uniforms);
+			} else if (_key.getCycleType() < G_CYC_COPY) {
+				_addTextureFetchMode(_program, _uniforms);
+			}
+
+			if (!_key.isRectKey())
+				_addTextureParams(_program, _uniforms, _inputs.usesTile(0), _inputs.usesTile(1));
+
+			_addClampWrapMirrorEngine(_program, _uniforms, _inputs.usesTile(0), _inputs.usesTile(1));
+		}
+
+		if (!_key.isRectKey() || config.generalEmulation.enableLegacyBlending != 0)
+			_addFog(_program, _uniforms);
+
+		if ((config.generalEmulation.hacks & hack_RE2) != 0 && config.generalEmulation.enableFragmentDepthWrite != 0)
+			_addZLutTexture(_program, _uniforms);
+
+		if (m_glInfo.isGLESX && m_glInfo.noPerspective) {
+			_addClampMode(_program, _uniforms);
+			_addPolygonOffset(_program, _uniforms);
+		}
+
+		if (_inputs.usesHwLighting())
+			_addLights(_program, _uniforms);
+		return;
+	}
 
 	_addNoiseSeed(_program, _uniforms);
 	_addScreenSpaceTriangleInfo(_program, _uniforms);

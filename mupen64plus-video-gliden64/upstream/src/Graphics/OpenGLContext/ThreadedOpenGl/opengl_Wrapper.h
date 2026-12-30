@@ -196,12 +196,13 @@ namespace opengl {
 		static void wrClientWaitSync(GLsync sync, GLbitfield flags, GLuint64 timeout);
 		static void wrDeleteSync(GLsync sync);
 
-		static GLuint wrGetUniformBlockIndex(GLuint program, GLchar *uniformBlockName);
+		static GLuint wrGetUniformBlockIndex(GLuint program, const GLchar *uniformBlockName);
 		static void wrUniformBlockBinding(GLuint program, GLuint uniformBlockIndex, GLuint uniformBlockBinding);
 		static void wrGetActiveUniformBlockiv(GLuint program, GLuint uniformBlockIndex, GLenum pname, GLint* params);
 		static void wrGetUniformIndices(GLuint program, GLsizei uniformCount, const GLchar *const*uniformNames, GLuint* uniformIndices);
 		static void wrGetActiveUniformsiv(GLuint program, GLsizei uniformCount, const GLuint *uniformIndices, GLenum pname, GLint* params);
 		static void wrBindBufferBase(GLenum target, GLuint index, GLuint buffer);
+		static void wrBindBufferRange(GLenum target, GLuint index, GLuint buffer, GLintptr offset, GLsizeiptr size);
 		static void wrBufferSubData(GLenum target, GLintptr offset, GLsizeiptr size, const void *data);
 
 		static void wrGetProgramBinary(GLuint program, GLsizei bufSize, GLsizei* length, GLenum* binaryFormat, void *binary);

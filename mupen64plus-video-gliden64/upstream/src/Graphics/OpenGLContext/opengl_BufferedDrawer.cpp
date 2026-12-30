@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <Config.h>
 #include <CRC.h>
 #include "GLFunctions.h"
@@ -11,7 +12,7 @@
 using namespace graphics;
 using namespace opengl;
 
-const u32 BufferedDrawer::m_bufMaxSize = 8 * 1024 * 1024; // 8 MB
+const u32 BufferedDrawer::m_bufMaxSize = 12 * 1024 * 1024; // 12 MB (3 x 4 MB regions)
 #ifndef GL_DEBUG
 const GLbitfield BufferedDrawer::m_bufAccessBits = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
 const GLbitfield BufferedDrawer::m_bufMapBits = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
@@ -88,54 +89,56 @@ void BufferedDrawer::_destroyBufferFences(Buffer & _buffer)
 			fence = nullptr;
 		}
 	}
-	_buffer.fence0Pending = false;
+	_buffer.currentRegion = 0;
 }
 
 void BufferedDrawer::_syncBufferBeforeWrite(Buffer & _buffer, u32 _dataSize)
 {
-	const GLintptr halfSize = static_cast<GLintptr>(_buffer.size / 2);
+	const GLintptr regionSize = static_cast<GLintptr>(_buffer.size / Buffer::kNumRegions);
 
-	if (m_glInfo.bufferStorage && m_useFenceSync) {
-		// Once offset has moved past the midpoint, no further draws before the
-		// next wrap will read [0, halfSize), so fence region 0 now (after the
-		// previous draw that may have straddled the midpoint was queued).
-		if (_buffer.offset >= halfSize && !_buffer.fence0Pending) {
-			if (_buffer.regionFence[0] != nullptr) {
-				glDeleteSync(_buffer.regionFence[0]);
-			}
-			_buffer.regionFence[0] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-			_buffer.fence0Pending = true;
+	auto waitRegion = [&](u32 _region) {
+		if (_buffer.regionFence[_region] != nullptr) {
+			glClientWaitSync(_buffer.regionFence[_region], GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
+			glDeleteSync(_buffer.regionFence[_region]);
+			_buffer.regionFence[_region] = nullptr;
 		}
-	}
+	};
+
+	auto fenceRegion = [&](u32 _region) {
+		if (_buffer.regionFence[_region] != nullptr) {
+			glDeleteSync(_buffer.regionFence[_region]);
+		}
+		_buffer.regionFence[_region] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+	};
 
 	if (_buffer.offset + _dataSize >= _buffer.size) {
 		if (m_glInfo.bufferStorage && m_useFenceSync) {
-			if (_buffer.regionFence[1] != nullptr) {
-				glDeleteSync(_buffer.regionFence[1]);
-			}
-			_buffer.regionFence[1] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-
-			if (_buffer.regionFence[0] != nullptr) {
-				glClientWaitSync(_buffer.regionFence[0], GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
-				glDeleteSync(_buffer.regionFence[0]);
-				_buffer.regionFence[0] = nullptr;
-			} else if (!_buffer.fence0Pending && _buffer.regionFence[1] != nullptr) {
-				// Degenerate case: wrapped before any subsequent draw fenced region 0.
-				glClientWaitSync(_buffer.regionFence[1], GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
-				glDeleteSync(_buffer.regionFence[1]);
-				_buffer.regionFence[1] = nullptr;
-			}
-			_buffer.fence0Pending = false;
+			fenceRegion(_buffer.currentRegion);
+			_buffer.currentRegion = 0;
+			waitRegion(0);
 		}
 		_buffer.offset = 0;
 		_buffer.pos = 0;
+		return;
 	}
 
-	if (m_glInfo.bufferStorage && m_useFenceSync &&
-		_buffer.offset + _dataSize > halfSize && _buffer.regionFence[1] != nullptr) {
-		glClientWaitSync(_buffer.regionFence[1], GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
-		glDeleteSync(_buffer.regionFence[1]);
-		_buffer.regionFence[1] = nullptr;
+	if (m_glInfo.bufferStorage && m_useFenceSync) {
+		// If the previous write already moved offset into a new region, fence the completed
+		// region now (after the draw that may have straddled the boundary was queued).
+		const u32 startRegion = std::min<u32>(
+			static_cast<u32>(_buffer.offset / regionSize), Buffer::kNumRegions - 1);
+		while (_buffer.currentRegion < startRegion) {
+			fenceRegion(_buffer.currentRegion);
+			++_buffer.currentRegion;
+			waitRegion(_buffer.currentRegion);
+		}
+
+		// If this write reaches into the next region, wait on that region's fence before writing.
+		const u32 endRegion = std::min<u32>(
+			static_cast<u32>((_buffer.offset + _dataSize) / regionSize), Buffer::kNumRegions - 1);
+		for (u32 r = _buffer.currentRegion + 1; r <= endRegion; ++r) {
+			waitRegion(r);
+		}
 	}
 }
 

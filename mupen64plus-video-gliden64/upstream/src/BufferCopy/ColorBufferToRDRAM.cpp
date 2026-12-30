@@ -186,7 +186,7 @@ static inline u16 convertRGBA16Scalar(u32 raw, u32 x, u32 y, int ditherMode, u32
 }
 
 #ifdef __NEON_OPT
-static inline void packRGBA16x16NEON(uint8x16_t r, uint8x16_t g, uint8x16_t b, uint8x16_t a, bool paperMarioHack, u16 * dst)
+static inline void packRGBA16x16NEON(uint8x16_t r, uint8x16_t g, uint8x16_t b, uint8x16_t a, bool paperMarioHack, u16 * dst, u16 * shadowDst)
 {
 	if (paperMarioHack) {
 		const uint8x16_t pmMask = vandq_u8(vcgtq_u8(b, vdupq_n_u8(0x00)), vcleq_u8(b, vdupq_n_u8(0xFB)));
@@ -209,12 +209,18 @@ static inline void packRGBA16x16NEON(uint8x16_t r, uint8x16_t g, uint8x16_t b, u
 				  vshll_n_u8(vand_u8(vget_high_u8(g), vMaskF8), 3)),
 		vmovl_u8(vget_high_u8(ba)));
 
-	vst1q_u16(dst, vrev32q_u16(pLo));
-	vst1q_u16(dst + 8, vrev32q_u16(pHi));
+	const uint16x8_t outLo = vrev32q_u16(pLo);
+	const uint16x8_t outHi = vrev32q_u16(pHi);
+	vst1q_u16(dst, outLo);
+	vst1q_u16(dst + 8, outHi);
+	if (shadowDst != nullptr) {
+		vst1q_u16(shadowDst, outLo);
+		vst1q_u16(shadowDst + 8, outHi);
+	}
 }
 #endif
 
-static void writeRGBA16ToRdram(const u32 * _src, u16 * _dst,
+static void writeRGBA16ToRdram(const u32 * _src, u16 * _dst, u16 * _shadowDst,
 	u32 _width, u32 _height, u32 _numPixels,
 	u32 _startAddress, u32 _bufferAddress, u32 _bufferSize,
 	u32 _blueNoiseIdx)
@@ -228,6 +234,8 @@ static void writeRGBA16ToRdram(const u32 * _src, u16 * _dst,
 	if (chunkStart % 2 != 0) {
 		--chunkStart;
 		--_dst;
+		if (_shadowDst != nullptr)
+			--_shadowDst;
 		++_numPixels;
 	}
 
@@ -235,11 +243,16 @@ static void writeRGBA16ToRdram(const u32 * _src, u16 * _dst,
 	u32 y = 0;
 	if (chunkStart > 0) {
 		for (u32 x = chunkStart; x < _width; ++x) {
-			_dst[numStored ^ 1] = convertRGBA16Scalar(_src[x], x, y, ditherMode, _blueNoiseIdx, paperMarioHack);
+			const u16 packed = convertRGBA16Scalar(_src[x], x, y, ditherMode, _blueNoiseIdx, paperMarioHack);
+			_dst[numStored ^ 1] = packed;
+			if (_shadowDst != nullptr)
+				_shadowDst[numStored ^ 1] = packed;
 			++numStored;
 		}
 		++y;
 		_dst += numStored;
+		if (_shadowDst != nullptr)
+			_shadowDst += numStored;
 	}
 
 	u32 dsty = 0;
@@ -252,10 +265,12 @@ static void writeRGBA16ToRdram(const u32 * _src, u16 * _dst,
 #ifdef __NEON_OPT
 		if ((dstRowBase & 1) == 0 && rowCount >= 16) {
 			u16 * dstRow = _dst + dstRowBase;
+			u16 * shadowRow = _shadowDst != nullptr ? (_shadowDst + dstRowBase) : nullptr;
 			if (ditherMode == Config::BufferDitheringMode::bdmDisable) {
 				for (; x + 16 <= rowCount; x += 16) {
 					uint8x16x4_t rgba = vld4q_u8(reinterpret_cast<const u8 *>(srcRow + x));
-					packRGBA16x16NEON(rgba.val[0], rgba.val[1], rgba.val[2], rgba.val[3], paperMarioHack, dstRow + x);
+					packRGBA16x16NEON(rgba.val[0], rgba.val[1], rgba.val[2], rgba.val[3], paperMarioHack,
+						dstRow + x, shadowRow != nullptr ? shadowRow + x : nullptr);
 				}
 			} else if (ditherMode == Config::BufferDitheringMode::bdmBayer || ditherMode == Config::BufferDitheringMode::bdmMagicSquare) {
 				const s32 (*map)[4] = (ditherMode == Config::BufferDitheringMode::bdmBayer)
@@ -276,13 +291,42 @@ static void writeRGBA16ToRdram(const u32 * _src, u16 * _dst,
 					uint8x16_t r = vqsubq_u8(vqaddq_u8(rgba.val[0], vPos), vNeg);
 					uint8x16_t g = vqsubq_u8(vqaddq_u8(rgba.val[1], vPos), vNeg);
 					uint8x16_t b = vqsubq_u8(vqaddq_u8(rgba.val[2], vPos), vNeg);
-					packRGBA16x16NEON(r, g, b, rgba.val[3], paperMarioHack, dstRow + x);
+					packRGBA16x16NEON(r, g, b, rgba.val[3], paperMarioHack,
+						dstRow + x, shadowRow != nullptr ? shadowRow + x : nullptr);
+				}
+			} else if (ditherMode == Config::BufferDitheringMode::bdmBlueNoise) {
+				// Pre-unpack 64-pixel blue noise row once into L1-resident contiguous arrays
+				// to avoid 192-byte stride cache misses and enable 16-wide NEON dithering.
+				const auto & noiseSlice = blueNoiseTex[_blueNoiseIdx & 7];
+				const u32 ym = y & 63;
+				alignas(16) u8 rPos[64], rNeg[64], gPos[64], gNeg[64], bPos[64], bNeg[64];
+				for (u32 k = 0; k < 64; ++k) {
+					const BlueNoiseItem & t = noiseSlice[k][ym];
+					rPos[k] = t.r > 0 ? static_cast<u8>(t.r) : 0;
+					rNeg[k] = t.r < 0 ? static_cast<u8>(-t.r) : 0;
+					gPos[k] = t.g > 0 ? static_cast<u8>(t.g) : 0;
+					gNeg[k] = t.g < 0 ? static_cast<u8>(-t.g) : 0;
+					bPos[k] = t.b > 0 ? static_cast<u8>(t.b) : 0;
+					bNeg[k] = t.b < 0 ? static_cast<u8>(-t.b) : 0;
+				}
+				for (; x + 16 <= rowCount; x += 16) {
+					const u32 xm = x & 63;
+					uint8x16x4_t rgba = vld4q_u8(reinterpret_cast<const u8 *>(srcRow + x));
+					uint8x16_t r = vqsubq_u8(vqaddq_u8(rgba.val[0], vld1q_u8(rPos + xm)), vld1q_u8(rNeg + xm));
+					uint8x16_t g = vqsubq_u8(vqaddq_u8(rgba.val[1], vld1q_u8(gPos + xm)), vld1q_u8(gNeg + xm));
+					uint8x16_t b = vqsubq_u8(vqaddq_u8(rgba.val[2], vld1q_u8(bPos + xm)), vld1q_u8(bNeg + xm));
+					packRGBA16x16NEON(r, g, b, rgba.val[3], paperMarioHack,
+						dstRow + x, shadowRow != nullptr ? shadowRow + x : nullptr);
 				}
 			}
 		}
 #endif
-		for (; x < rowCount; ++x)
-			_dst[(x + dstRowBase) ^ 1] = convertRGBA16Scalar(srcRow[x], x, y, ditherMode, _blueNoiseIdx, paperMarioHack);
+		for (; x < rowCount; ++x) {
+			const u16 packed = convertRGBA16Scalar(srcRow[x], x, y, ditherMode, _blueNoiseIdx, paperMarioHack);
+			_dst[(x + dstRowBase) ^ 1] = packed;
+			if (_shadowDst != nullptr)
+				_shadowDst[(x + dstRowBase) ^ 1] = packed;
+		}
 		numStored += rowCount;
 	}
 }
@@ -373,6 +417,7 @@ void ColorBufferToRDRAM::_copy(u32 _startAddress, u32 _endAddress, bool _sync)
 	if (pPixels == nullptr)
 		return;
 
+	bool shadowFused = false;
 	if (m_pCurFrameBuffer->m_size == G_IM_SIZ_32b) {
 		const u32 *ptr_src = (const u32*)pPixels;
 		u32 *ptr_dst = (u32*)(RDRAM + _startAddress);
@@ -384,8 +429,23 @@ void ColorBufferToRDRAM::_copy(u32 _startAddress, u32 _endAddress, bool _sync)
 		if (gDP.m_subscreen) {
 			copyWhiteToRDRAM(m_pCurFrameBuffer);
 			gDP.m_subscreen = false;
-		} else
-			writeRGBA16ToRdram(ptr_src, ptr_dst, width, height, numPixels, _startAddress, m_pCurFrameBuffer->m_startAddress, m_pCurFrameBuffer->m_size, m_blueNoiseIdx);
+		} else {
+			u16 * shadowDst = nullptr;
+			const u32 fullHeight = cutHeight(m_pCurFrameBuffer->m_startAddress, m_pCurFrameBuffer->m_height, stride);
+			const u32 fullBytes = stride * fullHeight;
+			const bool canFuseShadow =
+				_startAddress == m_pCurFrameBuffer->m_startAddress &&
+				fullBytes > 0 &&
+				(numPixels << 1) == fullBytes &&
+				!(m_pCurFrameBuffer->isAuxiliary() && config.frameBufferEmulation.copyAuxToRDRAM == 0);
+			if (canFuseShadow) {
+				m_pCurFrameBuffer->m_cleared = false;
+				m_pCurFrameBuffer->m_RdramCopy.resize(fullBytes);
+				shadowDst = reinterpret_cast<u16*>(m_pCurFrameBuffer->m_RdramCopy.data());
+				shadowFused = true;
+			}
+			writeRGBA16ToRdram(ptr_src, ptr_dst, shadowDst, width, height, numPixels, _startAddress, m_pCurFrameBuffer->m_startAddress, m_pCurFrameBuffer->m_size, m_blueNoiseIdx);
+		}
 	} else if (m_pCurFrameBuffer->m_size == G_IM_SIZ_8b) {
 		u8 *ptr_src = (u8*)pPixels;
 		u8 *ptr_dst = RDRAM + _startAddress;
@@ -393,7 +453,8 @@ void ColorBufferToRDRAM::_copy(u32 _startAddress, u32 _endAddress, bool _sync)
 	}
 
 	m_pCurFrameBuffer->m_copiedToRdram = true;
-	m_pCurFrameBuffer->copyRdram();
+	if (!shadowFused)
+		m_pCurFrameBuffer->copyRdram();
 
 	m_pCurFrameBuffer->cleanUp();
 

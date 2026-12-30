@@ -35,14 +35,16 @@ namespace opengl {
 		struct Buffer {
 			Buffer(GLenum _type) : type(_type) {}
 
+			static constexpr u32 kNumRegions = 3;
+
 			GLenum type;
 			GLuint handle = 0;
 			GLintptr offset = 0;
 			GLint pos = 0;
 			GLuint size = 0;
 			GLubyte * data = nullptr;
-			GLsync regionFence[2] = { nullptr, nullptr };
-			bool fence0Pending = false;
+			GLsync regionFence[kNumRegions] = { nullptr, nullptr, nullptr };
+			u32 currentRegion = 0;
 		};
 
 		struct RectBuffers {

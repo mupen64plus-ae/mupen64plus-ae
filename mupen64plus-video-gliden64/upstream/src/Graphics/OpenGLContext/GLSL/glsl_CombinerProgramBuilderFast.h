@@ -6,7 +6,7 @@ namespace glsl {
 class CombinerProgramBuilderFast : public glsl::CombinerProgramBuilderCommon
 {
 public:
-	CombinerProgramBuilderFast(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram);
+	CombinerProgramBuilderFast(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram, CombinerUBOManager * _uboManager = nullptr);
 
 private:
 	const ShaderPart * getVertexShaderTexturedRect() const override;

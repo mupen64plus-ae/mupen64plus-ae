@@ -117,6 +117,7 @@ set(GLideN64_SOURCES
   Graphics/OpenGLContext/GLSL/glsl_FXAA.cpp
   Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
   Graphics/OpenGLContext/GLSL/glsl_SpecialShadersFactory.cpp
+  Graphics/OpenGLContext/GLSL/glsl_UniformBufferManager.cpp
   Graphics/OpenGLContext/GLSL/glsl_Utils.cpp
   uCodes/F3D.cpp
   uCodes/F3DBETA.cpp

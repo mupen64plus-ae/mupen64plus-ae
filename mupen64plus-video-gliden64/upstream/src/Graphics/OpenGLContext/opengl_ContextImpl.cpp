@@ -17,6 +17,7 @@
 #include "GLSL/glsl_CombinerProgramBuilderFast.h"
 #include "GLSL/glsl_SpecialShadersFactory.h"
 #include "GLSL/glsl_ShaderStorage.h"
+#include "GLSL/glsl_UniformBufferManager.h"
 
 #ifndef GL_EXT_texture_filter_anisotropic
 #define GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT 0x84FF
@@ -80,6 +81,11 @@ void ContextImpl::init()
 			m_graphicsDrawer.reset(new UnbufferedDrawer(m_glInfo, m_cachedFunctions->getCachedVertexAttribArray()));
 	}
 
+	if (m_glInfo.uniformBuffer)
+		m_uboManager = std::make_unique<glsl::CombinerUBOManager>(m_glInfo);
+	else
+		m_uboManager.reset();
+
 	resetCombinerProgramBuilder();
 }
 
@@ -95,6 +101,7 @@ void ContextImpl::destroy()
 	m_addFramebufferRenderTarget.reset();
 	m_graphicsDrawer.reset();
 	m_combinerProgramBuilder.reset();
+	m_uboManager.reset();
 
 	m_cachedFunctions.reset();
 }
@@ -233,6 +240,7 @@ graphics::ObjectHandle ContextImpl::createTexture(graphics::Parameter _target)
 void ContextImpl::deleteTexture(graphics::ObjectHandle _name)
 {
 	u32 glName(_name);
+	m_cachedFunctions->getCachedBindTexture()->invalidate(_name);
 	glDeleteTextures(1, &glName);
 	m_init2DTexture->reset(_name);
 
@@ -439,9 +447,9 @@ void ContextImpl::resetCombinerProgramBuilder()
 		return;
 
 	if (config.generalEmulation.enableInaccurateTextureCoordinates) {
-		m_combinerProgramBuilder = std::make_unique<glsl::CombinerProgramBuilderFast>(m_glInfo, m_cachedFunctions->getCachedUseProgram());
+		m_combinerProgramBuilder = std::make_unique<glsl::CombinerProgramBuilderFast>(m_glInfo, m_cachedFunctions->getCachedUseProgram(), m_uboManager.get());
 	} else {
-		m_combinerProgramBuilder = std::make_unique<glsl::CombinerProgramBuilderAccurate>(m_glInfo, m_cachedFunctions->getCachedUseProgram());
+		m_combinerProgramBuilder = std::make_unique<glsl::CombinerProgramBuilderAccurate>(m_glInfo, m_cachedFunctions->getCachedUseProgram(), m_uboManager.get());
 	}
 
 	m_specialShadersFactory.reset(new glsl::SpecialShadersFactory(m_glInfo,
@@ -475,13 +483,13 @@ void ContextImpl::dropPendingCombinerPrograms()
 
 bool ContextImpl::saveShadersStorage(const graphics::Combiners & _combiners)
 {
-	glsl::ShaderStorage storage(m_glInfo, m_cachedFunctions->getCachedUseProgram());
+	glsl::ShaderStorage storage(m_glInfo, m_cachedFunctions->getCachedUseProgram(), m_uboManager.get());
 	return storage.saveShadersStorage(_combiners);
 }
 
 bool ContextImpl::loadShadersStorage(graphics::Combiners & _combiners)
 {
-	glsl::ShaderStorage storage(m_glInfo, m_cachedFunctions->getCachedUseProgram());
+	glsl::ShaderStorage storage(m_glInfo, m_cachedFunctions->getCachedUseProgram(), m_uboManager.get());
 	return storage.loadShadersStorage(_combiners);
 }
 

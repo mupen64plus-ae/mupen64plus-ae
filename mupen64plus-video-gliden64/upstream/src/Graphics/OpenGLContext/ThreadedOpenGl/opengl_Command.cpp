@@ -121,6 +121,7 @@ namespace opengl {
 		case CommandOpcode::GetUniformIndices: return "glGetUniformIndices";
 		case CommandOpcode::GetActiveUniformsiv: return "glGetActiveUniformsiv";
 		case CommandOpcode::BindBufferBase: return "glBindBufferBase";
+		case CommandOpcode::BindBufferRange: return "glBindBufferRange";
 		case CommandOpcode::BufferSubData: return "glBufferSubData";
 		case CommandOpcode::GetProgramBinary: return "glGetProgramBinary";
 		case CommandOpcode::ProgramBinary: return "glProgramBinary";

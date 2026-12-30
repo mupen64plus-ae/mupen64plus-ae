@@ -2,6 +2,18 @@
 #include <math.h>
 #include <algorithm>
 #include <vector>
+#ifdef __NEON_OPT
+#include <arm_neon.h>
+static inline uint32_t hsum_u32x4(uint32x4_t v)
+{
+#if defined(__aarch64__)
+	return vaddvq_u32(v);
+#else
+	uint32x2_t s = vadd_u32(vget_low_u32(v), vget_high_u32(v));
+	return vget_lane_u32(vpadd_u32(s, s), 0);
+#endif
+}
+#endif
 #include "FrameBuffer.h"
 #include "DepthBuffer.h"
 #include "N64.h"
@@ -269,18 +281,35 @@ bool FrameBuffer::isValid(bool _forceCheck) const
 		if (lry == 0)
 			return false;
 
+		const u32 threshold = (m_endAddress - m_startAddress) / 400; // threshold level 1% of dwords
 		const u32 ci_width_in_dwords = m_width >> (3 - m_size);
 		const u32 start = (m_startAddress >> 2) + static_cast<u32>(m_clearParams.uly) * ci_width_in_dwords;
 		const u32 * dst = pData + start;
 		u32 wrongPixels = 0;
+#ifdef __NEON_OPT
+		const uint32x4_t vMask = vdupq_n_u32(0xFFFEFFFEu);
+		const uint32x4_t vTest = vdupq_n_u32(testColor);
+#endif
 		for (s32 y = m_clearParams.uly; y < lry; ++y) {
-			for (s32 x = m_clearParams.ulx; x < m_clearParams.lrx; ++x) {
+			s32 x = m_clearParams.ulx;
+#ifdef __NEON_OPT
+			uint32x4_t vWrong = vdupq_n_u32(0);
+			for (; x + 4 <= m_clearParams.lrx; x += 4) {
+				uint32x4_t vVal = vandq_u32(vld1q_u32(dst + x), vMask);
+				uint32x4_t vNeq = vmvnq_u32(vceqq_u32(vVal, vTest));
+				vWrong = vsubq_u32(vWrong, vNeq);
+			}
+			wrongPixels += hsum_u32x4(vWrong);
+#endif
+			for (; x < m_clearParams.lrx; ++x) {
 				if ((dst[x] & 0xFFFEFFFE) != testColor)
 					++wrongPixels;
 			}
+			if (wrongPixels >= threshold)
+				return false;
 			dst += ci_width_in_dwords;
 		}
-		return wrongPixels < (m_endAddress - m_startAddress) / 400; // threshold level 1% of dwords
+		return wrongPixels < threshold;
 	} else if (m_fingerprint) {
 			//check if our fingerprint is still there
 			u32 start = m_startAddress >> 2;
@@ -292,13 +321,41 @@ bool FrameBuffer::isValid(bool _forceCheck) const
 		const u32 * const pCopy = reinterpret_cast<const u32* >(m_RdramCopy.data());
 		const u32 size = static_cast<u32>(m_RdramCopy.size());
 		const u32 size_dwords = size >> 2;
-		u32 start = m_startAddress >> 2;
+		const u32 threshold = size / 400; // threshold level 1% of dwords
+		const u32 * const pSrc = pData + (m_startAddress >> 2);
 		u32 wrongPixels = 0;
-		for (u32 i = 0; i < size_dwords; ++i) {
-			if ((pData[start++] & 0xFFFEFFFE) != (pCopy[i] & 0xFFFEFFFE))
-				++wrongPixels;
+		u32 i = 0;
+#ifdef __NEON_OPT
+		const uint32x4_t vMask = vdupq_n_u32(0xFFFEFFFEu);
+		while (i + 16 <= size_dwords) {
+			const u32 chunkEnd = std::min(size_dwords & ~3u, i + 256u);
+			uint32x4_t vWrong = vdupq_n_u32(0);
+			for (; i + 16 <= chunkEnd; i += 16) {
+				uint32x4_t a0 = vandq_u32(vld1q_u32(pSrc + i), vMask);
+				uint32x4_t b0 = vandq_u32(vld1q_u32(pCopy + i), vMask);
+				vWrong = vsubq_u32(vWrong, vmvnq_u32(vceqq_u32(a0, b0)));
+				uint32x4_t a1 = vandq_u32(vld1q_u32(pSrc + i + 4), vMask);
+				uint32x4_t b1 = vandq_u32(vld1q_u32(pCopy + i + 4), vMask);
+				vWrong = vsubq_u32(vWrong, vmvnq_u32(vceqq_u32(a1, b1)));
+				uint32x4_t a2 = vandq_u32(vld1q_u32(pSrc + i + 8), vMask);
+				uint32x4_t b2 = vandq_u32(vld1q_u32(pCopy + i + 8), vMask);
+				vWrong = vsubq_u32(vWrong, vmvnq_u32(vceqq_u32(a2, b2)));
+				uint32x4_t a3 = vandq_u32(vld1q_u32(pSrc + i + 12), vMask);
+				uint32x4_t b3 = vandq_u32(vld1q_u32(pCopy + i + 12), vMask);
+				vWrong = vsubq_u32(vWrong, vmvnq_u32(vceqq_u32(a3, b3)));
+			}
+			wrongPixels += hsum_u32x4(vWrong);
+			if (wrongPixels >= threshold)
+				return false;
 		}
-		return wrongPixels < size / 400; // threshold level 1% of dwords
+#endif
+		for (; i < size_dwords; ++i) {
+			if ((pSrc[i] & 0xFFFEFFFE) != (pCopy[i] & 0xFFFEFFFE)) {
+				if (++wrongPixels >= threshold)
+					return false;
+			}
+		}
+		return wrongPixels < threshold;
 	}
 	return true; // No data to decide
 }

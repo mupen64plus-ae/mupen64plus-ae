@@ -178,6 +178,7 @@ extern PFNGLGETACTIVEUNIFORMBLOCKIVPROC ptrGetActiveUniformBlockiv;
 extern PFNGLGETUNIFORMINDICESPROC ptrGetUniformIndices;
 extern PFNGLGETACTIVEUNIFORMSIVPROC ptrGetActiveUniformsiv;
 extern PFNGLBINDBUFFERBASEPROC ptrBindBufferBase;
+extern PFNGLBINDBUFFERRANGEPROC ptrBindBufferRange;
 extern PFNGLBUFFERSUBDATAPROC ptrBufferSubData;
 
 extern PFNGLGETPROGRAMBINARYPROC ptrGetProgramBinary;
@@ -326,6 +327,7 @@ void initGLFunctions();
 #define glGetUniformIndices(...) opengl::FunctionWrapper::wrGetUniformIndices(__VA_ARGS__)
 #define glGetActiveUniformsiv(...) opengl::FunctionWrapper::wrGetActiveUniformsiv(__VA_ARGS__)
 #define glBindBufferBase(...) opengl::FunctionWrapper::wrBindBufferBase(__VA_ARGS__)
+#define glBindBufferRange(...) opengl::FunctionWrapper::wrBindBufferRange(__VA_ARGS__)
 #define glBufferSubData(...) opengl::FunctionWrapper::wrBufferSubData(__VA_ARGS__)
 
 #define glGetProgramBinary(...) opengl::FunctionWrapper::wrGetProgramBinary(__VA_ARGS__)

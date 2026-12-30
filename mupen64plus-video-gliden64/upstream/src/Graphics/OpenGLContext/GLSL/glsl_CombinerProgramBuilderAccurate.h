@@ -6,7 +6,7 @@ namespace glsl {
 class CombinerProgramBuilderAccurate : public glsl::CombinerProgramBuilderCommon
 {
 public:
-	CombinerProgramBuilderAccurate(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram);
+	CombinerProgramBuilderAccurate(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram, CombinerUBOManager * _uboManager = nullptr);
 
 private:
 	const ShaderPart * getVertexShaderTexturedRect() const override;

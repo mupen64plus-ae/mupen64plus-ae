@@ -7,7 +7,8 @@ class CombinerProgramBuilderCommon : public glsl::CombinerProgramBuilder
 {
 public:
 	CombinerProgramBuilderCommon(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram,
-		std::unique_ptr<CombinerProgramUniformFactory> _uniformFactory);
+		std::unique_ptr<CombinerProgramUniformFactory> _uniformFactory,
+		CombinerUBOManager * _uboManager = nullptr);
 	~CombinerProgramBuilderCommon();
 
 	const ShaderPart * getVertexShaderHeader() const override;

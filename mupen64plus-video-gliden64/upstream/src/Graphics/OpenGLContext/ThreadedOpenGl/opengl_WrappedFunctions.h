@@ -1342,7 +1342,7 @@ struct CmdGetUniformBlockIndex {
 	static constexpr uint16_t FLAGS = CMD_FLAG_IS_GL | CMD_FLAG_LOG_IF_SYNCED;
 	CommandHeader header;
 	GLuint program;
-	GLchar* uniformBlockName;
+	const GLchar* uniformBlockName;
 	GLuint* returnValue;
 };
 
@@ -1389,6 +1389,16 @@ struct CmdBindBufferBase {
 	CommandHeader header;
 	GLenum target;
 	GLuint index, buffer;
+};
+
+struct CmdBindBufferRange {
+	static constexpr CommandOpcode OPCODE = CommandOpcode::BindBufferRange;
+	static constexpr uint16_t FLAGS = CMD_FLAG_IS_GL;
+	CommandHeader header;
+	GLenum target;
+	GLuint index, buffer;
+	GLintptr offset;
+	GLsizeiptr size;
 };
 
 struct CmdBufferSubData {

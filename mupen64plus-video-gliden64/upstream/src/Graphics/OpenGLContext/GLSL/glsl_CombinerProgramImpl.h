@@ -12,6 +12,8 @@ namespace opengl {
 
 namespace glsl {
 
+	class CombinerUBOManager;
+
 	class UniformGroup {
 	public:
 		virtual ~UniformGroup() {}
@@ -28,7 +30,8 @@ namespace glsl {
 			GLuint _program,
 			opengl::CachedUseProgram * _useProgram,
 			const CombinerInputs & _inputs,
-			UniformGroups && _uniforms);
+			UniformGroups && _uniforms,
+			CombinerUBOManager * _uboManager = nullptr);
 		~CombinerProgramImpl();
 
 		void activate() override;
@@ -51,6 +54,7 @@ namespace glsl {
 		CombinerInputs m_inputs;
 		UniformGroups m_uniforms;
 		UniformGroups m_immutableUniforms;
+		CombinerUBOManager * m_uboManager = nullptr;
 	};
 
 }

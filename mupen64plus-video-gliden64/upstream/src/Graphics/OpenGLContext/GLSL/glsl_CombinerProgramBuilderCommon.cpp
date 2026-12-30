@@ -5,6 +5,7 @@
 #include <Log.h>
 #include <Config.h>
 #include "glsl_Utils.h"
+#include "glsl_UniformBufferManager.h"
 #include "glsl_CombinerInputs.h"
 #include "glsl_CombinerProgramImpl.h"
 #include "glsl_CombinerProgramUniformFactory.h"
@@ -72,12 +73,20 @@ public:
 			"IN highp vec2 aBaryCoords;										\n"
 			"																\n"
 			"uniform lowp int uFogUsage;									\n"
-			"uniform highp vec2 uFogScale;									\n"
-			"uniform mediump vec2 uScreenCoordsScale;						\n"
-			"uniform mediump vec2 uVTrans;									\n"
-			"uniform mediump vec2 uVScale;									\n"
-			"uniform mediump vec2 uAdjustTrans;								\n"
-			"uniform mediump vec2 uAdjustScale;								\n"
+		;
+		if (_glinfo.uniformBuffer) {
+			m_part += CombinerUBOManager::getVertBlockGLSL();
+		} else {
+			m_part +=
+				"uniform highp vec2 uFogScale;									\n"
+				"uniform mediump vec2 uScreenCoordsScale;						\n"
+				"uniform mediump vec2 uVTrans;									\n"
+				"uniform mediump vec2 uVScale;									\n"
+				"uniform mediump vec2 uAdjustTrans;								\n"
+				"uniform mediump vec2 uAdjustScale;								\n"
+			;
+		}
+		m_part +=
 			"																\n"
 			"OUT lowp float vNumLights;										\n"
 			"OUT lowp vec4 vShadeColor;										\n"
@@ -140,8 +149,11 @@ public:
 			m_part += "noperspective OUT lowp vec4 vShadeColorNoperspective;\n";
 		else
 			m_part += "OUT lowp vec4 vShadeColorNoperspective;				\n";
+		if (_glinfo.uniformBuffer)
+			m_part += CombinerUBOManager::getVertBlockGLSL();
+		else
+			m_part += "uniform lowp vec4 uRectColor;						\n";
 		m_part +=
-			"uniform lowp vec4 uRectColor;						\n"
 			"void main()										\n"
 			"{													\n"
 			"  gl_Position = aRectPosition;						\n"
@@ -599,60 +611,73 @@ class ShaderFragmentGlobalVariablesNotex : public ShaderPart
 public:
 	ShaderFragmentGlobalVariablesNotex(const opengl::GLInfo & _glinfo)
 	{
-		m_part =
-			"uniform lowp vec4 uFogColor;	\n"
-			"uniform lowp vec4 uCenterColor;\n"
-			"uniform lowp vec4 uScaleColor;	\n"
-			"uniform lowp vec4 uBlendColor;	\n"
-			"uniform lowp vec4 uEnvColor;	\n"
-			"uniform lowp vec4 uPrimColor;	\n"
-			"uniform lowp float uPrimLod;	\n"
-			"uniform lowp float uK4;		\n"
-			"uniform lowp float uK5;		\n"
-			"uniform lowp int uAlphaCompareMode;	\n"
-			"uniform lowp ivec2 uFbMonochrome;		\n"
-			"uniform lowp ivec2 uFbFixedAlpha;		\n"
-			"uniform lowp int uEnableAlphaTest;		\n"
-			"uniform lowp int uCvgXAlpha;			\n"
-			"uniform lowp int uAlphaCvgSel;			\n"
-			"uniform lowp float uAlphaTestValue;	\n"
-			"uniform lowp int uDepthSource;			\n"
-			"uniform highp float uPrimDepth;		\n"
-			"uniform mediump vec2 uScreenScale;		\n"
-			"uniform lowp int uScreenSpaceTriangle;	\n"
-			"uniform lowp int uCvgDest; \n"
-			"uniform lowp int uBlendAlphaMode; \n"
-			"lowp float cvg; \n"
-		;
-
-		if (config.generalEmulation.enableLegacyBlending != 0) {
+		if (_glinfo.uniformBuffer) {
+			m_part = CombinerUBOManager::getFragBlockGLSL();
 			m_part +=
-				"uniform lowp int uFogUsage;		\n"
+				"lowp float cvg; \n"
+				"uniform sampler2D uDepthTex; \n"
 			;
-		} else {
-			m_part +=
-				"uniform lowp ivec4 uBlendMux1;		\n"
-				"uniform lowp int uForceBlendCycle1;\n"
-			;
-		}
-
-		if (!_glinfo.isGLES2) {
-			m_part +=
-				"uniform sampler2D uDepthTex;		\n"
-				"uniform lowp int uAlphaDitherMode;	\n"
-				"uniform lowp int uColorDitherMode;	\n"
-				"uniform lowp int uRenderTarget;	\n"
-				"uniform mediump vec2 uDepthScale;	\n"
-				;
-			if (config.frameBufferEmulation.N64DepthCompare != Config::dcDisable) {
+			if (config.generalEmulation.enableLegacyBlending != 0) {
 				m_part +=
-					"uniform lowp int uEnableDepthCompare;	\n"
-					;
+					"uniform lowp int uFogUsage; \n"
+				;
 			}
 		} else {
-			m_part +=
-				"lowp int nCurrentTile;			\n"
+			m_part =
+				"uniform lowp vec4 uFogColor;	\n"
+				"uniform lowp vec4 uCenterColor;\n"
+				"uniform lowp vec4 uScaleColor;	\n"
+				"uniform lowp vec4 uBlendColor;	\n"
+				"uniform lowp vec4 uEnvColor;	\n"
+				"uniform lowp vec4 uPrimColor;	\n"
+				"uniform lowp float uPrimLod;	\n"
+				"uniform lowp float uK4;		\n"
+				"uniform lowp float uK5;		\n"
+				"uniform lowp int uAlphaCompareMode;	\n"
+				"uniform lowp ivec2 uFbMonochrome;		\n"
+				"uniform lowp ivec2 uFbFixedAlpha;		\n"
+				"uniform lowp int uEnableAlphaTest;		\n"
+				"uniform lowp int uCvgXAlpha;			\n"
+				"uniform lowp int uAlphaCvgSel;			\n"
+				"uniform lowp float uAlphaTestValue;	\n"
+				"uniform lowp int uDepthSource;			\n"
+				"uniform highp float uPrimDepth;		\n"
+				"uniform mediump vec2 uScreenScale;		\n"
+				"uniform lowp int uScreenSpaceTriangle;	\n"
+				"uniform lowp int uCvgDest; \n"
+				"uniform lowp int uBlendAlphaMode; \n"
+				"lowp float cvg; \n"
+			;
+
+			if (config.generalEmulation.enableLegacyBlending != 0) {
+				m_part +=
+					"uniform lowp int uFogUsage;		\n"
 				;
+			} else {
+				m_part +=
+					"uniform lowp ivec4 uBlendMux1;		\n"
+					"uniform lowp int uForceBlendCycle1;\n"
+				;
+			}
+
+			if (!_glinfo.isGLES2) {
+				m_part +=
+					"uniform sampler2D uDepthTex;		\n"
+					"uniform lowp int uAlphaDitherMode;	\n"
+					"uniform lowp int uColorDitherMode;	\n"
+					"uniform lowp int uRenderTarget;	\n"
+					"uniform mediump vec2 uDepthScale;	\n"
+					;
+				if (config.frameBufferEmulation.N64DepthCompare != Config::dcDisable) {
+					m_part +=
+						"uniform lowp int uEnableDepthCompare;	\n"
+						;
+				}
+			} else {
+				m_part +=
+					"lowp int nCurrentTile;			\n"
+					;
+			}
 		}
 
 		if (!_glinfo.isGLESX || _glinfo.noPerspective)
@@ -1028,8 +1053,9 @@ class ShaderNoise : public ShaderPart
 public:
 	ShaderNoise(const opengl::GLInfo & _glinfo)
 	{
-		m_part =
-			"uniform mediump float uNoiseSeed;						\n"
+		if (!_glinfo.uniformBuffer)
+			m_part = "uniform mediump float uNoiseSeed;						\n";
+		m_part +=
 			"lowp float snoise()									\n"
 			"{														\n"
 			"  highp vec2 coord = floor(gl_FragCoord.xy/uScreenScale);\n"
@@ -1251,11 +1277,15 @@ public:
 	ShaderN64DepthCompare(const opengl::GLInfo & _glinfo)
 	{
 		if (config.frameBufferEmulation.N64DepthCompare != Config::dcDisable) {
-			m_part =
-				"uniform lowp int uEnableDepth;							\n"
-				"uniform lowp int uDepthMode;							\n"
-				"uniform lowp int uEnableDepthUpdate;					\n"
-				"uniform mediump float uDeltaZ;							\n"
+			if (!_glinfo.uniformBuffer) {
+				m_part =
+					"uniform lowp int uEnableDepth;							\n"
+					"uniform lowp int uDepthMode;							\n"
+					"uniform lowp int uEnableDepthUpdate;					\n"
+					"uniform mediump float uDeltaZ;							\n"
+					;
+			}
+			m_part +=
 				"bool depth_compare(highp float curZ)					\n"
 				"{														\n"
 				"  if (uEnableDepth == 0) return true;					\n"
@@ -1411,8 +1441,9 @@ public:
 	ShaderDecalDepthCompare(const opengl::GLInfo & _glinfo)
 	{
 		if (config.frameBufferEmulation.N64DepthCompare == Config::dcDisable && !_glinfo.isGLES2) {
-			m_part =
-				"uniform mediump float uDeltaZ;											\n"
+			if (!_glinfo.uniformBuffer)
+				m_part = "uniform mediump float uDeltaZ;											\n";
+			m_part +=
 				"highp float decalCoplanarTolerance(highp float surfaceDepth)			\n"
 				"{																		\n"
 				"  highp float oneMinusZ = max(1.0 - surfaceDepth, 1.0 / 262144.0);		\n"
@@ -1506,8 +1537,9 @@ GLuint _createVertexShader(const ShaderPart* _header, const ShaderPart* _body, c
 namespace glsl {
 
 CombinerProgramBuilderCommon::CombinerProgramBuilderCommon(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram,
-	std::unique_ptr<CombinerProgramUniformFactory> _uniformFactory)
-: CombinerProgramBuilder(_glinfo, _useProgram, std::move(_uniformFactory))
+	std::unique_ptr<CombinerProgramUniformFactory> _uniformFactory,
+	CombinerUBOManager * _uboManager)
+: CombinerProgramBuilder(_glinfo, _useProgram, std::move(_uniformFactory), _uboManager)
 , m_blender1(new ShaderBlender1(_glinfo))
 , m_blender2(new ShaderBlender2(_glinfo))
 , m_blenderAlpha (new ShaderBlenderAlpha(_glinfo))

@@ -215,7 +215,8 @@ static
 CombinerProgramImpl * _readCombinerProgramFromStream(std::istream & _is,
 	CombinerKey& _cmbKey,
 	std::unique_ptr<CombinerProgramUniformFactory> & _uniformFactory,
-	opengl::CachedUseProgram * _useProgram)
+	opengl::CachedUseProgram * _useProgram,
+	CombinerUBOManager * _uboManager)
 {
 	int inputs;
 	_is.read((char*)&inputs, sizeof(inputs));
@@ -240,7 +241,7 @@ CombinerProgramImpl * _readCombinerProgramFromStream(std::istream & _is,
 	UniformGroups uniforms;
 	_uniformFactory->buildUniforms(program, cmbInputs, _cmbKey, uniforms);
 
-	return new CombinerProgramImpl(_cmbKey, program, _useProgram, cmbInputs, std::move(uniforms));
+	return new CombinerProgramImpl(_cmbKey, program, _useProgram, cmbInputs, std::move(uniforms), _uboManager);
 }
 
 bool ShaderStorage::_loadFromCombinerKeys(graphics::Combiners & _combiners)
@@ -392,7 +393,7 @@ bool ShaderStorage::loadShadersStorage(graphics::Combiners & _combiners)
 			CombinerKey cmbKey;
 			cmbKey.read(fin);
 
-			CombinerProgramImpl * pCombiner = _readCombinerProgramFromStream(fin, cmbKey, uniformFactory, m_useProgram);
+			CombinerProgramImpl * pCombiner = _readCombinerProgramFromStream(fin, cmbKey, uniformFactory, m_useProgram, m_uboManager);
 
 			if (pCombiner != nullptr) {
 				pCombiner->update(true);
@@ -425,8 +426,9 @@ bool ShaderStorage::loadShadersStorage(graphics::Combiners & _combiners)
 }
 
 
-ShaderStorage::ShaderStorage(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram)
+ShaderStorage::ShaderStorage(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram, CombinerUBOManager * _uboManager)
 : m_glinfo(_glinfo)
 , m_useProgram(_useProgram)
+, m_uboManager(_uboManager)
 {
 }

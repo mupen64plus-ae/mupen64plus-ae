@@ -43,8 +43,35 @@ u32 CachedEnable::get()
 /*---------------CachedBindFramebuffer-------------*/
 
 void CachedBindFramebuffer::bind(graphics::Parameter _target, graphics::ObjectHandle _name) {
-	if (update(_target, _name))
-		glBindFramebuffer(GLenum(_target), GLuint(_name));
+	const GLenum target = GLenum(_target);
+#ifdef CACHED_USE_CACHE2
+	if (target == GL_FRAMEBUFFER) {
+		if (m_drawValid && m_readValid && m_drawFbo == _name && m_readFbo == _name)
+			return;
+		m_drawFbo = _name;
+		m_readFbo = _name;
+		m_drawValid = true;
+		m_readValid = true;
+	} else if (target == GL_DRAW_FRAMEBUFFER) {
+		if (m_drawValid && m_drawFbo == _name)
+			return;
+		m_drawFbo = _name;
+		m_drawValid = true;
+	} else if (target == GL_READ_FRAMEBUFFER) {
+		if (m_readValid && m_readFbo == _name)
+			return;
+		m_readFbo = _name;
+		m_readValid = true;
+	}
+#endif
+	glBindFramebuffer(target, GLuint(_name));
+}
+
+void CachedBindFramebuffer::reset() {
+	m_drawFbo.reset();
+	m_readFbo.reset();
+	m_drawValid = false;
+	m_readValid = false;
 }
 
 /*---------------CachedBindRenderbuffer-------------*/
@@ -57,18 +84,80 @@ void CachedBindRenderbuffer::bind(graphics::Parameter _target, graphics::ObjectH
 /*---------------CachedBindBuffer-------------*/
 
 void CachedBindBuffer::bind(graphics::Parameter _target, graphics::ObjectHandle _name) {
-	if (update(_target, _name))
-		glBindBuffer(GLenum(_target), GLuint(_name));
+	const GLenum target = GLenum(_target);
+#ifdef CACHED_USE_CACHE2
+	size_t slot = kNumSlots;
+	switch (target) {
+	case GL_ARRAY_BUFFER:         slot = 0; break;
+	case GL_UNIFORM_BUFFER:       slot = 1; break;
+	case GL_PIXEL_PACK_BUFFER:    slot = 2; break;
+	case GL_PIXEL_UNPACK_BUFFER:  slot = 3; break;
+	default: break; // GL_ELEMENT_ARRAY_BUFFER is VAO-scoped; always pass through.
+	}
+	if (slot < kNumSlots) {
+		if (m_valid[slot] && m_handles[slot] == _name)
+			return;
+		m_handles[slot] = _name;
+		m_valid[slot] = true;
+	}
+#endif
+	glBindBuffer(target, GLuint(_name));
+}
+
+void CachedBindBuffer::reset() {
+	for (size_t i = 0; i < kNumSlots; ++i) {
+		m_handles[i].reset();
+		m_valid[i] = false;
+	}
 }
 
 /*---------------CachedBindTexture-------------*/
 
 void CachedBindTexture::bind(Parameter _tmuIndex, Parameter _target, ObjectHandle _name)
 {
-	if (update(_tmuIndex, _name)) {
-		glActiveTexture(GL_TEXTURE0 + GLuint(_tmuIndex));
-		glBindTexture(GLenum(_target), GLuint(_name));
+	const u32 tmu = u32(_tmuIndex);
+	const GLenum target = GLenum(_target);
+#ifdef CACHED_USE_CACHE2
+	if (tmu < kMaxTmus) {
+		Slot & slot = m_slots[tmu];
+		if (slot.valid && slot.target == target && slot.name == _name)
+			return;
+		if (m_activeTmu != tmu) {
+			glActiveTexture(GL_TEXTURE0 + tmu);
+			m_activeTmu = tmu;
+		}
+		glBindTexture(target, GLuint(_name));
+		slot.target = target;
+		slot.name = _name;
+		slot.valid = true;
+		return;
 	}
+#endif
+	if (m_activeTmu != tmu) {
+		glActiveTexture(GL_TEXTURE0 + tmu);
+		m_activeTmu = tmu;
+	}
+	glBindTexture(target, GLuint(_name));
+}
+
+void CachedBindTexture::invalidate(ObjectHandle _name)
+{
+	for (Slot & slot : m_slots) {
+		if (slot.valid && slot.name == _name) {
+			slot.name.reset();
+			slot.valid = false;
+		}
+	}
+}
+
+void CachedBindTexture::reset()
+{
+	for (Slot & slot : m_slots) {
+		slot.target = 0;
+		slot.name.reset();
+		slot.valid = false;
+	}
+	m_activeTmu = ~0u;
 }
 
 /*---------------CachedCullFace-------------*/

@@ -1783,7 +1783,7 @@ namespace opengl {
 			ptrDeleteSync(sync);
 	}
 
-	GLuint FunctionWrapper::wrGetUniformBlockIndex(GLuint program, GLchar *uniformBlockName)
+	GLuint FunctionWrapper::wrGetUniformBlockIndex(GLuint program, const GLchar *uniformBlockName)
 	{
 		GLuint returnValue = 0;
 		if (m_threaded_wrapper) {
@@ -1859,6 +1859,20 @@ namespace opengl {
 			FINISH_ASYNC(cmd);
 		} else
 			ptrBindBufferBase(target, index, buffer);
+	}
+
+	void FunctionWrapper::wrBindBufferRange(GLenum target, GLuint index, GLuint buffer, GLintptr offset, GLsizeiptr size)
+	{
+		if (m_threaded_wrapper) {
+			auto* cmd = ALLOC_CMD(CmdBindBufferRange);
+			cmd->target = target;
+			cmd->index = index;
+			cmd->buffer = buffer;
+			cmd->offset = offset;
+			cmd->size = size;
+			FINISH_ASYNC(cmd);
+		} else
+			ptrBindBufferRange(target, index, buffer, offset, size);
 	}
 
 	void FunctionWrapper::wrBufferSubData(GLenum target, GLintptr offset, GLsizeiptr size, const void *data)

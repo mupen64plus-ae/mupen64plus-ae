@@ -1105,7 +1105,8 @@ void gDPFullSync()
 	if ((config.frameBufferEmulation.copyToRDRAM != Config::ctDisable || (config.generalEmulation.hacks & hack_subscreen) != 0) &&
 		!FBInfo::fbInfo.isSupported() &&
 		pCurrentBuffer != nullptr &&
-		!pCurrentBuffer->isAuxiliary()
+		!pCurrentBuffer->isAuxiliary() &&
+		!(config.frameBufferEmulation.copyToRDRAM == Config::ctSync && pCurrentBuffer->m_copiedToRdram)
 	)
 		FrameBuffer_CopyToRDRAM(gDP.colorImage.address, config.frameBufferEmulation.copyToRDRAM == Config::ctSync);
 

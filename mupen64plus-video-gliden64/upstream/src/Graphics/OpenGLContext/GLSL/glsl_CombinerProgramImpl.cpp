@@ -5,6 +5,7 @@
 #include <Graphics/OpenGLContext/opengl_CachedFunctions.h>
 #include <Graphics/OpenGLContext/opengl_Utils.h>
 #include "glsl_Utils.h"
+#include "glsl_UniformBufferManager.h"
 #include "glsl_CombinerProgramImpl.h"
 
 using namespace glsl;
@@ -13,12 +14,14 @@ CombinerProgramImpl::CombinerProgramImpl(const CombinerKey & _key,
 	GLuint _program,
 	opengl::CachedUseProgram * _useProgram,
 	const CombinerInputs & _inputs,
-	UniformGroups && _uniforms)
+	UniformGroups && _uniforms,
+	CombinerUBOManager * _uboManager)
 : m_bNeedUpdate(true)
 , m_key(_key)
 , m_program(_program)
 , m_useProgram(_useProgram)
 , m_inputs(_inputs)
+, m_uboManager(_uboManager)
 {
 	m_uniforms.reserve(_uniforms.size());
 	for (auto & u : _uniforms) {
@@ -46,6 +49,8 @@ void CombinerProgramImpl::update(bool _force)
 	_force |= m_bNeedUpdate;
 	m_bNeedUpdate = false;
 	m_useProgram->useProgram(m_program);
+	if (m_uboManager != nullptr)
+		m_uboManager->update(m_key, m_inputs);
 	if (_force) {
 		for (auto & u : m_immutableUniforms)
 			u->update(true);

@@ -9,6 +9,7 @@
 
 namespace glsl {
 	class CombinerProgramBuilder;
+	class CombinerUBOManager;
 	class SpecialShadersFactory;
 }
 
@@ -185,6 +186,7 @@ namespace opengl {
 
 		std::unique_ptr<GraphicsDrawer> m_graphicsDrawer;
 
+		std::unique_ptr<glsl::CombinerUBOManager> m_uboManager;
 		std::unique_ptr<glsl::CombinerProgramBuilder> m_combinerProgramBuilder;
 		std::unique_ptr<glsl::SpecialShadersFactory> m_specialShadersFactory;
 		GLInfo m_glInfo;

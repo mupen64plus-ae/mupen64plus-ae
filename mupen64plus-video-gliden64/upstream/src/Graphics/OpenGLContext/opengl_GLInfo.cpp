@@ -246,6 +246,17 @@ void GLInfo::init() {
 		coverage = maxVertexAttribs >= 10;
 	}
 
+	uniformBuffer = !isGLES2 &&
+		((isGLESX && numericVersion >= 30) || (!isGLESX && numericVersion >= 31)) &&
+		IS_GL_FUNCTION_VALID(GetUniformBlockIndex) &&
+		IS_GL_FUNCTION_VALID(UniformBlockBinding) &&
+		IS_GL_FUNCTION_VALID(BindBufferRange);
+	if (uniformBuffer) {
+		GLint align = 256;
+		glGetIntegerv(GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, &align);
+		uniformBufferOffsetAlignment = (align > 0) ? align : 256;
+	}
+
 #ifdef EGL
 	if (isGLESX)
 	{

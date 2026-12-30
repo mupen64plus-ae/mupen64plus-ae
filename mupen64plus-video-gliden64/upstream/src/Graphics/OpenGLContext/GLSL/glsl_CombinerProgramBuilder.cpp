@@ -377,7 +377,7 @@ GLuint CombinerProgramBuilder::_createProgram(Combiner & _color,
 	if (bUseTextures) {
 		_writeFragmentGlobalVariablesTex(ssShader);
 
-		if (CombinerProgramBuilder::s_cycleType == G_CYC_2CYCLE && config.generalEmulation.enableLegacyBlending == 0)
+		if (!m_useUniformBuffer && CombinerProgramBuilder::s_cycleType == G_CYC_2CYCLE && config.generalEmulation.enableLegacyBlending == 0)
 			ssShader << "uniform lowp ivec4 uBlendMux2;" << std::endl << "uniform lowp int uForceBlendCycle2;" << std::endl;
 
 		if (CombinerProgramBuilder::s_cycleType <= G_CYC_2CYCLE)
@@ -398,7 +398,7 @@ GLuint CombinerProgramBuilder::_createProgram(Combiner & _color,
 	} else {
 		_writeFragmentGlobalVariablesNotex(ssShader);
 
-		if (CombinerProgramBuilder::s_cycleType == G_CYC_2CYCLE && config.generalEmulation.enableLegacyBlending == 0)
+		if (!m_useUniformBuffer && CombinerProgramBuilder::s_cycleType == G_CYC_2CYCLE && config.generalEmulation.enableLegacyBlending == 0)
 			ssShader << "uniform lowp ivec4 uBlendMux2;" << std::endl << "uniform lowp int uForceBlendCycle2;" << std::endl;
 
 		if (CombinerProgramBuilder::s_cycleType <= G_CYC_2CYCLE)
@@ -543,7 +543,7 @@ graphics::CombinerProgram * CombinerProgramBuilder::_finishProgram(GLuint _progr
 	UniformGroups uniforms;
 	m_uniformFactory->buildUniforms(_program, _inputs, _key, uniforms);
 
-	return new CombinerProgramImpl(_key, _program, m_useProgram, _inputs, std::move(uniforms));
+	return new CombinerProgramImpl(_key, _program, m_useProgram, _inputs, std::move(uniforms), m_uboManager);
 }
 
 graphics::CombinerProgram * CombinerProgramBuilder::buildCombinerProgram(Combiner & _color,
@@ -608,11 +608,14 @@ void CombinerProgramBuilder::dropPendingCombinerPrograms()
 }
 
 CombinerProgramBuilder::CombinerProgramBuilder(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram,
-	std::unique_ptr<CombinerProgramUniformFactory> _uniformFactory)
+	std::unique_ptr<CombinerProgramUniformFactory> _uniformFactory,
+	CombinerUBOManager * _uboManager)
 : m_uniformFactory(std::move(_uniformFactory))
 , m_useProgram(_useProgram)
+, m_uboManager(_uboManager)
 , m_useCoverage(_glinfo.coverage && config.generalEmulation.enableCoverage != 0)
 , m_parallelShaderCompile(_glinfo.parallelShaderCompile)
+, m_useUniformBuffer(_glinfo.uniformBuffer)
 {
 }
 

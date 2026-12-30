@@ -217,6 +217,35 @@ private:
 	fv2Uniform uFogScale;
 };
 
+class UFogUsageOnly : public UniformGroup
+{
+public:
+	UFogUsageOnly(GLuint _program) {
+		LocateUniform(uFogUsage);
+	}
+
+	void update(bool _force) override
+	{
+		if (RSP.LLE) {
+			uFogUsage.set(0, _force);
+			return;
+		}
+
+		int nFogUsage = ((gSP.geometryMode & G_FOG) != 0) ? 1 : 0;
+		if (GBI.getMicrocodeType() == F3DAM) {
+			const s16 fogMode = ((gSP.geometryMode >> 13) & 9) + 0xFFF8;
+			if (fogMode == 0)
+				nFogUsage = 1;
+			else if (fogMode > 0)
+				nFogUsage = 2;
+		}
+		uFogUsage.set(nFogUsage, _force);
+	}
+
+private:
+	iUniform uFogUsage;
+};
+
 class UBlendMode1Cycle : public UniformGroup
 {
 public:
@@ -845,7 +874,10 @@ void CombinerProgramUniformFactoryCommon::_addTexturePersp(GLuint _program, Unif
 
 void CombinerProgramUniformFactoryCommon::_addFog(GLuint _program, UniformGroups &_uniforms) const
 {
-	_uniforms.emplace_back(new UFog(_program));
+	if (m_glInfo.uniformBuffer)
+		_uniforms.emplace_back(new UFogUsageOnly(_program));
+	else
+		_uniforms.emplace_back(new UFog(_program));
 }
 
 void CombinerProgramUniformFactoryCommon::_addBlendMode1Cycle(GLuint _program, UniformGroups &_uniforms) const

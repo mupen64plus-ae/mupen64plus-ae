@@ -16,6 +16,7 @@ namespace opengl {
 
 namespace glsl {
 	class CombinerInputs;
+	class CombinerUBOManager;
 }
 
 namespace glsl {
@@ -52,7 +53,8 @@ public:
 	using ShaderPartPtr = std::unique_ptr<ShaderPart>;
 
 	CombinerProgramBuilder(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram,
-		std::unique_ptr<CombinerProgramUniformFactory> _uniformFactory);
+		std::unique_ptr<CombinerProgramUniformFactory> _uniformFactory,
+		CombinerUBOManager * _uboManager = nullptr);
 	virtual ~CombinerProgramBuilder();
 
 	graphics::CombinerProgram * buildCombinerProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key);
@@ -156,9 +158,11 @@ private:
 
 	std::unique_ptr<CombinerProgramUniformFactory> m_uniformFactory;
 	opengl::CachedUseProgram * m_useProgram;
+	CombinerUBOManager * m_uboManager = nullptr;
 	std::vector<PendingCombinerProgram> m_pendingPrograms;
 	bool m_useCoverage = false;
 	bool m_parallelShaderCompile = false;
+	bool m_useUniformBuffer = false;
 };
 
 }

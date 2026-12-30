@@ -58,6 +58,8 @@ void ColorBufferReaderWithEGLImage::_destroySlot(BufferSlot& _slot)
 	}
 
 	if (_slot.texture != 0) {
+		if (m_bindTexture != nullptr)
+			m_bindTexture->invalidate(ObjectHandle(_slot.texture));
 		glDeleteTextures(1, &_slot.texture);
 		_slot.texture = 0;
 	}

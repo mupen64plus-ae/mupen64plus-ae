@@ -44,6 +44,8 @@ struct GLInfo {
 	bool anisotropic_filtering = false;
 	bool coverage = false;
 	bool parallelShaderCompile = false;
+	bool uniformBuffer = false;
+	GLint uniformBufferOffsetAlignment = 256;
 	Renderer renderer = Renderer::Other;
 
 	void init();
