@@ -80,6 +80,8 @@ namespace graphics {
 
 		void clearDepthBuffer();
 
+		void clearColorAndDepthBuffer(f32 _red, f32 _green, f32 _blue, f32 _alpha);
+
 		void setPolygonOffset(f32 _factor, f32 _units);
 
 		/*---------------Texture-------------*/
@@ -173,6 +175,8 @@ namespace graphics {
 		void deleteFramebuffer(ObjectHandle _name);
 
 		void bindFramebuffer(BufferTargetParam _target, ObjectHandle _name);
+
+		void invalidateFramebuffer(BufferTargetParam _target, bool _isDefaultFramebuffer, bool _color, bool _depth, bool _stencil);
 
 		ObjectHandle createRenderbuffer();
 

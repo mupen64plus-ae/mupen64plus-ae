@@ -1,18 +1,21 @@
 #pragma once
 
 #include "Graphics/OpenGLContext/GLFunctions.h"
-#include "readerwriterqueue.h"
-#include "opengl_WrappedFunctions.h"
 #include "opengl_Command.h"
+#include "opengl_ObjectPool.h"
+#include "opengl_WrappedFunctions.h"
 #include <atomic>
-#include <thread>
+#include <chrono>
+#include <condition_variable>
 #include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <thread>
 
 #ifdef MUPENPLUSAPI
 #include <mupenplus/GLideN64_mupenplus.h>
 #endif
-
-using namespace moodycamel;
 
 namespace opengl {
 
@@ -23,14 +26,33 @@ namespace opengl {
 	class FunctionWrapper
 	{
 	private:
-		static void executeCommand(std::shared_ptr<OpenGlCommand> _command);
-
-		static void executePriorityCommand(std::shared_ptr<OpenGlCommand> _command);
-
 		static void commandLoop();
+		static void executePendingPriorityCommand();
+		static void flushCurrentBatch();
+		static void flushCurrentBatchAndWait();
+		static void flushPendingBatch();
+		static void submitPriorityCommandAndWait();
+		static void* allocBatchCommand(CommandOpcode _opcode, uint16_t _flags, size_t _totalSize);
+		static void* allocPriorityCommand(CommandOpcode _opcode, uint16_t _flags, size_t _totalSize);
+#ifdef GL_DEBUG
+		static void executeCommandDebug(const CommandHeader* _cmd, bool _synced);
+#endif
 
-		static BlockingReaderWriterQueue<std::shared_ptr<OpenGlCommand>> m_commandQueue;
-		static BlockingReaderWriterQueue<std::shared_ptr<OpenGlCommand>> m_commandQueueHighPriority;
+		static CommandBatchPool m_batchPool;
+		static CommandBatch* m_currentBatch;
+		static CommandBatch m_priorityBatch;
+#ifdef GL_DEBUG
+		static CommandBatch m_debugBatch;
+#endif
+
+		static std::mutex m_syncMutex;
+		static std::condition_variable m_syncCondition;
+		static bool m_syncDone;
+
+		static std::mutex m_priorityMutex;
+		static std::condition_variable m_priorityCondition;
+		static std::atomic<bool> m_hasPriorityCommand;
+		static bool m_priorityDone;
 
 		static bool m_threaded_wrapper;
 		// Read inside the WaitForSwapBuffersQueued predicate, which may run on
@@ -89,7 +111,7 @@ namespace opengl {
 		static void wrReadPixels(GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, void *pixels);
 		static void wrTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLenum type, const void *pixels);
 		static void wrDrawArrays(GLenum mode, GLint first, GLsizei count);
-        static GLenum wrGetError();
+		static GLenum wrGetError();
 		static void wrDrawElements(GLenum mode, GLsizei count, GLenum type, const void *indices);
 		static void wrLineWidth(GLfloat width);
 		static void wrClear(GLbitfield mask);

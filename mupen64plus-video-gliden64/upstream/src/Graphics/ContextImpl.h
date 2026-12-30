@@ -26,6 +26,7 @@ namespace graphics {
 		virtual void setBlendColor(f32 _red, f32 _green, f32 _blue, f32 _alpha) = 0;
 		virtual void clearColorBuffer(f32 _red, f32 _green, f32 _blue, f32 _alpha) = 0;
 		virtual void clearDepthBuffer() = 0;
+		virtual void clearColorAndDepthBuffer(f32 _red, f32 _green, f32 _blue, f32 _alpha) = 0;
 		virtual void setPolygonOffset(f32 _factor, f32 _units) = 0;
 		virtual ObjectHandle createTexture(Parameter _target) = 0;
 		virtual void deleteTexture(ObjectHandle _name) = 0;
@@ -44,6 +45,7 @@ namespace graphics {
 		virtual ObjectHandle createFramebuffer() = 0;
 		virtual void deleteFramebuffer(ObjectHandle _name) = 0;
 		virtual void bindFramebuffer(BufferTargetParam _target, ObjectHandle _name) = 0;
+		virtual void invalidateFramebuffer(BufferTargetParam _target, bool _isDefaultFramebuffer, bool _color, bool _depth, bool _stencil) = 0;
 		virtual void addFrameBufferRenderTarget(const Context::FrameBufferRenderTarget & _params) = 0;
 		virtual ObjectHandle createRenderbuffer() = 0;
 		virtual void initRenderbuffer(const Context::InitRenderbufferParams & _params) = 0;

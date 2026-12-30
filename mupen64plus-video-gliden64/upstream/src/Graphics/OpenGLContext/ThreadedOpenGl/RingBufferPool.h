@@ -37,7 +37,7 @@ public:
 	// Create a buffer pool. This method will block if there is not enough space until
 	// enough space has been freed from a seperate thread. If a buffer bigger than the
 	// maximum is allocated, then a run time exception will be thrown
-	PoolBufferPointer createPoolBuffer(const char* _buffer, size_t _bufferSize);
+	PoolBufferPointer createPoolBuffer(const char* _buffer, size_t _bufferSize, void (*_onBeforeWait)() = nullptr);
 
 	// Retrieves a buffer from the buffer pool, will return a nullptr if an invalid
 	// buffer is provided

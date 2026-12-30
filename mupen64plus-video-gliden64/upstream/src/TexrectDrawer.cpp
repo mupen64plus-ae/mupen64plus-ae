@@ -265,6 +265,7 @@ bool TexrectDrawer::addRect()
 		gfxContext.setScissor((s32)gDP.scissor.ulx, (s32)gDP.scissor.uly, (s32)(gDP.scissor.lrx - gDP.scissor.ulx), (s32)(gDP.scissor.lry - gDP.scissor.uly));
 
 		gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, m_FBO);
+		gfxContext.clearColorBuffer(0.0f, 0.0f, 0.0f, 0.0f);
 	} else {
 		++m_numRects;
 	}
@@ -334,6 +335,7 @@ void TexrectDrawer::addBackgroundRect()
 		gfxContext.setScissor((s32)gDP.scissor.ulx, (s32)gDP.scissor.uly, (s32)(gDP.scissor.lrx - gDP.scissor.ulx), (s32)(gDP.scissor.lry - gDP.scissor.uly));
 
 		gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, m_FBO);
+		gfxContext.clearColorBuffer(0.0f, 0.0f, 0.0f, 0.0f);
 	} else {
 		++m_numRects;
 	}
@@ -454,31 +456,6 @@ bool TexrectDrawer::draw()
 	rectParams.vertices = rect;
 	rectParams.combiner = m_programTex.get();
 	gfxContext.drawRects(rectParams);
-
-	gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, m_FBO);
-	m_programClear->activate();
-
-	ulx = (std::max(0.0f, m_ulx - 1.0f) - halfScreenSizeDims) / halfScreenSizeDims;
-	lrx = (std::min(640.0f, m_lrx + 1.0f) - halfScreenSizeDims) / halfScreenSizeDims;
-	rect[0].x = ulx;
-	rect[1].x = lrx;
-	rect[2].x = ulx;
-	rect[3].x = lrx;
-
-	uly = (std::max(0.0f, m_uly - 1.0f) - halfScreenSizeDims) / halfScreenSizeDims;
-	lry = (std::min(580.0f, m_lry + 1.0f) - halfScreenSizeDims) / halfScreenSizeDims;
-	rect[0].y = uly;
-	rect[1].y = uly;
-	rect[2].y = lry;
-	rect[3].y = lry;
-
-	_setViewport();
-
-	gfxContext.enable(enable::BLEND, false);
-	gfxContext.enable(enable::SCISSOR_TEST, false);
-	rectParams.combiner = m_programClear.get();
-	gfxContext.drawRects(rectParams);
-	gfxContext.enable(enable::SCISSOR_TEST, true);
 
 	m_pBuffer = frameBufferList().getCurrent();
 	_setDrawBuffer();

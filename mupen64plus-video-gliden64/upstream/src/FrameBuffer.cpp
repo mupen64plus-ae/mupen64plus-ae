@@ -328,6 +328,8 @@ void FrameBuffer::resolveMultisampledTexture(bool _bForce)
 	blitParams.mask = blitMask::COLOR_BUFFER;
 	blitParams.filter = textureParameters::FILTER_NEAREST;
 
+	gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, m_resolveFBO);
+	gfxContext.invalidateFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, false, true, false, false);
 	gfxContext.blitFramebuffers(blitParams);
 
 	gfxContext.bindFramebuffer(bufferTarget::READ_FRAMEBUFFER, ObjectHandle::defaultFramebuffer);
@@ -415,6 +417,8 @@ CachedTexture * FrameBuffer::_getSubTexture(u32 _t)
 	blitParams.mask = blitMask::COLOR_BUFFER;
 	blitParams.filter = textureParameters::FILTER_NEAREST;
 
+	gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, m_SubFBO);
+	gfxContext.invalidateFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, false, true, false, false);
 	gfxContext.blitFramebuffers(blitParams);
 
 	gfxContext.bindFramebuffer(bufferTarget::READ_FRAMEBUFFER, ObjectHandle::defaultFramebuffer);
@@ -458,6 +462,8 @@ CachedTexture * FrameBuffer::_copyFrameBufferTexture()
 	blitParams.mask = blitMask::COLOR_BUFFER;
 	blitParams.filter = textureParameters::FILTER_NEAREST;
 
+	gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, m_copyFBO);
+	gfxContext.invalidateFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, false, true, false, false);
 	gfxContext.blitFramebuffers(blitParams);
 
 	gfxContext.bindFramebuffer(bufferTarget::READ_FRAMEBUFFER, ObjectHandle::defaultFramebuffer);
@@ -1169,6 +1175,9 @@ void FrameBufferList::_renderScreenSizeBuffer()
 
 	gfxContext.bindFramebuffer(bufferTarget::READ_FRAMEBUFFER, ObjectHandle::defaultFramebuffer);
 
+	if (config.frameBufferEmulation.copyDepthToMainDepthBuffer == 0) {
+		gfxContext.invalidateFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, true, false, true, true);
+	}
 	wnd.swapBuffers();
 	gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, pBuffer->m_FBO);
 	if (config.frameBufferEmulation.forceDepthBufferClear != 0) {
@@ -1462,9 +1471,6 @@ void FrameBufferList::OverscanBuffer::draw(u32 _fullHeight, bool _PAL)
 	GraphicsDrawer & drawer = wnd.getDrawer();
 
 	gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, ObjectHandle::defaultFramebuffer);
-#if defined(OS_WINDOWS)
-	gfxContext.clearDepthBuffer();
-#endif
 	GraphicsDrawer::BlitOrCopyRectParams blitParams;
 	const auto & overscan = _PAL ? config.frameBufferEmulation.overscanPAL : config.frameBufferEmulation.overscanNTSC;
 	const s32 left = static_cast<s32>(overscan.left * m_scale);
@@ -1503,7 +1509,11 @@ void FrameBufferList::OverscanBuffer::draw(u32 _fullHeight, bool _PAL)
 	blitParams.readBuffer = m_FBO;
 	blitParams.invertY = false;
 
+#if defined(OS_WINDOWS)
+	gfxContext.clearColorAndDepthBuffer(0.0f, 0.0f, 0.0f, 0.0f);
+#else
 	gfxContext.clearColorBuffer(0.0f, 0.0f, 0.0f, 0.0f);
+#endif
 //	drawer.blitOrCopyTexturedRect(blitParams);
 	drawer.copyTexturedRect(blitParams);
 }
@@ -1524,6 +1534,9 @@ void FrameBufferList::renderBuffer()
 	if (!m_rdpUpdate.update(rdpRes)) {
 		gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, ObjectHandle::defaultFramebuffer);
 		gfxContext.clearColorBuffer(0.0f, 0.0f, 0.0f, 0.0f);
+		if (config.frameBufferEmulation.copyDepthToMainDepthBuffer == 0) {
+			gfxContext.invalidateFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, true, false, true, true);
+		}
 		dwnd().swapBuffers();
 		if (m_pCurrent != nullptr)
 			gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, m_pCurrent->m_FBO);
@@ -1640,9 +1653,10 @@ void FrameBufferList::renderBuffer()
 	}
 
 	m_overscan.activate();
-	gfxContext.clearColorBuffer(0.0f, 0.0f, 0.0f, 0.0f);
 #if defined(OS_WINDOWS)
-	gfxContext.clearDepthBuffer();
+	gfxContext.clearColorAndDepthBuffer(0.0f, 0.0f, 0.0f, 0.0f);
+#else
+	gfxContext.clearColorBuffer(0.0f, 0.0f, 0.0f, 0.0f);
 #endif
 
 	GraphicsDrawer::BlitOrCopyRectParams blitParams;
@@ -1715,6 +1729,9 @@ void FrameBufferList::renderBuffer()
 	gfxContext.bindFramebuffer(bufferTarget::READ_FRAMEBUFFER, ObjectHandle::defaultFramebuffer);
 	m_overscan.draw(vFullHeight, rdpRes.vi_ispal);
 
+	if (config.frameBufferEmulation.copyDepthToMainDepthBuffer == 0) {
+		gfxContext.invalidateFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, true, false, true, true);
+	}
 	wnd.swapBuffers();
 	if (m_pCurrent != nullptr) {
 		gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, m_pCurrent->m_FBO);

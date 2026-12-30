@@ -96,7 +96,7 @@ bool RingBufferPool::canAllocate(size_t _realBufferSize, size_t& _startOffset) c
 	return false;
 }
 
-PoolBufferPointer RingBufferPool::createPoolBuffer(const char* _buffer, size_t _bufferSize)
+PoolBufferPointer RingBufferPool::createPoolBuffer(const char* _buffer, size_t _bufferSize, void (*_onBeforeWait)())
 {
 	if (_buffer == nullptr || _bufferSize == 0) {
 		return PoolBufferPointer();
@@ -133,9 +133,16 @@ PoolBufferPointer RingBufferPool::createPoolBuffer(const char* _buffer, size_t _
 			// Wait until the pool is completely empty before resizing so no
 			// consumer holds a pointer into the old backing storage.
 			if (m_liveBuffers != 0) {
-				m_waiting = true;
-				m_condition.wait(lock, [this] { return m_liveBuffers == 0; });
-				m_waiting = false;
+				if (_onBeforeWait != nullptr) {
+					lock.unlock();
+					_onBeforeWait();
+					lock.lock();
+				}
+				if (m_liveBuffers != 0) {
+					m_waiting = true;
+					m_condition.wait(lock, [this] { return m_liveBuffers == 0; });
+					m_waiting = false;
+				}
 			}
 
 			std::stringstream logString;
@@ -147,11 +154,18 @@ PoolBufferPointer RingBufferPool::createPoolBuffer(const char* _buffer, size_t _
 		}
 
 		if (!canAllocate(realBufferSize, startOffset)) {
-			m_waiting = true;
-			m_condition.wait(lock, [this, realBufferSize, &startOffset] {
-				return canAllocate(realBufferSize, startOffset);
-			});
-			m_waiting = false;
+			if (_onBeforeWait != nullptr) {
+				lock.unlock();
+				_onBeforeWait();
+				lock.lock();
+			}
+			if (!canAllocate(realBufferSize, startOffset)) {
+				m_waiting = true;
+				m_condition.wait(lock, [this, realBufferSize, &startOffset] {
+					return canAllocate(realBufferSize, startOffset);
+				});
+				m_waiting = false;
+			}
 		}
 
 		if (m_liveBuffers == 0) {

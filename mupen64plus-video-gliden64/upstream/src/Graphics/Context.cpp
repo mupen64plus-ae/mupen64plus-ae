@@ -126,6 +126,11 @@ void Context::clearDepthBuffer()
 	m_impl->clearDepthBuffer();
 }
 
+void Context::clearColorAndDepthBuffer(f32 _red, f32 _green, f32 _blue, f32 _alpha)
+{
+	m_impl->clearColorAndDepthBuffer(_red, _green, _blue, _alpha);
+}
+
 void Context::setPolygonOffset(f32 _factor, f32 _units)
 {
 	m_impl->setPolygonOffset(_factor, _units);
@@ -216,6 +221,11 @@ void Context::deleteFramebuffer(ObjectHandle _name)
 void Context::bindFramebuffer(BufferTargetParam _target, ObjectHandle _name)
 {
 	m_impl->bindFramebuffer(_target, _name);
+}
+
+void Context::invalidateFramebuffer(BufferTargetParam _target, bool _isDefaultFramebuffer, bool _color, bool _depth, bool _stencil)
+{
+	m_impl->invalidateFramebuffer(_target, _isDefaultFramebuffer, _color, _depth, _stencil);
 }
 
 ObjectHandle Context::createRenderbuffer()

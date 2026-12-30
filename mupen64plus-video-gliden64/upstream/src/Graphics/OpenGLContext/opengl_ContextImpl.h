@@ -52,6 +52,8 @@ namespace opengl {
 
 		void clearDepthBuffer() override;
 
+		void clearColorAndDepthBuffer(f32 _red, f32 _green, f32 _blue, f32 _alpha) override;
+
 		void setPolygonOffset(f32 _factor, f32 _units) override;
 
 		/*---------------Texture-------------*/
@@ -91,6 +93,8 @@ namespace opengl {
 		void deleteFramebuffer(graphics::ObjectHandle _name) override;
 
 		void bindFramebuffer(graphics::BufferTargetParam _target, graphics::ObjectHandle _name) override;
+
+		void invalidateFramebuffer(graphics::BufferTargetParam _target, bool _isDefaultFramebuffer, bool _color, bool _depth, bool _stencil) override;
 
 		graphics::ObjectHandle createRenderbuffer() override;
 

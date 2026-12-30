@@ -205,6 +205,19 @@ void ContextImpl::clearDepthBuffer()
 	enableScissor->enable(true);
 }
 
+void ContextImpl::clearColorAndDepthBuffer(f32 _red, f32 _green, f32 _blue, f32 _alpha)
+{
+	CachedEnable * enableScissor = m_cachedFunctions->getCachedEnable(graphics::enable::SCISSOR_TEST);
+	CachedDepthMask * depthMask = m_cachedFunctions->getCachedDepthMask();
+	enableScissor->enable(false);
+
+	depthMask->setDepthMask(true);
+	m_cachedFunctions->getCachedClearColor()->setClearColor(_red, _green, _blue, _alpha);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+	enableScissor->enable(true);
+}
+
 void ContextImpl::setPolygonOffset(f32 _factor, f32 _units)
 {
 	glPolygonOffset(_factor, _units);
@@ -335,6 +348,28 @@ void ContextImpl::bindFramebuffer(graphics::BufferTargetParam _target, graphics:
 		glClear(GL_DEPTH_BUFFER_BIT);
 	}
 	m_cachedFunctions->getCachedBindFramebuffer()->bind(_target, _name);
+}
+
+void ContextImpl::invalidateFramebuffer(graphics::BufferTargetParam _target, bool _isDefaultFramebuffer, bool _color, bool _depth, bool _stencil)
+{
+	if (m_glInfo.isGLES2 || !(IS_GL_FUNCTION_VALID(InvalidateFramebuffer)))
+		return;
+
+	GLenum attachments[3];
+	GLsizei count = 0;
+	if (_isDefaultFramebuffer) {
+		if (_color) attachments[count++] = GL_COLOR;
+		if (_depth) attachments[count++] = GL_DEPTH;
+		if (_stencil) attachments[count++] = GL_STENCIL;
+	} else {
+		if (_color) attachments[count++] = GL_COLOR_ATTACHMENT0;
+		if (_depth) attachments[count++] = GL_DEPTH_ATTACHMENT;
+		if (_stencil) attachments[count++] = GL_STENCIL_ATTACHMENT;
+	}
+
+	if (count > 0) {
+		glInvalidateFramebuffer(GLenum(_target), count, attachments);
+	}
 }
 
 graphics::ObjectHandle ContextImpl::createRenderbuffer()

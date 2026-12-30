@@ -123,6 +123,7 @@ FrameBuffer * PostProcessor::_doPostProcessing(FrameBuffer * _pBuffer, graphics:
 
 	gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER,
 		ObjectHandle(m_pResultBuffer->m_FBO));
+	gfxContext.invalidateFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, false, true, false, false);
 
 	CachedTexture * pDstTex = m_pResultBuffer->m_pTexture;
 	GraphicsDrawer::CopyRectParams copyParams;

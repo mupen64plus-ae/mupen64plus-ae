@@ -1,47 +1,37 @@
 #pragma once
 
-#include <atomic>
-#include <memory>
-#include <vector>
-
+#include <array>
+#include <chrono>
+#include "opengl_Command.h"
+#include "readerwriterqueue.h"
 
 namespace opengl {
 
-	class PoolObject {
-	public:
-
-		PoolObject();
-
-		bool isInUse();
-		void setInUse(bool _inUse);
-
-		int getPoolId();
-
-		void setPoolId(int _poolId);
-
-		int getObjectId();
-
-		void setObjectId(int _objectId);
-	private:
-
-		std::atomic<bool> m_inUse;
-		int m_poolId;
-		int m_objectId;
-	};
-
-	class OpenGlCommandPool
+	// Fixed-size pool of flat 64 KB command batches recycled between the single
+	// producer (emulation thread) and single consumer (GL render thread).
+	class CommandBatchPool
 	{
 	public:
-		static OpenGlCommandPool& get();
+		static constexpr size_t NUM_BATCHES = 32;
 
-		int getNextAvailablePool();
+		CommandBatchPool();
 
-		std::shared_ptr<PoolObject> getAvailableObject(int _poolId);
+		// Must only be called when the consumer thread is stopped/joined.
+		void reset();
 
-		void addObjectToPool(int _poolId, std::shared_ptr<PoolObject> _object);
+		// Producer API
+		CommandBatch* acquireFreeBatch();
+		void submitBatch(CommandBatch* _batch);
+		void wakeConsumer();
+
+		// Consumer API
+		bool waitReadyBatch(CommandBatch*& _batch, std::chrono::milliseconds _timeout);
+		void releaseBatch(CommandBatch* _batch);
 
 	private:
-		std::vector<std::vector<std::shared_ptr<PoolObject>>> m_objectPool;
-		std::vector<unsigned int> m_objectPoolIndex;
+		std::array<CommandBatch, NUM_BATCHES> m_batches;
+		moodycamel::BlockingReaderWriterQueue<CommandBatch*> m_readyQueue;
+		moodycamel::BlockingReaderWriterQueue<CommandBatch*> m_freeQueue;
 	};
+
 }
