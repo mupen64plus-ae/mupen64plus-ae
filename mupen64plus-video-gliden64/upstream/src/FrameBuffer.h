@@ -123,6 +123,7 @@ public:
 	void copyAux();
 	void removeBuffer(u32 _address);
 	void removeBuffers(u32 _width);
+	void clearCFBRDRAM(u32 _width);
 	void attachDepthBuffer();
 	void clearDepthBuffer(DepthBuffer * _pDepthBuffer);
 	FrameBuffer * findBuffer(u32 _startAddress);

@@ -725,9 +725,28 @@ bool isOverlapping(const FrameBuffer * _buf1, const FrameBuffer * _buf2)
 	return false;
 }
 
+static void _clearCFBRDRAMRange(const FrameBuffer & _buffer)
+{
+	if (!_buffer.m_cfb || _buffer.m_startAddress > RDRAMSize)
+		return;
+	const u32 endAddress = min(_buffer.m_endAddress, RDRAMSize);
+	if (endAddress < _buffer.m_startAddress)
+		return;
+	const u32 totalBytes = endAddress - _buffer.m_startAddress + 1;
+	if (!isMemoryWritable(RDRAM + _buffer.m_startAddress, totalBytes))
+		return;
+	memset(RDRAM + _buffer.m_startAddress, 0, totalBytes);
+}
+
 void FrameBufferList::removeIntersections()
 {
 	assert(!m_list.empty());
+
+	const bool bClearStaleCFB = !m_pCurrent->m_cfb &&
+		!m_pCurrent->m_isDepthBuffer &&
+		config.frameBufferEmulation.copyFromRDRAM != 0 &&
+		config.frameBufferEmulation.copyToRDRAM == Config::ctDisable &&
+		!FBInfo::fbInfo.isSupported();
 
 	FrameBuffers::iterator iter = m_list.end();
 	do {
@@ -739,12 +758,16 @@ void FrameBufferList::removeIntersections()
 				iter->m_endAddress = m_pCurrent->m_startAddress - 1;
 				continue;
 			}
+			if (bClearStaleCFB && iter->m_cfb)
+				_clearCFBRDRAMRange(*iter);
 			iter = m_list.erase(iter);
 		} else if (m_pCurrent->m_startAddress <= iter->m_startAddress && m_pCurrent->m_endAddress >= iter->m_startAddress) { // {  [  }
 			if (isOverlapping(m_pCurrent, &(*iter))) {
 				m_pCurrent->m_endAddress = iter->m_startAddress - 1;
 				continue;
 			}
+			if (bClearStaleCFB && iter->m_cfb)
+				_clearCFBRDRAMRange(*iter);
 			iter = m_list.erase(iter);
 		}
 	} while (iter != m_list.begin());
@@ -855,6 +878,11 @@ void FrameBufferList::saveBuffer(u32 _address, u16 _format, u16 _size, u16 _widt
 	};
 
 	if (m_pCurrent != nullptr) {
+		const bool bClearStaleCFB = !_cfb &&
+			_address != gDP.depthImageAddress &&
+			config.frameBufferEmulation.copyFromRDRAM != 0 &&
+			config.frameBufferEmulation.copyToRDRAM == Config::ctDisable &&
+			!FBInfo::fbInfo.isSupported();
 		m_pCurrent->m_originX = m_pCurrent->m_originY = 0;
 		if ((m_pCurrent->m_startAddress != _address)) {
 			if (isSubBuffer(m_pCurrent)) {
@@ -869,12 +897,16 @@ void FrameBufferList::saveBuffer(u32 _address, u16 _format, u16 _size, u16 _widt
 				m_pCurrent->m_endAddress = _address - 1;
 				m_pCurrent = nullptr;
 			} else {
+				if (bClearStaleCFB && m_pCurrent->m_cfb)
+					_clearCFBRDRAMRange(*m_pCurrent);
 				removeBuffer(m_pCurrent->m_startAddress);
 				m_pCurrent = nullptr;
 			}
 		} else if ((m_pCurrent->m_width != _width) ||
 					(m_pCurrent->m_size < _size) ||
 					(m_pCurrent->m_scale != scaleX)) {
+			if (bClearStaleCFB && m_pCurrent->m_cfb)
+				_clearCFBRDRAMRange(*m_pCurrent);
 			removeBuffer(m_pCurrent->m_startAddress);
 			m_pCurrent = nullptr;
 		} else {
@@ -983,6 +1015,14 @@ void FrameBufferList::removeBuffers(u32 _width)
 			if (iter == m_list.end())
 				return;
 		}
+	}
+}
+
+void FrameBufferList::clearCFBRDRAM(u32 _width)
+{
+	for (const auto & buf : m_list) {
+		if (buf.m_width == _width && buf.m_cfb)
+			_clearCFBRDRAMRange(buf);
 	}
 }
 
@@ -1697,7 +1737,8 @@ void FrameBufferList::fillRDRAM(s32 ulx, s32 uly, s32 lrx, s32 lry)
 	if (m_pCurrent == nullptr)
 		return;
 
-	if (config.frameBufferEmulation.copyFromRDRAM !=0 && !m_pCurrent->m_isDepthBuffer)
+	const bool bCopyFromRdramColor = config.frameBufferEmulation.copyFromRDRAM != 0 && !m_pCurrent->m_isDepthBuffer;
+	if (bCopyFromRdramColor && (config.frameBufferEmulation.copyToRDRAM != Config::ctDisable || FBInfo::fbInfo.isSupported()))
 		// Do not write to RDRAM color buffer if copyFromRDRAM enabled.
 		return;
 
@@ -1717,14 +1758,19 @@ void FrameBufferList::fillRDRAM(s32 ulx, s32 uly, s32 lrx, s32 lry)
 	dst += static_cast<u32>(uly) * ci_width_in_dwords;
 	if (!isMemoryWritable(dst, lowerBound - gDP.colorImage.address))
 		return;
+	// With copyFromRDRAM enabled and copyToRDRAM disabled (no FBInfo), zero the filled RDRAM region
+	// so stale CPU/FMV pixels cannot be alpha-blended over subsequent RDP draws, while keeping alpha=0
+	// so the fill color itself is not blended back over later RDP draws.
+	const u32 fillColor = bCopyFromRdramColor ? 0 : gDP.fillColor.color;
 	for (s32 y = uly; y < lry; ++y) {
 		for (s32 x = ulx; x < lrx; ++x) {
-			dst[x] = gDP.fillColor.color;
+			dst[x] = fillColor;
 		}
 		dst += ci_width_in_dwords;
 	}
 
-	m_pCurrent->setBufferClearParams(gDP.fillColor.color, ulx, uly, lrx, lry);
+	if (!bCopyFromRdramColor)
+		m_pCurrent->setBufferClearParams(gDP.fillColor.color, ulx, uly, lrx, lry);
 }
 
 void FrameBuffer_ActivateBufferTexture(u32 t, u32 _frameBufferAddress)

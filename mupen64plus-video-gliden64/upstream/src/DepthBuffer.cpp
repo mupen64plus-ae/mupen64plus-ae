@@ -390,6 +390,8 @@ void DepthBufferList::init()
 void DepthBufferList::destroy()
 {
 	m_pCurrent = nullptr;
+	for (auto & buf : m_list)
+		frameBufferList().clearDepthBuffer(&buf);
 	m_list.clear();
 }
 

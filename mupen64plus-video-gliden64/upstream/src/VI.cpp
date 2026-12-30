@@ -89,12 +89,24 @@ void VI_UpdateSize()
 	FrameBufferList & fbList = frameBufferList();
 	FrameBuffer * pBuffer = fbList.findBuffer(VI.lastOrigin & 0xffffff);
 	DepthBuffer * pDepthBuffer = pBuffer != nullptr ? pBuffer->m_pDepthBuffer : nullptr;
+	const bool bInterlacedChanged = interlacedPrev != VI.interlaced;
+	const bool bWidthChanged = VI.width > 0 && VI.width != VI.widthPrev;
+	const bool bDepthWidthMismatch = !VI.interlaced && !bWidthChanged && pDepthBuffer != nullptr && pDepthBuffer->m_width != VI.width;
 	if (config.frameBufferEmulation.enable &&
-		((interlacedPrev != VI.interlaced) ||
-		(VI.width > 0 && VI.width != VI.widthPrev) ||
-		(!VI.interlaced && pDepthBuffer != nullptr && pDepthBuffer->m_width != VI.width))) {
+		(bInterlacedChanged || bWidthChanged || bDepthWidthMismatch)) {
+		if (bWidthChanged &&
+			config.frameBufferEmulation.copyFromRDRAM != 0 &&
+			config.frameBufferEmulation.copyToRDRAM == Config::ctDisable &&
+			!FBInfo::fbInfo.isSupported()) {
+			FrameBuffer * pNewBuffer = fbList.findBuffer(*REG.VI_ORIGIN & 0xffffff);
+			if (pNewBuffer != nullptr && !pNewBuffer->m_cfb && pNewBuffer->m_width == VI.width)
+				fbList.clearCFBRDRAM(VI.widthPrev);
+		}
 		fbList.removeBuffers(VI.widthPrev);
-		fbList.removeBuffers(VI.width);
+		const u16 maxHeightPrev = (VI.width > 320 || interlacedPrev) ? (VI.PAL ? 580 : 480) : (VI.PAL ? 290 : 240);
+		const bool bKeepNewWidthBuffers = bWidthChanged && maxHeightPrev == VI_GetMaxBufferHeight(static_cast<u16>(VI.width));
+		if (!bKeepNewWidthBuffers)
+			fbList.removeBuffers(VI.width);
 		depthBufferList().destroy();
 		depthBufferList().init();
 	}

@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/mupen64plus-ae/GLideN64.git
 	branch = master
-	commit = 9137559dc01aa66ec67b096bb79e09fbd7eb74ef
-	parent = 14cd64c47213e05762e4b5b89a6b9e9caa07551e
+	commit = 182705f09a4109a24dc3e65ea5f019eb0ab6e43c
+	parent = 325e988144922ff71847d93eee50cc7a31d6e065
 	method = merge
 	cmdver = 0.4.9
