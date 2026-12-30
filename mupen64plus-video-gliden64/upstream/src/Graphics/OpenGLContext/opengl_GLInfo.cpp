@@ -50,7 +50,7 @@ void GLInfo::init() {
 	if (std::regex_match(std::string(strRenderer), std::regex("Adreno.*530")))
 		renderer = Renderer::Adreno530;
 	else if (std::regex_match(std::string(strRenderer), std::regex("Adreno.*540")) ||
-		std::regex_match(std::string(strRenderer), std::regex("Adreno.*6\\d\\d")))
+		std::regex_match(std::string(strRenderer), std::regex("Adreno.*[6-9]\\d\\d.*")))
 		renderer = Renderer::Adreno_no_bugs;
 	else if (strstr(strRenderer, "Adreno") != nullptr)
 		renderer = Renderer::Adreno;

@@ -1,6 +1,10 @@
 #include "convert.h"
+#include <algorithm>
+#ifdef __NEON_OPT
+#include <arm_neon.h>
+#endif
 
-const volatile unsigned char Five2Eight[32] =
+const unsigned char Five2Eight[32] =
 {
 	  0, // 00000 = 00000000
 	  8, // 00001 = 00001000
@@ -36,7 +40,7 @@ const volatile unsigned char Five2Eight[32] =
 	255  // 11111 = 11111111
 };
 
-const volatile unsigned char Four2Eight[16] =
+const unsigned char Four2Eight[16] =
 {
 	  0, // 0000 = 00000000
 	 17, // 0001 = 00010001
@@ -56,7 +60,7 @@ const volatile unsigned char Four2Eight[16] =
 	255  // 1111 = 11111111
 };
 
-const volatile unsigned char Three2Four[8] =
+const unsigned char Three2Four[8] =
 {
 	 0, // 000 = 0000
      2, // 001 = 0010
@@ -68,7 +72,7 @@ const volatile unsigned char Three2Four[8] =
 	15, // 111 = 1111
 };
 
-const volatile unsigned char Three2Eight[8] =
+const unsigned char Three2Eight[8] =
 {
 	  0, // 000 = 00000000
      36, // 001 = 00100100
@@ -79,7 +83,7 @@ const volatile unsigned char Three2Eight[8] =
     219, // 110 = 11011011
 	255, // 111 = 11111111
 };
-const volatile unsigned char Two2Eight[4] =
+const unsigned char Two2Eight[4] =
 {
 	  0, // 00 = 00000000
 	 85, // 01 = 01010101
@@ -87,13 +91,13 @@ const volatile unsigned char Two2Eight[4] =
 	255  // 11 = 11111111
 };
 
-const volatile unsigned char One2Four[2] =
+const unsigned char One2Four[2] =
 {
 	 0, // 0 = 0000
 	15, // 1 = 1111
 };
 
-const volatile unsigned char One2Eight[2] =
+const unsigned char One2Eight[2] =
 {
 	  0, // 0 = 00000000
 	255, // 1 = 11111111
@@ -119,7 +123,56 @@ void UnswapCopyWrap(const u8 *src, u32 srcIdx, u8 *dest, u32 destIdx, u32 destMa
 	}
 
 	// copy dwords
-	int numDWords = numBytes >> 2;
+	u32 numDWords = numBytes >> 2;
+#ifdef __NEON_OPT
+	if (numDWords >= 4 && destMask != 0xFFFFFFFFu && ((destMask & (destMask + 1)) == 0)) {
+		const u32 wrapSize = destMask + 1;
+		while (numDWords >= 4) {
+			u32 curDest = destIdx & destMask;
+			u32 bytesToWrap = wrapSize - curDest;
+			u32 segVecs = std::min(numDWords >> 2, bytesToWrap >> 4);
+			if (segVecs > 0) {
+				const u8 *s = src + srcIdx;
+				u8 *d = dest + curDest;
+				u32 count = segVecs;
+				while (count >= 4) {
+					uint8x16_t v0 = vrev32q_u8(vld1q_u8(s));
+					uint8x16_t v1 = vrev32q_u8(vld1q_u8(s + 16));
+					uint8x16_t v2 = vrev32q_u8(vld1q_u8(s + 32));
+					uint8x16_t v3 = vrev32q_u8(vld1q_u8(s + 48));
+					vst1q_u8(d, v0);
+					vst1q_u8(d + 16, v1);
+					vst1q_u8(d + 32, v2);
+					vst1q_u8(d + 48, v3);
+					s += 64;
+					d += 64;
+					count -= 4;
+				}
+				while (count--) {
+					uint8x16_t v = vrev32q_u8(vld1q_u8(s));
+					vst1q_u8(d, v);
+					s += 16;
+					d += 16;
+				}
+				const u32 doneBytes = segVecs << 4;
+				srcIdx += doneBytes;
+				destIdx += doneBytes;
+				numDWords -= segVecs << 2;
+			} else {
+				// Cross the wrap boundary with scalar dwords.
+				u32 boundDWords = std::min(numDWords, (bytesToWrap + 3) >> 2);
+				numDWords -= boundDWords;
+				while (boundDWords--) {
+					dest[(destIdx + 3) & destMask] = src[srcIdx++];
+					dest[(destIdx + 2) & destMask] = src[srcIdx++];
+					dest[(destIdx + 1) & destMask] = src[srcIdx++];
+					dest[(destIdx + 0) & destMask] = src[srcIdx++];
+					destIdx += 4;
+				}
+			}
+		}
+	}
+#endif
 	while (numDWords--) {
 		dest[(destIdx + 3) & destMask] = src[srcIdx++];
 		dest[(destIdx + 2) & destMask] = src[srcIdx++];
@@ -142,6 +195,42 @@ void UnswapCopyWrap(const u8 *src, u32 srcIdx, u8 *dest, u32 destIdx, u32 destMa
 
 void DWordInterleaveWrap(u32 *src, u32 srcIdx, u32 srcMask, u32 numQWords)
 {
+#ifdef __NEON_OPT
+	if (numQWords >= 2 && srcMask != 0xFFFFFFFFu && ((srcMask & (srcMask + 1)) == 0)) {
+		const u32 wrapSize = srcMask + 1;
+		while (numQWords >= 2) {
+			u32 curIdx = srcIdx & srcMask;
+			u32 u32sToWrap = wrapSize - curIdx;
+			u32 segVecs = std::min(numQWords >> 1, u32sToWrap >> 2);
+			if (segVecs > 0) {
+				u32 *p = src + curIdx;
+				u32 count = segVecs;
+				while (count >= 2) {
+					uint32x4_t v0 = vrev64q_u32(vld1q_u32(p));
+					uint32x4_t v1 = vrev64q_u32(vld1q_u32(p + 4));
+					vst1q_u32(p, v0);
+					vst1q_u32(p + 4, v1);
+					p += 8;
+					count -= 2;
+				}
+				while (count--) {
+					uint32x4_t v = vrev64q_u32(vld1q_u32(p));
+					vst1q_u32(p, v);
+					p += 4;
+				}
+				srcIdx += segVecs << 2;
+				numQWords -= segVecs << 1;
+			} else {
+				u32 idx0 = srcIdx++ & srcMask;
+				u32 idx1 = srcIdx++ & srcMask;
+				u32 p0 = src[idx0];
+				src[idx0] = src[idx1];
+				src[idx1] = p0;
+				--numQWords;
+			}
+		}
+	}
+#endif
 	u32 p0, idx0, idx1;
 	while (numQWords--)	{
 		idx0 = srcIdx++ & srcMask;

@@ -22,6 +22,10 @@
 #include "Graphics/Parameters.h"
 #include "DisplayWindow.h"
 
+#ifdef __NEON_OPT
+#include <arm_neon.h>
+#endif
+
 using namespace std;
 using namespace graphics;
 
@@ -1279,6 +1283,475 @@ void TextureCache::_loadDepthTexture(CachedTexture * _pTexture, u16* _pDest)
 }
 
 /*
+ * Fast scanline decoders for contiguous non-wrapping textures (tx == x for all x < width).
+*/
+#ifdef __NEON_OPT
+#ifndef __aarch64__
+static inline uint8x8_t lookup5To8_8(uint8x8_t idx5)
+{
+	const uint8x8x4_t lut = {{
+		vld1_u8(Five2Eight),
+		vld1_u8(Five2Eight + 8),
+		vld1_u8(Five2Eight + 16),
+		vld1_u8(Five2Eight + 24)
+	}};
+	return vtbl4_u8(lut, idx5);
+}
+#endif
+
+static inline uint8x16_t lookup16ByteTable(uint8x16_t table, uint8x16_t idx)
+{
+#ifdef __aarch64__
+	return vqtbl1q_u8(table, idx);
+#else
+	const uint8x8x2_t t = {{ vget_low_u8(table), vget_high_u8(table) }};
+	return vcombine_u8(vtbl2_u8(t, vget_low_u8(idx)), vtbl2_u8(t, vget_high_u8(idx)));
+#endif
+}
+#endif
+
+static bool decodeTextureFast(const CachedTexture& tmptex,
+	u32* pDest,
+	Parameter glInternalFormat,
+	GetTexelFunc GetTexel,
+	u16 line,
+	u16 clampTClamp,
+	u16 maskTMask)
+{
+	const u32 width = tmptex.width;
+	const u32 height = tmptex.height;
+	const u32 tMemMask = gDP.otherMode.textureLUT == G_TT_NONE ? 0x1FF : 0xFF;
+	const bool isRGBA8 = (glInternalFormat == internalcolorFormat::RGBA8);
+	u16* pDest16 = reinterpret_cast<u16*>(pDest);
+	const u8* tmem8 = reinterpret_cast<const u8*>(TMEM);
+
+	// CI4 (16-entry palette) - pre-convert palette once per texture load
+	if ((GetTexel == GetCI4RGBA_RGBA8888 && isRGBA8) ||
+		(GetTexel == GetCI4IA_RGBA8888 && isRGBA8)) {
+		const bool isRGBA = (GetTexel == GetCI4RGBA_RGBA8888);
+		u32 pal32[16];
+		const u32 palBase = 0x100 + (tmptex.palette << 4);
+		for (u32 k = 0; k < 16; ++k) {
+			const u16 entry = static_cast<u16>(TMEM[(palBase + k) & 0x1FF] & 0xFFFF);
+			pal32[k] = isRGBA ? RGBA5551_RGBA8888(entry) : IA88_RGBA8888(entry);
+		}
+#ifdef __NEON_OPT
+		alignas(16) u8 palR[16], palG[16], palB[16], palA[16];
+		for (u32 k = 0; k < 16; ++k) {
+			palR[k] = static_cast<u8>(pal32[k]);
+			palG[k] = static_cast<u8>(pal32[k] >> 8);
+			palB[k] = static_cast<u8>(pal32[k] >> 16);
+			palA[k] = static_cast<u8>(pal32[k] >> 24);
+		}
+		const uint8x16_t vPalR = vld1q_u8(palR);
+		const uint8x16_t vPalG = vld1q_u8(palG);
+		const uint8x16_t vPalB = vld1q_u8(palB);
+		const uint8x16_t vPalA = vld1q_u8(palA);
+		const uint8x8_t vMask0F = vdup_n_u8(0x0F);
+#endif
+		for (u32 y = 0; y < height; ++y) {
+			const u16 ty = min(static_cast<u16>(y), clampTClamp) & maskTMask;
+			const u16 tmemOffset = (tmptex.tMem + line * ty) & tMemMask;
+			const u32 base = static_cast<u32>(tmemOffset) << 3;
+			const u32 rowXor = (ty & 1) ? 4u : 0u;
+			u32* dstRow = pDest + y * width;
+			u32 x = 0;
+#ifdef __NEON_OPT
+			for (; x + 16 <= width && base + (x >> 1) + 8 <= 0x1000u; x += 16) {
+				uint8x8_t raw = vld1_u8(tmem8 + base + (x >> 1));
+				if (rowXor)
+					raw = vreinterpret_u8_u32(vrev64_u32(vreinterpret_u32_u8(raw)));
+				uint8x8_t hi = vshr_n_u8(raw, 4);
+				uint8x8_t lo = vand_u8(raw, vMask0F);
+				uint8x8x2_t z = vzip_u8(hi, lo);
+				uint8x16_t idx = vcombine_u8(z.val[0], z.val[1]);
+				uint8x16x4_t out = {{
+					lookup16ByteTable(vPalR, idx),
+					lookup16ByteTable(vPalG, idx),
+					lookup16ByteTable(vPalB, idx),
+					lookup16ByteTable(vPalA, idx)
+				}};
+				vst4q_u8(reinterpret_cast<u8*>(dstRow + x), out);
+			}
+#endif
+			for (; x < width; ++x) {
+				const u8 b = tmem8[(base + ((x >> 1) ^ rowXor)) & 0xFFF];
+				dstRow[x] = pal32[(x & 1) ? (b & 0x0F) : (b >> 4)];
+			}
+		}
+		return true;
+	}
+
+	if ((GetTexel == GetCI4RGBA_RGBA5551 && !isRGBA8) ||
+		(GetTexel == GetCI4IA_RGBA4444 && !isRGBA8)) {
+		const bool isRGBA = (GetTexel == GetCI4RGBA_RGBA5551);
+		u16 pal16[16];
+		const u32 palBase = 0x100 + (tmptex.palette << 4);
+		for (u32 k = 0; k < 16; ++k) {
+			const u16 entry = static_cast<u16>(TMEM[(palBase + k) & 0x1FF] & 0xFFFF);
+			pal16[k] = isRGBA ? RGBA5551_RGBA5551(entry) : IA88_RGBA4444(entry);
+		}
+#ifdef __NEON_OPT
+		alignas(16) u8 palLo[16], palHi[16];
+		for (u32 k = 0; k < 16; ++k) {
+			palLo[k] = static_cast<u8>(pal16[k]);
+			palHi[k] = static_cast<u8>(pal16[k] >> 8);
+		}
+		const uint8x16_t vPalLo = vld1q_u8(palLo);
+		const uint8x16_t vPalHi = vld1q_u8(palHi);
+		const uint8x8_t vMask0F = vdup_n_u8(0x0F);
+#endif
+		for (u32 y = 0; y < height; ++y) {
+			const u16 ty = min(static_cast<u16>(y), clampTClamp) & maskTMask;
+			const u16 tmemOffset = (tmptex.tMem + line * ty) & tMemMask;
+			const u32 base = static_cast<u32>(tmemOffset) << 3;
+			const u32 rowXor = (ty & 1) ? 4u : 0u;
+			u16* dstRow = pDest16 + y * width;
+			u32 x = 0;
+#ifdef __NEON_OPT
+			for (; x + 16 <= width && base + (x >> 1) + 8 <= 0x1000u; x += 16) {
+				uint8x8_t raw = vld1_u8(tmem8 + base + (x >> 1));
+				if (rowXor)
+					raw = vreinterpret_u8_u32(vrev64_u32(vreinterpret_u32_u8(raw)));
+				uint8x8_t hi = vshr_n_u8(raw, 4);
+				uint8x8_t lo = vand_u8(raw, vMask0F);
+				uint8x8x2_t z = vzip_u8(hi, lo);
+				uint8x16_t idx = vcombine_u8(z.val[0], z.val[1]);
+				uint8x16x2_t out = {{
+					lookup16ByteTable(vPalLo, idx),
+					lookup16ByteTable(vPalHi, idx)
+				}};
+				vst2q_u8(reinterpret_cast<u8*>(dstRow + x), out);
+			}
+#endif
+			for (; x < width; ++x) {
+				const u8 b = tmem8[(base + ((x >> 1) ^ rowXor)) & 0xFFF];
+				dstRow[x] = pal16[(x & 1) ? (b & 0x0F) : (b >> 4)];
+			}
+		}
+		return true;
+	}
+
+	// CI8 (256-entry palette) - pre-convert palette once per texture load
+	if ((GetTexel == GetCI8RGBA_RGBA8888 && isRGBA8) ||
+		(GetTexel == GetCI8IA_RGBA8888 && isRGBA8)) {
+		const bool isRGBA = (GetTexel == GetCI8RGBA_RGBA8888);
+		u32 pal32[256];
+		for (u32 k = 0; k < 256; ++k) {
+			const u16 entry = static_cast<u16>(TMEM[0x100 + k] & 0xFFFF);
+			pal32[k] = isRGBA ? RGBA5551_RGBA8888(entry) : IA88_RGBA8888(entry);
+		}
+		for (u32 y = 0; y < height; ++y) {
+			const u16 ty = min(static_cast<u16>(y), clampTClamp) & maskTMask;
+			const u16 tmemOffset = (tmptex.tMem + line * ty) & tMemMask;
+			const u32 base = static_cast<u32>(tmemOffset) << 3;
+			const u32 rowXor = (ty & 1) ? 4u : 0u;
+			u32* dstRow = pDest + y * width;
+			u32 x = 0;
+			if (rowXor == 0) {
+				for (; x + 8 <= width && base + x + 8 <= 0x1000u; x += 8) {
+					const u8* s = tmem8 + base + x;
+					dstRow[x + 0] = pal32[s[0]];
+					dstRow[x + 1] = pal32[s[1]];
+					dstRow[x + 2] = pal32[s[2]];
+					dstRow[x + 3] = pal32[s[3]];
+					dstRow[x + 4] = pal32[s[4]];
+					dstRow[x + 5] = pal32[s[5]];
+					dstRow[x + 6] = pal32[s[6]];
+					dstRow[x + 7] = pal32[s[7]];
+				}
+			} else {
+				for (; x + 8 <= width && base + x + 8 <= 0x1000u; x += 8) {
+					const u8* s = tmem8 + base + x;
+					dstRow[x + 0] = pal32[s[4]];
+					dstRow[x + 1] = pal32[s[5]];
+					dstRow[x + 2] = pal32[s[6]];
+					dstRow[x + 3] = pal32[s[7]];
+					dstRow[x + 4] = pal32[s[0]];
+					dstRow[x + 5] = pal32[s[1]];
+					dstRow[x + 6] = pal32[s[2]];
+					dstRow[x + 7] = pal32[s[3]];
+				}
+			}
+			for (; x < width; ++x)
+				dstRow[x] = pal32[tmem8[(base + (x ^ rowXor)) & 0xFFF]];
+		}
+		return true;
+	}
+
+	if ((GetTexel == GetCI8RGBA_RGBA5551 && !isRGBA8) ||
+		(GetTexel == GetCI8IA_RGBA4444 && !isRGBA8)) {
+		const bool isRGBA = (GetTexel == GetCI8RGBA_RGBA5551);
+		u16 pal16[256];
+		for (u32 k = 0; k < 256; ++k) {
+			const u16 entry = static_cast<u16>(TMEM[0x100 + k] & 0xFFFF);
+			pal16[k] = isRGBA ? RGBA5551_RGBA5551(entry) : IA88_RGBA4444(entry);
+		}
+		for (u32 y = 0; y < height; ++y) {
+			const u16 ty = min(static_cast<u16>(y), clampTClamp) & maskTMask;
+			const u16 tmemOffset = (tmptex.tMem + line * ty) & tMemMask;
+			const u32 base = static_cast<u32>(tmemOffset) << 3;
+			const u32 rowXor = (ty & 1) ? 4u : 0u;
+			u16* dstRow = pDest16 + y * width;
+			u32 x = 0;
+			if (rowXor == 0) {
+				for (; x + 8 <= width && base + x + 8 <= 0x1000u; x += 8) {
+					const u8* s = tmem8 + base + x;
+					dstRow[x + 0] = pal16[s[0]];
+					dstRow[x + 1] = pal16[s[1]];
+					dstRow[x + 2] = pal16[s[2]];
+					dstRow[x + 3] = pal16[s[3]];
+					dstRow[x + 4] = pal16[s[4]];
+					dstRow[x + 5] = pal16[s[5]];
+					dstRow[x + 6] = pal16[s[6]];
+					dstRow[x + 7] = pal16[s[7]];
+				}
+			} else {
+				for (; x + 8 <= width && base + x + 8 <= 0x1000u; x += 8) {
+					const u8* s = tmem8 + base + x;
+					dstRow[x + 0] = pal16[s[4]];
+					dstRow[x + 1] = pal16[s[5]];
+					dstRow[x + 2] = pal16[s[6]];
+					dstRow[x + 3] = pal16[s[7]];
+					dstRow[x + 4] = pal16[s[0]];
+					dstRow[x + 5] = pal16[s[1]];
+					dstRow[x + 6] = pal16[s[2]];
+					dstRow[x + 7] = pal16[s[3]];
+				}
+			}
+			for (; x < width; ++x)
+				dstRow[x] = pal16[tmem8[(base + (x ^ rowXor)) & 0xFFF]];
+		}
+		return true;
+	}
+
+#ifdef __NEON_OPT
+	const u16* tmem16 = reinterpret_cast<const u16*>(TMEM);
+	// RGBA5551 -> RGBA8888
+	if (GetTexel == GetRGBA5551_RGBA8888 && isRGBA8) {
+		const uint16x8_t vMask1F = vdupq_n_u16(0x1F);
+		const uint8x8_t vOne = vdup_n_u8(1);
+#ifdef __aarch64__
+		const uint8x16x2_t lut5 = {{ vld1q_u8(Five2Eight), vld1q_u8(Five2Eight + 16) }};
+#endif
+		for (u32 y = 0; y < height; ++y) {
+			const u16 ty = min(static_cast<u16>(y), clampTClamp) & maskTMask;
+			const u16 tmemOffset = (tmptex.tMem + line * ty) & tMemMask;
+			const u32 base = static_cast<u32>(tmemOffset) << 2;
+			const u32 rowXor = (ty & 1) ? 2u : 0u;
+			u32* dstRow = pDest + y * width;
+			u32 x = 0;
+			for (; x + 8 <= width && base + x + 8 <= 0x800u; x += 8) {
+				uint16x8_t raw = vld1q_u16(tmem16 + base + x);
+				if (rowXor)
+					raw = vreinterpretq_u16_u32(vrev64q_u32(vreinterpretq_u32_u16(raw)));
+				uint16x8_t col = vreinterpretq_u16_u8(vrev16q_u8(vreinterpretq_u8_u16(raw)));
+				uint8x8_t r5 = vmovn_u16(vshrq_n_u16(col, 11));
+				uint8x8_t g5 = vmovn_u16(vandq_u16(vshrq_n_u16(col, 6), vMask1F));
+				uint8x8_t b5 = vmovn_u16(vandq_u16(vshrq_n_u16(col, 1), vMask1F));
+				uint8x8_t a8 = vtst_u8(vmovn_u16(col), vOne);
+#ifdef __aarch64__
+				uint8x16_t rg8 = vqtbl2q_u8(lut5, vcombine_u8(r5, g5));
+				uint8x8_t r8 = vget_low_u8(rg8);
+				uint8x8_t g8 = vget_high_u8(rg8);
+				uint8x8_t b8 = vget_low_u8(vqtbl2q_u8(lut5, vcombine_u8(b5, b5)));
+#else
+				uint8x8_t r8 = lookup5To8_8(r5);
+				uint8x8_t g8 = lookup5To8_8(g5);
+				uint8x8_t b8 = lookup5To8_8(b5);
+#endif
+				uint8x8x4_t out = {{ r8, g8, b8, a8 }};
+				vst4_u8(reinterpret_cast<u8*>(dstRow + x), out);
+			}
+			for (; x < width; ++x)
+				dstRow[x] = RGBA5551_RGBA8888(tmem16[(base + (x ^ rowXor)) & 0x7FF]);
+		}
+		return true;
+	}
+
+	// RGBA5551 -> RGBA5551
+	if (GetTexel == GetRGBA5551_RGBA5551 && !isRGBA8) {
+		for (u32 y = 0; y < height; ++y) {
+			const u16 ty = min(static_cast<u16>(y), clampTClamp) & maskTMask;
+			const u16 tmemOffset = (tmptex.tMem + line * ty) & tMemMask;
+			const u32 base = static_cast<u32>(tmemOffset) << 2;
+			const u32 rowXor = (ty & 1) ? 2u : 0u;
+			u16* dstRow = pDest16 + y * width;
+			u32 x = 0;
+			for (; x + 8 <= width && base + x + 8 <= 0x800u; x += 8) {
+				uint16x8_t raw = vld1q_u16(tmem16 + base + x);
+				if (rowXor)
+					raw = vreinterpretq_u16_u32(vrev64q_u32(vreinterpretq_u32_u16(raw)));
+				uint16x8_t col = vreinterpretq_u16_u8(vrev16q_u8(vreinterpretq_u8_u16(raw)));
+				vst1q_u16(dstRow + x, col);
+			}
+			for (; x < width; ++x)
+				dstRow[x] = RGBA5551_RGBA5551(tmem16[(base + (x ^ rowXor)) & 0x7FF]);
+		}
+		return true;
+	}
+
+	// IA88 -> RGBA8888
+	if (GetTexel == GetIA88_RGBA8888 && isRGBA8) {
+		for (u32 y = 0; y < height; ++y) {
+			const u16 ty = min(static_cast<u16>(y), clampTClamp) & maskTMask;
+			const u16 tmemOffset = (tmptex.tMem + line * ty) & tMemMask;
+			const u32 base = static_cast<u32>(tmemOffset) << 2;
+			const u32 rowXor = (ty & 1) ? 2u : 0u;
+			u32* dstRow = pDest + y * width;
+			u32 x = 0;
+			for (; x + 8 <= width && base + x + 8 <= 0x800u; x += 8) {
+				uint8x16_t raw = vld1q_u8(reinterpret_cast<const u8*>(tmem16 + base + x));
+				if (rowXor)
+					raw = vreinterpretq_u8_u32(vrev64q_u32(vreinterpretq_u32_u8(raw)));
+				uint8x8x2_t ia = vuzp_u8(vget_low_u8(raw), vget_high_u8(raw));
+				uint8x8x4_t out = {{ ia.val[0], ia.val[0], ia.val[0], ia.val[1] }};
+				vst4_u8(reinterpret_cast<u8*>(dstRow + x), out);
+			}
+			for (; x < width; ++x)
+				dstRow[x] = IA88_RGBA8888(tmem16[(base + (x ^ rowXor)) & 0x7FF]);
+		}
+		return true;
+	}
+
+	// IA44 -> RGBA8888
+	if (GetTexel == GetIA44_RGBA8888 && isRGBA8) {
+		const uint8x16_t vMask0F = vdupq_n_u8(0x0F);
+		for (u32 y = 0; y < height; ++y) {
+			const u16 ty = min(static_cast<u16>(y), clampTClamp) & maskTMask;
+			const u16 tmemOffset = (tmptex.tMem + line * ty) & tMemMask;
+			const u32 base = static_cast<u32>(tmemOffset) << 3;
+			const u32 rowXor = (ty & 1) ? 4u : 0u;
+			u32* dstRow = pDest + y * width;
+			u32 x = 0;
+			for (; x + 16 <= width && base + x + 16 <= 0x1000u; x += 16) {
+				uint8x16_t raw = vld1q_u8(tmem8 + base + x);
+				if (rowXor)
+					raw = vreinterpretq_u8_u32(vrev64q_u32(vreinterpretq_u32_u8(raw)));
+				uint8x16_t hi = vshrq_n_u8(raw, 4);
+				uint8x16_t i8 = vorrq_u8(vshlq_n_u8(hi, 4), hi);
+				uint8x16_t lo = vandq_u8(raw, vMask0F);
+				uint8x16_t a8 = vorrq_u8(vshlq_n_u8(lo, 4), lo);
+				uint8x16x4_t out = {{ i8, i8, i8, a8 }};
+				vst4q_u8(reinterpret_cast<u8*>(dstRow + x), out);
+			}
+			for (; x < width; ++x)
+				dstRow[x] = IA44_RGBA8888(tmem8[(base + (x ^ rowXor)) & 0xFFF]);
+		}
+		return true;
+	}
+
+	// IA44 -> RGBA4444
+	if (GetTexel == GetIA44_RGBA4444 && !isRGBA8) {
+		const uint8x16_t vMaskF0 = vdupq_n_u8(0xF0);
+		for (u32 y = 0; y < height; ++y) {
+			const u16 ty = min(static_cast<u16>(y), clampTClamp) & maskTMask;
+			const u16 tmemOffset = (tmptex.tMem + line * ty) & tMemMask;
+			const u32 base = static_cast<u32>(tmemOffset) << 3;
+			const u32 rowXor = (ty & 1) ? 4u : 0u;
+			u16* dstRow = pDest16 + y * width;
+			u32 x = 0;
+			for (; x + 16 <= width && base + x + 16 <= 0x1000u; x += 16) {
+				uint8x16_t raw = vld1q_u8(tmem8 + base + x);
+				if (rowXor)
+					raw = vreinterpretq_u8_u32(vrev64q_u32(vreinterpretq_u32_u8(raw)));
+				uint8x16_t hi = vorrq_u8(vandq_u8(raw, vMaskF0), vshrq_n_u8(raw, 4));
+				uint8x16x2_t out = {{ raw, hi }};
+				vst2q_u8(reinterpret_cast<u8*>(dstRow + x), out);
+			}
+			for (; x < width; ++x)
+				dstRow[x] = IA44_RGBA4444(tmem8[(base + (x ^ rowXor)) & 0xFFF]);
+		}
+		return true;
+	}
+
+	// I8 -> RGBA8888
+	if (GetTexel == GetI8_RGBA8888 && isRGBA8) {
+		for (u32 y = 0; y < height; ++y) {
+			const u16 ty = min(static_cast<u16>(y), clampTClamp) & maskTMask;
+			const u16 tmemOffset = (tmptex.tMem + line * ty) & tMemMask;
+			const u32 base = static_cast<u32>(tmemOffset) << 3;
+			const u32 rowXor = (ty & 1) ? 4u : 0u;
+			u32* dstRow = pDest + y * width;
+			u32 x = 0;
+			for (; x + 16 <= width && base + x + 16 <= 0x1000u; x += 16) {
+				uint8x16_t raw = vld1q_u8(tmem8 + base + x);
+				if (rowXor)
+					raw = vreinterpretq_u8_u32(vrev64q_u32(vreinterpretq_u32_u8(raw)));
+				uint8x16x4_t out = {{ raw, raw, raw, raw }};
+				vst4q_u8(reinterpret_cast<u8*>(dstRow + x), out);
+			}
+			for (; x < width; ++x)
+				dstRow[x] = I8_RGBA8888(tmem8[(base + (x ^ rowXor)) & 0xFFF]);
+		}
+		return true;
+	}
+
+	// I4 -> RGBA8888
+	if (GetTexel == GetI4_RGBA8888 && isRGBA8) {
+		const uint8x8_t vMask0F = vdup_n_u8(0x0F);
+		for (u32 y = 0; y < height; ++y) {
+			const u16 ty = min(static_cast<u16>(y), clampTClamp) & maskTMask;
+			const u16 tmemOffset = (tmptex.tMem + line * ty) & tMemMask;
+			const u32 base = static_cast<u32>(tmemOffset) << 3;
+			const u32 rowXor = (ty & 1) ? 4u : 0u;
+			u32* dstRow = pDest + y * width;
+			u32 x = 0;
+			for (; x + 16 <= width && base + (x >> 1) + 8 <= 0x1000u; x += 16) {
+				uint8x8_t raw = vld1_u8(tmem8 + base + (x >> 1));
+				if (rowXor)
+					raw = vreinterpret_u8_u32(vrev64_u32(vreinterpret_u32_u8(raw)));
+				uint8x8_t hi = vshr_n_u8(raw, 4);
+				uint8x8_t lo = vand_u8(raw, vMask0F);
+				uint8x8x2_t z = vzip_u8(hi, lo);
+				uint8x16_t idx = vcombine_u8(z.val[0], z.val[1]);
+				uint8x16_t c = vorrq_u8(vshlq_n_u8(idx, 4), idx);
+				uint8x16x4_t out = {{ c, c, c, c }};
+				vst4q_u8(reinterpret_cast<u8*>(dstRow + x), out);
+			}
+			for (; x < width; ++x) {
+				const u8 b = tmem8[(base + ((x >> 1) ^ rowXor)) & 0xFFF];
+				dstRow[x] = I4_RGBA8888((x & 1) ? (b & 0x0F) : (b >> 4));
+			}
+		}
+		return true;
+	}
+
+	// I4 -> RGBA4444
+	if (GetTexel == GetI4_RGBA4444 && !isRGBA8) {
+		const uint8x8_t vMask0F = vdup_n_u8(0x0F);
+		for (u32 y = 0; y < height; ++y) {
+			const u16 ty = min(static_cast<u16>(y), clampTClamp) & maskTMask;
+			const u16 tmemOffset = (tmptex.tMem + line * ty) & tMemMask;
+			const u32 base = static_cast<u32>(tmemOffset) << 3;
+			const u32 rowXor = (ty & 1) ? 4u : 0u;
+			u16* dstRow = pDest16 + y * width;
+			u32 x = 0;
+			for (; x + 16 <= width && base + (x >> 1) + 8 <= 0x1000u; x += 16) {
+				uint8x8_t raw = vld1_u8(tmem8 + base + (x >> 1));
+				if (rowXor)
+					raw = vreinterpret_u8_u32(vrev64_u32(vreinterpret_u32_u8(raw)));
+				uint8x8_t hi = vshr_n_u8(raw, 4);
+				uint8x8_t lo = vand_u8(raw, vMask0F);
+				uint8x8x2_t z = vzip_u8(hi, lo);
+				uint8x16_t idx = vcombine_u8(z.val[0], z.val[1]);
+				uint8x16_t c = vorrq_u8(vshlq_n_u8(idx, 4), idx);
+				uint8x16x2_t out = {{ c, c }};
+				vst2q_u8(reinterpret_cast<u8*>(dstRow + x), out);
+			}
+			for (; x < width; ++x) {
+				const u8 b = tmem8[(base + ((x >> 1) ^ rowXor)) & 0xFFF];
+				dstRow[x] = I4_RGBA4444((x & 1) ? (b & 0x0F) : (b >> 4));
+			}
+		}
+		return true;
+	}
+#endif
+
+	return false;
+}
+
+/*
  * Worker function for _load
 */
 void TextureCache::_getTextureDestData(CachedTexture& tmptex,
@@ -1308,6 +1781,10 @@ void TextureCache::_getTextureDestData(CachedTexture& tmptex,
 		maskTMask = 0xFFFF;
 	}
 
+	const bool linearS = (tmptex.width > 0) &&
+		(static_cast<u32>(tmptex.width - 1) <= clampSClamp) &&
+		(static_cast<u32>(tmptex.width - 1) <= maskSMask);
+
 	if (tmptex.size == G_IM_SIZ_32b) {
 		const u16 * tmem16 = (u16*)TMEM;
 		const u32 tbase = tmptex.tMem << 2;
@@ -1335,7 +1812,28 @@ void TextureCache::_getTextureDestData(CachedTexture& tmptex,
 			u32 tline = tbase + line32 * ty;
 			u32 xorval = (ty & 1) ? 3 : 1;
 
-			for (x = 0; x < tmptex.width; ++x) {
+			x = 0;
+#ifdef __NEON_OPT
+			if (linearS && (tline & 3) == 0) {
+				const u32 baseAddr = tline & 0x3FF;
+				for (; x + 8 <= tmptex.width && baseAddr + x + 8 <= 0x400u; x += 8) {
+					uint8x16_t rawGR = vld1q_u8(reinterpret_cast<const u8*>(tmem16 + baseAddr + x));
+					uint8x16_t rawAB = vld1q_u8(reinterpret_cast<const u8*>(tmem16 + ((baseAddr + x) | 0x400u)));
+					uint16x8_t vGR, vAB;
+					if (xorval == 1) {
+						vGR = vreinterpretq_u16_u8(vrev32q_u8(rawGR));
+						vAB = vreinterpretq_u16_u8(vrev32q_u8(rawAB));
+					} else {
+						vGR = vreinterpretq_u16_u8(vrev64q_u8(rawGR));
+						vAB = vreinterpretq_u16_u8(vrev64q_u8(rawAB));
+					}
+					uint16x8x2_t out = {{ vGR, vAB }};
+					vst2q_u16(reinterpret_cast<u16*>(pDest + j), out);
+					j += 8;
+				}
+			}
+#endif
+			for (; x < tmptex.width; ++x) {
 				tx = min(x, clampSClamp) & maskSMask;
 
 				u32 taddr = ((tline + tx) ^ xorval) & 0x3ff;
@@ -1355,6 +1853,9 @@ void TextureCache::_getTextureDestData(CachedTexture& tmptex,
 			}
 		}
 	} else {
+		if (linearS && decodeTextureFast(tmptex, pDest, glInternalFormat, GetTexel, *pLine, clampTClamp, maskTMask))
+			return;
+
 		j = 0;
 		const u32 tMemMask = gDP.otherMode.textureLUT == G_TT_NONE ? 0x1FF : 0xFF;
 		for (y = 0; y < tmptex.height; ++y) {

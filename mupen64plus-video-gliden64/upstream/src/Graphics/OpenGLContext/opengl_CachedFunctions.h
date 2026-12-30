@@ -270,10 +270,12 @@ namespace opengl {
 		TextureParams * getTexParams();
 
 	private:
+		static constexpr size_t EnableCacheSize = 8;
 		typedef std::unordered_map<u32, CachedEnable> EnableParameters;
 
 		TextureParams m_texparams;
-		EnableParameters m_enables;
+		std::array<CachedEnable, EnableCacheSize> m_enables;
+		EnableParameters m_enablesFallback;
 		CachedBindTexture m_bindTexture;
 		CachedBindFramebuffer m_bindFramebuffer;
 		CachedBindRenderbuffer m_bindRenderbuffer;

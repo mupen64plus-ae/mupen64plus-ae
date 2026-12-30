@@ -65,7 +65,8 @@ namespace opengl {
 
 		void _initBuffer(Buffer & _buffer, GLuint _bufSize);
 		bool _updateBuffer(Buffer & _buffer, u32 _count, u32 _dataSize, const void * _data);
-		void _convertFromSPVertex(bool _flatColors, u32 _count, const SPVertex * _data);
+		bool _updateVertexBufferFromSPVertex(Buffer & _buffer, bool _flatColors, u32 _count, const SPVertex * _data);
+		static void _convertFromSPVertex(bool _flatColors, u32 _count, const SPVertex * _data, Vertex * _dst);
 
 		const GLInfo & m_glInfo;
 		CachedVertexAttribArray * m_cachedAttribArray;

@@ -2,6 +2,7 @@
 #define DepthBufferToRDRAM_H
 
 #include <memory>
+#include <vector>
 #include <Graphics/ObjectHandle.h>
 
 namespace graphics {
@@ -38,6 +39,7 @@ private:
 	CachedTexture * m_pColorTexture;
 	CachedTexture * m_pDepthTexture;
 	FrameBuffer * m_pCurFrameBuffer;
+	std::vector<f32> m_srcBuf;
 };
 
 #endif // DepthBufferToRDRAM_H

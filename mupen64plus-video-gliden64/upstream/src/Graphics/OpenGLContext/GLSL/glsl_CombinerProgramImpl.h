@@ -16,6 +16,7 @@ namespace glsl {
 	public:
 		virtual ~UniformGroup() {}
 		virtual void update(bool _force) = 0;
+		virtual bool isImmutable() const { return false; }
 	};
 
 	typedef std::vector< std::unique_ptr<UniformGroup> > UniformGroups;
@@ -49,6 +50,7 @@ namespace glsl {
 		opengl::CachedUseProgram * m_useProgram;
 		CombinerInputs m_inputs;
 		UniformGroups m_uniforms;
+		UniformGroups m_immutableUniforms;
 	};
 
 }

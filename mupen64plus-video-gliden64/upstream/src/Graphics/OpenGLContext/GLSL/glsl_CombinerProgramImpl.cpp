@@ -19,8 +19,14 @@ CombinerProgramImpl::CombinerProgramImpl(const CombinerKey & _key,
 , m_program(_program)
 , m_useProgram(_useProgram)
 , m_inputs(_inputs)
-, m_uniforms(std::move(_uniforms))
 {
+	m_uniforms.reserve(_uniforms.size());
+	for (auto & u : _uniforms) {
+		if (u->isImmutable())
+			m_immutableUniforms.push_back(std::move(u));
+		else
+			m_uniforms.push_back(std::move(u));
+	}
 }
 
 
@@ -40,8 +46,12 @@ void CombinerProgramImpl::update(bool _force)
 	_force |= m_bNeedUpdate;
 	m_bNeedUpdate = false;
 	m_useProgram->useProgram(m_program);
-	for (auto it = m_uniforms.begin(); it != m_uniforms.end(); ++it)
-		(*it)->update(_force);
+	if (_force) {
+		for (auto & u : m_immutableUniforms)
+			u->update(true);
+	}
+	for (auto & u : m_uniforms)
+		u->update(_force);
 }
 
 const CombinerKey & CombinerProgramImpl::getKey() const

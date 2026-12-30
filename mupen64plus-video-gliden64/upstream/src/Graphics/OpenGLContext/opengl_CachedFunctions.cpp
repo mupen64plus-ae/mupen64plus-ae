@@ -182,11 +182,17 @@ void CachedTextureUnpackAlignment::setTextureUnpackAlignment(s32 _param)
 /*---------------CachedFunctions-------------*/
 
 CachedFunctions::CachedFunctions(const GLInfo & _glinfo)
+: m_enables{{
+	CachedEnable(enable::BLEND),
+	CachedEnable(enable::CULL_FACE),
+	CachedEnable(enable::DEPTH_TEST),
+	CachedEnable(_glinfo.isGLESX ? Parameter() : enable::DEPTH_CLAMP),
+	CachedEnable(enable::CLIP_DISTANCE0),
+	CachedEnable(enable::DITHER),
+	CachedEnable(enable::POLYGON_OFFSET_FILL),
+	CachedEnable(enable::SCISSOR_TEST)
+}}
 {
-	if (_glinfo.isGLESX) {
-		// Disable parameters, not avalible for GLESX
-		m_enables.emplace(GL_DEPTH_CLAMP, Parameter());
-	}
 }
 
 CachedFunctions::~CachedFunctions()
@@ -195,7 +201,9 @@ CachedFunctions::~CachedFunctions()
 
 void CachedFunctions::reset()
 {
-	for (auto it : m_enables)
+	for (auto & enable : m_enables)
+		enable.reset();
+	for (auto & it : m_enablesFallback)
 		it.second.reset();
 
 	m_texparams.clear();
@@ -209,6 +217,7 @@ void CachedFunctions::reset()
 	m_viewport.reset();
 	m_scissor.reset();
 	m_blending.reset();
+	m_blendingseparate.reset();
 	m_blendColor.reset();
 	m_clearColor.reset();
 	m_attribArray.reset();
@@ -218,9 +227,22 @@ void CachedFunctions::reset()
 CachedEnable * CachedFunctions::getCachedEnable(Parameter _parameter)
 {
 	const u32 key(_parameter);
-	auto it = m_enables.find(key);
-	if (it == m_enables.end()) {
-		auto res = m_enables.emplace(key, _parameter);
+	switch (key) {
+	case GL_BLEND:               return &m_enables[0];
+	case GL_CULL_FACE:           return &m_enables[1];
+	case GL_DEPTH_TEST:          return &m_enables[2];
+	case GL_DEPTH_CLAMP:         return &m_enables[3];
+	case GL_CLIP_DISTANCE0:      return &m_enables[4];
+	case GL_DITHER:              return &m_enables[5];
+	case GL_POLYGON_OFFSET_FILL: return &m_enables[6];
+	case GL_SCISSOR_TEST:        return &m_enables[7];
+	default:
+		break;
+	}
+
+	auto it = m_enablesFallback.find(key);
+	if (it == m_enablesFallback.end()) {
+		auto res = m_enablesFallback.emplace(key, _parameter);
 		if (res.second)
 			return &(res.first->second);
 		return nullptr;

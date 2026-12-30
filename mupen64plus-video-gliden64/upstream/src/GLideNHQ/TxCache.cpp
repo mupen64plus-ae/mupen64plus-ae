@@ -103,7 +103,7 @@ private:
 	uint64 _cacheLimit;
 	uint64 _totalSize;
 
-	using Cache = std::multimap<uint64, TXCACHE*>;
+	using Cache = std::unordered_multimap<uint64, TXCACHE*>;
 	Cache _cache;
 	Cache::const_iterator find(Checksum checksum, N64FormatSize n64FmtSz) const;
 	std::list<uint64> _cachelist;
@@ -241,7 +241,7 @@ bool TxMemoryCache::add(Checksum checksum, GHQTexInfo* info, int dataSize)
 		txCache->it = --(_cachelist.end());
 	}
 	/* _cache[checksum] = txCache; */
-	_cache.insert(std::map<uint64, TXCACHE*>::value_type(checksum, txCache));
+	_cache.insert(Cache::value_type(checksum, txCache));
 
 #ifdef DEBUG
 	DBG_INFO(80, wst("[%5d] added!! crc:%08X %08X %d x %d gfmt:%x total:%.02fmb\n"),

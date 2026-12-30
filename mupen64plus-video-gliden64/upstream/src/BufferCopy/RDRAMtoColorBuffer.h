@@ -46,6 +46,7 @@ private:
 	FrameBuffer * m_pCurBuffer;
 	CachedTexture * m_pTexture;
 	std::vector<u32> m_vecAddress;
+	std::vector<u8> m_floatTempBuf;
 	u8* m_pbuf;
 };
 

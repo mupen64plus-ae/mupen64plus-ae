@@ -19,6 +19,10 @@
 #include <Graphics/PixelBuffer.h>
 #include <DisplayWindow.h>
 
+#ifdef __NEON_OPT
+#include <arm_neon.h>
+#endif
+
 using namespace graphics;
 
 #define DEPTH_TEX_WIDTH 640
@@ -145,6 +149,8 @@ void DepthBufferToRDRAM::destroy() {
 		m_pDepthTexture = nullptr;
 	}
 	m_pbuf.reset();
+	m_srcBuf.clear();
+	m_srcBuf.shrink_to_fit();
 }
 
 bool DepthBufferToRDRAM::_prepareCopy(u32& _startAddress, bool _copyChunk)
@@ -209,6 +215,20 @@ bool DepthBufferToRDRAM::_prepareCopy(u32& _startAddress, bool _copyChunk)
 	return true;
 }
 
+#ifdef __NEON_OPT
+static inline uint16x4_t encodeN64Depth4(uint32x4_t idx)
+{
+	const uint32x4_t inv = vshlq_n_u32(vmvnq_u32(idx), 14);
+	const uint32x4_t lz = vclzq_u32(inv);
+	const uint32x4_t exp = vminq_u32(lz, vdupq_n_u32(7));
+	const uint32x4_t expCap6 = vminq_u32(exp, vdupq_n_u32(6));
+	const int32x4_t negShift = vsubq_s32(vreinterpretq_s32_u32(expCap6), vdupq_n_s32(6));
+	const uint32x4_t mantissa = vandq_u32(vshlq_u32(idx, negShift), vdupq_n_u32(0x7FF));
+	const uint32x4_t encoded = vshlq_n_u32(vorrq_u32(vshlq_n_u32(exp, 11), mantissa), 2);
+	return vmovn_u32(encoded);
+}
+#endif
+
 u16 DepthBufferToRDRAM::_FloatToUInt16(f32 _z, u32 x, u32 y)
 {
 	static const u16 * const zLUT = depthBufferList().getZLUT();
@@ -254,9 +274,61 @@ bool DepthBufferToRDRAM::_copy(u32 _startAddress, u32 _endAddress)
 	f32 * ptr_src = (f32*)pixelData;
 	u16 *ptr_dst = (u16*)(RDRAM + _startAddress);
 
-	std::vector<f32> srcBuf(width * height);
-	memcpy(srcBuf.data(), ptr_src, width * height * sizeof(f32));
-	writeToRdram<f32, u16>(srcBuf.data(),
+	const size_t totalPixels = static_cast<size_t>(width) * height;
+	if (m_srcBuf.size() < totalPixels)
+		m_srcBuf.resize(totalPixels);
+	memcpy(m_srcBuf.data(), ptr_src, totalPixels * sizeof(f32));
+
+#ifdef __NEON_OPT
+	{
+		const f32 * src = m_srcBuf.data();
+		u16 * dst = ptr_dst;
+		u32 pixelsRemaining = numPixels;
+		u32 chunkStart = ((_startAddress - pDepthBuffer->m_address) >> (G_IM_SIZ_16b - 1)) % width;
+		if (chunkStart % 2 != 0) {
+			--chunkStart;
+			--dst;
+			++pixelsRemaining;
+		}
+
+		u32 numStored = 0;
+		u32 y = 0;
+		if (chunkStart > 0) {
+			for (u32 x = chunkStart; x < width; ++x) {
+				dst[numStored ^ 1] = _FloatToUInt16(src[x], x, y);
+				++numStored;
+			}
+			++y;
+			dst += numStored;
+		}
+
+		const float32x4_t vZero = vdupq_n_f32(0.0f);
+		const float32x4_t vOne = vdupq_n_f32(1.0f);
+		const float32x4_t vHalf = vdupq_n_f32(0.5f);
+		const uint32x4_t vMaxIdx = vdupq_n_u32(0x3FFFF);
+		u32 dsty = 0;
+		for (; y < height && numStored < pixelsRemaining; ++y, ++dsty) {
+			const u32 rowCount = std::min(width, pixelsRemaining - numStored);
+			const f32 * srcRow = src + y * width;
+			const u32 dstRowBase = dsty * width;
+			u32 x = 0;
+			if ((dstRowBase & 1) == 0) {
+				u16 * dstRow = dst + dstRowBase;
+				for (; x + 4 <= rowCount; x += 4) {
+					const float32x4_t z = vminq_f32(vmaxq_f32(vld1q_f32(srcRow + x), vZero), vOne);
+					const uint32x4_t idx = vminq_u32(
+						vcvtq_u32_f32(vaddq_f32(vmulq_n_f32(z, 262144.0f), vHalf)),
+						vMaxIdx);
+					vst1_u16(dstRow + x, vrev32_u16(encodeN64Depth4(idx)));
+				}
+			}
+			for (; x < rowCount; ++x)
+				dst[(x + dstRowBase) ^ 1] = _FloatToUInt16(srcRow[x], x, y);
+			numStored += rowCount;
+		}
+	}
+#else
+	writeToRdram<f32, u16>(m_srcBuf.data(),
 						   ptr_dst,
 						   &DepthBufferToRDRAM::_FloatToUInt16,
 						   dummyTester<f32>,
@@ -267,6 +339,7 @@ bool DepthBufferToRDRAM::_copy(u32 _startAddress, u32 _endAddress)
 						   _startAddress,
 						   pDepthBuffer->m_address,
 						   G_IM_SIZ_16b);
+#endif
 
 	pDepthBuffer->m_cleared = false;
 	FrameBuffer * pBuffer = frameBufferList().findBuffer(pDepthBuffer->m_address);

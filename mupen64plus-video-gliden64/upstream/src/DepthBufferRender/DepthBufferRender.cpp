@@ -21,6 +21,24 @@
 #include "DepthBuffer.h"
 #include "DepthBufferRender.h"
 
+#ifdef __NEON_OPT
+#include <arm_neon.h>
+
+static inline uint16x4_t encodeN64Depth4(int32x4_t vz)
+{
+	const int32x4_t clamped = vmaxq_s32(vz, vdupq_n_s32(0));
+	const uint32x4_t idx = vminq_u32(vshrq_n_u32(vreinterpretq_u32_s32(clamped), 13), vdupq_n_u32(0x3FFFF));
+	const uint32x4_t inv = vshlq_n_u32(vmvnq_u32(idx), 14);
+	const uint32x4_t lz = vclzq_u32(inv);
+	const uint32x4_t exp = vminq_u32(lz, vdupq_n_u32(7));
+	const uint32x4_t expCap6 = vminq_u32(exp, vdupq_n_u32(6));
+	const int32x4_t negShift = vsubq_s32(vreinterpretq_s32_u32(expCap6), vdupq_n_s32(6));
+	const uint32x4_t mantissa = vandq_u32(vshlq_u32(idx, negShift), vdupq_n_u32(0x7FF));
+	const uint32x4_t encoded = vshlq_n_u32(vorrq_u32(vshlq_n_u32(exp, 11), mantissa), 2);
+	return vmovn_u32(encoded);
+}
+#endif
+
 static vertexi * max_vtx;                   // Max y vertex (ending vertex)
 static vertexi * start_vtx, *end_vtx;      // First and last vertex in array
 static vertexi * right_vtx, *left_vtx;     // Current right and left vertex
@@ -225,8 +243,51 @@ void Rasterize(vertexi * vtx, int vertices, int dzdx)
 			int z = isumm(left_z, imul16(prestep, dzdx));
 
 			int shift = x1 + y1*depthBufferWidth;
+			int x = 0;
+#ifdef __NEON_OPT
+			if (width >= 4) {
+				if ((shift & 1) != 0) {
+					int trueZ = z / 8192;
+					if (trueZ < 0)
+						trueZ = 0;
+					u16 encodedZ = zLUT[trueZ];
+					int idx = shift ^ 1;
+					if (encodedZ < destptr[idx])
+						destptr[idx] = encodedZ;
+					z = isumm(z, dzdx);
+					x = 1;
+				}
+
+				const u32 udz = static_cast<u32>(dzdx);
+				u32 uz = static_cast<u32>(z);
+				const u32 zInit[4] = { uz, uz + udz, uz + udz * 2u, uz + udz * 3u };
+				uint32x4_t vz0 = vld1q_u32(zInit);
+				const uint32x4_t vStep4 = vdupq_n_u32(udz * 4u);
+				const uint32x4_t vStep8 = vdupq_n_u32(udz * 8u);
+
+				if (x + 8 <= width) {
+					uint32x4_t vz1 = vaddq_u32(vz0, vStep4);
+					for (; x + 8 <= width; x += 8) {
+						uint16x4_t e0 = encodeN64Depth4(vreinterpretq_s32_u32(vz0));
+						uint16x4_t e1 = encodeN64Depth4(vreinterpretq_s32_u32(vz1));
+						uint16x8_t encSwap = vrev32q_u16(vcombine_u16(e0, e1));
+						u16 * dst = destptr + shift + x;
+						vst1q_u16(dst, vminq_u16(encSwap, vld1q_u16(dst)));
+						vz0 = vaddq_u32(vz0, vStep8);
+						vz1 = vaddq_u32(vz1, vStep8);
+					}
+				}
+				for (; x + 4 <= width; x += 4) {
+					uint16x4_t encSwap = vrev32_u16(encodeN64Depth4(vreinterpretq_s32_u32(vz0)));
+					u16 * dst = destptr + shift + x;
+					vst1_u16(dst, vmin_u16(encSwap, vld1_u16(dst)));
+					vz0 = vaddq_u32(vz0, vStep4);
+				}
+				z = static_cast<int>(vgetq_lane_u32(vz0, 0));
+			}
+#endif
 			//draw to depth buffer
-			for (int x = 0; x < width; x++)	{
+			for (; x < width; x++)	{
 				int trueZ = z / 8192;
 				if (trueZ < 0)
 					trueZ = 0;

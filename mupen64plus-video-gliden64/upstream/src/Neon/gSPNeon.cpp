@@ -24,60 +24,73 @@
 
 using namespace std;
 
-void gSPTransformVertex4NEON(u32 v, float mtx[4][4])
+void gSPTransformVertex4NEON(u32 v, SPVertex * spVtx, float mtx[4][4])
 {
-    GraphicsDrawer & drawer = dwnd().getDrawer();
-    SPVertex & vtx0 = drawer.getVertex(v);
-    SPVertex & vtx1 = drawer.getVertex(v + 1);
-    SPVertex & vtx2 = drawer.getVertex(v + 2);
-    SPVertex & vtx3 = drawer.getVertex(v + 3);
-    
+    SPVertex & vtx0 = spVtx[v];
+    SPVertex & vtx1 = spVtx[v + 1];
+    SPVertex & vtx2 = spVtx[v + 2];
+    SPVertex & vtx3 = spVtx[v + 3];
+
     // Load vtx
-    float32x4x4_t _vtx;
-    _vtx.val[0] = vld1q_f32(&vtx0.x);
-    _vtx.val[1] = vld1q_f32(&vtx1.x);
-    _vtx.val[2] = vld1q_f32(&vtx2.x);
-    _vtx.val[3] = vld1q_f32(&vtx3.x);
+    float32x4_t v0 = vld1q_f32(&vtx0.x);
+    float32x4_t v1 = vld1q_f32(&vtx1.x);
+    float32x4_t v2 = vld1q_f32(&vtx2.x);
+    float32x4_t v3 = vld1q_f32(&vtx3.x);
 
     // Load mtx
-    float32x4x4_t _mtx;
-    _mtx.val[0] = vld1q_f32(mtx[0]);
-    _mtx.val[1] = vld1q_f32(mtx[1]);
-    _mtx.val[2] = vld1q_f32(mtx[2]);
-    _mtx.val[3] = vld1q_f32(mtx[3]);
+    float32x4_t m0 = vld1q_f32(mtx[0]);
+    float32x4_t m1 = vld1q_f32(mtx[1]);
+    float32x4_t m2 = vld1q_f32(mtx[2]);
+    float32x4_t m3 = vld1q_f32(mtx[3]);
 
-    float32x4x4_t _out;
-    
-    _out.val[0] = vmlaq_n_f32(_mtx.val[3], _mtx.val[0], _vtx.val[0][0]);
-    _out.val[1] = vmlaq_n_f32(_mtx.val[3], _mtx.val[0], _vtx.val[1][0]);
-    _out.val[2] = vmlaq_n_f32(_mtx.val[3], _mtx.val[0], _vtx.val[2][0]);
-    _out.val[3] = vmlaq_n_f32(_mtx.val[3], _mtx.val[0], _vtx.val[3][0]);
-    _out.val[0] = vmlaq_n_f32(_out.val[0], _mtx.val[1], _vtx.val[0][1]);
-    _out.val[1] = vmlaq_n_f32(_out.val[1], _mtx.val[1], _vtx.val[1][1]);
-    _out.val[2] = vmlaq_n_f32(_out.val[2], _mtx.val[1], _vtx.val[2][1]);
-    _out.val[3] = vmlaq_n_f32(_out.val[3], _mtx.val[1], _vtx.val[3][1]);
-    _out.val[0] = vmlaq_n_f32(_out.val[0], _mtx.val[2], _vtx.val[0][2]);
-    _out.val[1] = vmlaq_n_f32(_out.val[1], _mtx.val[2], _vtx.val[1][2]);
-    _out.val[2] = vmlaq_n_f32(_out.val[2], _mtx.val[2], _vtx.val[2][2]);
-    _out.val[3] = vmlaq_n_f32(_out.val[3], _mtx.val[2], _vtx.val[3][2]);
+    float32x4_t out0, out1, out2, out3;
+
+#ifdef __aarch64__
+    out0 = vfmaq_laneq_f32(m3, m0, v0, 0);
+    out1 = vfmaq_laneq_f32(m3, m0, v1, 0);
+    out2 = vfmaq_laneq_f32(m3, m0, v2, 0);
+    out3 = vfmaq_laneq_f32(m3, m0, v3, 0);
+
+    out0 = vfmaq_laneq_f32(out0, m1, v0, 1);
+    out1 = vfmaq_laneq_f32(out1, m1, v1, 1);
+    out2 = vfmaq_laneq_f32(out2, m1, v2, 1);
+    out3 = vfmaq_laneq_f32(out3, m1, v3, 1);
+
+    out0 = vfmaq_laneq_f32(out0, m2, v0, 2);
+    out1 = vfmaq_laneq_f32(out1, m2, v1, 2);
+    out2 = vfmaq_laneq_f32(out2, m2, v2, 2);
+    out3 = vfmaq_laneq_f32(out3, m2, v3, 2);
+#else
+    out0 = vmlaq_lane_f32(m3, m0, vget_low_f32(v0), 0);
+    out1 = vmlaq_lane_f32(m3, m0, vget_low_f32(v1), 0);
+    out2 = vmlaq_lane_f32(m3, m0, vget_low_f32(v2), 0);
+    out3 = vmlaq_lane_f32(m3, m0, vget_low_f32(v3), 0);
+
+    out0 = vmlaq_lane_f32(out0, m1, vget_low_f32(v0), 1);
+    out1 = vmlaq_lane_f32(out1, m1, vget_low_f32(v1), 1);
+    out2 = vmlaq_lane_f32(out2, m1, vget_low_f32(v2), 1);
+    out3 = vmlaq_lane_f32(out3, m1, vget_low_f32(v3), 1);
+
+    out0 = vmlaq_lane_f32(out0, m2, vget_high_f32(v0), 0);
+    out1 = vmlaq_lane_f32(out1, m2, vget_high_f32(v1), 0);
+    out2 = vmlaq_lane_f32(out2, m2, vget_high_f32(v2), 0);
+    out3 = vmlaq_lane_f32(out3, m2, vget_high_f32(v3), 0);
+#endif
 
     // Store vtx data
-    vst1q_f32(&vtx0.x, _out.val[0]);
-    vst1q_f32(&vtx1.x, _out.val[1]);
-    vst1q_f32(&vtx2.x, _out.val[2]);
-    vst1q_f32(&vtx3.x, _out.val[3]);
+    vst1q_f32(&vtx0.x, out0);
+    vst1q_f32(&vtx1.x, out1);
+    vst1q_f32(&vtx2.x, out2);
+    vst1q_f32(&vtx3.x, out3);
 }
 
-void gSPBillboardVertex4NEON(u32 v)
+void gSPBillboardVertex4NEON(u32 v, SPVertex * spVtx)
 {
-    GraphicsDrawer & drawer = dwnd().getDrawer();
-
-    SPVertex & vtx = drawer.getVertex(0);
-
-    SPVertex & vtx0 = drawer.getVertex(v);
-    SPVertex & vtx1 = drawer.getVertex(v+1);
-    SPVertex & vtx2 = drawer.getVertex(v+2);
-    SPVertex & vtx3 = drawer.getVertex(v+3);
+    SPVertex & vtx = spVtx[0];
+    SPVertex & vtx0 = spVtx[v];
+    SPVertex & vtx1 = spVtx[v + 1];
+    SPVertex & vtx2 = spVtx[v + 2];
+    SPVertex & vtx3 = spVtx[v + 3];
 
     // Load vtx[0]
     float32x4_t _vtx = vld1q_f32(&vtx.x);
@@ -88,7 +101,7 @@ void gSPBillboardVertex4NEON(u32 v)
     float32x4_t _vtx2 = vld1q_f32(&vtx2.x);
     float32x4_t _vtx3 = vld1q_f32(&vtx3.x);
 
-    // Add vtx[0] with vtx[n]./.[n+3] quad registers
+    // Add vtx[0] with vtx[n]..[n+3] quad registers
     _vtx0 = vaddq_f32(_vtx0, _vtx);
     _vtx1 = vaddq_f32(_vtx1, _vtx);
     _vtx2 = vaddq_f32(_vtx2, _vtx);
@@ -113,9 +126,15 @@ void gSPTransformVector_NEON(float vtx[4], float mtx[4][4])
     float32x4_t _mtx3 = vld1q_f32(mtx[3]);
 
     // Multiply and add
-    _mtx0 = vmlaq_n_f32(_mtx3, _mtx0, _vtx[0]);    // _mtx0 = _mtx3 + _mtx0 * _vtx[0]
-    _mtx0 = vmlaq_n_f32(_mtx0, _mtx1, _vtx[1]);    // _mtx0 = _mtx0 + _mtx1 * _vtx[1]
-    _mtx0 = vmlaq_n_f32(_mtx0, _mtx2, _vtx[2]);    // _mtx0 = _mtx0 + _mtx2 * _vtx[2]
+#ifdef __aarch64__
+    _mtx0 = vfmaq_laneq_f32(_mtx3, _mtx0, _vtx, 0);
+    _mtx0 = vfmaq_laneq_f32(_mtx0, _mtx1, _vtx, 1);
+    _mtx0 = vfmaq_laneq_f32(_mtx0, _mtx2, _vtx, 2);
+#else
+    _mtx0 = vmlaq_lane_f32(_mtx3, _mtx0, vget_low_f32(_vtx), 0);
+    _mtx0 = vmlaq_lane_f32(_mtx0, _mtx1, vget_low_f32(_vtx), 1);
+    _mtx0 = vmlaq_lane_f32(_mtx0, _mtx2, vget_high_f32(_vtx), 0);
+#endif
 
     // Store vtx
     vst1q_f32(vtx, _mtx0);
@@ -125,150 +144,125 @@ void gSPInverseTransformVector_NEON(float vec[3], float mtx[4][4])
 {
     float32x4x4_t _mtx = vld4q_f32(mtx[0]);                         // load 4x4 mtx interleaved
 
-    _mtx.val[0] = vmulq_n_f32(_mtx.val[0], vec[0]);                 // mtx[0][0]=mtx[0][0]*_vtx[0]
-                                                                    // mtx[0][1]=mtx[0][1]*_vtx[0]
-                                                                    // mtx[0][2]=mtx[0][2]*_vtx[0]
-    _mtx.val[0] = vmlaq_n_f32(_mtx.val[0], _mtx.val[1], vec[1]);    // mtx[0][0]+=mtx[1][0]*_vtx[1]
-                                                                    // mtx[0][1]+=mtx[1][1]*_vtx[1]
-                                                                    // mtx[0][2]+=mtx[1][2]*_vtx[1]
-    _mtx.val[0] = vmlaq_n_f32(_mtx.val[0], _mtx.val[2], vec[2]);    // mtx[0][0]+=mtx[2][0]*_vtx[2]
-                                                                    // mtx[0][1]+=mtx[2][1]*_vtx[2]
-                                                                    // mtx[0][2]+=mtx[2][2]*_vtx[2]
+    _mtx.val[0] = vmulq_n_f32(_mtx.val[0], vec[0]);
+    _mtx.val[0] = vmlaq_n_f32(_mtx.val[0], _mtx.val[1], vec[1]);
+    _mtx.val[0] = vmlaq_n_f32(_mtx.val[0], _mtx.val[2], vec[2]);
 
-    vec[0] = _mtx.val[0][0];                                              // store vec[0]
-    vec[1] = _mtx.val[0][1];                                              // store vec[1]
-    vec[2] = _mtx.val[0][2];                                              // store vec[2]
-}
-
-static void DotProductMax7FullNeon( float v0[3], float v1[7][3], float lights[7][3], float _vtx[3])
-{
-    // load v1
-    float32x4x3_t _v10 = vld3q_f32(v1[0]);               // load 4x3 mtx interleaved
-    float32x2x3_t _v11 = vld3_f32(v1[4]);                // load 2x3 mtx interleaved
-    float32x2x3_t _v12 = vld3_dup_f32(v1[6]);            // load 1x3 mtx interleaved
-    for(int i = 0; i< 3; i++){
-        _v12.val[i][1]=0.0;
-    }
-    
-    // load lights
-    float32x4x3_t _lights0 = vld3q_f32(lights[0]);       // load 4x3 mtx interleaved
-    float32x2x3_t _lights1 = vld3_f32(lights[4]);        // load 2x3 mtx interleaved
-    float32x2x3_t _lights2 = vld3_dup_f32(lights[6]);    // load 1x3 mtx interleaved
-
-    float32x4_t product0;
-    float32x2_t product1;
-    float32x2_t product2;
-    float32x4_t max = vmovq_n_f32(0.0);
-    float32x2_t max1 = vmov_n_f32(0.0);
-
-    // calc product
-    product0 = vmulq_n_f32(_v10.val[0],v0[0]);
-    product1 = vmul_n_f32(_v11.val[0],v0[0]);
-    product2 = vmul_n_f32(_v12.val[0],v0[0]);
-    product0 = vmlaq_n_f32(product0, _v10.val[1],v0[1]);
-    product1 = vmla_n_f32(product1, _v11.val[1],v0[1]);
-    product2 = vmla_n_f32(product2, _v12.val[1],v0[1]);
-    product0 = vmlaq_n_f32(product0, _v10.val[2],v0[2]);
-    product1 = vmla_n_f32(product1, _v11.val[2],v0[2]);
-    product2 = vmla_n_f32(product2, _v12.val[2],v0[2]);
-    
-    product0 = vmaxq_f32(product0, max);
-    product1 = vmax_f32(product1, max1);
-    product2 = vmax_f32(product2, max1);
-
-    // multiply product with lights
-    _lights0.val[0] = vmulq_f32(_lights0.val[0],product0);
-    _lights1.val[0] = vmul_f32(_lights1.val[0],product1);
-    _lights1.val[0] = vmla_f32(_lights1.val[0],_lights2.val[0],product2);
-    _lights0.val[1] = vmulq_f32(_lights0.val[1],product0);
-    _lights1.val[1] = vmul_f32(_lights1.val[1],product1);
-    _lights1.val[1] = vmla_f32(_lights1.val[1],_lights2.val[1],product2);
-    _lights0.val[2] = vmulq_f32(_lights0.val[2],product0);
-    _lights1.val[2] = vmul_f32(_lights1.val[2],product1);
-    _lights1.val[2] = vmla_f32(_lights1.val[2],_lights2.val[2],product2);
-
-    // add x, y and z values
-    float32x2_t d00 = vadd_f32(vget_high_f32(_lights0.val[0]),vget_low_f32(_lights0.val[0]));
-    float32x2_t d10 = vadd_f32(vget_high_f32(_lights0.val[1]),vget_low_f32(_lights0.val[1]));
-    float32x2_t d20 = vadd_f32(vget_high_f32(_lights0.val[2]),vget_low_f32(_lights0.val[2]));
-    d00 = vadd_f32(d00,_lights1.val[0]);
-    d10 = vadd_f32(d10,_lights1.val[1]);
-    d20 = vadd_f32(d20,_lights1.val[2]);
-    d00 = vpadd_f32(d00,d00);
-    d10 = vpadd_f32(d10,d10);
-    d20 = vpadd_f32(d20,d20);
-
-    _vtx[0] += d00[0];
-    _vtx[1] += d10[0];
-    _vtx[2] += d20[0];
-}
-
-static void DotProductMax4FullNeon( float v0[3], float v1[4][3], float lights[4][3], float vtx[3])
-{
-    float32x4x3_t _v1 = vld3q_f32(v1[0]);               // load 4x3 mtx interleaved
-    float32x4x3_t _lights = vld3q_f32(lights[0]);       // load 4x3 mtx interleaved
-
-    float32x4_t product;
-    float32x4_t max = vmovq_n_f32(0.0);
-
-    product = vmulq_n_f32(_v1.val[0],v0[0]);
-    product = vmlaq_n_f32(product, _v1.val[1],v0[1]);
-    product = vmlaq_n_f32(product, _v1.val[2],v0[2]);
-    
-    product = vmaxq_f32(product, max);
-    
-    _lights.val[0] = vmulq_f32(_lights.val[0],product);
-    _lights.val[1] = vmulq_f32(_lights.val[1],product);
-    _lights.val[2] = vmulq_f32(_lights.val[2],product);
-
-    float32x2_t d00 = vadd_f32(vget_high_f32(_lights.val[0]),vget_low_f32(_lights.val[0]));
-    float32x2_t d10 = vadd_f32(vget_high_f32(_lights.val[1]),vget_low_f32(_lights.val[1]));
-    float32x2_t d20 = vadd_f32(vget_high_f32(_lights.val[2]),vget_low_f32(_lights.val[2]));
-    d00 = vpadd_f32(d00,d00);
-    d10 = vpadd_f32(d10,d10);
-    d20 = vpadd_f32(d20,d20);
-
-    vtx[0] += d00[0];
-    vtx[1] += d10[0];
-    vtx[2] += d20[0];
+    vec[0] = vgetq_lane_f32(_mtx.val[0], 0);
+    vec[1] = vgetq_lane_f32(_mtx.val[0], 1);
+    vec[2] = vgetq_lane_f32(_mtx.val[0], 2);
 }
 
 void gSPLightVertex_NEON(u32 vnum, u32 v, SPVertex * spVtx)
 {
 	if (!isHWLightingAllowed()) {
-		for(int j = 0; j < vnum; ++j) {
+		const u32 numLights = gSP.numLights;
+		if (vnum == 4) {
+			// Load 4 normals and transpose 4x3 into SOA (nx[0..3], ny[0..3], nz[0..3])
+			const float32x4_t n0 = vld1q_f32(&spVtx[v + 0].nx);
+			const float32x4_t n1 = vld1q_f32(&spVtx[v + 1].nx);
+			const float32x4_t n2 = vld1q_f32(&spVtx[v + 2].nx);
+			const float32x4_t n3 = vld1q_f32(&spVtx[v + 3].nx);
+
+			const float32x4x2_t t01 = vtrnq_f32(n0, n1);
+			const float32x4x2_t t23 = vtrnq_f32(n2, n3);
+			const float32x4_t vnx = vcombine_f32(vget_low_f32(t01.val[0]), vget_low_f32(t23.val[0]));
+			const float32x4_t vny = vcombine_f32(vget_low_f32(t01.val[1]), vget_low_f32(t23.val[1]));
+			const float32x4_t vnz = vcombine_f32(vget_high_f32(t01.val[0]), vget_high_f32(t23.val[0]));
+
+			const bool evenStart = (v & 1) == 0;
+			const float * ambEven = evenStart ? gSP.lights.rgb[numLights] : gSP.lights.rgb2[numLights];
+			const float * ambOdd  = evenStart ? gSP.lights.rgb2[numLights] : gSP.lights.rgb[numLights];
+
+			const float ar[4] = { ambEven[R], ambOdd[R], ambEven[R], ambOdd[R] };
+			const float ag[4] = { ambEven[G], ambOdd[G], ambEven[G], ambOdd[G] };
+			const float ab[4] = { ambEven[B], ambOdd[B], ambEven[B], ambOdd[B] };
+			float32x4_t vr = vld1q_f32(ar);
+			float32x4_t vg = vld1q_f32(ag);
+			float32x4_t vb = vld1q_f32(ab);
+
+			const float32x4_t vZero = vdupq_n_f32(0.0f);
+			const float32x4_t vOne = vdupq_n_f32(1.0f);
+
+			for (u32 i = 0; i < numLights; ++i) {
+				const float * lxyz = gSP.lights.i_xyz[i];
+				float32x4_t dot = vmulq_n_f32(vnx, lxyz[0]);
+#ifdef __aarch64__
+				dot = vfmaq_n_f32(dot, vny, lxyz[1]);
+				dot = vfmaq_n_f32(dot, vnz, lxyz[2]);
+#else
+				dot = vmlaq_n_f32(dot, vny, lxyz[1]);
+				dot = vmlaq_n_f32(dot, vnz, lxyz[2]);
+#endif
+				dot = vmaxq_f32(dot, vZero);
+
+				const float * lEven = evenStart ? gSP.lights.rgb[i] : gSP.lights.rgb2[i];
+				const float * lOdd  = evenStart ? gSP.lights.rgb2[i] : gSP.lights.rgb[i];
+				const float lr[4] = { lEven[R], lOdd[R], lEven[R], lOdd[R] };
+				const float lg[4] = { lEven[G], lOdd[G], lEven[G], lOdd[G] };
+				const float lb[4] = { lEven[B], lOdd[B], lEven[B], lOdd[B] };
+#ifdef __aarch64__
+				vr = vfmaq_f32(vr, vld1q_f32(lr), dot);
+				vg = vfmaq_f32(vg, vld1q_f32(lg), dot);
+				vb = vfmaq_f32(vb, vld1q_f32(lb), dot);
+#else
+				vr = vmlaq_f32(vr, vld1q_f32(lr), dot);
+				vg = vmlaq_f32(vg, vld1q_f32(lg), dot);
+				vb = vmlaq_f32(vb, vld1q_f32(lb), dot);
+#endif
+			}
+
+			vr = vminq_f32(vr, vOne);
+			vg = vminq_f32(vg, vOne);
+			vb = vminq_f32(vb, vOne);
+
+			spVtx[v + 0].r = vgetq_lane_f32(vr, 0);
+			spVtx[v + 0].g = vgetq_lane_f32(vg, 0);
+			spVtx[v + 0].b = vgetq_lane_f32(vb, 0);
+			spVtx[v + 0].HWLight = 0;
+
+			spVtx[v + 1].r = vgetq_lane_f32(vr, 1);
+			spVtx[v + 1].g = vgetq_lane_f32(vg, 1);
+			spVtx[v + 1].b = vgetq_lane_f32(vb, 1);
+			spVtx[v + 1].HWLight = 0;
+
+			spVtx[v + 2].r = vgetq_lane_f32(vr, 2);
+			spVtx[v + 2].g = vgetq_lane_f32(vg, 2);
+			spVtx[v + 2].b = vgetq_lane_f32(vb, 2);
+			spVtx[v + 2].HWLight = 0;
+
+			spVtx[v + 3].r = vgetq_lane_f32(vr, 3);
+			spVtx[v + 3].g = vgetq_lane_f32(vg, 3);
+			spVtx[v + 3].b = vgetq_lane_f32(vb, 3);
+			spVtx[v + 3].HWLight = 0;
+			return;
+		}
+
+		for (u32 j = 0; j < vnum; ++j) {
 			SPVertex & vtx = spVtx[v + j];
-			vtx.r = gSP.lights.rgb[gSP.numLights][R];
-			vtx.g = gSP.lights.rgb[gSP.numLights][G];
-			vtx.b = gSP.lights.rgb[gSP.numLights][B];
+			const bool useFirstColor = ((v + j) & 1) == 0;
+			const float * pColor = useFirstColor ? gSP.lights.rgb[numLights] : gSP.lights.rgb2[numLights];
+			vtx.r = pColor[R];
+			vtx.g = pColor[G];
+			vtx.b = pColor[B];
 			vtx.HWLight = 0;
 
-			s32 count = gSP.numLights-1;
-			while (count >= 6) {
-				DotProductMax7FullNeon(&vtx.nx,(float (*)[3])gSP.lights.i_xyz[gSP.numLights - count - 1],(float (*)[3])gSP.lights.rgb[gSP.numLights - count - 1],&vtx.r);
-				count -= 7;
-			}
-			while (count >= 3) {
-				DotProductMax4FullNeon(&vtx.nx,(float (*)[3])gSP.lights.i_xyz[gSP.numLights - count - 1],(float (*)[3])gSP.lights.rgb[gSP.numLights - count - 1],&vtx.r);
-				count -= 4;
-			}
-			while (count >= 0)
-			{
-				f32 intensity = DotProduct( &vtx.nx, gSP.lights.i_xyz[gSP.numLights - count - 1] );
-				if (intensity > 0.0f){
-					vtx.r += gSP.lights.rgb[gSP.numLights - count - 1][R] * intensity;
-					vtx.g += gSP.lights.rgb[gSP.numLights - count - 1][G] * intensity;
-					vtx.b += gSP.lights.rgb[gSP.numLights - count - 1][B] * intensity;
+			for (u32 i = 0; i < numLights; ++i) {
+				const f32 intensity = DotProduct(&vtx.nx, gSP.lights.i_xyz[i]);
+				if (intensity > 0.0f) {
+					const float * lColor = useFirstColor ? gSP.lights.rgb[i] : gSP.lights.rgb2[i];
+					vtx.r += lColor[R] * intensity;
+					vtx.g += lColor[G] * intensity;
+					vtx.b += lColor[B] * intensity;
 				}
-				count -= 1;
 			}
 			vtx.r = min(1.0f, vtx.r);
 			vtx.g = min(1.0f, vtx.g);
 			vtx.b = min(1.0f, vtx.b);
 		}
 	} else {
-		for(int j = 0; j < vnum; ++j) {
-			SPVertex & vtx = spVtx[v+j];
+		for (u32 j = 0; j < vnum; ++j) {
+			SPVertex & vtx = spVtx[v + j];
 			TransformVectorNormalize(&vtx.r, gSP.matrix.modelView[gSP.matrix.modelViewi]);
 			vtx.HWLight = gSP.numLights;
 		}

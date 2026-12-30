@@ -19,6 +19,10 @@
 #include "Log.h"
 #include "DisplayWindow.h"
 
+#ifdef __NEON_OPT
+#include <arm_neon.h>
+#endif
+
 using namespace std;
 using namespace graphics;
 
@@ -1100,8 +1104,8 @@ void gSPBillboardVertex(u32 v, SPVertex * spVtx)
 		vtx.z += vtx0.z;
 		vtx.w += vtx0.w;
 	} else {
-		void gSPBillboardVertex4NEON(u32 v);
-		gSPBillboardVertex4NEON(v);
+		void gSPBillboardVertex4NEON(u32 v, SPVertex * spVtx);
+		gSPBillboardVertex4NEON(v, spVtx);
 	}
 #endif //__NEON_OPT
 }
@@ -1110,6 +1114,35 @@ template <u32 VNUM>
 void gSPClipVertex(u32 v, SPVertex * spVtx)
 {
 	const f32 scale = dwnd().getAdjustScale();
+#ifdef __NEON_OPT
+	if constexpr (VNUM == 4) {
+		const float32x4_t v0 = vld1q_f32(&spVtx[v + 0].x);
+		const float32x4_t v1 = vld1q_f32(&spVtx[v + 1].x);
+		const float32x4_t v2 = vld1q_f32(&spVtx[v + 2].x);
+		const float32x4_t v3 = vld1q_f32(&spVtx[v + 3].x);
+
+		const float32x4x2_t t01 = vtrnq_f32(v0, v1);
+		const float32x4x2_t t23 = vtrnq_f32(v2, v3);
+		const float32x4_t vx = vcombine_f32(vget_low_f32(t01.val[0]), vget_low_f32(t23.val[0]));
+		const float32x4_t vy = vcombine_f32(vget_low_f32(t01.val[1]), vget_low_f32(t23.val[1]));
+		const float32x4_t vw = vcombine_f32(vget_high_f32(t01.val[1]), vget_high_f32(t23.val[1]));
+
+		const float32x4_t vsx = vmulq_n_f32(vx, scale);
+		const float32x4_t vnegw = vnegq_f32(vw);
+
+		uint32x4_t clip = vandq_u32(vcgtq_f32(vsx, vw), vdupq_n_u32(CLIP_POSX));
+		clip = vorrq_u32(clip, vandq_u32(vcltq_f32(vsx, vnegw), vdupq_n_u32(CLIP_NEGX)));
+		clip = vorrq_u32(clip, vandq_u32(vcgtq_f32(vy, vw), vdupq_n_u32(CLIP_POSY)));
+		clip = vorrq_u32(clip, vandq_u32(vcltq_f32(vy, vnegw), vdupq_n_u32(CLIP_NEGY)));
+		clip = vorrq_u32(clip, vandq_u32(vcltq_f32(vw, vdupq_n_f32(0.01f)), vdupq_n_u32(CLIP_W)));
+
+		spVtx[v + 0].clip = static_cast<u8>(vgetq_lane_u32(clip, 0));
+		spVtx[v + 1].clip = static_cast<u8>(vgetq_lane_u32(clip, 1));
+		spVtx[v + 2].clip = static_cast<u8>(vgetq_lane_u32(clip, 2));
+		spVtx[v + 3].clip = static_cast<u8>(vgetq_lane_u32(clip, 3));
+		return;
+	}
+#endif
 	for (u32 j = 0; j < VNUM; ++j) {
 		SPVertex & vtx = spVtx[v+j];
 		vtx.clip = 0;
@@ -1139,11 +1172,11 @@ void gSPTransformVertex(u32 v, SPVertex * spVtx, float mtx[4][4])
 	}
 #else
 	void gSPTransformVector_NEON(float vtx[4], float mtx[4][4]);
-	void gSPTransformVertex4NEON(u32 v, float mtx[4][4]);
+	void gSPTransformVertex4NEON(u32 v, SPVertex * spVtx, float mtx[4][4]);
 	if (VNUM == 1)
 		gSPTransformVector_NEON(&spVtx[v].x, mtx);
 	else
-		gSPTransformVertex4NEON(v, mtx);
+		gSPTransformVertex4NEON(v, spVtx, mtx);
 #endif //__NEON_OPT
 }
 
@@ -1158,14 +1191,22 @@ void gSPProcessVertex(u32 v, SPVertex * spVtx)
 	if (gSP.changed & CHANGED_MATRIX)
 		_gSPCombineMatrices();
 
+	const u32 geomMode = gSP.geometryMode;
+	const bool needVPos = ((geomMode & G_LIGHTING) != 0) &&
+		(!GBI.isLegacyVertexPipeline() || ((geomMode & G_POINT_LIGHTING) != 0));
 	float vPos[VNUM][4];
-	for(u32 i = 0; i < VNUM; ++i) {
-		SPVertex & vtx = spVtx[v+i];
-		vPos[i][0] = vtx.x;
-		vPos[i][1] = vtx.y;
-		vPos[i][2] = vtx.z;
-		vPos[i][3] = 0.0f;
-		vtx.modify = 0;
+	if (needVPos) {
+		for (u32 i = 0; i < VNUM; ++i) {
+			SPVertex & vtx = spVtx[v + i];
+			vPos[i][0] = vtx.x;
+			vPos[i][1] = vtx.y;
+			vPos[i][2] = vtx.z;
+			vPos[i][3] = 0.0f;
+			vtx.modify = 0;
+		}
+	} else {
+		for (u32 i = 0; i < VNUM; ++i)
+			spVtx[v + i].modify = 0;
 	}
 
 	gSPTransformVertex<VNUM>(v, spVtx, gSP.matrix.combined );
@@ -1175,10 +1216,10 @@ void gSPProcessVertex(u32 v, SPVertex * spVtx)
 
 	gSPClipVertex<VNUM>(v, spVtx);
 
-	if (gSP.geometryMode & G_LIGHTING) {
+	if (geomMode & G_LIGHTING) {
 		if (GBI.isLegacyVertexPipeline())
 		{
-			if (gSP.geometryMode & G_POINT_LIGHTING)
+			if (geomMode & G_POINT_LIGHTING)
 				gSPPointLightVertex<VNUM>(v, vPos, spVtx);
 			else
 				gSPLightVertex<VNUM>(v, spVtx);
@@ -1188,10 +1229,10 @@ void gSPProcessVertex(u32 v, SPVertex * spVtx)
 			gSPLightVertexF3DEX3<VNUM>(v, vPos, spVtx);
 		}
 
-		if (hasAcclaim() && (gSP.geometryMode & G_ACCLAIM_LIGHTING))
+		if (hasAcclaim() && (geomMode & G_ACCLAIM_LIGHTING))
 			gSPPointLightVertexAcclaim<VNUM>(v, spVtx);
 
-		if ((gSP.geometryMode & G_TEXTURE_GEN) != 0) {
+		if ((geomMode & G_TEXTURE_GEN) != 0) {
 			if (GBI.getMicrocodeType() != F3DFLX2) {
 				for(int i = 0; i < VNUM; ++i) {
 					SPVertex & vtx = spVtx[v+i];
@@ -1208,7 +1249,7 @@ void gSPProcessVertex(u32 v, SPVertex * spVtx)
 						x = vNormale[0];
 						y = vNormale[1];
 					}
-					if (gSP.geometryMode & G_TEXTURE_GEN_LINEAR) {
+					if (geomMode & G_TEXTURE_GEN_LINEAR) {
 						if (x < -1.0f) x = -1.0f;
 						if (x > 1.0f) x = 1.0f;
 						if (y < -1.0f) y = -1.0f;
@@ -1229,14 +1270,14 @@ void gSPProcessVertex(u32 v, SPVertex * spVtx)
 				}
 			}
 		}
-	} else if (hasAcclaim() && (gSP.geometryMode & G_ACCLAIM_LIGHTING)) {
+	} else if (hasAcclaim() && (geomMode & G_ACCLAIM_LIGHTING)) {
 		gSPPointLightVertexAcclaim<VNUM>(v, spVtx);
 	} else {
 		for(u32 i = 0; i < VNUM; ++i)
-			spVtx[v].HWLight = 0;
+			spVtx[v + i].HWLight = 0;
 	}
 
-	if (gSP.geometryMode & G_ATTROFFSET_ST_ENABLE) {
+	if (geomMode & G_ATTROFFSET_ST_ENABLE) {
 		for (int i = 0; i < VNUM; ++i) {
 			SPVertex& vtx = spVtx[v + i];
 			vtx.s += gSP.attrOffset.s / gSP.texture.scales;
@@ -1254,37 +1295,73 @@ void gSPProcessVertex(u32 v, SPVertex * spVtx)
 template <u32 VNUM>
 u32 gSPLoadVertexData(const Vertex *orgVtx, SPVertex * spVtx, u32 v0, u32 vi, u32 n)
 {
-	const u32 end = n - (n%VNUM) + v0;
+	const u32 end = n - (n % VNUM) + v0;
+	const bool hasLighting = (gSP.geometryMode & G_LIGHTING) != 0;
+	const bool packedNormals = hasLighting && ((gSP.geometryMode & F3DEX3_G_PACKED_NORMALS) != 0);
+	const bool hwLighting = hasLighting && !packedNormals && isHWLightingAllowed();
+
 	for (; vi < end; vi += VNUM) {
-		for(u32 j = 0; j < VNUM; ++j) {
-			SPVertex & vtx = spVtx[vi+j];
+#ifdef __NEON_OPT
+		if constexpr (VNUM == 4) {
+			if (!packedNormals) {
+				for (u32 j = 0; j < 4; ++j) {
+					SPVertex & vtx = spVtx[vi + j];
+					const int16x8_t raw = vld1q_s16(reinterpret_cast<const s16 *>(orgVtx));
+					const int16x8_t sw = vrev32q_s16(raw); // [x, y, z, flag, s, t, ...]
+
+					const int32x4_t xyzf = vmovl_s16(vget_low_s16(sw));
+					vst1q_f32(&vtx.x, vcvtq_f32_s32(xyzf));
+
+					const int32x4_t st32 = vmovl_s16(vget_high_s16(sw));
+					vst1_f32(&vtx.s, vmul_n_f32(vcvt_f32_s32(vget_low_s32(st32)), FIXED2FLOATRECIP5));
+
+					const uint8x8_t rgbaBytes = vrev32_u8(vget_high_u8(vreinterpretq_u8_s16(raw)));
+					if (hasLighting) {
+						const int16x8_t n16 = vmovl_s8(vreinterpret_s8_u8(rgbaBytes));
+						const int32x4_t n32 = vmovl_s16(vget_high_s16(n16));
+						const float32x4_t nf = vcvtq_f32_s32(n32);
+						vst1q_f32(&vtx.nx, vmulq_n_f32(nf, FIXED2FLOATRECIPCOLOR7));
+						if (hwLighting)
+							vst1q_f32(&vtx.r, nf);
+						vtx.a = _FIXED2FLOATCOLOR(orgVtx->color.a, 8);
+					} else {
+						const uint16x8_t c16 = vmovl_u8(rgbaBytes);
+						const uint32x4_t c32 = vmovl_u16(vget_high_u16(c16));
+						vst1q_f32(&vtx.r, vmulq_n_f32(vcvtq_f32_u32(c32), FIXED2FLOATRECIPCOLOR8));
+					}
+					++orgVtx;
+				}
+				gSPProcessVertex<VNUM>(vi, spVtx);
+				continue;
+			}
+		}
+#endif
+		for (u32 j = 0; j < VNUM; ++j) {
+			SPVertex & vtx = spVtx[vi + j];
 			vtx.x = orgVtx->x;
 			vtx.y = orgVtx->y;
 			vtx.z = orgVtx->z;
 			//vtx.flag = vertex->flag;
-			vtx.s = _FIXED2FLOAT( orgVtx->s, 5 );
-			vtx.t = _FIXED2FLOAT( orgVtx->t, 5 );
+			vtx.s = _FIXED2FLOAT(orgVtx->s, 5);
+			vtx.t = _FIXED2FLOAT(orgVtx->t, 5);
 
-			if (gSP.geometryMode & G_LIGHTING) {
-				if (gSP.geometryMode & F3DEX3_G_PACKED_NORMALS) {
+			if (hasLighting) {
+				if (packedNormals) {
 					unpackNormal(orgVtx->flag, &vtx.nx);
-					// RGB will be set in the if condition below
-				}
-				else {
+					vtx.r = _FIXED2FLOATCOLOR(orgVtx->color.r, 8);
+					vtx.g = _FIXED2FLOATCOLOR(orgVtx->color.g, 8);
+					vtx.b = _FIXED2FLOATCOLOR(orgVtx->color.b, 8);
+				} else {
 					vtx.nx = _FIXED2FLOATCOLOR(orgVtx->normal.x, 7);
 					vtx.ny = _FIXED2FLOATCOLOR(orgVtx->normal.y, 7);
 					vtx.nz = _FIXED2FLOATCOLOR(orgVtx->normal.z, 7);
-					if (isHWLightingAllowed()) {
+					if (hwLighting) {
 						vtx.r = orgVtx->normal.x;
 						vtx.g = orgVtx->normal.y;
 						vtx.b = orgVtx->normal.z;
 					}
 				}
-			}
-
-			if (!(gSP.geometryMode & G_LIGHTING)
-				|| ((gSP.geometryMode & G_LIGHTING) && (gSP.geometryMode & F3DEX3_G_PACKED_NORMALS)))
-			{
+			} else {
 				vtx.r = _FIXED2FLOATCOLOR(orgVtx->color.r, 8);
 				vtx.g = _FIXED2FLOATCOLOR(orgVtx->color.g, 8);
 				vtx.b = _FIXED2FLOATCOLOR(orgVtx->color.b, 8);

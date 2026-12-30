@@ -40,6 +40,10 @@
 #define XXH_INLINE_ALL
 #include "xxHash/xxhash.h"
 
+#if defined(__ARM_NEON) || defined(__aarch64__)
+#include <arm_neon.h>
+#endif
+
 /*
  * Utilities
  ******************************************************************************/
@@ -235,10 +239,44 @@ loop1:
 	return crc32Ret;
 }
 
+#if defined(__ARM_NEON) || defined(__aarch64__)
+static inline uint8 horizontalMaxU8(uint8x16_t v)
+{
+#ifdef __aarch64__
+	return vmaxvq_u8(v);
+#else
+	uint8x8_t m = vmax_u8(vget_low_u8(v), vget_high_u8(v));
+	m = vpmax_u8(m, m);
+	m = vpmax_u8(m, m);
+	m = vpmax_u8(m, m);
+	return vget_lane_u8(m, 0);
+#endif
+}
+#endif
+
 static
 uint8 CalculateMaxCI8b(const uint8* src, uint32 width, uint32 height, uint32 rowStride)
 {
 	uint8 val = 0;
+#if defined(__ARM_NEON) || defined(__aarch64__)
+	uint8x16_t vMax = vdupq_n_u8(0);
+	for (uint32 y = 0; y < height; ++y) {
+		const uint8 * buf = src + rowStride * y;
+		uint32 x = 0;
+		for (; x + 16 <= width; x += 16)
+			vMax = vmaxq_u8(vMax, vld1q_u8(buf + x));
+		for (; x < width; ++x) {
+			if (buf[x] > val)
+				val = buf[x];
+		}
+		const uint8 rowMax = horizontalMaxU8(vMax);
+		if (rowMax > val)
+			val = rowMax;
+		if (val == 0xFF)
+			return 0xFF;
+	}
+	return val;
+#else
 	for (uint32 y = 0; y < height; ++y) {
 		const uint8 * buf = src + rowStride * y;
 		for (uint32 x = 0; x<width; ++x) {
@@ -249,14 +287,40 @@ uint8 CalculateMaxCI8b(const uint8* src, uint32 width, uint32 height, uint32 row
 		}
 	}
 	return val;
+#endif
 }
 
 static
 uint8 CalculateMaxCI4b(const uint8* src, uint32 width, uint32 height, uint32 rowStride)
 {
 	uint8 val = 0;
-	uint8 val1, val2;
 	width >>= 1;
+#if defined(__ARM_NEON) || defined(__aarch64__)
+	uint8x16_t vMax = vdupq_n_u8(0);
+	const uint8x16_t vMask0F = vdupq_n_u8(0x0F);
+	for (uint32 y = 0; y < height; ++y) {
+		const uint8 * buf = src + rowStride * y;
+		uint32 x = 0;
+		for (; x + 16 <= width; x += 16) {
+			const uint8x16_t v = vld1q_u8(buf + x);
+			const uint8x16_t nibMax = vmaxq_u8(vshrq_n_u8(v, 4), vandq_u8(v, vMask0F));
+			vMax = vmaxq_u8(vMax, nibMax);
+		}
+		for (; x < width; ++x) {
+			const uint8 val1 = buf[x] >> 4;
+			const uint8 val2 = buf[x] & 0xF;
+			if (val1 > val) val = val1;
+			if (val2 > val) val = val2;
+		}
+		const uint8 rowMax = horizontalMaxU8(vMax);
+		if (rowMax > val)
+			val = rowMax;
+		if (val == 0xF)
+			return 0xF;
+	}
+	return val;
+#else
+	uint8 val1, val2;
 	for (uint32 y = 0; y < height; ++y) {
 		const uint8 * buf = src + rowStride * y;
 		for (uint32 x = 0; x<width; ++x) {
@@ -269,6 +333,7 @@ uint8 CalculateMaxCI4b(const uint8* src, uint32 width, uint32 height, uint32 row
 		}
 	}
 	return val;
+#endif
 }
 
 boolean

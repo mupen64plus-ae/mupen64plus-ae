@@ -119,10 +119,21 @@ u64 CRC_Calculate(u64 crc, const void *buffer, u32 count) {
 }
 
 u64 CRC_CalculatePalette(u64 crc, const void *buffer, u32 count) {
-	u8 *p = (u8 *) buffer;
-	while (count--) {
-		crc = ReliableHash32NEON(p, 2, crc);
-		p += 8;
+	const u16 *p16 = reinterpret_cast<const u16 *>(buffer);
+	alignas(16) u16 buf[64];
+	while (count > 0) {
+		const u32 chunk = count < 64u ? count : 64u;
+		u32 i = 0;
+		for (; i + 4 <= chunk; i += 4) {
+			vst1_u16(buf + i, vld4_u16(p16).val[0]);
+			p16 += 16;
+		}
+		for (; i < chunk; ++i) {
+			buf[i] = *p16;
+			p16 += 4;
+		}
+		crc = ReliableHash32NEON(buf, chunk * sizeof(u16), crc);
+		count -= chunk;
 	}
 	return crc;
 }

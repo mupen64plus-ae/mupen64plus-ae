@@ -3,13 +3,13 @@
 
 #include "Types.h"
 
-extern const volatile unsigned char Five2Eight[32];
-extern const volatile unsigned char Four2Eight[16];
-extern const volatile unsigned char Three2Four[8];
-extern const volatile unsigned char Three2Eight[8];
-extern const volatile unsigned char Two2Eight[4];
-extern const volatile unsigned char One2Four[2];
-extern const volatile unsigned char One2Eight[2];
+extern const unsigned char Five2Eight[32];
+extern const unsigned char Four2Eight[16];
+extern const unsigned char Three2Four[8];
+extern const unsigned char Three2Eight[8];
+extern const unsigned char Two2Eight[4];
+extern const unsigned char One2Four[2];
+extern const unsigned char One2Eight[2];
 
 void UnswapCopyWrap(const u8 *src, u32 srcIdx, u8 *dest, u32 destIdx, u32 destMask, u32 numBytes);
 

@@ -14,6 +14,10 @@
 #include <DisplayWindow.h>
 #include <algorithm>
 
+#ifdef __NEON_OPT
+#include <arm_neon.h>
+#endif
+
 using namespace graphics;
 
 RDRAMtoColorBuffer::RDRAMtoColorBuffer()
@@ -82,6 +86,8 @@ void RDRAMtoColorBuffer::destroy()
 	}
 	free(m_pbuf);
 	m_pbuf = nullptr;
+	m_floatTempBuf.clear();
+	m_floatTempBuf.shrink_to_fit();
 }
 
 void RDRAMtoColorBuffer::addAddress(u32 _address, u32 _size)
@@ -173,6 +179,58 @@ u32 RGBA16ToABGR32(u16 col, bool _fullAlpha)
 	return ((a << 24) | (b << 16) | (g << 8) | r);
 }
 
+#ifdef __NEON_OPT
+static bool _copyBuffer16FromRdramNEON(u32 _address, u32* _dst, u32 _x0, u32 _y0, u32 _width, u32 _height, bool _fullAlpha)
+{
+	if ((_address & 1) != 0)
+		return false;
+	const u16 * src = reinterpret_cast<const u16*>(RDRAM + _address);
+	const u32 bound = (RDRAMSize + 1 - _address) >> 1;
+	u32 summ = 0;
+	uint32x4_t vSumm = vdupq_n_u32(0);
+	const uint8x8_t vMaskF8 = vdup_n_u8(0xF8);
+	const uint8x8_t vOne = vdup_n_u8(1);
+	const uint8x8_t vFF = vdup_n_u8(0xFF);
+	u32 dsty = 0;
+	const u32 y1 = _y0 + _height;
+	for (u32 y = _y0; y < y1; ++y, ++dsty) {
+		const u32 srcRowBase = y * _width;
+		u32 * dstRow = _dst + dsty * _width;
+		u32 x = _x0;
+		if (((srcRowBase + x) & 1) != 0 && x < _width) {
+			const u32 idx = (srcRowBase + x) ^ 1;
+			if (idx >= bound)
+				continue;
+			const u16 col = src[idx];
+			summ += col;
+			dstRow[x] = RGBA16ToABGR32(col, _fullAlpha);
+			++x;
+		}
+		for (; x + 8 <= _width && srcRowBase + x + 8 <= bound; x += 8) {
+			const uint16x8_t col = vrev32q_u16(vld1q_u16(src + srcRowBase + x));
+			vSumm = vpadalq_u16(vSumm, col);
+			const uint8x8_t r = vshl_n_u8(vmovn_u16(vshrq_n_u16(col, 11)), 3);
+			const uint8x8_t g = vand_u8(vmovn_u16(vshrq_n_u16(col, 3)), vMaskF8);
+			const uint8x8_t b = vand_u8(vmovn_u16(vshlq_n_u16(col, 2)), vMaskF8);
+			const uint8x8_t a = _fullAlpha ? vFF : vtst_u8(vmovn_u16(col), vOne);
+			const uint8x8x4_t out = {{ r, g, b, a }};
+			vst4_u8(reinterpret_cast<u8*>(dstRow + x), out);
+		}
+		for (; x < _width; ++x) {
+			const u32 idx = (srcRowBase + x) ^ 1;
+			if (idx >= bound)
+				break;
+			const u16 col = src[idx];
+			summ += col;
+			dstRow[x] = RGBA16ToABGR32(col, _fullAlpha);
+		}
+	}
+	summ += vgetq_lane_u32(vSumm, 0) + vgetq_lane_u32(vSumm, 1) +
+		vgetq_lane_u32(vSumm, 2) + vgetq_lane_u32(vSumm, 3);
+	return summ != 0;
+}
+#endif
+
 static
 u32 RGBA32ToABGR32(u32 col, bool _fullAlpha)
 {
@@ -210,13 +268,13 @@ void RDRAMtoColorBuffer::_copyFromRDRAM(u32 _height, bool _fullAlpha)
 	const FramebufferTextureFormats & fbTexFormats = gfxContext.getFramebufferTextureFormats();
 
 	u32 * pDst = nullptr;
-	std::unique_ptr<u8[]> dstData;
 
 	//If not using float, the initial coversion will already be correct
 	if (fbTexFormats.colorType == datatype::FLOAT) {
-		const u32 initialDataSize = width*height * 4;
-		dstData = std::unique_ptr<u8[]>(new u8[initialDataSize]);
-		pDst = reinterpret_cast<u32*>(dstData.get());
+		const u32 initialDataSize = width * height * 4;
+		if (m_floatTempBuf.size() < initialDataSize)
+			m_floatTempBuf.resize(initialDataSize);
+		pDst = reinterpret_cast<u32*>(m_floatTempBuf.data());
 	} else {
 		pDst = reinterpret_cast<u32*>(m_pbuf);
 	}
@@ -224,7 +282,11 @@ void RDRAMtoColorBuffer::_copyFromRDRAM(u32 _height, bool _fullAlpha)
 	bool bCopy;
 	if (m_vecAddress.empty()) {
 		if (m_pCurBuffer->m_size == G_IM_SIZ_16b)
+#ifdef __NEON_OPT
+			bCopy = _copyBuffer16FromRdramNEON(address, pDst, x0, y0, width, height, _fullAlpha);
+#else
 			bCopy = _copyBufferFromRdram<u16>(address, pDst, RGBA16ToABGR32, 1, x0, y0, width, height, _fullAlpha);
+#endif
 		else
 			bCopy = _copyBufferFromRdram<u32>(address, pDst, RGBA32ToABGR32, 0, x0, y0, width, height, _fullAlpha);
 	} else {
@@ -237,7 +299,7 @@ void RDRAMtoColorBuffer::_copyFromRDRAM(u32 _height, bool _fullAlpha)
 	//Convert integer format to float
 	if (fbTexFormats.colorType == datatype::FLOAT) {
 		f32* floatData = reinterpret_cast<f32*>(m_pbuf);
-		u8* byteData = dstData.get();
+		u8* byteData = m_floatTempBuf.data();
 		const u32 widthPixels = width*4;
 		for (unsigned int heightIndex = 0; heightIndex < height; ++heightIndex) {
 			for (unsigned int widthIndex = 0; widthIndex < widthPixels; ++widthIndex) {

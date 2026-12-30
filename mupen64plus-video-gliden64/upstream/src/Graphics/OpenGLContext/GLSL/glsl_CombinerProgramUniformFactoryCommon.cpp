@@ -38,6 +38,8 @@ public:
 		LocateUniform(uDepthTex);
 	}
 
+	bool isImmutable() const override { return true; }
+
 	void update(bool _force) override
 	{
 		uDepthTex.set(int(graphics::textureIndices::DepthTex), _force);
@@ -53,6 +55,8 @@ public:
 	UZLutTexture(GLuint _program) {
 		LocateUniform(uZlutImage);
 	}
+
+	bool isImmutable() const override { return true; }
 
 	void update(bool _force) override
 	{
@@ -70,6 +74,8 @@ public:
 		LocateUniform(uTex0);
 		LocateUniform(uTex1);
 	}
+
+	bool isImmutable() const override { return true; }
 
 	void update(bool _force) override
 	{
@@ -90,6 +96,8 @@ public:
 		LocateUniform(uMSTex1);
 		LocateUniform(uMSAASamples);
 	}
+
+	bool isImmutable() const override { return true; }
 
 	void update(bool _force) override
 	{

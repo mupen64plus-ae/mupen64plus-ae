@@ -29,5 +29,6 @@ unsigned int clipInScreenSpace(vertexclip *** final, vertexclip * vbp, unsigned 
 unsigned int clipW(const SPVertex ** _vsrc, SPVertex * _vdst);
 
 void clipInHomogeneousSpace(SPVertex * pFragments, std::vector<SPVertex> & _vResult, int _clipPlane = 1);
+void clipInHomogeneousSpace(SPVertex * pFragments, std::vector<SPVertex> & _vResult, unsigned int _orbits, int _clipPlane);
 
 #endif // CLIP_POLYGON_H

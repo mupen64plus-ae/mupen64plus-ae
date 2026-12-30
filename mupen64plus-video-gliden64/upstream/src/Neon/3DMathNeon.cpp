@@ -1,5 +1,6 @@
 #include "3DMath.h"
 #include <cmath>
+#include <string.h>
 #include "Log.h"
 #include "Types.h"
 #include <arm_neon.h>
@@ -7,42 +8,65 @@
 void MultMatrix( float m0[4][4], float m1[4][4], float dest[4][4])
 {
     // Load m0
-    float32x4x4_t _m0;
-    _m0.val[0] = vld1q_f32(m0[0]);
-    _m0.val[1] = vld1q_f32(m0[1]);
-    _m0.val[2] = vld1q_f32(m0[2]);
-    _m0.val[3] = vld1q_f32(m0[3]);
+    float32x4_t a0 = vld1q_f32(m0[0]);
+    float32x4_t a1 = vld1q_f32(m0[1]);
+    float32x4_t a2 = vld1q_f32(m0[2]);
+    float32x4_t a3 = vld1q_f32(m0[3]);
 
     // Load m1
-    float32x4x4_t _m1;
-    _m1.val[0] = vld1q_f32(m1[0]);
-    _m1.val[1] = vld1q_f32(m1[1]);
-    _m1.val[2] = vld1q_f32(m1[2]);
-    _m1.val[3] = vld1q_f32(m1[3]);
+    float32x4_t b0 = vld1q_f32(m1[0]);
+    float32x4_t b1 = vld1q_f32(m1[1]);
+    float32x4_t b2 = vld1q_f32(m1[2]);
+    float32x4_t b3 = vld1q_f32(m1[3]);
 
-    float32x4x4_t _dest;
+    float32x4_t d0, d1, d2, d3;
 
-    _dest.val[0] = vmulq_n_f32(_m0.val[0], _m1.val[0][0]);
-    _dest.val[1] = vmulq_n_f32(_m0.val[0], _m1.val[1][0]);
-    _dest.val[2] = vmulq_n_f32(_m0.val[0], _m1.val[2][0]);
-    _dest.val[3] = vmulq_n_f32(_m0.val[0], _m1.val[3][0]);
-    _dest.val[0] = vmlaq_n_f32(_dest.val[0], _m0.val[1], _m1.val[0][1]);
-    _dest.val[1] = vmlaq_n_f32(_dest.val[1], _m0.val[1], _m1.val[1][1]);
-    _dest.val[2] = vmlaq_n_f32(_dest.val[2], _m0.val[1], _m1.val[2][1]);
-    _dest.val[3] = vmlaq_n_f32(_dest.val[3], _m0.val[1], _m1.val[3][1]);
-    _dest.val[0] = vmlaq_n_f32(_dest.val[0], _m0.val[2], _m1.val[0][2]);
-    _dest.val[1] = vmlaq_n_f32(_dest.val[1], _m0.val[2], _m1.val[1][2]);
-    _dest.val[2] = vmlaq_n_f32(_dest.val[2], _m0.val[2], _m1.val[2][2]);
-    _dest.val[3] = vmlaq_n_f32(_dest.val[3], _m0.val[2], _m1.val[3][2]);
-    _dest.val[0] = vmlaq_n_f32(_dest.val[0], _m0.val[3], _m1.val[0][3]);
-    _dest.val[1] = vmlaq_n_f32(_dest.val[1], _m0.val[3], _m1.val[1][3]);
-    _dest.val[2] = vmlaq_n_f32(_dest.val[2], _m0.val[3], _m1.val[2][3]);
-    _dest.val[3] = vmlaq_n_f32(_dest.val[3], _m0.val[3], _m1.val[3][3]);
+#ifdef __aarch64__
+    d0 = vmulq_laneq_f32(a0, b0, 0);
+    d1 = vmulq_laneq_f32(a0, b1, 0);
+    d2 = vmulq_laneq_f32(a0, b2, 0);
+    d3 = vmulq_laneq_f32(a0, b3, 0);
 
-    vst1q_f32(dest[0], _dest.val[0]);
-    vst1q_f32(dest[1], _dest.val[1]);
-    vst1q_f32(dest[2], _dest.val[2]);
-    vst1q_f32(dest[3], _dest.val[3]);
+    d0 = vfmaq_laneq_f32(d0, a1, b0, 1);
+    d1 = vfmaq_laneq_f32(d1, a1, b1, 1);
+    d2 = vfmaq_laneq_f32(d2, a1, b2, 1);
+    d3 = vfmaq_laneq_f32(d3, a1, b3, 1);
+
+    d0 = vfmaq_laneq_f32(d0, a2, b0, 2);
+    d1 = vfmaq_laneq_f32(d1, a2, b1, 2);
+    d2 = vfmaq_laneq_f32(d2, a2, b2, 2);
+    d3 = vfmaq_laneq_f32(d3, a2, b3, 2);
+
+    d0 = vfmaq_laneq_f32(d0, a3, b0, 3);
+    d1 = vfmaq_laneq_f32(d1, a3, b1, 3);
+    d2 = vfmaq_laneq_f32(d2, a3, b2, 3);
+    d3 = vfmaq_laneq_f32(d3, a3, b3, 3);
+#else
+    d0 = vmulq_lane_f32(a0, vget_low_f32(b0), 0);
+    d1 = vmulq_lane_f32(a0, vget_low_f32(b1), 0);
+    d2 = vmulq_lane_f32(a0, vget_low_f32(b2), 0);
+    d3 = vmulq_lane_f32(a0, vget_low_f32(b3), 0);
+
+    d0 = vmlaq_lane_f32(d0, a1, vget_low_f32(b0), 1);
+    d1 = vmlaq_lane_f32(d1, a1, vget_low_f32(b1), 1);
+    d2 = vmlaq_lane_f32(d2, a1, vget_low_f32(b2), 1);
+    d3 = vmlaq_lane_f32(d3, a1, vget_low_f32(b3), 1);
+
+    d0 = vmlaq_lane_f32(d0, a2, vget_high_f32(b0), 0);
+    d1 = vmlaq_lane_f32(d1, a2, vget_high_f32(b1), 0);
+    d2 = vmlaq_lane_f32(d2, a2, vget_high_f32(b2), 0);
+    d3 = vmlaq_lane_f32(d3, a2, vget_high_f32(b3), 0);
+
+    d0 = vmlaq_lane_f32(d0, a3, vget_high_f32(b0), 1);
+    d1 = vmlaq_lane_f32(d1, a3, vget_high_f32(b1), 1);
+    d2 = vmlaq_lane_f32(d2, a3, vget_high_f32(b2), 1);
+    d3 = vmlaq_lane_f32(d3, a3, vget_high_f32(b3), 1);
+#endif
+
+    vst1q_f32(dest[0], d0);
+    vst1q_f32(dest[1], d1);
+    vst1q_f32(dest[2], d2);
+    vst1q_f32(dest[3], d3);
 }
 
 void MultMatrix2(float m0[4][4], float m1[4][4])
@@ -52,86 +76,84 @@ void MultMatrix2(float m0[4][4], float m1[4][4])
 
 void TransformVectorNormalize(float vec[3], float mtx[4][4])
 {
-    // Load mtx
-    float32x4x4_t _mtx;
-    _mtx.val[0] = vld1q_f32(mtx[0]);
-    _mtx.val[1] = vld1q_f32(mtx[1]);
-    _mtx.val[2] = vld1q_f32(mtx[2]);
-    _mtx.val[3] = vld1q_f32(mtx[3]);
+    // Load mtx rows 0..2 (row 3 is unused)
+    float32x4_t m0 = vld1q_f32(mtx[0]);
+    float32x4_t m1 = vld1q_f32(mtx[1]);
+    float32x4_t m2 = vld1q_f32(mtx[2]);
 
     // Multiply and add
-    float32x4_t product;
-    product = vmulq_n_f32(_mtx.val[0], vec[0]);
-    product = vmlaq_n_f32(product, _mtx.val[1], vec[1]);
-    product = vmlaq_n_f32(product, _mtx.val[2], vec[2]);
+    float32x4_t product = vmulq_n_f32(m0, vec[0]);
+#ifdef __aarch64__
+    product = vfmaq_n_f32(product, m1, vec[1]);
+    product = vfmaq_n_f32(product, m2, vec[2]);
+#else
+    product = vmlaq_n_f32(product, m1, vec[1]);
+    product = vmlaq_n_f32(product, m2, vec[2]);
+#endif
 
     // Normalize
-    float32x2_t product0 = {product[0],product[1]};
-    float32x2_t product1 = {product[2],product[3]};
-    float32x2_t temp;
-
-    temp = vmul_f32(product0, product0);
+    float32x2_t product0 = vget_low_f32(product);
+    float32x2_t product1 = vget_high_f32(product);
+    float32x2_t temp = vmul_f32(product0, product0);
     temp = vpadd_f32(temp, temp);
-    temp = vmla_f32(temp, product1, product1);       // temp[0] is important
+    temp = vmla_f32(temp, product1, product1);       // temp[0] = x^2 + y^2 + z^2
 
-    float32x2_t recpSqrtEst;
-    float32x2_t recp;
-    float32x2_t prod;
-    
-    recpSqrtEst = vrsqrte_f32(temp);
-    prod =        vmul_f32(recpSqrtEst,temp);
-    recp =        vrsqrts_f32(prod,recpSqrtEst);
-    recpSqrtEst = vmul_f32(recpSqrtEst,recp);
-    prod =        vmul_f32(recpSqrtEst,temp);
-    recp =        vrsqrts_f32(prod,recpSqrtEst);
-    recpSqrtEst = vmul_f32(recpSqrtEst,recp);
+    if (vget_lane_f32(temp, 0) != 0.0f) {
+        float32x2_t recpSqrtEst = vrsqrte_f32(temp);
+        float32x2_t prod = vmul_f32(recpSqrtEst, temp);
+        float32x2_t recp = vrsqrts_f32(prod, recpSqrtEst);
+        recpSqrtEst = vmul_f32(recpSqrtEst, recp);
+        prod = vmul_f32(recpSqrtEst, temp);
+        recp = vrsqrts_f32(prod, recpSqrtEst);
+        recpSqrtEst = vmul_f32(recpSqrtEst, recp);
 
-    product = vmulq_n_f32(product, recpSqrtEst[0]);
+        product = vmulq_lane_f32(product, recpSqrtEst, 0);
+    }
 
-    // Store mtx
-    vec[0] = product[0];
-    vec[1] = product[1];
-    vec[2] = product[2];
+    // Store result
+    vec[0] = vgetq_lane_f32(product, 0);
+    vec[1] = vgetq_lane_f32(product, 1);
+    vec[2] = vgetq_lane_f32(product, 2);
 }
 
 void InverseTransformVectorNormalize(float src[3], float dst[3], float mtx[4][4])
 {
     // Load mtx
     float32x4x4_t _mtx = vld4q_f32(mtx[0]);
-    
+
     // Multiply and add
-    float32x4_t product;
-    product = vmulq_n_f32(_mtx.val[0], src[0]);
+    float32x4_t product = vmulq_n_f32(_mtx.val[0], src[0]);
+#ifdef __aarch64__
+    product = vfmaq_n_f32(product, _mtx.val[1], src[1]);
+    product = vfmaq_n_f32(product, _mtx.val[2], src[2]);
+#else
     product = vmlaq_n_f32(product, _mtx.val[1], src[1]);
     product = vmlaq_n_f32(product, _mtx.val[2], src[2]);
+#endif
 
     // Normalize
-    float32x2_t product0 = {product[0],product[1]};
-    float32x2_t product1 = {product[2],product[3]};
-    float32x2_t temp;
-
-    temp = vmul_f32(product0, product0);
+    float32x2_t product0 = vget_low_f32(product);
+    float32x2_t product1 = vget_high_f32(product);
+    float32x2_t temp = vmul_f32(product0, product0);
     temp = vpadd_f32(temp, temp);
-    temp = vmla_f32(temp, product1, product1);       // temp[0] is important
+    temp = vmla_f32(temp, product1, product1);       // temp[0] = x^2 + y^2 + z^2
 
-    float32x2_t recpSqrtEst;
-    float32x2_t recp;
-    float32x2_t prod;
-    
-    recpSqrtEst = vrsqrte_f32(temp);
-    prod =        vmul_f32(recpSqrtEst,temp);
-    recp =        vrsqrts_f32(prod,recpSqrtEst);
-    recpSqrtEst = vmul_f32(recpSqrtEst,recp);
-    prod =        vmul_f32(recpSqrtEst,temp);
-    recp =        vrsqrts_f32(prod,recpSqrtEst);
-    recpSqrtEst = vmul_f32(recpSqrtEst,recp);
+    if (vget_lane_f32(temp, 0) != 0.0f) {
+        float32x2_t recpSqrtEst = vrsqrte_f32(temp);
+        float32x2_t prod = vmul_f32(recpSqrtEst, temp);
+        float32x2_t recp = vrsqrts_f32(prod, recpSqrtEst);
+        recpSqrtEst = vmul_f32(recpSqrtEst, recp);
+        prod = vmul_f32(recpSqrtEst, temp);
+        recp = vrsqrts_f32(prod, recpSqrtEst);
+        recpSqrtEst = vmul_f32(recpSqrtEst, recp);
 
-    product = vmulq_n_f32(product, recpSqrtEst[0]);
+        product = vmulq_lane_f32(product, recpSqrtEst, 0);
+    }
 
-    // Store mtx
-    dst[0] = product[0];
-    dst[1] = product[1];
-    dst[2] = product[2];
+    // Store result
+    dst[0] = vgetq_lane_f32(product, 0);
+    dst[1] = vgetq_lane_f32(product, 1);
+    dst[2] = vgetq_lane_f32(product, 2);
 }
 
 static void InverseTransformVectorNormalize4(float src[4][3], float dst[4][3], float mtx[4][4])
@@ -354,35 +376,30 @@ static void InverseTransformVectorNormalize7(float src[4][3], float dst[4][3], f
 void Normalize(float v[3])
 {
     // Load vector
-    float32x4_t product = {v[0], v[1], v[2], 0.0};
+    float32x4_t product = {v[0], v[1], v[2], 0.0f};
 
     // Normalize
-    float32x2_t product0 = {product[0],product[1]};
-    float32x2_t product1 = {product[2],product[3]};
-    float32x2_t temp;
-
-    temp = vmul_f32(product0, product0);
+    float32x2_t product0 = vget_low_f32(product);
+    float32x2_t product1 = vget_high_f32(product);
+    float32x2_t temp = vmul_f32(product0, product0);
     temp = vpadd_f32(temp, temp);
-    temp = vmla_f32(temp, product1, product1);       // temp[0] is important
+    temp = vmla_f32(temp, product1, product1);       // temp[0] = x^2 + y^2 + z^2
 
-    float32x2_t recpSqrtEst;
-    float32x2_t recp;
-    float32x2_t prod;
-    
-    recpSqrtEst = vrsqrte_f32(temp);
-    prod =        vmul_f32(recpSqrtEst,temp);
-    recp =        vrsqrts_f32(prod,recpSqrtEst);
-    recpSqrtEst = vmul_f32(recpSqrtEst,recp);
-    prod =        vmul_f32(recpSqrtEst,temp);
-    recp =        vrsqrts_f32(prod,recpSqrtEst);
-    recpSqrtEst = vmul_f32(recpSqrtEst,recp);
+    if (vget_lane_f32(temp, 0) != 0.0f) {
+        float32x2_t recpSqrtEst = vrsqrte_f32(temp);
+        float32x2_t prod = vmul_f32(recpSqrtEst, temp);
+        float32x2_t recp = vrsqrts_f32(prod, recpSqrtEst);
+        recpSqrtEst = vmul_f32(recpSqrtEst, recp);
+        prod = vmul_f32(recpSqrtEst, temp);
+        recp = vrsqrts_f32(prod, recpSqrtEst);
+        recpSqrtEst = vmul_f32(recpSqrtEst, recp);
 
-    product = vmulq_n_f32(product, recpSqrtEst[0]);
+        product = vmulq_lane_f32(product, recpSqrtEst, 0);
 
-    // Store vector
-    v[0] = product[0];
-    v[1] = product[1];
-    v[2] = product[2];
+        v[0] = vgetq_lane_f32(product, 0);
+        v[1] = vgetq_lane_f32(product, 1);
+        v[2] = vgetq_lane_f32(product, 2);
+    }
 }
 
 void InverseTransformVectorNormalizeN(float src[][3], float dst[][3], float mtx[4][4], u32 count)
@@ -404,6 +421,5 @@ void InverseTransformVectorNormalizeN(float src[][3], float dst[][3], float mtx[
 
 void CopyMatrix( float m0[4][4], float m1[4][4] )
 {
-    // load and store 16 floats
-    vst4q_f32(m0[0],vld4q_f32(m1[0]));
+    memcpy(m0, m1, sizeof(float) * 16);
 }

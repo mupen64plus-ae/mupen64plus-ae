@@ -1,7 +1,18 @@
 #pragma once
-#include <map>
+#include <unordered_map>
 #include <vector>
 #include "CombinerKey.h"
+
+namespace std {
+	template<>
+	struct hash<CombinerKey>
+	{
+		size_t operator()(const CombinerKey & _key) const noexcept
+		{
+			return std::hash<u64>()(_key.getMux());
+		}
+	};
+}
 
 namespace graphics {
 
@@ -25,5 +36,5 @@ namespace graphics {
 		static u32 getShaderCombinerOptionsBits();
 	};
 
-	typedef std::map<CombinerKey, graphics::CombinerProgram *> Combiners;
+	typedef std::unordered_map<CombinerKey, graphics::CombinerProgram *> Combiners;
 }

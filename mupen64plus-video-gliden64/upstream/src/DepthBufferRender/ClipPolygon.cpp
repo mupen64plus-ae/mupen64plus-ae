@@ -30,6 +30,10 @@
 #include "ClipPolygon.h"
 #include "DisplayWindow.h"
 
+#ifdef __NEON_OPT
+#include <arm_neon.h>
+#endif
+
 /*
  *      vbp is a pointer to a vertex array. The first 3 vertices in that
  *      array is our source vertices. The rest of the array will be used
@@ -278,90 +282,147 @@ unsigned int clipW(const SPVertex ** _vsrc, SPVertex * _vdst)
 // t = (c1 - w1) / (c1 - c2 - w1 + w2)
 //
 // --------------------------------------------------------------------------------------------------------------------
-void clipInHomogeneousSpace(SPVertex * _pVertices, std::vector<SPVertex> & _vResult, int _clipPlane)
+namespace {
+
+struct HomogeneousClipContext
 {
-	if (_clipPlane == 5 && GBI.isNoN()) {
-		// Skip near plane clipping
-		clipInHomogeneousSpace(_pVertices, _vResult, _clipPlane + 1);
-		return;
+	bool usesColor;
+	bool usesTexture;
+	float wScale;
+	float xScale;
+	u32 planeMask;
+};
+
+#ifdef __NEON_OPT
+static inline float32x4_t lerp4(float32x4_t d, float32x4_t s, float t)
+{
+#ifdef __aarch64__
+	return vfmaq_n_f32(d, vsubq_f32(s, d), t);
+#else
+	return vmlaq_n_f32(d, vsubq_f32(s, d), t);
+#endif
+}
+
+static inline float32x2_t lerp2(float32x2_t d, float32x2_t s, float t)
+{
+#ifdef __aarch64__
+	return vfma_n_f32(d, vsub_f32(s, d), t);
+#else
+	return vmla_n_f32(d, vsub_f32(s, d), t);
+#endif
+}
+#endif
+
+static inline void clipVertexHomogeneous(const HomogeneousClipContext & ctx, SPVertex const* src, SPVertex * dst, float t)
+{
+#ifdef __NEON_OPT
+	vst1q_f32(&dst->x, lerp4(vld1q_f32(&dst->x), vld1q_f32(&src->x), t));
+	if (ctx.usesColor) {
+		vst1q_f32(&dst->r, lerp4(vld1q_f32(&dst->r), vld1q_f32(&src->r), t));
+		vst1q_f32(&dst->flat_r, lerp4(vld1q_f32(&dst->flat_r), vld1q_f32(&src->flat_r), t));
 	}
-
-	graphics::CombinerProgram * pCurrCmb = currentCombiner();
-	const bool usesColor = pCurrCmb->usesShade();
-	const bool usesTexture = pCurrCmb->usesTexture();
-	const float wScale = static_cast<float>(gSP.clipRatio);
-	const float xScale = dwnd().getAdjustScale();
-
-	auto clipVertex = [usesColor, usesTexture](SPVertex const* src, SPVertex * dst, float t)
-	{
+	if (ctx.usesTexture) {
+		// s, t, bc0, bc1 are 4 contiguous floats in SPVertex.
+		vst1q_f32(&dst->s, lerp4(vld1q_f32(&dst->s), vld1q_f32(&src->s), t));
+	} else {
+		vst1_f32(&dst->bc0, lerp2(vld1_f32(&dst->bc0), vld1_f32(&src->bc0), t));
+	}
+	dst->modify = src->modify & (MODIFY_ST | MODIFY_RGBA);
+	dst->HWLight = src->HWLight;
+#else
 #define doClip(V) dst->V += (src->V - dst->V) * t
-		doClip(x);
-		doClip(y);
-		doClip(z);
-		doClip(w);
-		doClip(bc0);
-		doClip(bc1);
-		if (usesColor)
-		{
-			doClip(r);
-			doClip(g);
-			doClip(b);
-			doClip(a);
-			doClip(flat_r);
-			doClip(flat_g);
-			doClip(flat_b);
-			doClip(flat_a);
-		}
-		if (usesTexture)
-		{
-			doClip(s);
-			doClip(t);
-		}
-		dst->modify = src->modify & (MODIFY_ST | MODIFY_RGBA);
-		dst->HWLight = src->HWLight;
-#undef doClip
-	};
-
-	auto copyVertex = [usesColor, usesTexture](SPVertex const* src, SPVertex * dst)
+	doClip(x);
+	doClip(y);
+	doClip(z);
+	doClip(w);
+	doClip(bc0);
+	doClip(bc1);
+	if (ctx.usesColor)
 	{
-#define doCopy(V) dst->V = src->V
-		doCopy(x);
-		doCopy(y);
-		doCopy(z);
-		doCopy(w);
-		doCopy(bc0);
-		doCopy(bc1);
-		doCopy(a);
-		doCopy(flat_a);
-		if (usesColor)
-		{
-			doCopy(r);
-			doCopy(g);
-			doCopy(b);
-			doCopy(flat_r);
-			doCopy(flat_g);
-			doCopy(flat_b);
-		}
-		if (usesTexture)
-		{
-			doCopy(s);
-			doCopy(t);
-		}
-		doCopy(HWLight);
-		dst->modify = src->modify & (MODIFY_ST | MODIFY_RGBA);
-#undef doCopy
-	};
+		doClip(r);
+		doClip(g);
+		doClip(b);
+		doClip(a);
+		doClip(flat_r);
+		doClip(flat_g);
+		doClip(flat_b);
+		doClip(flat_a);
+	}
+	if (ctx.usesTexture)
+	{
+		doClip(s);
+		doClip(t);
+	}
+	dst->modify = src->modify & (MODIFY_ST | MODIFY_RGBA);
+	dst->HWLight = src->HWLight;
+#undef doClip
+#endif
+}
 
+static inline void copyVertexHomogeneous(const HomogeneousClipContext & ctx, SPVertex const* src, SPVertex * dst)
+{
+#ifdef __NEON_OPT
+	vst1q_f32(&dst->x, vld1q_f32(&src->x));
+	if (ctx.usesColor) {
+		vst1q_f32(&dst->r, vld1q_f32(&src->r));
+		vst1q_f32(&dst->flat_r, vld1q_f32(&src->flat_r));
+	} else {
+		dst->a = src->a;
+		dst->flat_a = src->flat_a;
+	}
+	if (ctx.usesTexture) {
+		vst1q_f32(&dst->s, vld1q_f32(&src->s));
+	} else {
+		vst1_f32(&dst->bc0, vld1_f32(&src->bc0));
+	}
+	dst->HWLight = src->HWLight;
+	dst->modify = src->modify & (MODIFY_ST | MODIFY_RGBA);
+#else
+#define doCopy(V) dst->V = src->V
+	doCopy(x);
+	doCopy(y);
+	doCopy(z);
+	doCopy(w);
+	doCopy(bc0);
+	doCopy(bc1);
+	doCopy(a);
+	doCopy(flat_a);
+	if (ctx.usesColor)
+	{
+		doCopy(r);
+		doCopy(g);
+		doCopy(b);
+		doCopy(flat_r);
+		doCopy(flat_g);
+		doCopy(flat_b);
+	}
+	if (ctx.usesTexture)
+	{
+		doCopy(s);
+		doCopy(t);
+	}
+	doCopy(HWLight);
+	dst->modify = src->modify & (MODIFY_ST | MODIFY_RGBA);
+#undef doCopy
+#endif
+}
+
+void clipInHomogeneousSpaceImpl(const HomogeneousClipContext & ctx, SPVertex * _pVertices, std::vector<SPVertex> & _vResult, int _clipPlane)
+{
+	while (_clipPlane >= 1 && _clipPlane <= 6 && (ctx.planeMask & (1u << _clipPlane)) == 0)
+		++_clipPlane;
 
 	if (_clipPlane >= 1 && _clipPlane <= 6) {
-		unsigned int fifocp, fbcp, fbcpc = 0; // fragment in front of clip plane, fragment behind clip plane, fragments behind clip plane count
+		const float wScale = ctx.wScale;
+		const float xScale = ctx.xScale;
+		unsigned int fifocp = 0, fbcp = 0, fbcpc = 0; // fragment in front of clip plane, fragment behind clip plane, fragments behind clip plane count
 
 		// visibility testing
 
 		SPVertex *pVertex = _pVertices;
 
 		for (unsigned int i = 0; i < 3; i++) {
-			bool visible;
+			bool visible = true;
 
 			switch (_clipPlane) {
 			case 1:
@@ -403,7 +464,7 @@ void clipInHomogeneousSpace(SPVertex * _pVertices, std::vector<SPVertex> & _vRes
 			SPVertex *Vertex2 = _pVertices + (fifocp + 2) % 3;
 			SPVertex *Vertex3 = _pVertices + fifocp;
 
-			float t1, t2;
+			float t1 = 0.0f, t2 = 0.0f;
 			const float scaledW1 = Vertex1->w * wScale;
 			const float scaledW2 = Vertex2->w * wScale;
 			const float scaledW3 = Vertex3->w * wScale;
@@ -450,10 +511,10 @@ void clipInHomogeneousSpace(SPVertex * _pVertices, std::vector<SPVertex> & _vRes
 				break;
 			}
 
-			clipVertex(Vertex3, Vertex1, t1);
-			clipVertex(Vertex3, Vertex2, t2);
+			clipVertexHomogeneous(ctx, Vertex3, Vertex1, t1);
+			clipVertexHomogeneous(ctx, Vertex3, Vertex2, t2);
 
-			clipInHomogeneousSpace(_pVertices, _vResult, _clipPlane + 1);
+			clipInHomogeneousSpaceImpl(ctx, _pVertices, _vResult, _clipPlane + 1);
 		} else if (fbcpc == 1) {
 			unsigned int if1 = (fbcp + 1) % 3, if2 = (fbcp + 2) % 3;
 
@@ -467,7 +528,7 @@ void clipInHomogeneousSpace(SPVertex * _pVertices, std::vector<SPVertex> & _vRes
 			SPVertex *NewVertex2 = NewVertices + if2;
 			SPVertex *NewVertex3 = NewVertices + fbcp;
 
-			float t1, t2;
+			float t1 = 0.0f, t2 = 0.0f;
 			const float scaledW1 = Vertex1->w * wScale;
 			const float scaledW2 = Vertex2->w * wScale;
 			const float scaledW3 = Vertex3->w * wScale;
@@ -514,19 +575,53 @@ void clipInHomogeneousSpace(SPVertex * _pVertices, std::vector<SPVertex> & _vRes
 				break;
 			}
 
-			copyVertex(Vertex3, NewVertex3);
-			copyVertex(Vertex2, NewVertex2);
-			clipVertex(Vertex1, Vertex3, t1);
-			copyVertex(Vertex3, NewVertex1);
-			clipVertex(NewVertex2, NewVertex3, t2);
+			copyVertexHomogeneous(ctx, Vertex3, NewVertex3);
+			copyVertexHomogeneous(ctx, Vertex2, NewVertex2);
+			clipVertexHomogeneous(ctx, Vertex1, Vertex3, t1);
+			copyVertexHomogeneous(ctx, Vertex3, NewVertex1);
+			clipVertexHomogeneous(ctx, NewVertex2, NewVertex3, t2);
 
-			clipInHomogeneousSpace(_pVertices, _vResult, _clipPlane + 1);
-			clipInHomogeneousSpace(NewVertices, _vResult, _clipPlane + 1);
+			clipInHomogeneousSpaceImpl(ctx, _pVertices, _vResult, _clipPlane + 1);
+			clipInHomogeneousSpaceImpl(ctx, NewVertices, _vResult, _clipPlane + 1);
 		} else if (fbcpc == 0) {
-			clipInHomogeneousSpace(_pVertices, _vResult, _clipPlane + 1);
+			clipInHomogeneousSpaceImpl(ctx, _pVertices, _vResult, _clipPlane + 1);
 		}
 	} else if (_clipPlane == 7) {
 		for (int i = 0; i < 3; ++i)
 			_vResult.push_back(_pVertices[i]);
 	}
+}
+
+} // namespace
+
+void clipInHomogeneousSpace(SPVertex * _pVertices, std::vector<SPVertex> & _vResult, unsigned int _orbits, int _clipPlane)
+{
+	graphics::CombinerProgram * pCurrCmb = currentCombiner();
+	HomogeneousClipContext ctx;
+	ctx.usesColor = pCurrCmb->usesShade();
+	ctx.usesTexture = pCurrCmb->usesTexture();
+	ctx.wScale = static_cast<float>(gSP.clipRatio);
+	ctx.xScale = dwnd().getAdjustScale();
+
+	// Planes 1..4 correspond to CLIP_NEGX, CLIP_POSX, CLIP_NEGY, CLIP_POSY when w >= 0 and wScale >= 1.
+	// Planes 5..6 (near/far Z) are not tracked in vertex clip flags, so test plane 5 unless NoN and always test plane 6.
+	u32 planeMask = (1u << 6);
+	if (!GBI.isNoN())
+		planeMask |= (1u << 5);
+	if ((_orbits & CLIP_W) != 0 || ctx.wScale < 1.0f) {
+		planeMask |= (1u << 1) | (1u << 2) | (1u << 3) | (1u << 4);
+	} else {
+		if (_orbits & CLIP_NEGX) planeMask |= (1u << 1);
+		if (_orbits & CLIP_POSX) planeMask |= (1u << 2);
+		if (_orbits & CLIP_NEGY) planeMask |= (1u << 3);
+		if (_orbits & CLIP_POSY) planeMask |= (1u << 4);
+	}
+	ctx.planeMask = planeMask;
+
+	clipInHomogeneousSpaceImpl(ctx, _pVertices, _vResult, _clipPlane);
+}
+
+void clipInHomogeneousSpace(SPVertex * _pVertices, std::vector<SPVertex> & _vResult, int _clipPlane)
+{
+	clipInHomogeneousSpace(_pVertices, _vResult, CLIP_ALL, _clipPlane);
 }

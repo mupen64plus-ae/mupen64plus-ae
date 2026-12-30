@@ -358,17 +358,88 @@ f32 renderAndDrawTriangles(const SPVertex *_pVertices,
 	bool _flatColors,
 	GraphicsDrawer::Statistics & _statistics)
 {
-	if (gDP.scissor.ulx > gDP.scissor.lrx || gDP.scissor.uly > gDP.scissor.lry)
+	if (_numElements == 0 || gDP.scissor.ulx > gDP.scissor.lrx || gDP.scissor.uly > gDP.scissor.lry)
 		return 0.0f;
-
-	f32 maxY = 0.0f;
-	std::vector<SPVertex> vResult;
-	vResult.reserve(_numElements * 3);
 
 	//Current depth buffer can be null if we are loading from a save state
 	const bool needResterise = (depthBufferList().getCurrent() != nullptr &&
 		config.frameBufferEmulation.copyDepthToRDRAM == Config::cdSoftwareRender &&
 		gDP.otherMode.depthUpdate != 0);
+
+	// Fast path when no software depth rasterization is needed, coverage barycentrics are not required,
+	// and no vertex in the batch requires homogeneous clipping.
+	if (!needResterise && config.generalEmulation.enableCoverage == 0) {
+		u32 batchOrbits = 0;
+		u32 maxElem = 0;
+		if (_pElements != nullptr) {
+			for (u32 i = 0; i < _numElements; ++i) {
+				const u16 idx = _pElements[i];
+				batchOrbits |= _pVertices[idx].clip;
+				if (idx > maxElem)
+					maxElem = idx;
+			}
+		} else {
+			for (u32 i = 0; i < _numElements; ++i)
+				batchOrbits |= _pVertices[i].clip;
+		}
+
+		if (batchOrbits == 0) {
+			const u32 cullMode = (gSP.geometryMode & G_CULL_BOTH);
+			if (cullMode == G_CULL_BOTH && GBI.isCullBoth()) {
+				const u32 numTris = _numElements / 3;
+				_statistics.drawnTris -= numTris;
+				_statistics.culledTris += numTris;
+				return 0.0f;
+			}
+
+			f32 maxY = 0.0f;
+			if (config.frameBufferEmulation.enable != 0) {
+				const f32 ySign = GBI.isNegativeY() ? -1.0f : 1.0f;
+				const f32 vtrans1 = gSP.viewport.vtrans[1];
+				const f32 vscale1 = gSP.viewport.vscale[1] * ySign;
+				if (_pElements != nullptr) {
+					for (u32 i = 0; i < _numElements; ++i) {
+						const SPVertex & v = _pVertices[_pElements[i]];
+						const f32 sy = ((v.modify & MODIFY_XY) == 0)
+							? (vtrans1 + (v.y / v.w) * vscale1)
+							: v.y;
+						if (sy > maxY)
+							maxY = sy;
+					}
+				} else {
+					for (u32 i = 0; i < _numElements; ++i) {
+						const SPVertex & v = _pVertices[i];
+						const f32 sy = ((v.modify & MODIFY_XY) == 0)
+							? (vtrans1 + (v.y / v.w) * vscale1)
+							: v.y;
+						if (sy > maxY)
+							maxY = sy;
+					}
+				}
+			}
+
+			graphics::Context::DrawTriangleParameters triParams;
+			triParams.mode = graphics::drawmode::TRIANGLES;
+			triParams.flatColors = _flatColors;
+			triParams.combiner = currentCombiner();
+			triParams.vertices = const_cast<SPVertex *>(_pVertices);
+			if (_pElements != nullptr) {
+				triParams.elementsType = graphics::datatype::UNSIGNED_SHORT;
+				triParams.verticesCount = maxElem + 1;
+				triParams.elementsCount = _numElements;
+				triParams.elements = const_cast<u16 *>(_pElements);
+			} else {
+				triParams.verticesCount = _numElements;
+			}
+			gfxContext.drawTriangles(triParams);
+			return maxY;
+		}
+	}
+
+	f32 maxY = 0.0f;
+	static thread_local std::vector<SPVertex> vResult;
+	vResult.clear();
+	vResult.reserve(_numElements * 3);
 
 	auto rasterise = [&maxY](const vertexclip* pVtxClip, bool clockwise)
 	{
@@ -409,8 +480,8 @@ f32 renderAndDrawTriangles(const SPVertex *_pVertices,
 			for (u32 k = 0; k < 3; ++k) {
 				vResult.push_back(*vsrc[k]);
 				SPVertex& v = vResult.back();
-				v.bc0 = (k % 3 == 0) ? 1.0f : 0.0f;
-				v.bc1 = (k % 3 == 1) ? 1.0f : 0.0f;
+				v.bc0 = (k == 0) ? 1.0f : 0.0f;
+				v.bc1 = (k == 1) ? 1.0f : 0.0f;
 			}
 
 			if (needResterise)
@@ -426,11 +497,11 @@ f32 renderAndDrawTriangles(const SPVertex *_pVertices,
 			for (u32 k = 0; k < 3; ++k) {
 				SPVertex& v = vCopy[k];
 				v = *vsrc[k];
-				v.bc0 = (k % 3 == 0) ? 1.0f : 0.0f;
-				v.bc1 = (k % 3 == 1) ? 1.0f : 0.0f;
+				v.bc0 = (k == 0) ? 1.0f : 0.0f;
+				v.bc1 = (k == 1) ? 1.0f : 0.0f;
 			}
 			auto prevNumVtx = vResult.size();
-			clipInHomogeneousSpace(vCopy, vResult);
+			clipInHomogeneousSpace(vCopy, vResult, orbits, 1);
 			const size_t numVertex = vResult.size() - prevNumVtx;
 			if (numVertex == 0) {
 				_statistics.drawnTris--;
@@ -438,10 +509,17 @@ f32 renderAndDrawTriangles(const SPVertex *_pVertices,
 				continue;
 			}
 
-			std::vector<vertexclip> vclip(numVertex);
+			vertexclip vclipStack[32];
+			std::vector<vertexclip> vclipHeap;
+			vertexclip* vclipData = vclipStack;
+			if (numVertex > 32) {
+				vclipHeap.resize(numVertex);
+				vclipData = vclipHeap.data();
+			}
+
 			const bool cull = ((orbits & CLIP_W) == 0);
 			bool clockwise = true;
-			if (!calcScreenCoordinates(vResult.data() + prevNumVtx, vclip.data(), numVertex, cull, clockwise)) {
+			if (!calcScreenCoordinates(vResult.data() + prevNumVtx, vclipData, numVertex, cull, clockwise)) {
 				vResult.resize(prevNumVtx);
 				_statistics.drawnTris--;
 				_statistics.culledTris++;
@@ -450,10 +528,10 @@ f32 renderAndDrawTriangles(const SPVertex *_pVertices,
 
 			if (needResterise) {
 				for (size_t l = 0; l < numVertex; l += 3)
-					rasterise(vclip.data() + l, clockwise);
+					rasterise(vclipData + l, clockwise);
 			} else {
-				for (const vertexclip& v : vclip)
-					maxY = std::max(maxY, v.y);
+				for (size_t l = 0; l < numVertex; ++l)
+					maxY = std::max(maxY, vclipData[l].y);
 			}
 		}
 	}

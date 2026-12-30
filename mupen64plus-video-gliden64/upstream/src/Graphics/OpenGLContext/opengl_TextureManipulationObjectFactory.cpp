@@ -268,34 +268,42 @@ namespace opengl {
 
 		void setTextureParameters(const graphics::Context::TexParameters & _parameters) override
 		{
-			TextureParams::const_iterator iter = m_texparams->find(u32(_parameters.handle));
+			const u32 handle = u32(_parameters.handle);
+			TextureParams::iterator iter = m_texparams->find(handle);
 			m_bind->bind(_parameters.textureUnitIndex, _parameters.target, _parameters.handle);
 
 			const bool iterValid = iter != m_texparams->end();
+			texture_params * cached = iterValid ? &iter->second : nullptr;
+			auto ensureCached = [&]() -> texture_params & {
+				if (cached == nullptr)
+					cached = &((*m_texparams)[handle]);
+				return *cached;
+			};
+
 			const GLenum target(_parameters.target);
-			if (_parameters.magFilter.isValid() && !(iterValid && iter->second.magFilter == GLint(_parameters.magFilter))) {
+			if (_parameters.magFilter.isValid() && !(iterValid && cached->magFilter == GLint(_parameters.magFilter))) {
 				glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GLint(_parameters.magFilter));
-				(*m_texparams)[u32(_parameters.handle)].magFilter = GLint(_parameters.magFilter);
+				ensureCached().magFilter = GLint(_parameters.magFilter);
 			}
-			if (_parameters.minFilter.isValid() && !(iterValid && iter->second.minFilter == GLint(_parameters.minFilter))) {
+			if (_parameters.minFilter.isValid() && !(iterValid && cached->minFilter == GLint(_parameters.minFilter))) {
 				glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GLint(_parameters.minFilter));
-				(*m_texparams)[u32(_parameters.handle)].minFilter = GLint(_parameters.minFilter);
+				ensureCached().minFilter = GLint(_parameters.minFilter);
 			}
-			if (_parameters.wrapS.isValid() && !(iterValid && iter->second.wrapS == GLint(_parameters.wrapS))) {
+			if (_parameters.wrapS.isValid() && !(iterValid && cached->wrapS == GLint(_parameters.wrapS))) {
 				glTexParameteri(target, GL_TEXTURE_WRAP_S, GLint(_parameters.wrapS));
-				(*m_texparams)[u32(_parameters.handle)].wrapS = GLint(_parameters.wrapS);
+				ensureCached().wrapS = GLint(_parameters.wrapS);
 			}
-			if (_parameters.wrapT.isValid() && !(iterValid && iter->second.wrapT == GLint(_parameters.wrapT))) {
+			if (_parameters.wrapT.isValid() && !(iterValid && cached->wrapT == GLint(_parameters.wrapT))) {
 				glTexParameteri(target, GL_TEXTURE_WRAP_T, GLint(_parameters.wrapT));
-				(*m_texparams)[u32(_parameters.handle)].wrapT = GLint(_parameters.wrapT);
+				ensureCached().wrapT = GLint(_parameters.wrapT);
 			}
-			if (m_supportMipmapLevel && _parameters.maxMipmapLevel.isValid() && !(iterValid && iter->second.maxMipmapLevel == GLint(_parameters.maxMipmapLevel))) {
+			if (m_supportMipmapLevel && _parameters.maxMipmapLevel.isValid() && !(iterValid && cached->maxMipmapLevel == GLint(_parameters.maxMipmapLevel))) {
 				glTexParameteri(target, GL_TEXTURE_MAX_LEVEL, GLint(_parameters.maxMipmapLevel));
-				(*m_texparams)[u32(_parameters.handle)].maxMipmapLevel = GLint(_parameters.maxMipmapLevel);
+				ensureCached().maxMipmapLevel = GLint(_parameters.maxMipmapLevel);
 			}
-			if (_parameters.maxAnisotropy.isValid() && !(iterValid && iter->second.maxAnisotropy == GLfloat(_parameters.maxAnisotropy))) {
+			if (_parameters.maxAnisotropy.isValid() && !(iterValid && cached->maxAnisotropy == GLfloat(_parameters.maxAnisotropy))) {
 				glTexParameterf(target, GL_TEXTURE_MAX_ANISOTROPY_EXT, GLfloat(_parameters.maxAnisotropy));
-				(*m_texparams)[u32(_parameters.handle)].maxAnisotropy = GLfloat(_parameters.maxAnisotropy);
+				ensureCached().maxAnisotropy = GLfloat(_parameters.maxAnisotropy);
 			}
 		}
 

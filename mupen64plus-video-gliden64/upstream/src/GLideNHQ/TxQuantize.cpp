@@ -895,7 +895,7 @@ TxQuantize::quantize(uint8* src, uint8* dest, int width, int height, ColorFormat
 		} else
 			return 0;
 
-		unsigned int numcore = _numcore;
+		unsigned int numcore = (width * height >= 65536) ? _numcore : 1;
 		unsigned int blkrow = 0;
 		while (numcore > 1 && blkrow == 0) {
 			blkrow = (height >> 2) / numcore;
@@ -944,7 +944,7 @@ TxQuantize::quantize(uint8* src, uint8* dest, int width, int height, ColorFormat
 		} else
 			return 0;
 
-		unsigned int numcore = _numcore;
+		unsigned int numcore = (width * height >= 65536) ? _numcore : 1;
 		unsigned int blkrow = 0;
 		while (numcore > 1 && blkrow == 0) {
 			blkrow = (height >> 2) / numcore;
