@@ -94,6 +94,8 @@ static osal_inline unsigned short m64p_swap16(unsigned short x)
 {
     #ifdef _MSC_VER
     return _byteswap_ushort(x);
+    #elif defined(__clang__) || (defined(__GNUC__) && (__GNUC__ > 4 || (__GNUC__ == 4 && __GNUC_MINOR__ >= 8)))
+    return __builtin_bswap16(x);
     #else
     return ((x & 0x00FF) << 8) |
            ((x & 0xFF00) >> 8);
@@ -104,6 +106,8 @@ static osal_inline unsigned int m64p_swap32(unsigned int x)
 {
     #ifdef _MSC_VER
     return _byteswap_ulong(x); // long is always 32-bit in Windows
+    #elif defined(__clang__) || (defined(__GNUC__) && (__GNUC__ > 4 || (__GNUC__ == 4 && __GNUC_MINOR__ >= 3)))
+    return __builtin_bswap32(x);
     #else
     return ((x & 0x000000FF) << 24) |
            ((x & 0x0000FF00) << 8) |
@@ -116,6 +120,8 @@ static osal_inline unsigned long long int m64p_swap64(unsigned long long int x)
 {
     #ifdef _MSC_VER
     return _byteswap_uint64(x);
+    #elif defined(__clang__) || (defined(__GNUC__) && (__GNUC__ > 4 || (__GNUC__ == 4 && __GNUC_MINOR__ >= 3)))
+    return __builtin_bswap64(x);
     #else
     return ((x & 0x00000000000000FFULL) << 56) |
            ((x & 0x000000000000FF00ULL) << 40) |

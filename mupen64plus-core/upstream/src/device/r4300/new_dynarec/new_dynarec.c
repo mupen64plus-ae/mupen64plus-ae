@@ -2650,15 +2650,7 @@ static void *dynamic_linker_impl(void * src, u_int vaddr)
   head=get_clean(r4300,vaddr,~0);
   if(head!=NULL){
     void* src_rw=(void*)(((intptr_t)src-(intptr_t)base_addr_rx)+(intptr_t)base_addr);
-#if NEW_DYNAREC == NEW_DYNAREC_ARM64
-    //TODO: Avoid disabling link between blocks for conditional branches
-    int *ptr=(int*)src_rw;
-    if((*ptr&0xfc000000)==0x14000000) { //b
-      add_link(vaddr, add_pointer(src_rw,head->addr));
-    }
-#else
     add_link(vaddr, add_pointer(src_rw,head->addr));
-#endif
     return (void*)(((intptr_t)head->addr-(intptr_t)base_addr)+(intptr_t)base_addr_rx);
   }
 #endif
@@ -2716,15 +2708,7 @@ static void *dynamic_linker_ds_impl(void * src, u_int vaddr)
   head=get_clean(r4300,vaddr,~0);
   if(head!=NULL){
     void* src_rw=(void*)(((intptr_t)src-(intptr_t)base_addr_rx)+(intptr_t)base_addr);
-#if NEW_DYNAREC == NEW_DYNAREC_ARM64
-    //TODO: Avoid disabling link between blocks for conditional branches
-    int *ptr=(int*)src_rw;
-    if((*ptr&0xfc000000)==0x14000000) { //b
-      add_link(vaddr, add_pointer(src_rw,head->addr));
-    }
-#else
     add_link(vaddr, add_pointer(src_rw,head->addr));
-#endif
     return (void*)(((intptr_t)head->addr-(intptr_t)base_addr)+(intptr_t)base_addr_rx);
   }
 #endif
@@ -11904,14 +11888,25 @@ static int new_recompile_block_impl(int addr)
       void *addr=check_addr(link_addr[i][1]);
       emit_extjump(link_addr[i][0],link_addr[i][1]);
 #ifndef DISABLE_BLOCK_LINKING
-#if NEW_DYNAREC==NEW_DYNAREC_ARM64
-      //TODO: Avoid disabling link between blocks for conditional branches
-      u_char *ptr=(u_char *)link_addr[i][0];
-      if(addr&&((ptr[3]&0xfc)==0x14)) {
-#else
       if(addr) {
-#endif
+#if NEW_DYNAREC==NEW_DYNAREC_ARM64
+        u_int *ptr=(u_int *)link_addr[i][0];
+        if((*ptr&0xff000000)==0x54000000) {
+          intptr_t diff=(intptr_t)addr-link_addr[i][0];
+          if(diff>=-1048576LL&&diff<1048576LL) {
+            set_jump_target(link_addr[i][0],(intptr_t)addr);
+          }
+          else {
+            set_jump_target(link_addr[i][0],(intptr_t)stub);
+            set_jump_target((intptr_t)stub+12,(intptr_t)addr);
+          }
+        }
+        else {
+          set_jump_target(link_addr[i][0],(intptr_t)addr);
+        }
+#else
         set_jump_target(link_addr[i][0],(intptr_t)addr);
+#endif
         add_link(link_addr[i][1],stub);
       }
       else

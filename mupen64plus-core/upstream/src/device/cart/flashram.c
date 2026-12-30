@@ -33,6 +33,10 @@
 #define __STDC_FORMAT_MACROS
 #include <inttypes.h>
 
+#if defined(__ARM_NEON) || defined(__aarch64__)
+#include <arm_neon.h>
+#endif
+
 
 static void flashram_command(struct flashram* flashram, uint32_t command)
 {
@@ -83,9 +87,18 @@ static void flashram_command(struct flashram* flashram, uint32_t command)
 
         /* program selected page */
         offset = (command & 0xffff) * 128;
+#if defined(M64P_BIG_ENDIAN)
+        memcpy(mem + offset, flashram->page_buf, 128);
+        (void)i;
+#elif defined(__ARM_NEON) || defined(__aarch64__)
+        for (i = 0; i < 128; i += 16) {
+            vst1q_u8(mem + offset + i, vrev32q_u8(vld1q_u8(flashram->page_buf + i)));
+        }
+#else
         for (i = 0; i < 128; ++i) {
             mem[(offset+i)^S8] = flashram->page_buf[i];
         }
+#endif
         flashram->istorage->save(flashram->storage, offset, 128);
 
         /* clear program busy flag, set program success flag, transition to status mode */
@@ -209,8 +222,33 @@ unsigned int flashram_dma_write(void* opaque, uint8_t* dram, uint32_t dram_addr,
         }
 
         /* do actual DMA */
-        for(i = 0; i < length && (dram_addr+i) < flashram->rdram->dram_size; ++i) {
-            dram[(dram_addr+i)^S8] = mem[(cart_addr+i)^S8];
+        if (dram_addr < flashram->rdram->dram_size) {
+            size_t dram_avail = flashram->rdram->dram_size - dram_addr;
+            size_t copy_len = (length < dram_avail) ? length : dram_avail;
+#if defined(M64P_BIG_ENDIAN)
+            memcpy(dram + dram_addr, mem + cart_addr, copy_len);
+            (void)i;
+#else
+            if ((dram_addr & 3) == (cart_addr & 3)) {
+                size_t head = (4 - (dram_addr & 3)) & 3;
+                size_t body;
+                if (head > copy_len) head = copy_len;
+                for (i = 0; i < head; ++i) {
+                    dram[(dram_addr + i) ^ S8] = mem[(cart_addr + i) ^ S8];
+                }
+                body = (copy_len - head) & ~(size_t)3;
+                if (body > 0) {
+                    memcpy(dram + dram_addr + head, mem + cart_addr + head, body);
+                }
+                for (i = head + body; i < copy_len; ++i) {
+                    dram[(dram_addr + i) ^ S8] = mem[(cart_addr + i) ^ S8];
+                }
+            } else {
+                for (i = 0; i < copy_len; ++i) {
+                    dram[(dram_addr + i) ^ S8] = mem[(cart_addr + i) ^ S8];
+                }
+            }
+#endif
         }
     }
     else {
@@ -229,9 +267,24 @@ unsigned int flashram_dma_read(void* opaque, const uint8_t* dram, uint32_t dram_
 
     if ((cart_addr & 0x1ffff) == 0x00000 && length == 128 && flashram->mode == FLASHRAM_MODE_PAGE_PROGRAM) {
         /* load page buf using DMA */
+#if defined(M64P_BIG_ENDIAN)
+        memcpy(flashram->page_buf, dram + dram_addr, 128);
+        (void)i;
+#elif defined(__ARM_NEON) || defined(__aarch64__)
+        if ((dram_addr & 3) == 0) {
+            for (i = 0; i < 128; i += 16) {
+                vst1q_u8(flashram->page_buf + i, vrev32q_u8(vld1q_u8(dram + dram_addr + i)));
+            }
+        } else {
+            for (i = 0; i < length; ++i) {
+                flashram->page_buf[i] = dram[(dram_addr+i)^S8];
+            }
+        }
+#else
         for(i = 0; i < length; ++i) {
             flashram->page_buf[i] = dram[(dram_addr+i)^S8];
         }
+#endif
     }
     else {
         /* other accesses are not implemented */

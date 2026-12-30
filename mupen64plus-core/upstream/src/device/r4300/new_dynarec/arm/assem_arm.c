@@ -1226,12 +1226,14 @@ static void emit_addimm_no_flags(u_int imm,u_int rt)
 }
 #endif
 
+#ifdef CORTEX_A8_BRANCH_PREDICTION_HACK
 static void emit_addnop(u_int r)
 {
   assert(r<16);
   assem_debug("add %s,%s,#0 (nop)",regname[r],regname[r]);
   output_w32(0xe2800000|rd_rn_rm(r,r,0));
 }
+#endif
 
 static void emit_adcimm(u_int rs,int imm,u_int rt)
 {
@@ -2353,6 +2355,18 @@ static void emit_vstr(int vr,int r)
   output_w32(0xed800b00|(vr<<12)|(r<<16));
 }
 
+static void emit_ftosis(int s,int d)
+{
+  assem_debug("ftosis s%d,s%d",d,s);
+  output_w32(0xeebd0a40|((d&14)<<11)|((d&1)<<22)|((s&14)>>1)|((s&1)<<5));
+}
+
+static void emit_ftosid(int s,int d)
+{
+  assem_debug("ftosid s%d,d%d",d,s);
+  output_w32(0xeebd0b40|((d&14)<<11)|((d&1)<<22)|(s&7));
+}
+
 static void emit_ftosizs(int s,int d)
 {
   assem_debug("ftosizs s%d,s%d",d,s);
@@ -2536,12 +2550,14 @@ static void emit_orrvs_imm(int rs,int imm,int rt)
   output_w32(0x63800000|rd_rn_rm(rt,rs,0)|armval);
 }
 
+#ifdef CORTEX_A8_BRANCH_PREDICTION_HACK
 static void emit_jno_unlikely(int a)
 {
   //emit_jno(a);
   assem_debug("addvc pc,pc,#? (%x)",/*a-(int)out-8,*/a);
   output_w32(0x72800000|rd_rn_rm(15,15,0));
 }
+#endif
 
 // Save registers before function call
 static void save_regs(u_int reglist)
@@ -3062,6 +3078,24 @@ static void fconv_assemble_arm(int i,struct regstat *i_regs)
 
 #ifndef INTERPRET_FCONV
   #if (defined(__VFP_FP__) && !defined(__SOFTFP__))
+  if(opcode2[i]==0x10&&(source[i]&0x3f)==0x24) { // cvt_w_s
+    emit_readword((u_int)&g_dev.r4300.new_dynarec_hot_state.cp1_regs_simple[(source[i]>>11)&0x1f],temp);
+    emit_flds(temp,15);
+    emit_ftosis(15,15); // float->int, using FPSCR rounding mode
+    if(((source[i]>>11)&0x1f)!=((source[i]>>6)&0x1f))
+      emit_readword((u_int)&g_dev.r4300.new_dynarec_hot_state.cp1_regs_simple[(source[i]>>6)&0x1f],temp);
+    emit_fsts(15,temp);
+    return;
+  }
+  if(opcode2[i]==0x11&&(source[i]&0x3f)==0x24) { // cvt_w_d
+    emit_readword((u_int)&g_dev.r4300.new_dynarec_hot_state.cp1_regs_double[(source[i]>>11)&0x1f],temp);
+    emit_vldr(temp,7);
+    emit_ftosid(7,13); // double->int, using FPSCR rounding mode
+    emit_readword((u_int)&g_dev.r4300.new_dynarec_hot_state.cp1_regs_simple[(source[i]>>6)&0x1f],temp);
+    emit_fsts(13,temp);
+    return;
+  }
+
   if(opcode2[i]==0x10&&(source[i]&0x3f)==0x0d) { // trunc_w_s
     emit_readword((u_int)&g_dev.r4300.new_dynarec_hot_state.cp1_regs_simple[(source[i]>>11)&0x1f],temp);
     emit_flds(temp,15);

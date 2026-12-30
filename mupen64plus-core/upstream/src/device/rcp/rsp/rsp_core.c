@@ -55,10 +55,39 @@ static void do_sp_dma(struct rsp_core* sp, const struct sp_dma* dma)
     if (dma->dir == SP_DMA_READ)
     {
         for(j=0; j<count; j++) {
-            for(i=0; i<length; i++) {
-                dram[(dramaddr^S8) & 0x7fffff] = spmem[(memaddr^S8) & 0xfff];
-                memaddr++;
-                dramaddr++;
+            unsigned int m0 = memaddr & 0xfff;
+            unsigned int d0 = dramaddr & 0x7fffff;
+#if defined(M64P_BIG_ENDIAN)
+            if (m0 + length <= 0x1000 && d0 + length <= 0x800000) {
+                memcpy(dram + d0, spmem + m0, length);
+                memaddr += length;
+                dramaddr += length;
+            }
+#else
+            if (m0 + length <= 0x1000 && d0 + length <= 0x800000 && (d0 & 3) == (m0 & 3)) {
+                unsigned int head = (4 - (d0 & 3)) & 3;
+                unsigned int body;
+                if (head > length) head = length;
+                for (i = 0; i < head; i++) {
+                    dram[(d0 + i) ^ S8] = spmem[(m0 + i) ^ S8];
+                }
+                body = (length - head) & ~3u;
+                if (body > 0) {
+                    memcpy(dram + d0 + head, spmem + m0 + head, body);
+                }
+                for (i = head + body; i < length; i++) {
+                    dram[(d0 + i) ^ S8] = spmem[(m0 + i) ^ S8];
+                }
+                memaddr += length;
+                dramaddr += length;
+            }
+#endif
+            else {
+                for(i=0; i<length; i++) {
+                    dram[(dramaddr^S8) & 0x7fffff] = spmem[(memaddr^S8) & 0xfff];
+                    memaddr++;
+                    dramaddr++;
+                }
             }
             if (dramaddr <= 0x800000)
                 post_framebuffer_write(&sp->dp->fb, dramaddr - length, length);
@@ -72,13 +101,42 @@ static void do_sp_dma(struct rsp_core* sp, const struct sp_dma* dma)
     else
     {
         for(j=0; j<count; j++) {
+            unsigned int m0 = memaddr & 0xfff;
+            unsigned int d0 = dramaddr & 0x7fffff;
             if (dramaddr < 0x800000)
                 pre_framebuffer_read(&sp->dp->fb, dramaddr);
 
-            for(i=0; i<length; i++) {
-                spmem[(memaddr^S8) & 0xfff] = dram[(dramaddr^S8) & 0x7fffff];
-                memaddr++;
-                dramaddr++;
+#if defined(M64P_BIG_ENDIAN)
+            if (m0 + length <= 0x1000 && d0 + length <= 0x800000) {
+                memcpy(spmem + m0, dram + d0, length);
+                memaddr += length;
+                dramaddr += length;
+            }
+#else
+            if (m0 + length <= 0x1000 && d0 + length <= 0x800000 && (d0 & 3) == (m0 & 3)) {
+                unsigned int head = (4 - (d0 & 3)) & 3;
+                unsigned int body;
+                if (head > length) head = length;
+                for (i = 0; i < head; i++) {
+                    spmem[(m0 + i) ^ S8] = dram[(d0 + i) ^ S8];
+                }
+                body = (length - head) & ~3u;
+                if (body > 0) {
+                    memcpy(spmem + m0 + head, dram + d0 + head, body);
+                }
+                for (i = head + body; i < length; i++) {
+                    spmem[(m0 + i) ^ S8] = dram[(d0 + i) ^ S8];
+                }
+                memaddr += length;
+                dramaddr += length;
+            }
+#endif
+            else {
+                for(i=0; i<length; i++) {
+                    spmem[(memaddr^S8) & 0xfff] = dram[(dramaddr^S8) & 0x7fffff];
+                    memaddr++;
+                    dramaddr++;
+                }
             }
             dramaddr+=skip;
         }

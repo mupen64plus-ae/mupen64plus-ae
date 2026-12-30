@@ -46,6 +46,10 @@
 #include "rom.h"
 #include "util.h"
 
+#if defined(__ARM_NEON) || defined(__aarch64__)
+#include <arm_neon.h>
+#endif
+
 #define CHUNKSIZE 1024*128 /* Read files 128KB at a time. */
 
 /* Number of cpu cycles per instruction */
@@ -110,26 +114,68 @@ static void swap_copy_rom(void* dst, const void* src, size_t len, unsigned char*
 {
     if (memcmp(src, V64_SIGNATURE, sizeof(V64_SIGNATURE)) == 0)
     {
-        size_t i;
-        const uint16_t* src16 = (const uint16_t*) src;
-        uint16_t* dst16 = (uint16_t*) dst;
+        size_t i = 0;
+        const uint8_t* src8 = (const uint8_t*) src;
+        uint8_t* dst8 = (uint8_t*) dst;
+        const uint16_t* src16;
+        uint16_t* dst16;
 
         *imagetype = V64IMAGE;
         /* .v64 images have byte-swapped half-words (16-bit). */
-        for (i = 0; i < len; i += 2)
+#if defined(__ARM_NEON) || defined(__aarch64__)
+        for (; i + 64 <= len; i += 64)
+        {
+            uint8x16_t v0 = vrev16q_u8(vld1q_u8(src8 + i));
+            uint8x16_t v1 = vrev16q_u8(vld1q_u8(src8 + i + 16));
+            uint8x16_t v2 = vrev16q_u8(vld1q_u8(src8 + i + 32));
+            uint8x16_t v3 = vrev16q_u8(vld1q_u8(src8 + i + 48));
+            vst1q_u8(dst8 + i, v0);
+            vst1q_u8(dst8 + i + 16, v1);
+            vst1q_u8(dst8 + i + 32, v2);
+            vst1q_u8(dst8 + i + 48, v3);
+        }
+        for (; i + 16 <= len; i += 16)
+        {
+            vst1q_u8(dst8 + i, vrev16q_u8(vld1q_u8(src8 + i)));
+        }
+#endif
+        src16 = (const uint16_t*)(src8 + i);
+        dst16 = (uint16_t*)(dst8 + i);
+        for (; i < len; i += 2)
         {
             *dst16++ = m64p_swap16(*src16++);
         }
     }
     else if (memcmp(src, N64_SIGNATURE, sizeof(N64_SIGNATURE)) == 0)
     {
-        size_t i;
-        const uint32_t* src32 = (const uint32_t*) src;
-        uint32_t* dst32 = (uint32_t*) dst;
+        size_t i = 0;
+        const uint8_t* src8 = (const uint8_t*) src;
+        uint8_t* dst8 = (uint8_t*) dst;
+        const uint32_t* src32;
+        uint32_t* dst32;
 
         *imagetype = N64IMAGE;
         /* .n64 images have byte-swapped words (32-bit). */
-        for (i = 0; i < len; i += 4)
+#if defined(__ARM_NEON) || defined(__aarch64__)
+        for (; i + 64 <= len; i += 64)
+        {
+            uint8x16_t v0 = vrev32q_u8(vld1q_u8(src8 + i));
+            uint8x16_t v1 = vrev32q_u8(vld1q_u8(src8 + i + 16));
+            uint8x16_t v2 = vrev32q_u8(vld1q_u8(src8 + i + 32));
+            uint8x16_t v3 = vrev32q_u8(vld1q_u8(src8 + i + 48));
+            vst1q_u8(dst8 + i, v0);
+            vst1q_u8(dst8 + i + 16, v1);
+            vst1q_u8(dst8 + i + 32, v2);
+            vst1q_u8(dst8 + i + 48, v3);
+        }
+        for (; i + 16 <= len; i += 16)
+        {
+            vst1q_u8(dst8 + i, vrev32q_u8(vld1q_u8(src8 + i)));
+        }
+#endif
+        src32 = (const uint32_t*)(src8 + i);
+        dst32 = (uint32_t*)(dst8 + i);
+        for (; i < len; i += 4)
         {
             *dst32++ = m64p_swap32(*src32++);
         }

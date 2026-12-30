@@ -43,6 +43,10 @@
 #include "rom.h"
 #include "util.h"
 
+#if defined(__ARM_NEON) || defined(__aarch64__)
+#include <arm_neon.h>
+#endif
+
 /**********************
      File utilities
  **********************/
@@ -222,23 +226,71 @@ close_file:
  **********************/
 void swap_buffer(void *buffer, size_t length, size_t count)
 {
-    size_t i;
+    size_t i = 0;
     if (length == 2)
     {
         uint16_t *pun = (uint16_t *) buffer;
-        for (i = 0; i < count; i++)
+#if defined(__ARM_NEON) || defined(__aarch64__)
+        uint8_t *p = (uint8_t *) buffer;
+        for (; i + 32 <= count; i += 32, p += 64) {
+            uint8x16_t v0 = vrev16q_u8(vld1q_u8(p));
+            uint8x16_t v1 = vrev16q_u8(vld1q_u8(p + 16));
+            uint8x16_t v2 = vrev16q_u8(vld1q_u8(p + 32));
+            uint8x16_t v3 = vrev16q_u8(vld1q_u8(p + 48));
+            vst1q_u8(p, v0);
+            vst1q_u8(p + 16, v1);
+            vst1q_u8(p + 32, v2);
+            vst1q_u8(p + 48, v3);
+        }
+        for (; i + 8 <= count; i += 8, p += 16) {
+            vst1q_u8(p, vrev16q_u8(vld1q_u8(p)));
+        }
+#endif
+        for (; i < count; i++)
             pun[i] = m64p_swap16(pun[i]);
     }
     else if (length == 4)
     {
         uint32_t *pun = (uint32_t *) buffer;
-        for (i = 0; i < count; i++)
+#if defined(__ARM_NEON) || defined(__aarch64__)
+        uint8_t *p = (uint8_t *) buffer;
+        for (; i + 16 <= count; i += 16, p += 64) {
+            uint8x16_t v0 = vrev32q_u8(vld1q_u8(p));
+            uint8x16_t v1 = vrev32q_u8(vld1q_u8(p + 16));
+            uint8x16_t v2 = vrev32q_u8(vld1q_u8(p + 32));
+            uint8x16_t v3 = vrev32q_u8(vld1q_u8(p + 48));
+            vst1q_u8(p, v0);
+            vst1q_u8(p + 16, v1);
+            vst1q_u8(p + 32, v2);
+            vst1q_u8(p + 48, v3);
+        }
+        for (; i + 4 <= count; i += 4, p += 16) {
+            vst1q_u8(p, vrev32q_u8(vld1q_u8(p)));
+        }
+#endif
+        for (; i < count; i++)
             pun[i] = m64p_swap32(pun[i]);
     }
     else if (length == 8)
     {
         uint64_t *pun = (uint64_t *) buffer;
-        for (i = 0; i < count; i++)
+#if defined(__ARM_NEON) || defined(__aarch64__)
+        uint8_t *p = (uint8_t *) buffer;
+        for (; i + 8 <= count; i += 8, p += 64) {
+            uint8x16_t v0 = vrev64q_u8(vld1q_u8(p));
+            uint8x16_t v1 = vrev64q_u8(vld1q_u8(p + 16));
+            uint8x16_t v2 = vrev64q_u8(vld1q_u8(p + 32));
+            uint8x16_t v3 = vrev64q_u8(vld1q_u8(p + 48));
+            vst1q_u8(p, v0);
+            vst1q_u8(p + 16, v1);
+            vst1q_u8(p + 32, v2);
+            vst1q_u8(p + 48, v3);
+        }
+        for (; i + 2 <= count; i += 2, p += 16) {
+            vst1q_u8(p, vrev64q_u8(vld1q_u8(p)));
+        }
+#endif
+        for (; i < count; i++)
             pun[i] = m64p_swap64(pun[i]);
     }
 }

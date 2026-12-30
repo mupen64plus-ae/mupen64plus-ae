@@ -272,30 +272,28 @@ static void cache_flush(char* start, char* end)
     // system-provided cache maintenance routine instead.
     sys_icache_invalidate(start, end - start);
 #elif !defined(WIN32)
-    // Don't rely on GCC's __clear_cache implementation, as it caches
-    // icache/dcache cache line sizes, that can vary between cores on
-    // big.LITTLE architectures.
-    uint64_t addr, ctr_el0;
-    static size_t icache_line_size = 0xffff, dcache_line_size = 0xffff;
-    size_t isize, dsize;
+    // Linux/Android kernels sanitize ctr_el0 to the system-wide minimum
+    // cache line size across big.LITTLE cores, so cache it once to avoid
+    // repeated (potentially trapped) mrs ctr_el0 reads on every flush.
+    uint64_t addr;
+    static size_t icache_line_size = 0, dcache_line_size = 0;
 
-    __asm__ volatile("mrs %0, ctr_el0" : "=r"(ctr_el0));
-    isize = 4 << ((ctr_el0 >> 0) & 0xf);
-    dsize = 4 << ((ctr_el0 >> 16) & 0xf);
+    if (!dcache_line_size) {
+        uint64_t ctr_el0;
+        __asm__ volatile("mrs %0, ctr_el0" : "=r"(ctr_el0));
+        icache_line_size = (size_t)4 << ((ctr_el0 >> 0) & 0xf);
+        dcache_line_size = (size_t)4 << ((ctr_el0 >> 16) & 0xf);
+    }
 
-    // use the global minimum cache line size
-    icache_line_size = isize = icache_line_size < isize ? icache_line_size : isize;
-    dcache_line_size = dsize = dcache_line_size < dsize ? dcache_line_size : dsize;
-
-    addr = (uint64_t)start & ~(uint64_t)(dsize - 1);
-    for (; addr < (uint64_t)end; addr += dsize)
+    addr = (uint64_t)start & ~(uint64_t)(dcache_line_size - 1);
+    for (; addr < (uint64_t)end; addr += dcache_line_size)
         // use "civac" instead of "cvau", as this is the suggested workaround for
         // Cortex-A53 errata 819472, 826319, 827319 and 824069.
             __asm__ volatile("dc civac, %0" : : "r"(addr) : "memory");
     __asm__ volatile("dsb ish" : : : "memory");
 
-    addr = (uint64_t)start & ~(uint64_t)(isize - 1);
-    for (; addr < (uint64_t)end; addr += isize)
+    addr = (uint64_t)start & ~(uint64_t)(icache_line_size - 1);
+    for (; addr < (uint64_t)end; addr += icache_line_size)
             __asm__ volatile("ic ivau, %0" : : "r"(addr) : "memory");
 
     __asm__ volatile("dsb ish" : : : "memory");
@@ -339,40 +337,95 @@ static void add_literal(uintptr_t addr,uintptr_t val)
   literalcount++;
 }
 
+static u_int genjmp_at(intptr_t src, intptr_t addr);
+
 static void *add_pointer(void *src, void* addr)
 {
-  int *ptr=(int*)src;
-  assert((*ptr&0xFC000000)==0x14000000); //b
-  int offset=((signed int)(*ptr<<6)>>6)<<2;
-  int *ptr2=(int*)((intptr_t)ptr+offset);
-  assert((ptr2[0]&0xFFE00000)==0x52A00000); //movz
-  assert((ptr2[1]&0xFFE00000)==0x72800000); //movk
-  assert((ptr2[2]&0x9f000000)==0x10000000); //adr
-  set_jump_target((intptr_t)src,(intptr_t)addr);
-  intptr_t ptr_rx=((intptr_t)ptr-(intptr_t)base_addr)+(intptr_t)base_addr_rx;
-  cache_flush((void*)ptr_rx, (void*)(ptr_rx+4));
-  return ptr2;
+  u_int *ptr=(u_int*)src;
+  if((*ptr&0xFC000000)==0x14000000) { //b
+    int offset=((int32_t)(*ptr<<6)>>6)*4;
+    u_int *ptr2=(u_int*)((intptr_t)ptr+offset);
+    assert((ptr2[0]&0xFFE00000)==0x52A00000); //movz
+    assert((ptr2[1]&0xFFE00000)==0x72800000); //movk
+    assert((ptr2[2]&0x9f000000)==0x10000000); //adr
+    set_jump_target((intptr_t)src,(intptr_t)addr);
+    intptr_t ptr_rx=((intptr_t)ptr-(intptr_t)base_addr)+(intptr_t)base_addr_rx;
+    cache_flush((void*)ptr_rx, (void*)(ptr_rx+4));
+    return ptr2;
+  }
+  else {
+    assert((*ptr&0xFF000000)==0x54000000); //b.cond
+    int offset=((int32_t)(*ptr<<8)>>13)*4;
+    u_int *ptr2=(u_int*)((intptr_t)ptr+offset);
+    assert((ptr2[0]&0xFFE00000)==0x52A00000); //movz
+    assert((ptr2[1]&0xFFE00000)==0x72800000); //movk
+    assert((ptr2[2]&0x9f000000)==0x10000000); //adr
+    assert((ptr2[3]&0xFC000000)==0x14000000); //b
+    intptr_t diff=(intptr_t)addr-(intptr_t)src;
+    if(diff>=-1048576LL&&diff<1048576LL) {
+      set_jump_target((intptr_t)src,(intptr_t)addr);
+      intptr_t ptr_rx=((intptr_t)ptr-(intptr_t)base_addr)+(intptr_t)base_addr_rx;
+      cache_flush((void*)ptr_rx, (void*)(ptr_rx+4));
+    }
+    else {
+      set_jump_target((intptr_t)&ptr2[3],(intptr_t)addr);
+      intptr_t ptr_rx=((intptr_t)&ptr2[3]-(intptr_t)base_addr)+(intptr_t)base_addr_rx;
+      cache_flush((void*)ptr_rx, (void*)(ptr_rx+4));
+    }
+    return ptr2;
+  }
 }
 
 static void *kill_pointer(void *stub)
 {
-  int *ptr=(int *)((intptr_t)stub+8);
+  u_int *ptr=(u_int *)((intptr_t)stub+8);
   assert((*ptr&0x9f000000)==0x10000000); //adr
-  int offset=(((signed int)(*ptr<<8)>>13)<<2)|((*ptr>>29)&0x3);
-  int *i_ptr=(int*)((intptr_t)ptr+offset);
-  assert((*i_ptr&0xfc000000)==0x14000000); //b
-  set_jump_target((intptr_t)i_ptr,(intptr_t)stub);
-  return i_ptr;
+  int offset=(((int32_t)(*ptr<<8)>>13)*4)|((*ptr>>29)&0x3);
+  u_int *i_ptr=(u_int*)((intptr_t)ptr+offset);
+  if((*i_ptr&0xfc000000)==0x14000000) { //b
+    set_jump_target((intptr_t)i_ptr,(intptr_t)stub);
+    return i_ptr;
+  }
+  else {
+    assert((*i_ptr&0xff000000)==0x54000000); //b.cond
+    intptr_t target=(intptr_t)i_ptr+((int32_t)(*i_ptr<<8)>>13)*4;
+    if(target!=(intptr_t)stub) {
+      set_jump_target((intptr_t)i_ptr,(intptr_t)stub);
+      return i_ptr;
+    }
+    else {
+      u_int *stub_jmp=(u_int *)((intptr_t)stub+12);
+      assert((*stub_jmp&0xfc000000)==0x14000000); //b
+      *stub_jmp=0x14000000|genjmp_at((intptr_t)stub_jmp,(intptr_t)dyna_linker);
+      return stub_jmp;
+    }
+  }
 }
 
 static intptr_t get_pointer(void *stub)
 {
-  int *ptr=(int *)((intptr_t)stub+8);
+  u_int *ptr=(u_int *)((intptr_t)stub+8);
   assert((*ptr&0x9f000000)==0x10000000); //adr
-  int offset=(((signed int)(*ptr<<8)>>13)<<2)|((*ptr>>29)&0x3);
-  int *i_ptr=(int*)((intptr_t)ptr+offset);
-  assert((*i_ptr&0xfc000000)==0x14000000); //b
-  return (intptr_t)i_ptr+(((signed int)(*i_ptr<<6)>>6)<<2);
+  int offset=(((int32_t)(*ptr<<8)>>13)*4)|((*ptr>>29)&0x3);
+  u_int *i_ptr=(u_int*)((intptr_t)ptr+offset);
+  if((*i_ptr&0xfc000000)==0x14000000) { //b
+    return (intptr_t)i_ptr+((int32_t)(*i_ptr<<6)>>6)*4;
+  }
+  else {
+    assert((*i_ptr&0xff000000)==0x54000000); //b.cond
+    intptr_t target=(intptr_t)i_ptr+((int32_t)(*i_ptr<<8)>>13)*4;
+    if(target!=(intptr_t)stub) {
+      return target;
+    }
+    else {
+      u_int *stub_jmp=(u_int *)((intptr_t)stub+12);
+      assert((*stub_jmp&0xfc000000)==0x14000000); //b
+      intptr_t jtarget=(intptr_t)stub_jmp+((int32_t)(*stub_jmp<<6)>>6)*4;
+      if(jtarget>=(intptr_t)base_addr&&jtarget<(intptr_t)base_addr+(1<<TARGET_SIZE_2)-(intptr_t)JUMP_TABLE_SIZE)
+        return jtarget;
+      return (intptr_t)stub;
+    }
+  }
 }
 
 /* Register allocation */
@@ -945,29 +998,34 @@ static void output_w64(uint64_t dword)
   out+=8;
 }
 
-static u_int genjmp(intptr_t addr)
+static u_int genjmp_at(intptr_t src, intptr_t addr)
 {
   if(addr<4) return 0;
-  intptr_t out_rx=(intptr_t)out;
+  intptr_t src_rx=src;
 
   if(addr<(intptr_t)base_addr||addr>=(intptr_t)base_addr+(1<<TARGET_SIZE_2))
-    out_rx=((intptr_t)out-(intptr_t)base_addr)+(intptr_t)base_addr_rx;
+    src_rx=(src-(intptr_t)base_addr)+(intptr_t)base_addr_rx;
 
-  intptr_t offset=addr-out_rx;
+  intptr_t offset=addr-src_rx;
   if(offset<-134217728LL||offset>=134217728LL)
   {
-    int n;
-    for(n=0;n<sizeof(jump_table_symbols)/4;n++)
+    size_t n;
+    for(n=0;n<sizeof(jump_table_symbols)/sizeof(jump_table_symbols[0]);n++)
     {
       if(addr==jump_table_symbols[n])
       {
-        offset=(intptr_t)base_addr_rx+(1<<TARGET_SIZE_2)-JUMP_TABLE_SIZE+n*16-out_rx;
+        offset=(intptr_t)base_addr_rx+(1<<TARGET_SIZE_2)-JUMP_TABLE_SIZE+n*16-src_rx;
         break;
       }
     }
   }
   assert(offset>=-134217728LL&&offset<134217728LL);
   return (offset>>2)&0x3ffffff;
+}
+
+static u_int genjmp(intptr_t addr)
+{
+  return genjmp_at((intptr_t)out, addr);
 }
 
 static u_int gencondjmp(intptr_t addr)
@@ -1831,6 +1889,7 @@ static void emit_cmovl_imm(int imm,int rt)
   }
 }
 
+#if 0
 static void emit_cmovb_imm(int imm,int rt)
 {
   assert(imm==0||imm==1);
@@ -1841,6 +1900,13 @@ static void emit_cmovb_imm(int imm,int rt)
     assem_debug("csel %s,%s,%s,cc",regname[rt],regname[WZR],regname[rt]);
     output_w32(0x1a800000|rt<<16|COND_CC<<12|WZR<<5|rt);
   }
+}
+#endif
+
+static void emit_cset(eCond cond,int rt)
+{
+  assem_debug("cset %s,%d",regname[rt],cond);
+  output_w32(0x1a9f07e0|((cond^1)<<12)|rt);
 }
 
 static void emit_cmovs_imm(int imm,int rt)
@@ -1907,18 +1973,14 @@ static void emit_csel_ls(int rs1,int rs2,int rt)
 
 static void emit_slti32(int rs,int imm,int rt)
 {
-  if(rs!=rt) emit_zeroreg(rt);
   emit_cmpimm(rs,imm);
-  if(rs==rt) emit_movimm(0,rt);
-  emit_cmovl_imm(1,rt);
+  emit_cset(COND_LT,rt);
 }
 
 static void emit_sltiu32(int rs,int imm,int rt)
 {
-  if(rs!=rt) emit_zeroreg(rt);
   emit_cmpimm(rs,imm);
-  if(rs==rt) emit_movimm(0,rt);
-  emit_cmovb_imm(1,rt);
+  emit_cset(COND_CC,rt);
 }
 
 static void emit_slti64_32(int rsh,int rsl,int imm,int rt)
@@ -1965,16 +2027,14 @@ static void emit_set_gz32(int rs, int rt)
 {
   //assem_debug("set_gz32");
   emit_cmpimm(rs,1);
-  emit_movimm(1,rt);
-  emit_cmovl_imm(0,rt);
+  emit_cset(COND_GE,rt);
 }
 
 static void emit_set_nz32(int rs, int rt)
 {
   //assem_debug("set_nz32");
-  if(rs!=rt) emit_mov(rs,rt);
   emit_test(rs,rs);
-  emit_cmovne_imm(1,rt);
+  emit_cset(COND_NE,rt);
 }
 
 static void emit_set_gz64_32(int rsh, int rsl, int rt)
@@ -1997,19 +2057,15 @@ static void emit_set_nz64_32(int rsh, int rsl, int rt)
 static void emit_set_if_less32(int rs1, int rs2, int rt)
 {
   //assem_debug("set if less (%%%s,%%%s),%%%s",regname[rs1],regname[rs2],regname[rt]);
-  if(rs1!=rt&&rs2!=rt) emit_zeroreg(rt);
   emit_cmp(rs1,rs2);
-  if(rs1==rt||rs2==rt) emit_movimm(0,rt);
-  emit_cmovl_imm(1,rt);
+  emit_cset(COND_LT,rt);
 }
 
 static void emit_set_if_carry32(int rs1, int rs2, int rt)
 {
   //assem_debug("set if carry (%%%s,%%%s),%%%s",regname[rs1],regname[rs2],regname[rt]);
-  if(rs1!=rt&&rs2!=rt) emit_zeroreg(rt);
   emit_cmp(rs1,rs2);
-  if(rs1==rt||rs2==rt) emit_movimm(0,rt);
-  emit_cmovb_imm(1,rt);
+  emit_cset(COND_CC,rt);
 }
 
 static void emit_set_if_less64_32(int u1, int l1, int u2, int l2, int rt)
@@ -2018,9 +2074,8 @@ static void emit_set_if_less64_32(int u1, int l1, int u2, int l2, int rt)
   assert(u1!=rt);
   assert(u2!=rt);
   emit_cmp(l1,l2);
-  emit_movimm(0,rt);
   emit_sbcs(u1,u2,HOST_TEMPREG);
-  emit_cmovl_imm(1,rt);
+  emit_cset(COND_LT,rt);
 }
 
 static void emit_set_if_carry64_32(int u1, int l1, int u2, int l2, int rt)
@@ -2029,9 +2084,8 @@ static void emit_set_if_carry64_32(int u1, int l1, int u2, int l2, int rt)
   assert(u1!=rt);
   assert(u2!=rt);
   emit_cmp(l1,l2);
-  emit_movimm(0,rt);
   emit_sbcs(u1,u2,HOST_TEMPREG);
-  emit_cmovb_imm(1,rt);
+  emit_cset(COND_CC,rt);
 }
 
 static void emit_call(intptr_t a)
@@ -2174,17 +2228,35 @@ static void emit_readword_indexed_tlb(int addr, int rs, int map, int rt)
   }
 }
 
+static void emit_ldp32_indexed(int offset, int rs, int rt1, int rt2)
+{
+  assert(offset>=-256&&offset<=252&&(offset&3)==0);
+  assert(rt1!=rt2);
+  assem_debug("ldp %s,%s,[%s,#%d]",regname[rt1],regname[rt2],regname64[rs],offset);
+  output_w32(0x29400000|(((u_int)offset>>2)&0x7f)<<15|rt2<<10|rs<<5|rt1);
+}
+
 static void emit_readdword_indexed_tlb(int addr, int rs, int map, int rh, int rl)
 {
   assert(map>=0);
   if(map<0) {
-    if(rh>=0) emit_readword_indexed(addr, rs, rh);
-    emit_readword_indexed(addr+4, rs, rl);
+    if(rh>=0&&rh!=rl&&(addr&3)==0&&addr>=-256&&addr<=252) {
+      emit_ldp32_indexed(addr, rs, rh, rl);
+    }else{
+      if(rh>=0) emit_readword_indexed(addr, rs, rh);
+      emit_readword_indexed(addr+4, rs, rl);
+    }
   }else{
     assert(rh!=rs);
-    if(rh>=0) emit_readword_indexed_tlb(addr, rs, map, rh);
-    emit_addimm64(map,1,HOST_TEMPREG);
-    emit_readword_indexed_tlb(addr, rs, HOST_TEMPREG, rl);
+    if(rh>=0&&rh!=rl&&(addr&3)==0&&addr>=-256&&addr<=252) {
+      assem_debug("add %s,%s,%s,lsl #2",regname64[HOST_TEMPREG],regname64[rs],regname64[map]);
+      output_w32(0x8b000000|map<<16|2<<10|rs<<5|HOST_TEMPREG);
+      emit_ldp32_indexed(addr, HOST_TEMPREG, rh, rl);
+    }else{
+      if(rh>=0) emit_readword_indexed_tlb(addr, rs, map, rh);
+      emit_addimm64(map,1,HOST_TEMPREG);
+      emit_readword_indexed_tlb(addr, rs, HOST_TEMPREG, rl);
+    }
   }
 }
 
@@ -2373,14 +2445,34 @@ static void emit_writeword_indexed_tlb(int rt, int addr, int rs, int map)
   }
 }
 
+static void emit_stp32_indexed(int rt1, int rt2, int offset, int rs)
+{
+  assert(offset>=-256&&offset<=252&&(offset&3)==0);
+  assem_debug("stp %s,%s,[%s,#%d]",regname[rt1],regname[rt2],regname64[rs],offset);
+  output_w32(0x29000000|(((u_int)offset>>2)&0x7f)<<15|rt2<<10|rs<<5|rt1);
+}
+
 static void emit_writedword_indexed_tlb(int rh, int rl, int addr, int rs, int map)
 {
   //emit_writeword_indexed_tlb modifies HOST_TEMPREG when addr!=0
   if(map==HOST_TEMPREG) assert(addr==0);
   assert(map>=0);
   assert(rh>=0);
-  emit_writeword_indexed_tlb(rh, addr, rs, map);
-  emit_writeword_indexed_tlb(rl, addr+4, rs, map);
+  if(map<0) {
+    if((addr&3)==0&&addr>=-256&&addr<=252) {
+      emit_stp32_indexed(rh, rl, addr, rs);
+    }else{
+      emit_writeword_indexed(rh, addr, rs);
+      emit_writeword_indexed(rl, addr+4, rs);
+    }
+  }else if((addr&3)==0&&addr>=-256&&addr<=252) {
+    assem_debug("add %s,%s,%s,lsl #2",regname64[HOST_TEMPREG],regname64[rs],regname64[map]);
+    output_w32(0x8b000000|map<<16|2<<10|rs<<5|HOST_TEMPREG);
+    emit_stp32_indexed(rh, rl, addr, HOST_TEMPREG);
+  }else{
+    emit_writeword_indexed_tlb(rh, addr, rs, map);
+    emit_writeword_indexed_tlb(rl, addr+4, rs, map);
+  }
 }
 
 static void emit_writehword_indexed(int rt, int offset, int rs)
@@ -2819,6 +2911,22 @@ static void emit_scvtf_d_l(int rs,int rd)
   output_w32(0x9e620000|rs<<5|rd);
 }
 
+static void emit_frintis(int rs,int rd)
+{
+  assert(rs==31);
+  assert(rd==31);
+  assem_debug("frinti s%d,s%d",rd,rs);
+  output_w32(0x1e27c000|rs<<5|rd);
+}
+
+static void emit_frintid(int rs,int rd)
+{
+  assert(rs==31);
+  assert(rd==31);
+  assem_debug("frinti d%d,d%d",rd,rs);
+  output_w32(0x1e67c000|rs<<5|rd);
+}
+
 static void emit_fcvt_d_s(int rs,int rd)
 {
   //float -> double
@@ -3135,6 +3243,7 @@ static void emit_extjump2(intptr_t addr, int target, intptr_t linker)
   u_char *ptr=(u_char *)addr;
 #endif
   assert(((ptr[3]&0xfc)==0x14)||((ptr[3]&0xff)==0x54)); //b or b.cond
+  assert(((ptr[3]&0xfc)==0x14)||(linker==(intptr_t)dyna_linker));
 
   emit_movz_lsl16(((u_int)target>>16)&0xffff,1);
   emit_movk((u_int)target&0xffff,1);
@@ -3292,9 +3401,14 @@ static void set_rounding_mode(int s,int temp)
   emit_addimm64(FP,fp_rounding_modes,HOST_TEMPREG);
   emit_readword_dualindexedx4(HOST_TEMPREG,temp,temp);
   output_w32(0xd53b4400|HOST_TEMPREG); /*Read FPCR*/
-  emit_andimm(HOST_TEMPREG,~0xc00000,HOST_TEMPREG); /*Clear RMode*/
-  emit_or(temp,HOST_TEMPREG,HOST_TEMPREG); /*Set RMode*/
+  emit_xor(HOST_TEMPREG,temp,temp);
+  emit_testimm(temp,0xc00000); /*Check if RMode changed*/
+  intptr_t jaddr=(intptr_t)out;
+  emit_jeq(0);
+  emit_andimm(temp,0xc00000,temp);
+  emit_xor(HOST_TEMPREG,temp,HOST_TEMPREG); /*Set RMode*/
   output_w32(0xd51b4400|HOST_TEMPREG); /*Write FPCR*/
+  set_jump_target(jaddr,(intptr_t)out);
 }
 
 /* Special assem */
@@ -3319,18 +3433,19 @@ static void shift_assemble_arm64(int i,struct regstat *i_regs)
         }
         else
         {
-          emit_andimm(shift,31,HOST_TEMPREG);
+          assert(s>=0);
+          assert(shift>=0);
           if(opcode2[i]==4) // SLLV
           {
-            emit_shl(s,HOST_TEMPREG,t);
+            emit_shl(s,shift,t);
           }
           if(opcode2[i]==6) // SRLV
           {
-            emit_shr(s,HOST_TEMPREG,t);
+            emit_shr(s,shift,t);
           }
           if(opcode2[i]==7) // SRAV
           {
-            emit_sar(s,HOST_TEMPREG,t);
+            emit_sar(s,shift,t);
           }
         }
       }
@@ -3565,12 +3680,26 @@ static void fconv_assemble_arm64(int i,struct regstat *i_regs)
 #ifndef INTERPRET_FCONV
   /*Single-precision to Integer*/
 
-  //TOBEDONE
-  //if(opcode2[i]==0x10&&(source[i]&0x3f)==0x24) { //cvt_w_s
-  //}
+  if(opcode2[i]==0x10&&(source[i]&0x3f)==0x24) { //cvt_w_s
+    emit_readptr((intptr_t)&g_dev.r4300.new_dynarec_hot_state.cp1_regs_simple[(source[i]>>11)&0x1f],temp);
+    emit_flds(temp,31);
+    emit_frintis(31,31);
+    emit_fcvtzs_w_s(31,HOST_TEMPREG);
+    if(((source[i]>>11)&0x1f)!=((source[i]>>6)&0x1f))
+      emit_readptr((intptr_t)&g_dev.r4300.new_dynarec_hot_state.cp1_regs_simple[(source[i]>>6)&0x1f],temp);
+    emit_writeword_indexed(HOST_TEMPREG,0,temp);
+    return;
+  }
 
-  //if(opcode2[i]==0x10&&(source[i]&0x3f)==0x25) { //cvt_l_s
-  //}
+  if(opcode2[i]==0x10&&(source[i]&0x3f)==0x25) { //cvt_l_s
+    emit_readptr((intptr_t)&g_dev.r4300.new_dynarec_hot_state.cp1_regs_simple[(source[i]>>11)&0x1f],temp);
+    emit_flds(temp,31);
+    emit_frintis(31,31);
+    emit_fcvtzs_l_s(31,HOST_TEMPREG);
+    emit_readptr((intptr_t)&g_dev.r4300.new_dynarec_hot_state.cp1_regs_double[(source[i]>>6)&0x1f],temp);
+    emit_writedword_indexed(HOST_TEMPREG,0,temp);
+    return;
+  }
 
   if(opcode2[i]==0x10&&(source[i]&0x3f)==0x08) { //round_l_s
     emit_readptr((intptr_t)&g_dev.r4300.new_dynarec_hot_state.cp1_regs_simple[(source[i]>>11)&0x1f],temp);
@@ -3643,12 +3772,26 @@ static void fconv_assemble_arm64(int i,struct regstat *i_regs)
 
   /*Double-precision to Integer*/
 
-  //TOBEDONE
-  //if(opcode2[i]==0x11&&(source[i]&0x3f)==0x24) { //cvt_w_d
-  //}
+  if(opcode2[i]==0x11&&(source[i]&0x3f)==0x24) { //cvt_w_d
+    emit_readptr((intptr_t)&g_dev.r4300.new_dynarec_hot_state.cp1_regs_double[(source[i]>>11)&0x1f],temp);
+    emit_fldd(temp,31);
+    emit_frintid(31,31);
+    emit_fcvtzs_w_d(31,HOST_TEMPREG);
+    emit_readptr((intptr_t)&g_dev.r4300.new_dynarec_hot_state.cp1_regs_simple[(source[i]>>6)&0x1f],temp);
+    emit_writeword_indexed(HOST_TEMPREG,0,temp);
+    return;
+  }
 
-  //if(opcode2[i]==0x11&&(source[i]&0x3f)==0x25) { //cvt_l_d
-  //}
+  if(opcode2[i]==0x11&&(source[i]&0x3f)==0x25) { //cvt_l_d
+    emit_readptr((intptr_t)&g_dev.r4300.new_dynarec_hot_state.cp1_regs_double[(source[i]>>11)&0x1f],temp);
+    emit_fldd(temp,31);
+    emit_frintid(31,31);
+    emit_fcvtzs_l_d(31,HOST_TEMPREG);
+    if(((source[i]>>11)&0x1f)!=((source[i]>>6)&0x1f))
+      emit_readptr((intptr_t)&g_dev.r4300.new_dynarec_hot_state.cp1_regs_double[(source[i]>>6)&0x1f],temp);
+    emit_writedword_indexed(HOST_TEMPREG,0,temp);
+    return;
+  }
 
   if(opcode2[i]==0x11&&(source[i]&0x3f)==0x08) { //round_l_d
     emit_readptr((intptr_t)&g_dev.r4300.new_dynarec_hot_state.cp1_regs_double[(source[i]>>11)&0x1f],temp);
@@ -4562,17 +4705,17 @@ static void do_miniht_load(int ht,int rh) {
 static void do_miniht_jump(int rs,int rh,int ht) {
   emit_cmp(rh,rs);
   intptr_t jaddr=(intptr_t)out;
-  emit_jeq(0);
+  emit_jne(0);
+  assem_debug("ldr %s,[%s,#8]",regname64[ht],regname64[ht]);
+  output_w32(0xf9400000|(8>>3)<<10|ht<<5|ht);
+  emit_jmpreg(ht);
+  set_jump_target(jaddr,(intptr_t)out);
   if(rs==TRAMPOLINE_REG) {
     // the trampoline register is used for trampoline jumps, move it to another register (x0)
     emit_mov(rs,0);
     rs=0;
   }
   emit_jmp(jump_vaddr_reg[rs]);
-  set_jump_target(jaddr,(intptr_t)out);
-  assem_debug("ldr %s,[%s,#8]",regname64[ht],regname64[ht]);
-  output_w32(0xf9400000|(8>>3)<<10|ht<<5|ht);
-  emit_jmpreg(ht);
 }
 
 static void do_miniht_insert(u_int return_address,int rt,int temp) {
