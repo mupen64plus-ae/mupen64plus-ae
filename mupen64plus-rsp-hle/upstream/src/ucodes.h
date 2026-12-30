@@ -31,9 +31,11 @@ struct hle_t;
 typedef void(*ucode_func_t)(struct hle_t* hle);
 
 struct ucode_info_t {
+    uint32_t     uc_type;
     uint32_t     uc_start;
     uint32_t     uc_dstart;
-    uint16_t     uc_dsize;
+    uint32_t     uc_dsize;
+    uint32_t     uc_sum;
     ucode_func_t uc_pfunc;
 };
 
@@ -74,6 +76,9 @@ struct alist_audio_t {
     /* ADPCM loop point address */
     uint32_t loop;
 
+    /* CBFD MP3 synthesis filterbank state address (0x440 bytes) */
+    uint32_t mp3_state;
+
     /* storage for ADPCM table and polef coefficients */
     int16_t table[16 * 8];
 };
@@ -96,6 +101,9 @@ struct alist_naudio_t {
 
     /* ADPCM loop point address */
     uint32_t loop;
+
+    /* CBFD MP3 synthesis filterbank state address (0x440 bytes) */
+    uint32_t mp3_state;
 
     /* storage for ADPCM table and polef coefficients */
     int16_t table[16 * 8];
@@ -145,7 +153,7 @@ void alist_process_nead_mats(struct hle_t* hle);
 void alist_process_nead_efz (struct hle_t* hle);
 
 /* mp3 ucode */
-void mp3_task(struct hle_t* hle, unsigned int index, uint32_t address);
+void mp3_task(struct hle_t* hle, unsigned int index, uint32_t address, uint32_t state_address);
 
 
 /* musyx ucodes */
@@ -160,7 +168,9 @@ void jpeg_decode_OB(struct hle_t* hle);
 
 /* Resident evil 2 ucode */
 void resize_bilinear_task(struct hle_t* hle);
+void decode_video_frame_16_task(struct hle_t* hle);
 void decode_video_frame_task(struct hle_t* hle);
+void fill_video_double_buffer_16_task(struct hle_t* hle);
 void fill_video_double_buffer_task(struct hle_t* hle);
 
 /* hvqm2 ucode */

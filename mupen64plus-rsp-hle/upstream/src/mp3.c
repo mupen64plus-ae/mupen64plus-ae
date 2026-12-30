@@ -203,7 +203,7 @@ static void MP3AB0(int32_t* v)
     }
 }
 
-void mp3_task(struct hle_t* hle, unsigned int index, uint32_t address)
+void mp3_task(struct hle_t* hle, unsigned int index, uint32_t address, uint32_t state_address)
 {
     uint32_t inPtr, outPtr;
     uint32_t t6;/* = 0x08A0; - I think these are temporary storage buffers */
@@ -216,16 +216,19 @@ void mp3_task(struct hle_t* hle, unsigned int index, uint32_t address)
     uint32_t tmp;
     int cnt, cnt2;
 
+    if (state_address != 0)
+        dram_load_u16(hle, (uint16_t *)(hle->mp3_buffer + 0x8A0), state_address, 0x440 / 2);
+
     /* I think these are temporary storage buffers */
     t6 = 0x08A0;
     t5 = 0x0AC0;
     t4 = index;
 
-    writePtr = readPtr = address;
+    writePtr = readPtr = address & 0xffffff;
     /* Just do that for efficiency... may remove and use directly later anyway */
     memcpy(hle->mp3_buffer + 0xCE8, hle->dram + readPtr, 8);
     /* This must be a header byte or whatnot */
-    readPtr += 8;
+    readPtr = (readPtr + 8) & 0xffffff;
 
     for (cnt = 0; cnt < 0x480; cnt += 0x180) {
         /* DMA: 0xCF0 <- RDRAM[s5] : 0x180 */
@@ -248,9 +251,12 @@ void mp3_task(struct hle_t* hle, unsigned int index, uint32_t address)
         }
 /* --------------- Inner Loop End -------------------- */
         memcpy(hle->dram + writePtr, hle->mp3_buffer + 0xe70, 0x180);
-        writePtr += 0x180;
-        readPtr  += 0x180;
+        writePtr = (writePtr + 0x180) & 0xffffff;
+        readPtr  = (readPtr  + 0x180) & 0xffffff;
     }
+
+    if (state_address != 0)
+        dram_store_u16(hle, (uint16_t *)(hle->mp3_buffer + 0x8A0), state_address, 0x440 / 2);
 }
 
 static void InnerLoop(struct hle_t* hle,
@@ -589,13 +595,10 @@ static void InnerLoop(struct hle_t* hle,
             addptr += 2;
             offset++;
         }
-        v0  = v2 + v4;
-        v18 = v6 + v8;
-        /* Clamp(v0); */
-        /* Clamp(v18); */
-        /* clamp??? */
-        *(int16_t *)(hle->mp3_buffer + (outPtr ^ S16)) = v0;
-        *(int16_t *)(hle->mp3_buffer + ((outPtr + 2)^S16)) = v18;
+        v0  = clamp_s16(v2 + v4);
+        v18 = clamp_s16(v6 + v8);
+        *(int16_t *)(hle->mp3_buffer + (outPtr ^ S16)) = (int16_t)v0;
+        *(int16_t *)(hle->mp3_buffer + ((outPtr + 2)^S16)) = (int16_t)v18;
         outPtr += 4;
         addptr += 0x30;
         offset += 0x38;
@@ -616,12 +619,12 @@ static void InnerLoop(struct hle_t* hle,
     mult6 = *(int32_t *)(hle->mp3_buffer + 0xCE8);
     mult4 = *(int32_t *)(hle->mp3_buffer + 0xCEC);
     if (t4 & 0x2) {
-        v2 = (v2 **(uint32_t *)(hle->mp3_buffer + 0xCE8)) >> 0x10;
-        *(int16_t *)(hle->mp3_buffer + (outPtr ^ S16)) = v2;
+        v2 = clamp_s16((int32_t)(((int64_t)v2 * (int64_t)mult6) >> 0x10));
+        *(int16_t *)(hle->mp3_buffer + (outPtr ^ S16)) = (int16_t)v2;
     } else {
-        v4 = (v4 **(uint32_t *)(hle->mp3_buffer + 0xCE8)) >> 0x10;
-        *(int16_t *)(hle->mp3_buffer + (outPtr ^ S16)) = v4;
-        mult4 = *(uint32_t *)(hle->mp3_buffer + 0xCE8);
+        v4 = clamp_s16((int32_t)(((int64_t)v4 * (int64_t)mult6) >> 0x10));
+        *(int16_t *)(hle->mp3_buffer + (outPtr ^ S16)) = (int16_t)v4;
+        mult4 = mult6;
     }
     addptr -= 0x50;
 
@@ -644,13 +647,10 @@ static void InnerLoop(struct hle_t* hle,
             addptr += 4;
             offset += 2;
         }
-        v0  = v2 + v4;
-        v18 = v6 + v8;
-        /* Clamp(v0); */
-        /* Clamp(v18); */
-        /* clamp??? */
-        *(int16_t *)(hle->mp3_buffer + ((outPtr + 2)^S16)) = v0;
-        *(int16_t *)(hle->mp3_buffer + ((outPtr + 4)^S16)) = v18;
+        v0  = clamp_s16(v2 + v4);
+        v18 = clamp_s16(v6 + v8);
+        *(int16_t *)(hle->mp3_buffer + ((outPtr + 2)^S16)) = (int16_t)v0;
+        *(int16_t *)(hle->mp3_buffer + ((outPtr + 4)^S16)) = (int16_t)v18;
         outPtr += 4;
         addptr -= 0x50;
     }

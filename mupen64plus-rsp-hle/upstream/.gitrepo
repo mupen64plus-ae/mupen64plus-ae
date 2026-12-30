@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/mupen64plus-ae/mupen64plus-rsp-hle.git
 	branch = master
-	commit = aa37d60692ddb7f4c0bd3102006591cda29c0576
-	parent = a9773e0ee35a0f0cba991a44f13284e8256af864
+	commit = bd2c2198590106b796c442855eb52d00a53b7f34
+	parent = df39948b827dcb8803d64a690a19c81618c70e51
 	method = merge
 	cmdver = 0.4.9

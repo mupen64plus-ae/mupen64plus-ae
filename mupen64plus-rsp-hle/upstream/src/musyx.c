@@ -112,6 +112,13 @@ enum {
     SFX_FIR4_HCOEFFS    = 0x40
 };
 
+enum {
+    MIXCMD_GAINS        = 0x00,
+    MIXCMD_COEFFS       = 0x08,
+    MIXCMD_BUF          = 0x10,
+    MIXCMD_SIZE         = 0x18
+};
+
 
 /* struct definition */
 typedef struct {
@@ -140,12 +147,14 @@ static void update_base_vol(struct hle_t* hle, int32_t *base_vol,
 
 static void init_subframes_v1(musyx_t *musyx);
 static void init_subframes_v2(musyx_t *musyx);
+static void mix_substudios_v2(struct hle_t* hle, musyx_t *musyx,
+                              uint32_t ptr_10, uint8_t mask_14, uint32_t ptr_24);
 
 static uint32_t voice_stage(struct hle_t* hle, musyx_t *musyx,
                             uint32_t voice_ptr, uint32_t last_sample_ptr);
 
-static void dma_cat8(struct hle_t* hle, uint8_t *dst, uint32_t catsrc_ptr);
-static void dma_cat16(struct hle_t* hle, uint16_t *dst, uint32_t catsrc_ptr);
+static void dma_cat8(struct hle_t* hle, uint8_t *dst, size_t dst_cap, uint32_t catsrc_ptr);
+static void dma_cat16(struct hle_t* hle, uint16_t *dst, size_t dst_cap, uint32_t catsrc_ptr);
 
 static void load_samples_PCM16(struct hle_t* hle, uint32_t voice_ptr, int16_t *samples,
                                unsigned *segbase, unsigned *offset);
@@ -153,7 +162,7 @@ static void load_samples_ADPCM(struct hle_t* hle, uint32_t voice_ptr, int16_t *s
                                unsigned *segbase, unsigned *offset);
 
 static void adpcm_decode_frames(struct hle_t* hle,
-                                int16_t *dst, const uint8_t *src,
+                                int16_t *dst, const uint8_t *src, size_t src_cap,
                                 const int16_t *table, uint8_t count,
                                 uint8_t skip_samples);
 
@@ -188,13 +197,12 @@ static void interleave_stage_v2(struct hle_t* hle, musyx_t *musyx,
 
 static int32_t dot4(const int16_t *x, const int16_t *y)
 {
-    size_t i;
-    int32_t accu = 0;
+    int16_t p0 = clamp_s16(vmulf(x[0], y[0]));
+    int16_t p1 = clamp_s16(vmulf(x[1], y[1]));
+    int16_t p2 = clamp_s16(vmulf(x[2], y[2]));
+    int16_t p3 = clamp_s16(vmulf(x[3], y[3]));
 
-    for (i = 0; i < 4; ++i)
-        accu = clamp_s16(accu + (((int32_t)x[i] * (int32_t)y[i]) >> 15));
-
-    return accu;
+    return clamp_s16(clamp_s16(p0 + p1) + clamp_s16(p2 + p3));
 }
 
 /**************************************************************************
@@ -211,6 +219,11 @@ void musyx_v1_task(struct hle_t* hle)
                       "musyx_v1_task: *data=%x, #SF=%d",
                       sfd_ptr,
                       sfd_count);
+
+    if (sfd_count == 0) {
+        rsp_break(hle, SP_STATUS_TASKDONE);
+        return;
+    }
 
     state_ptr = *dram_u32(hle, sfd_ptr + SFD_STATE_PTR);
 
@@ -274,6 +287,11 @@ void musyx_v2_task(struct hle_t* hle)
                       sfd_ptr,
                       sfd_count);
 
+    if (sfd_count == 0) {
+        rsp_break(hle, SP_STATUS_TASKDONE);
+        return;
+    }
+
     for (;;) {
         /* parse SFD structure */
         uint16_t sfx_index       = *dram_u16(hle, sfd_ptr + SFD_SFX_INDEX);
@@ -303,12 +321,8 @@ void musyx_v2_task(struct hle_t* hle)
         update_base_vol(hle, musyx.base_vol, voice_mask, last_sample_ptr, mask_15, ptr_24);
         init_subframes_v2(&musyx);
 
-        if (ptr_10) {
-            /* TODO */
-            HleWarnMessage(hle->user_defined,
-                           "ptr_10=%08x mask_14=%02x ptr_24=%08x",
-                           ptr_10, mask_14, ptr_24);
-        }
+        if (ptr_10 != 0 && mask_14 != 0)
+            mix_substudios_v2(hle, &musyx, ptr_10, mask_14, ptr_24);
 
         /* active voices get mixed into L,R,cc0,e50 subframes (optional) */
         output_ptr = voice_stage(hle, &musyx, voice_ptr, last_sample_ptr);
@@ -402,9 +416,9 @@ static void update_base_vol(struct hle_t* hle, int32_t *base_vol,
         }
     }
 
-    /* apply 3% decay */
+    /* apply 3% decay (64-bit product matches RSP vmudl+vmadm precision) */
     for (k = 0; k < 4; ++k)
-        base_vol[k] = (base_vol[k] * 0x0000f850) >> 16;
+        base_vol[k] = (int32_t)(((int64_t)base_vol[k] * 0x0000f850LL) >> 16);
 
     HleVerboseMessage(hle->user_defined,
                       "AFTER: base_vol = %08x %08x %08x %08x",
@@ -455,6 +469,93 @@ static void init_subframes_v2(musyx_t *musyx)
     }
 }
 
+/* MusyX v2 sub-studio send mixer (IMEM overlay 6: ptr_10 / mask_14 / ptr_24) */
+static void mix_substudios_v2(struct hle_t* hle, musyx_t *musyx,
+                              uint32_t ptr_10, uint8_t mask_14, uint32_t ptr_24)
+{
+    unsigned ci, ch, i;
+
+    for (ci = 0; ci < 4; ++ci) {
+        uint32_t cmd_ptr;
+        uint16_t gains[4];
+        int16_t coeffs[4];
+        uint32_t sbuf_ptr;
+        int16_t buf[3][SUBFRAME_SIZE + 4];
+        int16_t filtered[3][SUBFRAME_SIZE];
+        const int16_t *ch_in[3];
+        int16_t last[4] = { 0, 0, 0, 0 };
+        bool use_fir;
+
+        if ((mask_14 & (1u << ci)) == 0)
+            continue;
+
+        cmd_ptr = ptr_10 + ci * MIXCMD_SIZE;
+        dram_load_u16(hle, gains, cmd_ptr + MIXCMD_GAINS, 4);
+        dram_load_u16(hle, (uint16_t*)coeffs, cmd_ptr + MIXCMD_COEFFS, 4);
+        sbuf_ptr = *dram_u32(hle, cmd_ptr + MIXCMD_BUF);
+
+        for (ch = 0; ch < 3; ++ch) {
+            if (ptr_24 != 0)
+                dram_load_u16(hle, (uint16_t*)buf[ch],
+                              ptr_24 + 0x20 + ci * 0x18 + ch * 8, 4);
+            else
+                memset(buf[ch], 0, 4 * sizeof(int16_t));
+
+            dram_load_u16(hle, (uint16_t*)(buf[ch] + 4),
+                          sbuf_ptr + ch * (2 * SUBFRAME_SIZE), SUBFRAME_SIZE);
+        }
+
+        use_fir = (coeffs[0] | coeffs[1] | coeffs[2] | coeffs[3]) != 0;
+        if (use_fir) {
+            for (ch = 0; ch < 3; ++ch) {
+                for (i = 0; i < SUBFRAME_SIZE; ++i) {
+                    int32_t p0 = vmulf(buf[ch][i + 1], coeffs[0]);
+                    int32_t p1 = vmulf(buf[ch][i + 2], coeffs[1]);
+                    int32_t p2 = vmulf(buf[ch][i + 3], coeffs[2]);
+                    int32_t p3 = vmulf(buf[ch][i + 4], coeffs[3]);
+                    filtered[ch][i] = clamp_s16(p0 + p1 + p2 + p3);
+                }
+                ch_in[ch] = filtered[ch];
+            }
+        } else {
+            for (ch = 0; ch < 3; ++ch)
+                ch_in[ch] = buf[ch] + 4;
+        }
+
+        for (i = 0; i < SUBFRAME_SIZE; ++i) {
+            int16_t sl = ch_in[0][i];
+            int16_t sr = ch_in[1][i];
+            int16_t sc = ch_in[2][i];
+
+            int64_t acc_e50 = (int64_t)sl * gains[3]
+                            + (int64_t)sr * gains[3]
+                            + (int64_t)sc * gains[3];
+
+            int16_t vl = clamp_s16((int32_t)(((int64_t)sl * gains[0]) >> 16));
+            int16_t vr = clamp_s16((int32_t)(((int64_t)sr * gains[1]) >> 16));
+            int16_t vc = clamp_s16((int32_t)(((int64_t)sc * gains[2]) >> 16));
+            int16_t ve = clamp_s16((int32_t)(acc_e50 >> 16));
+
+            musyx->left[i]  = clamp_s16(musyx->left[i]  + vl);
+            musyx->right[i] = clamp_s16(musyx->right[i] + vr);
+            musyx->cc0[i]   = clamp_s16(musyx->cc0[i]   + vc);
+            musyx->e50[i]   = clamp_s16(musyx->e50[i]   + ve);
+
+            last[0] = vl;
+            last[1] = vr;
+            last[2] = vc;
+            last[3] = ve;
+        }
+
+        if (ptr_24 != 0) {
+            dram_store_u16(hle, (uint16_t*)last, ptr_24 + ci * 8, 4);
+            for (ch = 0; ch < 3; ++ch)
+                dram_store_u16(hle, (uint16_t*)(buf[ch] + SUBFRAME_SIZE),
+                               ptr_24 + 0x20 + ci * 0x18 + ch * 8, 4);
+        }
+    }
+}
+
 /* Process voices, and returns interleaved subframe destination address */
 static uint32_t voice_stage(struct hle_t* hle, musyx_t *musyx,
                             uint32_t voice_ptr, uint32_t last_sample_ptr)
@@ -468,12 +569,13 @@ static uint32_t voice_stage(struct hle_t* hle, musyx_t *musyx,
         output_ptr = *dram_u32(hle, voice_ptr + VOICE_INTERLEAVED_PTR);
     } else {
         /* otherwise process voices until a non null output_ptr is encountered */
-        for (;;) {
-            /* load voice samples (PCM16 or APDCM) */
+        for (i = 0; i < MAX_VOICES; ++i) {
+            /* load voice samples (PCM16 or ADPCM) */
             int16_t samples[SAMPLE_BUFFER_SIZE];
             unsigned segbase;
             unsigned offset;
 
+            memset(samples, 0, sizeof(samples));
             HleVerboseMessage(hle->user_defined, "Processing Voice #%d", i);
 
             if (*dram_u8(hle, voice_ptr + VOICE_ADPCM_FRAMES) == 0)
@@ -491,7 +593,6 @@ static uint32_t voice_stage(struct hle_t* hle, musyx_t *musyx,
                 break;
 
             /* next voice */
-            ++i;
             voice_ptr += VOICE_SIZE;
         }
     }
@@ -499,7 +600,7 @@ static uint32_t voice_stage(struct hle_t* hle, musyx_t *musyx,
     return output_ptr;
 }
 
-static void dma_cat8(struct hle_t* hle, uint8_t *dst, uint32_t catsrc_ptr)
+static void dma_cat8(struct hle_t* hle, uint8_t *dst, size_t dst_cap, uint32_t catsrc_ptr)
 {
     uint32_t ptr1  = *dram_u32(hle, catsrc_ptr + CATSRC_PTR1);
     uint32_t ptr2  = *dram_u32(hle, catsrc_ptr + CATSRC_PTR2);
@@ -508,6 +609,9 @@ static void dma_cat8(struct hle_t* hle, uint8_t *dst, uint32_t catsrc_ptr)
 
     size_t count1 = size1;
     size_t count2 = size2;
+
+    if (count1 > dst_cap)
+        count1 = dst_cap;
 
     HleVerboseMessage(hle->user_defined,
                       "dma_cat: %08x %08x %04x %04x",
@@ -518,13 +622,16 @@ static void dma_cat8(struct hle_t* hle, uint8_t *dst, uint32_t catsrc_ptr)
 
     dram_load_u8(hle, dst, ptr1, count1);
 
-    if (size2 == 0)
+    if (size2 == 0 || count1 >= dst_cap)
         return;
+
+    if (count2 > dst_cap - count1)
+        count2 = dst_cap - count1;
 
     dram_load_u8(hle, dst + count1, ptr2, count2);
 }
 
-static void dma_cat16(struct hle_t* hle, uint16_t *dst, uint32_t catsrc_ptr)
+static void dma_cat16(struct hle_t* hle, uint16_t *dst, size_t dst_cap, uint32_t catsrc_ptr)
 {
     uint32_t ptr1  = *dram_u32(hle, catsrc_ptr + CATSRC_PTR1);
     uint32_t ptr2  = *dram_u32(hle, catsrc_ptr + CATSRC_PTR2);
@@ -533,6 +640,9 @@ static void dma_cat16(struct hle_t* hle, uint16_t *dst, uint32_t catsrc_ptr)
 
     size_t count1 = size1 >> 1;
     size_t count2 = size2 >> 1;
+
+    if (count1 > dst_cap)
+        count1 = dst_cap;
 
     HleVerboseMessage(hle->user_defined,
                       "dma_cat: %08x %08x %04x %04x",
@@ -543,8 +653,11 @@ static void dma_cat16(struct hle_t* hle, uint16_t *dst, uint32_t catsrc_ptr)
 
     dram_load_u16(hle, dst, ptr1, count1);
 
-    if (size2 == 0)
+    if (size2 == 0 || count1 >= dst_cap)
         return;
+
+    if (count2 > dst_cap - count1)
+        count2 = dst_cap - count1;
 
     dram_load_u16(hle, dst + count1, ptr2, count2);
 }
@@ -558,24 +671,26 @@ static void load_samples_PCM16(struct hle_t* hle, uint32_t voice_ptr, int16_t *s
     uint16_t u16_42 = *dram_u16(hle, voice_ptr + VOICE_U16_42);
 
     unsigned count = align(u16_40 + u8_3e, 4);
+    if (count > SAMPLE_BUFFER_SIZE)
+        count = SAMPLE_BUFFER_SIZE;
 
     HleVerboseMessage(hle->user_defined, "Format: PCM16");
 
     *segbase = SAMPLE_BUFFER_SIZE - count;
     *offset  = u8_3e;
 
-    dma_cat16(hle, (uint16_t *)samples + *segbase, voice_ptr + VOICE_CATSRC_0);
+    dma_cat16(hle, (uint16_t *)samples + *segbase, count, voice_ptr + VOICE_CATSRC_0);
 
-    if (u16_42 != 0)
-        dma_cat16(hle, (uint16_t *)samples, voice_ptr + VOICE_CATSRC_1);
+    if (u16_42 != 0 && *segbase > 0)
+        dma_cat16(hle, (uint16_t *)samples, *segbase, voice_ptr + VOICE_CATSRC_1);
 }
 
 static void load_samples_ADPCM(struct hle_t* hle, uint32_t voice_ptr, int16_t *samples,
                                unsigned *segbase, unsigned *offset)
 {
-    /* decompressed samples cannot exceed 0x400 bytes;
-     * ADPCM has a compression ratio of 5/16 */
-    uint8_t buffer[SAMPLE_BUFFER_SIZE * 2 * 5 / 16];
+    /* Up to 16 frames starting on an odd frame spans 9 x 40-byte pairs (360 bytes);
+     * size buffer to 512 bytes for safe headroom. */
+    uint8_t buffer[512];
     int16_t adpcm_table[128];
 
     uint8_t u8_3c = *dram_u8(hle, voice_ptr + VOICE_ADPCM_FRAMES    );
@@ -590,26 +705,36 @@ static void load_samples_ADPCM(struct hle_t* hle, uint32_t voice_ptr, int16_t *s
     HleVerboseMessage(hle->user_defined, "Loading ADPCM table: %08x", adpcm_table_ptr);
     dram_load_u16(hle, (uint16_t *)adpcm_table, adpcm_table_ptr, 128);
 
+    if (u8_3c > (SAMPLE_BUFFER_SIZE >> 5))
+        u8_3c = SAMPLE_BUFFER_SIZE >> 5;
     count = u8_3c << 5;
 
     *segbase = SAMPLE_BUFFER_SIZE - count;
     *offset  = u8_3e & 0x1f;
 
-    dma_cat8(hle, buffer, voice_ptr + VOICE_CATSRC_0);
-    adpcm_decode_frames(hle, samples + *segbase, buffer, adpcm_table, u8_3c, u8_3e);
+    memset(buffer, 0, sizeof(buffer));
+    dma_cat8(hle, buffer, sizeof(buffer), voice_ptr + VOICE_CATSRC_0);
+    adpcm_decode_frames(hle, samples + *segbase, buffer, sizeof(buffer), adpcm_table, u8_3c, u8_3e);
 
     if (u8_3d != 0) {
-        dma_cat8(hle, buffer, voice_ptr + VOICE_CATSRC_1);
-        adpcm_decode_frames(hle, samples, buffer, adpcm_table, u8_3d, u8_3f);
+        uint8_t max_d = (uint8_t)(*segbase >> 5);
+        if (u8_3d > max_d)
+            u8_3d = max_d;
+        if (u8_3d != 0) {
+            memset(buffer, 0, sizeof(buffer));
+            dma_cat8(hle, buffer, sizeof(buffer), voice_ptr + VOICE_CATSRC_1);
+            adpcm_decode_frames(hle, samples, buffer, sizeof(buffer), adpcm_table, u8_3d, u8_3f);
+        }
     }
 }
 
 static void adpcm_decode_frames(struct hle_t* hle,
-                                int16_t *dst, const uint8_t *src,
+                                int16_t *dst, const uint8_t *src, size_t src_cap,
                                 const int16_t *table, uint8_t count,
                                 uint8_t skip_samples)
 {
     int16_t frame[32];
+    const uint8_t *const src_end = src + src_cap;
     const uint8_t *nibbles = src + 8;
     unsigned i;
     bool jump_gap = false;
@@ -625,10 +750,19 @@ static void adpcm_decode_frames(struct hle_t* hle,
     }
 
     for (i = 0; i < count; ++i) {
-        uint8_t c2 = nibbles[0];
+        uint8_t c2;
+        const int16_t *book;
+        unsigned int rshift;
 
-        const int16_t *book = (c2 & 0xf0) + table;
-        unsigned int rshift = (c2 & 0x0f);
+        if (src + 4 > src_end || nibbles + 16 > src_end) {
+            memset(dst, 0, 32 * sizeof(dst[0]));
+            dst += 32;
+            continue;
+        }
+
+        c2 = nibbles[0];
+        book = (c2 & 0x70) + table;
+        rshift = (c2 & 0x0f);
 
         adpcm_predict_frame(frame, src, nibbles, rshift);
 
@@ -682,11 +816,11 @@ static void mix_voice_samples(struct hle_t* hle, musyx_t *musyx,
 
     const uint16_t u16_4e = *dram_u16(hle, voice_ptr + VOICE_U16_4E);
 
-    /* init values and pointers */
-    const int16_t       *sample         = samples + segbase + offset + u16_4e;
-    const int16_t *const sample_end     = samples + segbase + end_point;
-    const int16_t *const sample_restart = samples + (restart_point & 0x7fff) +
-                                          (((restart_point & 0x8000) != 0) ? 0x000 : segbase);
+    /* init values and indices */
+    int32_t       sample_idx     = (int32_t)(segbase + offset + u16_4e);
+    const int32_t sample_end     = (int32_t)(segbase + end_point);
+    const int32_t sample_restart = (int32_t)((restart_point & 0x7fff) +
+                                   (((restart_point & 0x8000) != 0) ? 0x000 : segbase));
 
 
     uint32_t pitch_accu = pitch_q16;
@@ -722,24 +856,32 @@ static void mix_voice_samples(struct hle_t* hle, musyx_t *musyx,
     for (i = 0; i < SUBFRAME_SIZE; ++i) {
         /* update sample and lut pointers and then pitch_accu */
         const int16_t *lut = (RESAMPLE_LUT + ((pitch_accu & 0xfc00) >> 8));
-        int dist;
-        int16_t v;
+        int32_t dist;
+        int16_t v = 0;
 
-        sample += (pitch_accu >> 16);
+        sample_idx += (int32_t)(pitch_accu >> 16);
         pitch_accu &= 0xffff;
         pitch_accu += pitch_step;
 
         /* handle end/restart points */
-        dist = sample - sample_end;
+        dist = sample_idx - sample_end;
         if (dist >= 0)
-            sample = sample_restart + dist;
+            sample_idx = sample_restart + dist;
 
-        /* apply resample filter */
-        v = clamp_s16(dot4(sample, lut));
+        /* apply resample filter (bounds-checked against SAMPLE_BUFFER_SIZE) */
+        if (sample_idx >= 0 && sample_idx + 4 <= SAMPLE_BUFFER_SIZE) {
+            v = clamp_s16(dot4(samples + sample_idx, lut));
+        } else if (sample_idx >= 0 && sample_idx < SAMPLE_BUFFER_SIZE) {
+            int16_t tail[4] = { 0, 0, 0, 0 };
+            int32_t t;
+            for (t = 0; t < 4 && sample_idx + t < SAMPLE_BUFFER_SIZE; ++t)
+                tail[t] = samples[sample_idx + t];
+            v = clamp_s16(dot4(tail, lut));
+        }
 
         for (k = 0; k < 4; ++k) {
-            /* envmix */
-            int32_t accu = (v * (v4_env[k] >> 16)) >> 15;
+            /* envmix (matches RSP vmulf + vmadh) */
+            int32_t accu = vmulf(v, (int16_t)(v4_env[k] >> 16));
             v4[k] = clamp_s16(accu);
             *(v4_dst[k]) = clamp_s16(accu + *(v4_dst[k]));
 
@@ -773,8 +915,7 @@ static void sfx_stage(struct hle_t* hle, mix_sfx_with_main_subframes_t mix_sfx_w
     int16_t delayed[SUBFRAME_SIZE];
     int dpos, dlength;
 
-    const uint32_t pos = idx * SUBFRAME_SIZE;
-
+    uint32_t pos;
     uint32_t cbuffer_ptr;
     uint32_t cbuffer_length;
     uint16_t tap_count;
@@ -790,7 +931,14 @@ static void sfx_stage(struct hle_t* hle, mix_sfx_with_main_subframes_t mix_sfx_w
     cbuffer_ptr    = *dram_u32(hle, sfx_ptr + SFX_CBUFFER_PTR);
     cbuffer_length = *dram_u32(hle, sfx_ptr + SFX_CBUFFER_LENGTH);
 
+    if (cbuffer_length < SUBFRAME_SIZE)
+        return;
+
+    pos = ((uint32_t)idx * SUBFRAME_SIZE) % cbuffer_length;
+
     tap_count      = *dram_u16(hle, sfx_ptr + SFX_TAP_COUNT);
+    if (tap_count > 8)
+        tap_count = 8;
 
     dram_load_u32(hle, tap_delays, sfx_ptr + SFX_TAP_DELAYS, 8);
     dram_load_u16(hle, (uint16_t *)tap_gains,  sfx_ptr + SFX_TAP_GAINS,  8);
@@ -827,8 +975,9 @@ static void sfx_stage(struct hle_t* hle, mix_sfx_with_main_subframes_t mix_sfx_w
     for (i = 0; i < tap_count; ++i) {
 
         dpos = pos - tap_delays[i];
-        if (dpos <= 0)
+        while (dpos < 0)
             dpos += cbuffer_length;
+        dpos %= cbuffer_length;
         dlength = SUBFRAME_SIZE;
 
         if ((uint32_t)(dpos + SUBFRAME_SIZE) > cbuffer_length) {
@@ -895,15 +1044,19 @@ static void mix_subframes(int16_t *y, const int16_t *x, int16_t hgain)
 static void mix_fir4(int16_t *y, const int16_t *x, int16_t hgain, const int16_t *hcoeffs)
 {
     unsigned int i;
-    int32_t h[4];
+    int16_t h[4];
 
-    h[0] = (hgain * hcoeffs[0]) >> 15;
-    h[1] = (hgain * hcoeffs[1]) >> 15;
-    h[2] = (hgain * hcoeffs[2]) >> 15;
-    h[3] = (hgain * hcoeffs[3]) >> 15;
+    h[0] = clamp_s16(vmulf(hgain, hcoeffs[0]));
+    h[1] = clamp_s16(vmulf(hgain, hcoeffs[1]));
+    h[2] = clamp_s16(vmulf(hgain, hcoeffs[2]));
+    h[3] = clamp_s16(vmulf(hgain, hcoeffs[3]));
 
     for (i = 0; i < SUBFRAME_SIZE; ++i) {
-        int32_t v = (h[0] * x[i] + h[1] * x[i + 1] + h[2] * x[i + 2] + h[3] * x[i + 3]) >> 15;
+        int16_t p0 = clamp_s16(vmulf(h[0], x[i]));
+        int16_t p1 = clamp_s16(vmulf(h[1], x[i + 1]));
+        int16_t p2 = clamp_s16(vmulf(h[2], x[i + 2]));
+        int16_t p3 = clamp_s16(vmulf(h[3], x[i + 3]));
+        int16_t v = clamp_s16(clamp_s16(p0 + p1) + clamp_s16(p2 + p3));
         y[i] = clamp_s16(y[i] + v);
     }
 }
@@ -932,7 +1085,7 @@ static void interleave_stage_v1(struct hle_t* hle, musyx_t *musyx, uint32_t outp
         uint16_t l = clamp_s16(*(left++)  + base_left);
         uint16_t r = clamp_s16(*(right++) + base_right);
 
-        *(dst++) = (l << 16) | r;
+        *(dst++) = ((uint32_t)l << 16) | r;
     }
 }
 
@@ -980,7 +1133,7 @@ static void interleave_stage_v2(struct hle_t* hle, musyx_t *musyx,
     for(i = 0; i < SUBFRAME_SIZE; ++i) {
         uint16_t l = musyx->left[i];
         uint16_t r = musyx->right[i];
-        *(dst++) = (l << 16) | r;
+        *(dst++) = ((uint32_t)l << 16) | r;
     }
 
     /* writeback subframe @ptr_1c */

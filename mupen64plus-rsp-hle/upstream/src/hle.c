@@ -23,6 +23,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #ifdef ENABLE_TASK_DUMP
 #include <stdio.h>
@@ -109,18 +110,37 @@ void hle_init(struct hle_t* hle,
 
 void hle_execute(struct hle_t* hle)
 {
-    uint32_t uc_start = *dmem_u32(hle, TASK_UCODE);
-    uint32_t uc_dstart = *dmem_u32(hle, TASK_UCODE_DATA);
-    uint32_t uc_dsize = *dmem_u32(hle, TASK_UCODE_DATA_SIZE);
-
+    uint32_t uc_type;
+    uint32_t uc_start;
+    uint32_t uc_dstart;
+    uint32_t uc_dsize;
+    uint32_t uc_sum;
     bool match = false;
     struct cached_ucodes_t * cached_ucodes = &hle->cached_ucodes;
     struct ucode_info_t *info = NULL;
+
+    /* Do not cache non-task executions: DMEM[0xfc0-0xfff] is meaningless */
+    if (!is_task(hle)) {
+        non_task_detection(hle)(hle);
+        return;
+    }
+
+    uc_type   = *dmem_u32(hle, TASK_TYPE);
+    uc_start  = *dmem_u32(hle, TASK_UCODE);
+    uc_dstart = *dmem_u32(hle, TASK_UCODE_DATA);
+    uc_dsize  = *dmem_u32(hle, TASK_UCODE_DATA_SIZE);
+    uc_sum    = ((uc_start & 3) == 0 && (uc_start & 0xffffff) <= 0x7fff00)
+                ? sum_bytes((void*)dram_u32(hle, uc_start), 256) : 0;
+
     if (cached_ucodes->count > 0)
         info = &cached_ucodes->infos[cached_ucodes->count-1];
     for (int i = 0; i < cached_ucodes->count; i++)
     {
-        if (info->uc_start == uc_start && info->uc_dstart == uc_dstart && info->uc_dsize == uc_dsize)
+        if (info->uc_type == uc_type &&
+            info->uc_start == uc_start &&
+            info->uc_dstart == uc_dstart &&
+            info->uc_dsize == uc_dsize &&
+            info->uc_sum == uc_sum)
         {
             match = true;
             break;
@@ -135,9 +155,11 @@ void hle_execute(struct hle_t* hle)
             cached_ucodes->count = 0;
 
         info = &cached_ucodes->infos[cached_ucodes->count];
+        info->uc_type = uc_type;
         info->uc_start = uc_start;
         info->uc_dstart = uc_dstart;
         info->uc_dsize = uc_dsize;
+        info->uc_sum = uc_sum;
         info->uc_pfunc = task_detection(hle);
 
         /* ensure we stay within bounds */
@@ -332,8 +354,14 @@ static ucode_func_t try_audio_task_detection(struct hle_t* hle)
 
 static ucode_func_t try_normal_task_detection(struct hle_t* hle)
 {
-    unsigned int sum =
-        sum_bytes((void*)dram_u32(hle, *dmem_u32(hle, TASK_UCODE)), min(*dmem_u32(hle, TASK_UCODE_SIZE), 0xf80) >> 1);
+    uint32_t uc_addr = *dmem_u32(hle, TASK_UCODE);
+    unsigned int sum_size = min(*dmem_u32(hle, TASK_UCODE_SIZE), 0xf80) >> 1;
+    unsigned int sum;
+
+    if ((uc_addr & 3) != 0 || (uc_addr & 0xffffff) > 0x800000 - sum_size)
+        return NULL;
+
+    sum = sum_bytes((void*)dram_u32(hle, uc_addr), sum_size);
 
     switch (sum) {
     /* StoreVe12: found in Zelda Ocarina of Time [misleading task->type == 4] */
@@ -369,8 +397,14 @@ static ucode_func_t try_normal_task_detection(struct hle_t* hle)
     case 0x450f:
         return &resize_bilinear_task;
 
+    case 0x39c1:
+        return &decode_video_frame_16_task;
+
     case 0x3b44:
         return &decode_video_frame_task;
+
+    case 0x42e5:
+        return &fill_video_double_buffer_16_task;
 
     case 0x3d84:
         return &fill_video_double_buffer_task;

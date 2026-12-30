@@ -120,7 +120,7 @@ void adpcm_compute_residuals(int16_t* dst, const int16_t* src,
     assert(count <= 8);
 
     for(i = 0; i < count; ++i) {
-        int32_t accu = (int32_t)src[i] << 11;
+        int32_t accu = (int32_t)src[i] * 2048;
         accu += book1[i]*l1 + book2[i]*l2 + rdot(i, book2, src);
         dst[i] = clamp_s16(accu >> 11);
    }

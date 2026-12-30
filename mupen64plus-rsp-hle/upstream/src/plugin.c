@@ -198,7 +198,7 @@ static void DebugMessage(int level, const char *message, va_list args)
     if (l_DebugCallback == NULL)
         return;
 
-    vsprintf(msgbuf, message, args);
+    vsnprintf(msgbuf, sizeof(msgbuf), message, args);
 
     (*l_DebugCallback)(l_DebugCallContext, level, msgbuf);
 }

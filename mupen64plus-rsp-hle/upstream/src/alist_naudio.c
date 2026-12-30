@@ -255,12 +255,25 @@ static void MP3ADDY(struct hle_t* UNUSED(hle), uint32_t UNUSED(w1), uint32_t UNU
 {
 }
 
+static void MP3ADDY_CBFD(struct hle_t* hle, uint32_t UNUSED(w1), uint32_t w2)
+{
+    hle->alist_naudio.mp3_state = (w2 & 0xffffff);
+}
+
 static void MP3(struct hle_t* hle, uint32_t w1, uint32_t w2)
 {
     unsigned index = (w1 & 0x1e);
     uint32_t address = (w2 & 0xffffff);
 
-    mp3_task(hle, index, address);
+    mp3_task(hle, index, address, 0);
+}
+
+static void MP3_CBFD(struct hle_t* hle, uint32_t w1, uint32_t w2)
+{
+    unsigned index = (w1 & 0x1e);
+    uint32_t address = (w2 & 0xffffff);
+
+    mp3_task(hle, index, address, hle->alist_naudio.mp3_state);
 }
 
 static void OVERLOAD(struct hle_t* hle, uint32_t w1, uint32_t w2)
@@ -344,11 +357,12 @@ void alist_process_naudio_cbfd(struct hle_t* hle)
      */
     static const acmd_callback_t ABI[0x10] = {
         OVERLOAD,       ADPCM,          CLEARBUFF,      ENVMIXER,
-        LOADBUFF,       RESAMPLE,       SAVEBUFF,       MP3,
-        MP3ADDY,        SETVOL,         DMEMMOVE,       LOADADPCM,
+        LOADBUFF,       RESAMPLE,       SAVEBUFF,       MP3_CBFD,
+        MP3ADDY_CBFD,   SETVOL,         DMEMMOVE,       LOADADPCM,
         MIXER,          INTERLEAVE,     NAUDIO_14,      SETLOOP
     };
 
+    hle->alist_naudio.mp3_state = 0;
     alist_process(hle, ABI, 0x10);
     rsp_break(hle, SP_STATUS_TASKDONE);
 }
