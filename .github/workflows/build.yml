@@ -169,7 +169,8 @@ jobs:
       run: |
         mkdir -p release
         (cd dist && zip -r "../release/mupen64plus-ae-${GITHUB_REF_NAME}.zip" .)
-        cp dist/*/Mupen64PlusAE-release.apk release/Mupen64PlusAE-release.apk
+        APK_PATH="$(find dist -type f -name 'Mupen64PlusAE-release.apk' | head -n 1)"
+        cp "$APK_PATH" release/Mupen64PlusAE-release.apk
 
     - name: Create Release
       uses: ncipollo/release-action@v1
