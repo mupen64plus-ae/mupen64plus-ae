@@ -24,6 +24,7 @@
 #include <assert.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "arithmetics.h"
 #include "hle_external.h"
@@ -47,7 +48,7 @@ static void jpeg_decode_std(struct hle_t* hle,
 static uint8_t clamp_u8(int16_t x);
 #ifndef M64P_RSP_HLE_NEON
 static int16_t clamp_s12(int16_t x);
-static uint16_t clamp_RGBA_component(int16_t x);
+static uint16_t clamp_RGBA_component(int32_t x);
 #endif
 
 /* pixel conversion & formatting */
@@ -188,12 +189,22 @@ void jpeg_decode_OB(struct hle_t* hle)
     if (qscale != 0) {
         if (qscale > 0)
             ScaleSubBlock(qtable, DEFAULT_QTABLE, qscale);
-        else
-            RShiftSubBlock(qtable, DEFAULT_QTABLE, -qscale);
+        else {
+            unsigned int neg_shift = (qscale <= -4) ? 4u : (unsigned int)(-qscale);
+            RShiftSubBlock(qtable, DEFAULT_QTABLE, neg_shift);
+        }
+    }
+
+    if ((address & 1) != 0) {
+        rsp_break(hle, SP_STATUS_TASKDONE);
+        return;
     }
 
     for (mb = 0; mb < macroblock_count; ++mb) {
         int16_t macroblock[6 * SUBBLOCK_SIZE];
+
+        if ((address & 0xffffff) > 0x800000 - (2 * 6 * SUBBLOCK_SIZE))
+            break;
 
         dram_load_u16(hle, (uint16_t *)macroblock, address, 6 * SUBBLOCK_SIZE);
         decode_macroblock_ob(macroblock, &y_dc, &u_dc, &v_dc, (qscale != 0) ? qtable : NULL);
@@ -232,7 +243,10 @@ static void jpeg_decode_std(struct hle_t* hle,
         return;
     }
 
-    data_ptr = *dmem_u32(hle, TASK_DATA_PTR);
+    data_ptr = *dmem_u32(hle, TASK_DATA_PTR) & 0xffffff;
+    if ((data_ptr & 3) != 0 || data_ptr > 0x800000 - 24)
+        return;
+
     address          = *dram_u32(hle, data_ptr);
     macroblock_count = *dram_u32(hle, data_ptr + 4);
     mode             = *dram_u32(hle, data_ptr + 8);
@@ -256,6 +270,10 @@ static void jpeg_decode_std(struct hle_t* hle,
         return;
     }
 
+    if ((address & 1) != 0 || (qtableY_ptr & 1) != 0 ||
+        (qtableU_ptr & 1) != 0 || (qtableV_ptr & 1) != 0)
+        return;
+
     subblock_count = mode + 4;
     macroblock_size = subblock_count * SUBBLOCK_SIZE;
 
@@ -264,6 +282,9 @@ static void jpeg_decode_std(struct hle_t* hle,
     dram_load_u16(hle, (uint16_t *)qtables[2], qtableV_ptr, SUBBLOCK_SIZE);
 
     for (mb = 0; mb < macroblock_count; ++mb) {
+        if ((address & 0xffffff) > 0x800000 - 2 * macroblock_size)
+            break;
+
         dram_load_u16(hle, (uint16_t *)macroblock, address, macroblock_size);
         decode_macroblock_std(transform_luma, transform_chroma,
                               macroblock, subblock_count, (const int16_t (*)[SUBBLOCK_SIZE])qtables);
@@ -279,7 +300,11 @@ static void jpeg_decode_std(struct hle_t* hle,
 
 static uint8_t clamp_u8(int16_t x)
 {
-    return (x & (0xff00)) ? ((-x) >> 15) & 0xff : x;
+    if (x < 0)
+        return 0;
+    if (x > 255)
+        return 255;
+    return (uint8_t)x;
 }
 
 #ifndef M64P_RSP_HLE_NEON
@@ -292,13 +317,13 @@ static int16_t clamp_s12(int16_t x)
     return x;
 }
 
-static uint16_t clamp_RGBA_component(int16_t x)
+static uint16_t clamp_RGBA_component(int32_t x)
 {
     if (x > 0xff0)
         x = 0xff0;
     else if (x < 0)
         x = 0;
-    return (x & 0xf80);
+    return (uint16_t)(x & 0xf80);
 }
 #endif
 
@@ -317,9 +342,9 @@ static uint16_t GetRGBA(int16_t y, int16_t u, int16_t v)
     const float fU = (float)u;
     const float fV = (float)v;
 
-    const uint16_t r = clamp_RGBA_component((int16_t)(fY                + 1.4025f * fV));
-    const uint16_t g = clamp_RGBA_component((int16_t)(fY - 0.3443f * fU - 0.7144f * fV));
-    const uint16_t b = clamp_RGBA_component((int16_t)(fY + 1.7729f * fU));
+    const uint16_t r = clamp_RGBA_component((int32_t)(fY                + 1.4025f * fV));
+    const uint16_t g = clamp_RGBA_component((int32_t)(fY - 0.3443f * fU - 0.7144f * fV));
+    const uint16_t b = clamp_RGBA_component((int32_t)(fY + 1.772995f * fU));
 
     return (r << 4) | (g >> 1) | (b >> 6) | 1;
 }
@@ -357,7 +382,7 @@ static inline uint16x4_t jpeg_rgba4_neon(int16x4_t vy, int16x4_t vu, int16x4_t v
     float32x4_t fr = vaddq_f32(fY, vmulq_n_f32(fV, 1.4025f));
     float32x4_t fg = vsubq_f32(vsubq_f32(fY, vmulq_n_f32(fU, 0.3443f)),
                                vmulq_n_f32(fV, 0.7144f));
-    float32x4_t fb = vaddq_f32(fY, vmulq_n_f32(fU, 1.7729f));
+    float32x4_t fb = vaddq_f32(fY, vmulq_n_f32(fU, 1.772995f));
 
     uint16x4_t r = vand_u16(vreinterpret_u16_s16(vmovn_s32(vminq_s32(vmaxq_s32(vcvtq_s32_f32(fr), zero), maxc))), mask);
     uint16x4_t g = vand_u16(vreinterpret_u16_s16(vmovn_s32(vminq_s32(vmaxq_s32(vcvtq_s32_f32(fg), zero), maxc))), mask);
@@ -592,7 +617,7 @@ static void MultSubBlocks(int16_t *dst, const int16_t *src1, const int16_t *src2
 #else
     for (i = 0; i < SUBBLOCK_SIZE; ++i) {
         int32_t v = src1[i] * src2[i];
-        dst[i] = clamp_s16(v) << shift;
+        dst[i] = (int16_t)((uint16_t)clamp_s16(v) << shift);
     }
 #endif
 }
@@ -620,15 +645,25 @@ static void RShiftSubBlock(int16_t *dst, const int16_t *src, unsigned int shift)
 {
     unsigned int i;
 
+    /* Per OB64 RSP 0x12f8..0x1358: vmulf with {0x1000, 0x2000, 0x4000, 0x0000}
+     * rounds half-up for shift 1..3 and zeroes the table for shift >= 4. */
+    if (shift >= 4) {
+        memset(dst, 0, SUBBLOCK_SIZE * sizeof(int16_t));
+        return;
+    }
+
 #ifdef M64P_RSP_HLE_NEON
     {
         const int16x8_t vshift = vdupq_n_s16(-(int16_t)shift);
         for (i = 0; i < SUBBLOCK_SIZE; i += 8)
-            vst1q_s16(dst + i, vshlq_s16(vld1q_s16(src + i), vshift));
+            vst1q_s16(dst + i, vrshlq_s16(vld1q_s16(src + i), vshift));
     }
 #else
-    for (i = 0; i < SUBBLOCK_SIZE; ++i)
-        dst[i] = src[i] >> shift;
+    {
+        int32_t round = (shift > 0) ? (1 << (shift - 1)) : 0;
+        for (i = 0; i < SUBBLOCK_SIZE; ++i)
+            dst[i] = (int16_t)(((int32_t)src[i] + round) >> shift);
+    }
 #endif
 }
 
@@ -767,7 +802,7 @@ static void InverseDCTSubBlock(int16_t *dst, const int16_t *src)
 
         /* C4 = 1 normalization implies a division by 8 */
         for (k = 0; k < 8; ++k)
-            vst1_s16(&dst[k * 8 + g], vshrn_n_s32(vcvtq_s32_f32(y[k]), 3));
+            vst1_s16(&dst[k * 8 + g], vqshrn_n_s32(vcvtq_s32_f32(y[k]), 3));
     }
 #else
     float x[8];
@@ -787,7 +822,7 @@ static void InverseDCTSubBlock(int16_t *dst, const int16_t *src)
 
         /* C4 = 1 normalization implies a division by 8 */
         for (j = 0; j < 8; ++j)
-            dst[i + j * 8] = (int16_t)x[j] >> 3;
+            dst[i + j * 8] = clamp_s16((int32_t)x[j] >> 3);
     }
 #endif
 }

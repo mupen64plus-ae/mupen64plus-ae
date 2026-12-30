@@ -73,13 +73,12 @@ static void NAUDIO_02B0(struct hle_t* hle, uint32_t UNUSED(w1), uint32_t w2)
 static void NAUDIO_14(struct hle_t* hle, uint32_t w1, uint32_t w2)
 {
     uint8_t  flags       = (w1 >> 16);
-    uint16_t gain        = w1;
+    int16_t  gain        = (int16_t)w1;
     uint8_t  select_main = (w2 >> 24);
     uint32_t address     = (w2 & 0xffffff);
 
-    uint16_t dmem = (select_main == 0) ? NAUDIO_MAIN : NAUDIO_MAIN2;
-
     if (hle->alist_naudio.table[0] == 0 && hle->alist_naudio.table[1] == 0) {
+        uint16_t dmem = (select_main == 0) ? NAUDIO_MAIN : NAUDIO_MAIN2;
         alist_polef(
                 hle,
                 flags & A_INIT,
@@ -92,6 +91,8 @@ static void NAUDIO_14(struct hle_t* hle, uint32_t w1, uint32_t w2)
     }
     else
     {
+        /* IIRF branch takes the DMEM offset from w1 & 0xfff (asp.s:874-877) */
+        uint16_t dmem = (uint16_t)(((w1 & 0xfff) + NAUDIO_MAIN) & 0xfff);
         alist_iirf(
                 hle,
                 flags & A_INIT,
@@ -101,7 +102,6 @@ static void NAUDIO_14(struct hle_t* hle, uint32_t w1, uint32_t w2)
                 hle->alist_naudio.table,
                 address);
     }
-
 }
 
 static void SETVOL(struct hle_t* hle, uint32_t w1, uint32_t w2)
@@ -125,7 +125,7 @@ static void SETVOL(struct hle_t* hle, uint32_t w1, uint32_t w2)
     }
 }
 
-static void ENVMIXER(struct hle_t* hle, uint32_t w1, uint32_t w2)
+static void envmix_common(struct hle_t* hle, uint32_t w1, uint32_t w2, bool surround)
 {
     uint8_t  flags   = (w1 >> 16);
     uint32_t address = (w2 & 0xffffff);
@@ -135,6 +135,7 @@ static void ENVMIXER(struct hle_t* hle, uint32_t w1, uint32_t w2)
     alist_envmix_lin(
             hle,
             flags & A_INIT,
+            surround,
             NAUDIO_DRY_LEFT,
             NAUDIO_DRY_RIGHT,
             NAUDIO_WET_LEFT,
@@ -147,6 +148,16 @@ static void ENVMIXER(struct hle_t* hle, uint32_t w1, uint32_t w2)
             hle->alist_naudio.target,
             hle->alist_naudio.rate,
             address);
+}
+
+static void ENVMIXER(struct hle_t* hle, uint32_t w1, uint32_t w2)
+{
+    envmix_common(hle, w1, w2, false);
+}
+
+static void ENVMIXER_SURROUND(struct hle_t* hle, uint32_t w1, uint32_t w2)
+{
+    envmix_common(hle, w1, w2, true);
 }
 
 static void CLEARBUFF(struct hle_t* hle, uint32_t w1, uint32_t w2)
@@ -186,8 +197,11 @@ static void SAVEBUFF(struct hle_t* hle, uint32_t w1, uint32_t w2)
 
 static void LOADADPCM(struct hle_t* hle, uint32_t w1, uint32_t w2)
 {
-    uint16_t count   = w1;
+    uint32_t count   = w1 & 0xffff;
     uint32_t address = (w2 & 0xffffff);
+
+    if (count > sizeof(hle->alist_naudio.table))
+        count = sizeof(hle->alist_naudio.table);
 
     dram_load_u16(hle, (uint16_t*)hle->alist_naudio.table, address, count >> 1);
 }
@@ -238,7 +252,7 @@ static void RESAMPLE(struct hle_t* hle, uint32_t w1, uint32_t w2)
     alist_resample(
             hle,
             flags & A_INIT,
-            false,          /* TODO: check which ABI supports it */
+            false,          /* unsupported in n_audio (asp.s:1175-1176) */
             dmemo,
             dmemi,
             NAUDIO_COUNT,
@@ -251,24 +265,12 @@ static void INTERLEAVE(struct hle_t* hle, uint32_t UNUSED(w1), uint32_t UNUSED(w
     alist_interleave(hle, NAUDIO_MAIN, NAUDIO_DRY_LEFT, NAUDIO_DRY_RIGHT, NAUDIO_COUNT);
 }
 
-static void MP3ADDY(struct hle_t* UNUSED(hle), uint32_t UNUSED(w1), uint32_t UNUSED(w2))
-{
-}
-
-static void MP3ADDY_CBFD(struct hle_t* hle, uint32_t UNUSED(w1), uint32_t w2)
+static void MP3ADDY(struct hle_t* hle, uint32_t UNUSED(w1), uint32_t w2)
 {
     hle->alist_naudio.mp3_state = (w2 & 0xffffff);
 }
 
 static void MP3(struct hle_t* hle, uint32_t w1, uint32_t w2)
-{
-    unsigned index = (w1 & 0x1e);
-    uint32_t address = (w2 & 0xffffff);
-
-    mp3_task(hle, index, address, 0);
-}
-
-static void MP3_CBFD(struct hle_t* hle, uint32_t w1, uint32_t w2)
 {
     unsigned index = (w1 & 0x1e);
     uint32_t address = (w2 & 0xffffff);
@@ -302,7 +304,8 @@ void alist_process_naudio(struct hle_t* hle)
 
 void alist_process_naudio_bk(struct hle_t* hle)
 {
-    /* TODO: see what differs from alist_process_naudio */
+    /* Disassembly of retail Banjo-Kazooie n_aspMain confirms it is functionally
+     * identical to standard naudio (differs only by one NOP at 0x10dc). */
     static const acmd_callback_t ABI[0x10] = {
         SPNOOP,         ADPCM,          CLEARBUFF,      ENVMIXER,
         LOADBUFF,       RESAMPLE,       SAVEBUFF,       NAUDIO_0000,
@@ -316,9 +319,10 @@ void alist_process_naudio_bk(struct hle_t* hle)
 
 void alist_process_naudio_dk(struct hle_t* hle)
 {
-    /* TODO: see what differs from alist_process_naudio */
+    /* Disassembly of retail DK64 n_aspMain confirms opcodes 7/8 alias MIXER and
+     * ENVMIXER adds Dolby Pro Logic surround phase inversion (dry&1 / wet&1). */
     static const acmd_callback_t ABI[0x10] = {
-        SPNOOP,         ADPCM,          CLEARBUFF,      ENVMIXER,
+        SPNOOP,         ADPCM,          CLEARBUFF,      ENVMIXER_SURROUND,
         LOADBUFF,       RESAMPLE,       SAVEBUFF,       MIXER,
         MIXER,          SETVOL,         DMEMMOVE,       LOADADPCM,
         MIXER,          INTERLEAVE,     NAUDIO_02B0,    SETLOOP
@@ -331,34 +335,23 @@ void alist_process_naudio_dk(struct hle_t* hle)
 void alist_process_naudio_mp3(struct hle_t* hle)
 {
     static const acmd_callback_t ABI[0x10] = {
-        OVERLOAD,       ADPCM,          CLEARBUFF,      ENVMIXER,
+        OVERLOAD,       ADPCM,          CLEARBUFF,      ENVMIXER_SURROUND,
         LOADBUFF,       RESAMPLE,       SAVEBUFF,       MP3,
         MP3ADDY,        SETVOL,         DMEMMOVE,       LOADADPCM,
         MIXER,          INTERLEAVE,     NAUDIO_14,      SETLOOP
     };
 
+    hle->alist_naudio.mp3_state = 0;
     alist_process(hle, ABI, 0x10);
     rsp_break(hle, SP_STATUS_TASKDONE);
 }
 
 void alist_process_naudio_cbfd(struct hle_t* hle)
 {
-    /* What differs from alist_process_naudio_mp3?
-     *
-     * JoshW: It appears that despite being a newer game, CBFD appears to have a slightly older ucode version
-     * compared to JFG, B.T. et al.
-     * For naudio_mp3, the functions DMEM parameters have an additional protective AND on them
-     * (basically dmem & 0xffff).
-     * But there are minor differences are in the RESAMPLE and ENVMIXER functions.
-     * I don't think it is making any noticeable difference, as it could be just a simplification of the logic.
-     *
-     * bsmiles32: The only difference I could remember between mp3 and cbfd variants is in the MP3ADDY command.
-     * And the MP3 overlay is also different.
-     */
     static const acmd_callback_t ABI[0x10] = {
-        OVERLOAD,       ADPCM,          CLEARBUFF,      ENVMIXER,
-        LOADBUFF,       RESAMPLE,       SAVEBUFF,       MP3_CBFD,
-        MP3ADDY_CBFD,   SETVOL,         DMEMMOVE,       LOADADPCM,
+        OVERLOAD,       ADPCM,          CLEARBUFF,      ENVMIXER_SURROUND,
+        LOADBUFF,       RESAMPLE,       SAVEBUFF,       MP3,
+        MP3ADDY,        SETVOL,         DMEMMOVE,       LOADADPCM,
         MIXER,          INTERLEAVE,     NAUDIO_14,      SETLOOP
     };
 

@@ -33,15 +33,18 @@ typedef void(*ucode_func_t)(struct hle_t* hle);
 struct ucode_info_t {
     uint32_t     uc_type;
     uint32_t     uc_start;
+    uint32_t     uc_size;
     uint32_t     uc_dstart;
     uint32_t     uc_dsize;
     uint32_t     uc_sum;
+    uint32_t     uc_dsum;
     ucode_func_t uc_pfunc;
 };
 
 struct cached_ucodes_t {
     struct ucode_info_t infos[CACHED_UCODES_MAX_SIZE];
     int count;
+    int next;
 };
 
 /* cic_x105 ucode */
@@ -135,7 +138,7 @@ struct alist_nead_t {
 
     /* filter audio command state */
     uint16_t filter_count;
-    uint32_t filter_lut_address[2];
+    int16_t  filter_lut[8];
 };
 
 void alist_process_nead_mk  (struct hle_t* hle);

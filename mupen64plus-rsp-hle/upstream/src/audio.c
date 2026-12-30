@@ -94,14 +94,14 @@ const int16_t RESAMPLE_LUT[64 * 4] = {
     (int16_t)0xffdf, (int16_t)0x0d46, (int16_t)0x66ad, (int16_t)0x0c39
 };
 
-int32_t rdot(size_t n, const int16_t *x, const int16_t *y)
+int64_t rdot(size_t n, const int16_t *x, const int16_t *y)
 {
-    int32_t accu = 0;
+    int64_t accu = 0;
 
     y += n;
 
     while (n != 0) {
-        accu += *(x++) * *(--y);
+        accu += (int64_t)(*(x++)) * (int64_t)(*(--y));
         --n;
     }
 
@@ -185,9 +185,13 @@ void adpcm_compute_residuals(int16_t* dst, const int16_t* src,
     size_t i;
 
     for(i = 0; i < count; ++i) {
-        int32_t accu = (int32_t)src[i] * 2048;
-        accu += book1[i]*l1 + book2[i]*l2 + rdot(i, book2, src);
-        dst[i] = clamp_s16(accu >> 11);
+        int64_t accu = (int64_t)src[i] * 2048;
+        int64_t shifted;
+        accu += (int64_t)book1[i] * l1 + (int64_t)book2[i] * l2 + rdot(i, book2, src);
+        shifted = accu >> 11;
+        if (shifted > 32767) shifted = 32767;
+        else if (shifted < -32768) shifted = -32768;
+        dst[i] = (int16_t)shifted;
    }
 #endif
 }

@@ -113,9 +113,11 @@ void hle_execute(struct hle_t* hle)
 {
     uint32_t uc_type;
     uint32_t uc_start;
+    uint32_t uc_size;
     uint32_t uc_dstart;
     uint32_t uc_dsize;
     uint32_t uc_sum;
+    uint32_t uc_dsum = 0;
     bool match = false;
     struct cached_ucodes_t * cached_ucodes = &hle->cached_ucodes;
     struct ucode_info_t *info = NULL;
@@ -128,10 +130,17 @@ void hle_execute(struct hle_t* hle)
 
     uc_type   = *dmem_u32(hle, TASK_TYPE);
     uc_start  = *dmem_u32(hle, TASK_UCODE);
+    uc_size   = *dmem_u32(hle, TASK_UCODE_SIZE);
     uc_dstart = *dmem_u32(hle, TASK_UCODE_DATA);
     uc_dsize  = *dmem_u32(hle, TASK_UCODE_DATA_SIZE);
     uc_sum    = ((uc_start & 3) == 0 && (uc_start & 0xffffff) <= 0x7fff00)
                 ? sum_bytes((void*)dram_u32(hle, uc_start), 256) : 0;
+    if ((uc_dstart & 3) == 0 && (uc_dstart & 0xffffff) <= 0x800000 - 0x34) {
+        uc_dsum = *dram_u32(hle, uc_dstart)
+                ^ *dram_u32(hle, uc_dstart + 0x10)
+                ^ *dram_u32(hle, uc_dstart + 0x28)
+                ^ *dram_u32(hle, uc_dstart + 0x30);
+    }
 
     if (cached_ucodes->count > 0)
         info = &cached_ucodes->infos[cached_ucodes->count-1];
@@ -139,9 +148,11 @@ void hle_execute(struct hle_t* hle)
     {
         if (info->uc_type == uc_type &&
             info->uc_start == uc_start &&
+            info->uc_size == uc_size &&
             info->uc_dstart == uc_dstart &&
             info->uc_dsize == uc_dsize &&
-            info->uc_sum == uc_sum)
+            info->uc_sum == uc_sum &&
+            info->uc_dsum == uc_dsum)
         {
             match = true;
             break;
@@ -151,19 +162,20 @@ void hle_execute(struct hle_t* hle)
 
     if (!match)
     {
-        /* wrap around when needed */
-        if (cached_ucodes->count >= CACHED_UCODES_MAX_SIZE)
-            cached_ucodes->count = 0;
+        /* round-robin eviction preserves all other cached entries when full */
+        int slot = cached_ucodes->next;
+        cached_ucodes->next = (slot + 1) % CACHED_UCODES_MAX_SIZE;
 
-        info = &cached_ucodes->infos[cached_ucodes->count];
+        info = &cached_ucodes->infos[slot];
         info->uc_type = uc_type;
         info->uc_start = uc_start;
+        info->uc_size = uc_size;
         info->uc_dstart = uc_dstart;
         info->uc_dsize = uc_dsize;
         info->uc_sum = uc_sum;
+        info->uc_dsum = uc_dsum;
         info->uc_pfunc = task_detection(hle);
 
-        /* ensure we stay within bounds */
         if (cached_ucodes->count < CACHED_UCODES_MAX_SIZE)
             cached_ucodes->count++;
 
@@ -298,6 +310,9 @@ static ucode_func_t try_audio_task_detection(struct hle_t* hle)
     uint32_t ucode_data = *dmem_u32(hle, TASK_UCODE_DATA);
     uint32_t v;
 
+    if ((ucode_data & 3) != 0 || (ucode_data & 0xffffff) > 0x800000 - 0x34)
+        return NULL;
+
     if (*dram_u32(hle, ucode_data) == 0x00000001) {
         if (*dram_u32(hle, ucode_data + 0x30) == 0xf0000f00) {
             v = *dram_u32(hle, ucode_data + 0x28);
@@ -415,33 +430,37 @@ static ucode_func_t try_normal_task_detection(struct hle_t* hle)
     }
 
     /* Resident Evil 2 */
-    sum = sum_bytes((void*)dram_u32(hle, *dmem_u32(hle, TASK_UCODE)), 256);
-    switch (sum) {
+    if ((uc_addr & 0xffffff) <= 0x800000 - 256) {
+        sum = sum_bytes((void*)dram_u32(hle, uc_addr), 256);
+        switch (sum) {
 
-    case 0x450f:
-        return &resize_bilinear_task;
+        case 0x450f:
+            return &resize_bilinear_task;
 
-    case 0x39c1:
-        return &decode_video_frame_16_task;
+        case 0x39c1:
+            return &decode_video_frame_16_task;
 
-    case 0x3b44:
-        return &decode_video_frame_task;
+        case 0x3b44:
+            return &decode_video_frame_task;
 
-    case 0x42e5:
-        return &fill_video_double_buffer_16_task;
+        case 0x42e5:
+            return &fill_video_double_buffer_16_task;
 
-    case 0x3d84:
-        return &fill_video_double_buffer_task;
+        case 0x3d84:
+            return &fill_video_double_buffer_task;
+        }
     }
 
     /* HVQM */
-    sum = sum_bytes((void*)dram_u32(hle, *dmem_u32(hle, TASK_UCODE)), 1488);
-    switch (sum) {
-    case 0x19495:
-        return &hvqm2_decode_sp1_task;
+    if ((uc_addr & 0xffffff) <= 0x800000 - 1488) {
+        sum = sum_bytes((void*)dram_u32(hle, uc_addr), 1488);
+        switch (sum) {
+        case 0x19495:
+            return &hvqm2_decode_sp1_task;
 
-    case 0x19728:
-        return &hvqm2_decode_sp2_task;
+        case 0x19728:
+            return &hvqm2_decode_sp2_task;
+        }
     }
 
     return NULL;
