@@ -763,6 +763,14 @@ class CoreInterface
         mMupen64PlusLibrary.CoreDoCommand(CoreTypes.m64p_command.M64CMD_RESUME.ordinal(), 0, parameter);
     }
 
+    void emuResumeCoreOnly()
+    {
+        mAeBridgeLibrary.resumeEmulator();
+
+        Pointer parameter = null;
+        mMupen64PlusLibrary.CoreDoCommand(CoreTypes.m64p_command.M64CMD_RESUME.ordinal(), 0, parameter);
+    }
+
     void emuPause()
     {
         mAeBridgeLibrary.pauseEmulator();

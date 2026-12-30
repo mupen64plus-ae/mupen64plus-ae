@@ -327,11 +327,11 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
                     // Don't do this on the same thread since the core doesn't like to be called
                     // back to again on a callback
-                    mShutdownHandler.postDelayed(() -> {
+                    mShutdownHandler.post(() -> {
                         if (shutdownOnFinish) {
                             shutdownEmulator();
                         }
-                    }, 50);
+                    });
 
                 } else {
                     Log.i(TAG, "Param changed = " + paramChanged + " value = " + newValue);
@@ -346,6 +346,14 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
         RetroAchievementsManager.saveProgress(latestSave);
         mCoreInterface.emuSaveFile( latestSave );
+
+        // Mupen64Plus only processes M64CMD_STATE_SAVE inside the running R4300 loop.
+        // Exit dialogs pause the emulator first, so wake the core (keeping audio muted/paused)
+        // so the autosave completes immediately instead of waiting for the shutdown watchdog.
+        if (shutdownOnFinish && mIsPaused) {
+            mIsPaused = false;
+            mCoreInterface.emuResumeCoreOnly();
+        }
     }
 
     void saveState(String filename)
