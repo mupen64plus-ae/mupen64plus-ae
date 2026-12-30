@@ -2153,6 +2153,25 @@ void alist_overload(struct hle_t* hle, uint16_t dmem, uint16_t count, int16_t ga
     uint32_t samples = count >> 1;
     uint32_t off = dmem & 0xffe;
 
+#ifdef M64P_RSP_HLE_NEON
+    if ((off & 3) == 0 && off + samples * 2 <= 0x1000) {
+        int16_t *dst = (int16_t*)(hle->alist_buffer + off);
+        const int32_t att32 = (int32_t)(uint32_t)attenuation;
+
+        while (samples >= 8) {
+            int16x8_t v = vld1q_s16(dst);
+            int16x4_t acc_lo = vqmovn_s32(vmull_n_s16(vget_low_s16(v), gain));
+            int16x4_t acc_hi = vqmovn_s32(vmull_n_s16(vget_high_s16(v), gain));
+            int32x4_t res_lo = vmulq_n_s32(vmovl_s16(acc_lo), att32);
+            int32x4_t res_hi = vmulq_n_s32(vmovl_s16(acc_hi), att32);
+            vst1q_s16(dst, vcombine_s16(vshrn_n_s32(res_lo, 16), vshrn_n_s32(res_hi, 16)));
+            dst += 8;
+            off += 16;
+            samples -= 8;
+        }
+    }
+#endif
+
     while (samples != 0)
     {
         int16_t *p = alist_s16(hle, (uint16_t)off);
