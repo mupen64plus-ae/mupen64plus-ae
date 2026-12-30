@@ -41,6 +41,8 @@ namespace opengl {
 			GLint pos = 0;
 			GLuint size = 0;
 			GLubyte * data = nullptr;
+			GLsync regionFence[2] = { nullptr, nullptr };
+			bool fence0Pending = false;
 		};
 
 		struct RectBuffers {
@@ -64,11 +66,14 @@ namespace opengl {
 		};
 
 		void _initBuffer(Buffer & _buffer, GLuint _bufSize);
+		void _destroyBufferFences(Buffer & _buffer);
+		void _syncBufferBeforeWrite(Buffer & _buffer, u32 _dataSize);
 		bool _updateBuffer(Buffer & _buffer, u32 _count, u32 _dataSize, const void * _data);
 		bool _updateVertexBufferFromSPVertex(Buffer & _buffer, bool _flatColors, u32 _count, const SPVertex * _data);
 		static void _convertFromSPVertex(bool _flatColors, u32 _count, const SPVertex * _data, Vertex * _dst);
 
 		const GLInfo & m_glInfo;
+		const bool m_useFenceSync;
 		CachedVertexAttribArray * m_cachedAttribArray;
 		CachedBindBuffer * m_bindBuffer;
 

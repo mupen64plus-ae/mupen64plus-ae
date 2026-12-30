@@ -33,26 +33,33 @@ namespace opengl {
 
 	void OpenGlCommand::performCommand()
 	{
+		if (!m_synced) {
+			performCommandSingleThreaded();
+			return;
+		}
+
 		std::unique_lock<std::mutex> lock(m_condvarMutex);
 		performCommandSingleThreaded();
-		if (m_synced) {
 #ifdef GL_DEBUG
-			if (m_logIfSynced) {
-				std::stringstream errorString;
-				errorString << " Executing synced: " << m_functionName;
-				LOG(LOG_ERROR, errorString.str().c_str());
-			}
-#endif
-			m_executed = true;
-			m_condition.notify_all();
+		if (m_logIfSynced) {
+			std::stringstream errorString;
+			errorString << " Executing synced: " << m_functionName;
+			LOG(LOG_ERROR, errorString.str().c_str());
 		}
+#endif
+		m_executed = true;
+		m_condition.notify_all();
 	}
 
 	void OpenGlCommand::waitOnCommand()
 	{
+		if (!m_synced) {
+			return;
+		}
+
 		std::unique_lock<std::mutex> lock(m_condvarMutex);
 
-		if (m_synced && !m_executed) {
+		if (!m_executed) {
 			m_condition.wait(lock, [this] { return m_executed; });
 		}
 

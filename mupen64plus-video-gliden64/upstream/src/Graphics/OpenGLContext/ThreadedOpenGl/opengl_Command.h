@@ -51,7 +51,7 @@ namespace opengl {
 #endif
 
 	private:
-		std::atomic<bool> m_synced;
+		const bool m_synced;
 		bool m_executed;
 		std::mutex m_condvarMutex;
 		std::condition_variable m_condition;

@@ -10,6 +10,10 @@ namespace opengl {
 	GLbitfield GlMapBufferRangeWriteAsyncCommand::m_accessTemp;
 	std::unordered_map<int, std::shared_ptr<std::vector<u8>>> GlMapBufferRangeWriteAsyncCommand::m_TempData;
 	std::unordered_map<int, std::shared_ptr<std::vector<u8>>> GlMapBufferRangeReadAsyncCommand::m_data;
+	std::unordered_map<int, std::shared_ptr<std::vector<u8>>> GlMapBufferRangeReadAsyncCommand::m_spareData;
+	std::shared_ptr<std::vector<u8>> GlMapBufferRangeReadAsyncCommand::m_activeSnapshot;
+	GLuint GlMapBufferRangeReadAsyncCommand::m_activeReadBuffer = 0;
+	bool GlMapBufferRangeReadAsyncCommand::m_asyncReadMapped = false;
 	std::mutex GlMapBufferRangeReadAsyncCommand::m_mapMutex;
 	std::unordered_map<int, GlVertexAttribPointerManager::VertexAttributeData> GlVertexAttribPointerManager::m_vertexAttributePointers;
 	const void* GlVertexAttribPointerManager::smallestDataPtr = nullptr;

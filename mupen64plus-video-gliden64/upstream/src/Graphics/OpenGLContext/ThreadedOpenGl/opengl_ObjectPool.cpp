@@ -9,12 +9,12 @@ namespace opengl {
 
 	bool PoolObject::isInUse()
 	{
-		return m_inUse;
+		return m_inUse.load(std::memory_order_acquire);
 	}
 
 	void PoolObject::setInUse(bool _inUse)
 	{
-		m_inUse = _inUse;
+		m_inUse.store(_inUse, _inUse ? std::memory_order_relaxed : std::memory_order_release);
 	}
 
 	int PoolObject::getPoolId()

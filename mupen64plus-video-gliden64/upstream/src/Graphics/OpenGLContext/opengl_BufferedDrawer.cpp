@@ -22,6 +22,7 @@ const GLbitfield BufferedDrawer::m_bufMapBits = GL_MAP_WRITE_BIT | GL_MAP_PERSIS
 
 BufferedDrawer::BufferedDrawer(const GLInfo & _glinfo, CachedVertexAttribArray * _cachedAttribArray, CachedBindBuffer * _bindBuffer)
 : m_glInfo(_glinfo)
+, m_useFenceSync(!_glinfo.isGLES2 && IS_GL_FUNCTION_VALID(FenceSync) && IS_GL_FUNCTION_VALID(ClientWaitSync) && IS_GL_FUNCTION_VALID(DeleteSync))
 , m_cachedAttribArray(_cachedAttribArray)
 , m_bindBuffer(_bindBuffer)
 {
@@ -76,8 +77,73 @@ void BufferedDrawer::_initBuffer(Buffer & _buffer, GLuint _bufSize)
 	}
 }
 
+void BufferedDrawer::_destroyBufferFences(Buffer & _buffer)
+{
+	if (!m_useFenceSync)
+		return;
+
+	for (GLsync & fence : _buffer.regionFence) {
+		if (fence != nullptr) {
+			glDeleteSync(fence);
+			fence = nullptr;
+		}
+	}
+	_buffer.fence0Pending = false;
+}
+
+void BufferedDrawer::_syncBufferBeforeWrite(Buffer & _buffer, u32 _dataSize)
+{
+	const GLintptr halfSize = static_cast<GLintptr>(_buffer.size / 2);
+
+	if (m_glInfo.bufferStorage && m_useFenceSync) {
+		// Once offset has moved past the midpoint, no further draws before the
+		// next wrap will read [0, halfSize), so fence region 0 now (after the
+		// previous draw that may have straddled the midpoint was queued).
+		if (_buffer.offset >= halfSize && !_buffer.fence0Pending) {
+			if (_buffer.regionFence[0] != nullptr) {
+				glDeleteSync(_buffer.regionFence[0]);
+			}
+			_buffer.regionFence[0] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+			_buffer.fence0Pending = true;
+		}
+	}
+
+	if (_buffer.offset + _dataSize >= _buffer.size) {
+		if (m_glInfo.bufferStorage && m_useFenceSync) {
+			if (_buffer.regionFence[1] != nullptr) {
+				glDeleteSync(_buffer.regionFence[1]);
+			}
+			_buffer.regionFence[1] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+
+			if (_buffer.regionFence[0] != nullptr) {
+				glClientWaitSync(_buffer.regionFence[0], GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
+				glDeleteSync(_buffer.regionFence[0]);
+				_buffer.regionFence[0] = nullptr;
+			} else if (!_buffer.fence0Pending && _buffer.regionFence[1] != nullptr) {
+				// Degenerate case: wrapped before any subsequent draw fenced region 0.
+				glClientWaitSync(_buffer.regionFence[1], GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
+				glDeleteSync(_buffer.regionFence[1]);
+				_buffer.regionFence[1] = nullptr;
+			}
+			_buffer.fence0Pending = false;
+		}
+		_buffer.offset = 0;
+		_buffer.pos = 0;
+	}
+
+	if (m_glInfo.bufferStorage && m_useFenceSync &&
+		_buffer.offset + _dataSize > halfSize && _buffer.regionFence[1] != nullptr) {
+		glClientWaitSync(_buffer.regionFence[1], GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
+		glDeleteSync(_buffer.regionFence[1]);
+		_buffer.regionFence[1] = nullptr;
+	}
+}
+
 BufferedDrawer::~BufferedDrawer()
 {
+	_destroyBufferFences(m_rectsBuffers.vbo);
+	_destroyBufferFences(m_trisBuffers.vbo);
+	_destroyBufferFences(m_trisBuffers.ebo);
 	m_bindBuffer->bind(Parameter(GL_ARRAY_BUFFER), ObjectHandle::null);
 	m_bindBuffer->bind(Parameter(GL_ELEMENT_ARRAY_BUFFER), ObjectHandle::null);
 	GLuint buffers[3] = { m_rectsBuffers.vbo.handle, m_trisBuffers.vbo.handle, m_trisBuffers.ebo.handle };
@@ -92,10 +158,7 @@ BufferedDrawer::~BufferedDrawer()
 // would read was never uploaded.
 bool BufferedDrawer::_updateBuffer(Buffer & _buffer, u32 _count, u32 _dataSize, const void * _data)
 {
-	if (_buffer.offset + _dataSize >= _buffer.size) {
-		_buffer.offset = 0;
-		_buffer.pos = 0;
-	}
+	_syncBufferBeforeWrite(_buffer, _dataSize);
 
 	if (m_glInfo.bufferStorage) {
 		// The persistent mapping is made once in _initBuffer and may have
@@ -223,10 +286,7 @@ void BufferedDrawer::_convertFromSPVertex(bool _flatColors, u32 _count, const SP
 bool BufferedDrawer::_updateVertexBufferFromSPVertex(Buffer & _buffer, bool _flatColors, u32 _count, const SPVertex * _data)
 {
 	const u32 dataSize = _count * static_cast<u32>(sizeof(Vertex));
-	if (_buffer.offset + dataSize >= _buffer.size) {
-		_buffer.offset = 0;
-		_buffer.pos = 0;
-	}
+	_syncBufferBeforeWrite(_buffer, dataSize);
 
 	if (m_glInfo.bufferStorage) {
 		if (_buffer.data == nullptr)

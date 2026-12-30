@@ -367,7 +367,8 @@ namespace opengl {
 				executeCommand(GlDrawArraysCommand::get(mode, first, count));
 			} else {
 				const char* ptr = GlVertexAttribPointerManager::getSmallestPtr();
-				PoolBufferPointer buffer = OpenGlCommand::m_ringBufferPool.createPoolBuffer(ptr, (count + 1)*GlVertexAttribPointerManager::getStride());
+				const size_t vertexCount = (first > 0 ? static_cast<size_t>(first) : 0) + (count > 0 ? static_cast<size_t>(count) : 0);
+				PoolBufferPointer buffer = OpenGlCommand::m_ringBufferPool.createPoolBuffer(ptr, vertexCount * GlVertexAttribPointerManager::getStride());
 				executeCommand(GlDrawArraysUnbufferedCommand::get(mode, first, count, buffer));
 			}
 		} else {
@@ -572,9 +573,11 @@ namespace opengl {
 				}
 			} else {
 				for (unsigned int index = 0; index < stringData.size(); ++index) {
-					std::string tempString;
-					tempString.assign(string[index], length[index]);
-					stringData[index] = tempString;
+					if (length[index] < 0) {
+						stringData[index] = string[index];
+					} else {
+						stringData[index].assign(string[index], length[index]);
+					}
 				}
 			}
 
@@ -947,7 +950,6 @@ namespace opengl {
 
 	GLenum FunctionWrapper::wrCheckFramebufferStatus(GLenum target)
 	{
-#ifdef GL_DEBUG
 		GLenum returnValue;
 
 		if (m_threaded_wrapper)
@@ -956,9 +958,6 @@ namespace opengl {
 			returnValue = ptrCheckFramebufferStatus(target);
 
 		return returnValue;
-#else
-		return GL_FRAMEBUFFER_COMPLETE;
-#endif
 	}
 
 	void FunctionWrapper::wrBlitFramebuffer(GLint srcX0, GLint srcY0, GLint srcX1, GLint srcY1, GLint dstX0, GLint dstY0, GLint dstX1, GLint dstY1, GLbitfield mask, GLenum filter)
@@ -1044,9 +1043,9 @@ namespace opengl {
 			GLuint boundPixelBuffer = GlReadPixelsAsyncCommand::getBoundBuffer();
 			if (target == GL_PIXEL_PACK_BUFFER && access == GL_MAP_READ_BIT &&
 				GlBindBufferCommand::getBoundBuffer(GL_PIXEL_PACK_BUFFER) != boundPixelBuffer) {
-				executeCommand(GlMapBufferRangeReadAsyncCommand::get(target, offset, length, access));
 				GLuint buffer = GlBindBufferCommand::getBoundBuffer(target);
-				returnValue = GlMapBufferRangeReadAsyncCommand::getData(buffer, length)->data();
+				returnValue = GlMapBufferRangeReadAsyncCommand::acquireSnapshot(buffer, length);
+				executeCommand(GlMapBufferRangeReadAsyncCommand::get(target, offset, length, access));
 			}
 			else if (access == GlMapBufferRangeWriteAsyncCommand::WRITE_ACCESS_ASYNC) {
 				GlMapBufferRangeWriteAsyncCommand::setTemp(target, offset, length, access);
@@ -1078,9 +1077,15 @@ namespace opengl {
 				GLsizeiptr lengthTemp = GlMapBufferRangeWriteAsyncCommand::getTempLength();
 				auto dataToCopy = GlMapBufferRangeWriteAsyncCommand::getData(targetTemp, lengthTemp);
 
-				PoolBufferPointer buffer = OpenGlCommand::m_ringBufferPool.createPoolBuffer(reinterpret_cast<char*>(dataToCopy->data()), dataToCopy->size());
+				PoolBufferPointer buffer = OpenGlCommand::m_ringBufferPool.createPoolBuffer(reinterpret_cast<char*>(dataToCopy->data()), lengthTemp);
 				executeCommand(GlMapBufferRangeWriteAsyncCommand::get(targetTemp, offsetTemp, lengthTemp, accessTemp, buffer));
 				GlMapBufferRangeWriteAsyncCommand::setTemp(0, 0, 0, 0);
+				return returnValue;
+			}
+
+			if (target == GL_PIXEL_PACK_BUFFER && GlMapBufferRangeReadAsyncCommand::isMapped()) {
+				GlMapBufferRangeReadAsyncCommand::releaseSnapshot();
+				return returnValue;
 			}
 
 			executeCommand(GlUnmapBufferAsyncCommand::get(target));

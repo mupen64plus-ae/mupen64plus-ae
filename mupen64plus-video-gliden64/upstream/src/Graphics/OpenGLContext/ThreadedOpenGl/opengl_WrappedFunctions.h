@@ -1044,10 +1044,17 @@ public:
 
 	void commandToExecute() override
 	{
+		const size_t dataSize = m_data.getSize();
+		bool resized = false;
+		if (m_attribsData.size() < dataSize) {
+			m_attribsData.resize(dataSize);
+			resized = true;
+		}
+
 		auto& vertexAttributes = GlVertexAttribPointerManager::getVertexAttributesRender();
 
 		for (auto& data : vertexAttributes) {
-			if (data.second.m_updated && data.second.m_enabled) {
+			if ((data.second.m_updated || resized) && data.second.m_enabled) {
 
 				auto ptrOffset = static_cast<unsigned long>(reinterpret_cast<const char*>(data.second.m_pointer) -
 					GlVertexAttribPointerManager::getSmallestPtrRender());
@@ -1058,7 +1065,9 @@ public:
 		}
 
 		const char* data = OpenGlCommand::m_ringBufferPool.getBufferFromPool(m_data);
-		std::copy_n(data, m_data.getSize(), m_attribsData.begin());
+		if (data != nullptr && dataSize > 0) {
+			std::copy_n(data, dataSize, m_attribsData.begin());
+		}
 		ptrDrawArrays(m_mode, m_first, m_count);
 		OpenGlCommand::m_ringBufferPool.removeBufferFromPool(m_data);
 	}
@@ -1128,10 +1137,17 @@ public:
 
 	void commandToExecute() override
 	{
+		const size_t dataSize = m_data.getSize();
+		bool resized = false;
+		if (m_attribsData.size() < dataSize) {
+			m_attribsData.resize(dataSize);
+			resized = true;
+		}
+
 		auto& vertexAttributes = GlVertexAttribPointerManager::getVertexAttributesRender();
 
 		for (auto& data : vertexAttributes) {
-			if (data.second.m_updated && data.second.m_enabled) {
+			if ((data.second.m_updated || resized) && data.second.m_enabled) {
 				auto ptrOffset = static_cast<unsigned long>(reinterpret_cast<const char*>(data.second.m_pointer) -
 					GlVertexAttribPointerManager::getSmallestPtrRender());
 				ptrVertexAttribPointer(data.second.m_index, data.second.m_size, data.second.m_type, data.second.m_normalized,
@@ -1141,7 +1157,9 @@ public:
 		}
 
 		const char* data = OpenGlCommand::m_ringBufferPool.getBufferFromPool(m_data);
-		std::copy_n(data, m_data.getSize(), m_attribsData.begin());
+		if (data != nullptr && dataSize > 0) {
+			std::copy_n(data, dataSize, m_attribsData.begin());
+		}
 		ptrDrawElements(m_mode, m_count, m_type, OpenGlCommand::m_ringBufferPool.getBufferFromPool(m_indices));
 		OpenGlCommand::m_ringBufferPool.removeBufferFromPool(m_data);
 		OpenGlCommand::m_ringBufferPool.removeBufferFromPool(m_indices);
@@ -1568,12 +1586,14 @@ public:
 
 	void commandToExecute() override
 	{
-		const GLchar **stringData = new const GLchar*[m_strings.size()];
-		for (unsigned int index = 0; index < m_strings.size(); ++index) {
-			stringData[index] = m_strings[index].data();
+		std::vector<const GLchar*> stringData(m_strings.size());
+		std::vector<GLint> lengths(m_strings.size());
+		for (size_t index = 0; index < m_strings.size(); ++index) {
+			stringData[index] = m_strings[index].c_str();
+			lengths[index] = static_cast<GLint>(m_strings[index].size());
 		}
 
-		ptrShaderSource(m_shader, static_cast<GLsizei>(m_strings.size()), stringData, nullptr);
+		ptrShaderSource(m_shader, static_cast<GLsizei>(m_strings.size()), stringData.data(), lengths.data());
 	}
 
 private:
@@ -3406,11 +3426,14 @@ public:
 
 	void commandToExecute() override
 	{
-		void* buffer_pointer = ptrMapBufferRange(m_target, m_offset, m_length, m_access);
-		if (buffer_pointer == nullptr)
-			return;
 		const char* data = OpenGlCommand::m_ringBufferPool.getBufferFromPool(m_data);
-		std::copy_n(data, m_length, reinterpret_cast<char*>(buffer_pointer));
+		void* buffer_pointer = ptrMapBufferRange(m_target, m_offset, m_length, m_access);
+		if (buffer_pointer != nullptr) {
+			if (data != nullptr && m_length > 0) {
+				std::copy_n(data, m_length, reinterpret_cast<char*>(buffer_pointer));
+			}
+			ptrUnmapBuffer(m_target);
+		}
 		OpenGlCommand::m_ringBufferPool.removeBufferFromPool(m_data);
 	}
 
@@ -3512,24 +3535,77 @@ public:
 		if (buffer_pointer == nullptr)
 			return;
 
+		const GLuint buffer = GlBindBufferCommand::getBoundBufferRender(m_target);
+		std::shared_ptr<std::vector<u8>> dest;
+		{
+			std::unique_lock<std::mutex> lock(m_mapMutex);
+			auto& spare = m_spareData[buffer];
+			if (spare && spare.use_count() == 1) {
+				dest = std::move(spare);
+			}
+		}
+
+		if (!dest) {
+			dest = std::make_shared<std::vector<u8>>(m_length);
+		} else if (static_cast<GLsizeiptr>(dest->size()) < m_length) {
+			dest->resize(m_length);
+		}
+
+		if (m_length > 0) {
+			memcpy(dest->data(), buffer_pointer, m_length);
+		}
+		ptrUnmapBuffer(m_target);
+
 		std::unique_lock<std::mutex> lock(m_mapMutex);
-		GLuint buffer = GlBindBufferCommand::getBoundBufferRender(m_target);
-		verifyBuffer(buffer, m_length);
-		auto data = m_data[buffer];
-		memcpy(data->data(), buffer_pointer, m_length);
+		auto old = std::move(m_data[buffer]);
+		m_data[buffer] = std::move(dest);
+		if (old && old.use_count() == 1 && !m_spareData[buffer]) {
+			m_spareData[buffer] = std::move(old);
+		}
 	}
 
-	static std::shared_ptr<std::vector<u8>> getData(GLuint buffer, GLsizeiptr length)
+	static void* acquireSnapshot(GLuint buffer, GLsizeiptr length)
 	{
-		std::unique_lock<std::mutex> lock(m_mapMutex);
-		verifyBuffer(buffer, length);
-		return m_data[buffer];
+		std::shared_ptr<std::vector<u8>> snapshot;
+		{
+			std::unique_lock<std::mutex> lock(m_mapMutex);
+			auto& latest = m_data[buffer];
+			if (!latest || static_cast<GLsizeiptr>(latest->size()) < length) {
+				latest = std::make_shared<std::vector<u8>>(length);
+			}
+			snapshot = latest;
+		}
+		m_activeSnapshot = std::move(snapshot);
+		m_activeReadBuffer = buffer;
+		m_asyncReadMapped = true;
+		return m_activeSnapshot->data();
+	}
+
+	static bool isMapped()
+	{
+		return m_asyncReadMapped;
+	}
+
+	static void releaseSnapshot()
+	{
+		m_asyncReadMapped = false;
+		auto old = std::move(m_activeSnapshot);
+		if (old) {
+			std::unique_lock<std::mutex> lock(m_mapMutex);
+			if (old.use_count() == 1 && !m_spareData[m_activeReadBuffer]) {
+				m_spareData[m_activeReadBuffer] = std::move(old);
+			}
+		}
 	}
 
 	static void reset()
 	{
+		m_asyncReadMapped = false;
+		m_activeReadBuffer = 0;
+		m_activeSnapshot.reset();
 		std::unique_lock<std::mutex> lock(m_mapMutex);
 		m_data.clear();
+		m_spareData.clear();
 	}
 
 private:
@@ -3541,18 +3617,15 @@ private:
 		m_access = access;
 	}
 
-	static void verifyBuffer(GLuint buffer, GLsizeiptr length)
-	{
-		if (m_data[buffer] == nullptr || static_cast<GLsizeiptr>(m_data[buffer]->size()) < length) {
-			m_data[buffer] = std::make_shared<std::vector<u8>>(length);
-		}
-	}
-
 	GLenum m_target;
 	GLintptr m_offset;
 	GLsizeiptr m_length;
 	GLbitfield m_access;
 	static std::unordered_map<int, std::shared_ptr<std::vector<u8>>> m_data;
+	static std::unordered_map<int, std::shared_ptr<std::vector<u8>>> m_spareData;
+	static std::shared_ptr<std::vector<u8>> m_activeSnapshot;
+	static GLuint m_activeReadBuffer;
+	static bool m_asyncReadMapped;
 	static std::mutex m_mapMutex;
 };
 
