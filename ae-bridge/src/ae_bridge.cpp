@@ -9,6 +9,8 @@
 #include <stdio.h>
 #include <time.h>
 #include <zstd.h>
+#include <chrono>
+#include <condition_variable>
 #include <math.h>
 #include <mutex>
 #include <pthread.h>
@@ -32,10 +34,14 @@ EGLDisplay display = EGL_NO_DISPLAY;
 EGLConfig config;
 EGLContext context = EGL_NO_CONTEXT;
 EGLSurface surface = EGL_NO_SURFACE;
+static EGLSurface fallback_pbuffer = EGL_NO_SURFACE;
 ANativeWindow* native_window = nullptr;
+static ANativeWindow* bound_window = nullptr;
 std::mutex nativeWindowAccess;
+static std::condition_variable surfaceDetachedCv;
 int isGLES2 = 1;
 bool new_surface = false;
+static bool detach_surface = false;
 int FPSRecalcPeriod = 0;
 uint32_t frameCount = 0;
 int64_t oldTime;
@@ -700,7 +706,9 @@ extern DECLSPEC m64p_error VidExtFuncInit()
     isGLES2 = 1;
     oldVsync = 1;
     surfaceWaitCancelled = false;
+    detach_surface = false;
     surface = EGL_NO_SURFACE;
+    fallback_pbuffer = EGL_NO_SURFACE;
     context = EGL_NO_CONTEXT;
     display = EGL_NO_DISPLAY;
     memcpy(attribList, defaultAttributeList, sizeof(defaultAttributeList));
@@ -808,10 +816,21 @@ extern DECLSPEC m64p_error VidExtFuncSetMode(int Width, int Height, int BitsPerP
 			if (!eglMakeCurrent(display, surface, surface, context))
 			{
 				LOGE("eglMakeCurrent() returned error %d", eglGetError());
+				eglDestroySurface(display, surface);
+				surface = EGL_NO_SURFACE;
 				return M64ERR_INVALID_STATE;
 			}
 
+			if (bound_window != nullptr) {
+				ANativeWindow_release(bound_window);
+			}
+			bound_window = native_window;
+			ANativeWindow_acquire(bound_window);
+
+			eglSwapInterval(display, vsync);
+			oldVsync = vsync;
 			new_surface = false;
+			detach_surface = false;
 		} else {
 			LOGE("VidExtFuncSetMode called before surface has been set");
 			return M64ERR_INVALID_STATE;
@@ -1019,39 +1038,78 @@ extern DECLSPEC m64p_error VidExtFuncGLSwapBuf()
 {
 	std::unique_lock<std::mutex> guard(nativeWindowAccess);
 
-	if(native_window != nullptr && display != EGL_NO_DISPLAY)
+	if (display != EGL_NO_DISPLAY)
 	{
-		if (new_surface) {
+		if (detach_surface) {
+			detach_surface = false;
 
+			if (surface != EGL_NO_SURFACE && surface != fallback_pbuffer) {
+				LOGI("VidExtFuncGLSwapBuf: Detaching window surface");
+				eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+				eglDestroySurface(display, surface);
+				surface = EGL_NO_SURFACE;
+			}
+
+			if (bound_window != nullptr) {
+				ANativeWindow_release(bound_window);
+				bound_window = nullptr;
+			}
+
+			// Keep EGLContext current on a tiny 16x16 pbuffer while the Activity surface is
+			// detached (e.g., screen rotation or backgrounding) so GL calls remain valid.
+			if (fallback_pbuffer == EGL_NO_SURFACE) {
+				const EGLint pbufAttribs[] = { EGL_WIDTH, 16, EGL_HEIGHT, 16, EGL_NONE };
+				fallback_pbuffer = eglCreatePbufferSurface(display, config, pbufAttribs);
+			}
+			if (fallback_pbuffer != EGL_NO_SURFACE) {
+				surface = fallback_pbuffer;
+				eglMakeCurrent(display, surface, surface, context);
+			}
+			surfaceDetachedCv.notify_all();
+		} else if (native_window != nullptr && new_surface) {
 			new_surface = false;
 
 			LOGI("VidExtFuncGLSwapBuf: New surface has been detected");
 
-			// Unbind and destroy any previous surface before creating a new one
+			// Unbind and destroy any previous window surface before creating a new one
 			if (!eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT)) {
 				LOGE("eglMakeCurrent() returned error %d", eglGetError());
 				return M64ERR_INVALID_STATE;
 			}
 
-			if (surface != EGL_NO_SURFACE) {
+			if (surface != EGL_NO_SURFACE && surface != fallback_pbuffer) {
 				eglDestroySurface(display, surface);
-				surface = EGL_NO_SURFACE;
+			}
+			surface = EGL_NO_SURFACE;
+
+			if (bound_window != nullptr) {
+				ANativeWindow_release(bound_window);
+				bound_window = nullptr;
 			}
 
 			if (!(surface = eglCreateWindowSurface(display, config, (EGLNativeWindowType)native_window, windowAttribList))) {
 				LOGE("eglCreateWindowSurface() returned error %d", eglGetError());
+				if (fallback_pbuffer != EGL_NO_SURFACE) {
+					surface = fallback_pbuffer;
+					eglMakeCurrent(display, surface, surface, context);
+				}
 				return M64ERR_INVALID_STATE;
 			}
 
 			if (!eglMakeCurrent(display, surface, surface, context)) {
 				LOGE("eglMakeCurrent() returned error %d", eglGetError());
+				eglDestroySurface(display, surface);
+				surface = EGL_NO_SURFACE;
 				return M64ERR_INVALID_STATE;
 			}
 
+			bound_window = native_window;
+			ANativeWindow_acquire(bound_window);
 			eglSwapInterval(display, vsync);
+			oldVsync = vsync;
 		}
 
-		if(surface != EGL_NO_SURFACE)
+		if (surface != EGL_NO_SURFACE && surface != fallback_pbuffer)
 		{
 			if (vsync != oldVsync) {
 				eglSwapInterval(display, vsync);
@@ -1103,6 +1161,7 @@ extern "C" DECLSPEC void setNativeWindow(JNIEnv* env, jobject native_surface)
 
 	native_window = ANativeWindow_fromSurface(env, native_surface);
 	new_surface = (native_window != nullptr);
+	detach_surface = false;
 	surfaceWaitCancelled = false;
 }
 
@@ -1111,15 +1170,21 @@ extern "C" DECLSPEC void unsetNativeWindow(void)
 	std::unique_lock<std::mutex> guard(nativeWindowAccess);
 
 	LOGI("unsetNativeWindow: Native window has been unset");
-	surfaceWaitCancelled = true;
 
-	if(native_window != nullptr)
+	if (native_window != nullptr)
 	{
 		ANativeWindow_release(native_window);
 		native_window = nullptr;
+	}
+	new_surface = false;
+	detach_surface = true;
 
-		//sleep for 50 ms to allow all queued swap buffer calls to finish
-		usleep(50000);
+	// If a live window surface is currently active and emulation is running, wait briefly
+	// for the GL thread to detach it cleanly before Android destroys the SurfaceView queue.
+	if (surface != EGL_NO_SURFACE && surface != fallback_pbuffer && !isPaused) {
+		surfaceDetachedCv.wait_for(guard, std::chrono::milliseconds(150), []() {
+			return !detach_surface || surface == EGL_NO_SURFACE || surface == fallback_pbuffer;
+		});
 	}
 }
 
@@ -1129,14 +1194,13 @@ extern "C" DECLSPEC void emuDestroySurface(void)
 
 	std::unique_lock<std::mutex> guard(nativeWindowAccess);
 	surfaceWaitCancelled = true;
+	new_surface = false;
+	detach_surface = true;
 
 	if(native_window != nullptr)
 	{
 		ANativeWindow_release(native_window);
 		native_window = nullptr;
-
-		//sleep for 50 ms to allow all queued swap buffer calls to finish
-		usleep(50000);
 	}
 
 	// Only destroy the EGLSurface if it is not currently bound on another thread.
@@ -1146,8 +1210,18 @@ extern "C" DECLSPEC void emuDestroySurface(void)
 	    (context == EGL_NO_CONTEXT || eglGetCurrentContext() == context)) {
 		eglWaitClient();
 		eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-		eglDestroySurface(display, surface);
+		if (surface != fallback_pbuffer) {
+			eglDestroySurface(display, surface);
+		}
 		surface = EGL_NO_SURFACE;
+		if (fallback_pbuffer != EGL_NO_SURFACE) {
+			eglDestroySurface(display, fallback_pbuffer);
+			fallback_pbuffer = EGL_NO_SURFACE;
+		}
+		if (bound_window != nullptr) {
+			ANativeWindow_release(bound_window);
+			bound_window = nullptr;
+		}
 	}
 }
 
@@ -1163,9 +1237,14 @@ extern DECLSPEC m64p_error VidExtFuncQuit()
 		}
 		eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 
-		if (surface != EGL_NO_SURFACE) {
+		if (surface != EGL_NO_SURFACE && surface != fallback_pbuffer) {
 			eglDestroySurface(display, surface);
-			surface = EGL_NO_SURFACE;
+		}
+		surface = EGL_NO_SURFACE;
+
+		if (fallback_pbuffer != EGL_NO_SURFACE) {
+			eglDestroySurface(display, fallback_pbuffer);
+			fallback_pbuffer = EGL_NO_SURFACE;
 		}
 
 		if (context != EGL_NO_CONTEXT) {
@@ -1179,14 +1258,21 @@ extern DECLSPEC m64p_error VidExtFuncQuit()
 		eglReleaseThread();
 	}
 
+	if(bound_window != nullptr) {
+		ANativeWindow_release(bound_window);
+		bound_window = nullptr;
+	}
+
 	if(native_window != nullptr) {
 		ANativeWindow_release(native_window);
 		native_window = nullptr;
 	}
 
 	new_surface = false;
+	detach_surface = false;
 	isPaused = false;
 	oldVsync = 1;
+	surfaceDetachedCv.notify_all();
 
 	if (detachOnQuitCore && pthread_equal(pthread_self(), attachedFpsThread)) {
 		detachOnQuitCore = false;

@@ -58,6 +58,7 @@ import android.graphics.Color;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.PointerIcon;
+import android.view.Surface;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager.LayoutParams;
@@ -186,6 +187,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     private DrawerLayout mDrawerLayout;
     private GameSidebar mGameSidebar;
     private GameSurface mGameSurface;
+    private Surface mDirectSurface = null;
 
     // Input resources
     private VisibleTouchMap mTouchscreenMap;
@@ -501,6 +503,25 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
 
         mGameSurface.setSelectedShader(mGlobalPrefs.getShaderPasses());
         mGameSurface.setShaderScaleFactor(mGlobalPrefs.shaderScaleFactor);
+        final boolean directSurfaceMode = ShaderLoader.isDirectSurfaceEligible(
+                mGlobalPrefs.getShaderPasses(), mGlobalPrefs.shaderScaleFactor);
+        mGameSurface.setDirectSurfaceMode(directSurfaceMode, new GameSurface.DirectSurfaceListener() {
+            @Override
+            public void onDirectSurfaceCreated(Surface surface) {
+                mDirectSurface = surface;
+                if (mCoreFragment != null && mCoreFragment.hasServiceStarted()) {
+                    mCoreFragment.setDirectSurface(surface);
+                }
+            }
+
+            @Override
+            public void onDirectSurfaceDestroyed() {
+                mDirectSurface = null;
+                if (mCoreFragment != null && mCoreFragment.hasServiceStarted()) {
+                    mCoreFragment.unsetDirectSurface();
+                }
+            }
+        });
 
         ReloadAllMenus();
 
@@ -620,7 +641,8 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
             float shaderFps = mGameSurface.getFps();
 
             int fps;
-            if ( mCoreFragment.getCurrentSpeed() == CoreFragment.BASELINE_SPEED) {
+            if (!mGameSurface.isDirectSurfaceMode() &&
+                    mCoreFragment.getCurrentSpeed() == CoreFragment.BASELINE_SPEED) {
                 fps = Math.min((int)shaderFps, newValue);
             } else {
                 fps = newValue;
@@ -1481,7 +1503,13 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     private void tryRunning()
     {
         if (mCoreFragment.hasServiceStarted()) {
-            mGameSurface.setSurfaceTexture(mCoreFragment.getSurfaceTexture());
+            if (mGameSurface.isDirectSurfaceMode()) {
+                if (mDirectSurface != null) {
+                    mCoreFragment.setDirectSurface(mDirectSurface);
+                }
+            } else {
+                mGameSurface.setSurfaceTexture(mCoreFragment.getSurfaceTexture());
+            }
 
             if (mDrawerLayout.isDrawerOpen(GravityCompat.START) || mDrawerOpenState) {
                 mCoreFragment.pauseEmulator();
@@ -1537,7 +1565,13 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
 
         mDrawerLayout.closeDrawer(GravityCompat.START);
         mOverlay.requestFocus();
-        mGameSurface.setSurfaceTexture(mCoreFragment.getSurfaceTexture());
+        if (mGameSurface.isDirectSurfaceMode()) {
+            if (mDirectSurface != null) {
+                mCoreFragment.setDirectSurface(mDirectSurface);
+            }
+        } else {
+            mGameSurface.setSurfaceTexture(mCoreFragment.getSurfaceTexture());
+        }
 
         if(mShouldExit)
         {
@@ -1614,8 +1648,15 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         }
 
         if (mGameSurface != null) {
-            mGameSurface.setSurfaceTextureDestroyed();
-            mGameSurface.stopGlContext();
+            if (mGameSurface.isDirectSurfaceMode()) {
+                if (mCoreFragment != null) {
+                    mCoreFragment.unsetDirectSurface();
+                }
+                mDirectSurface = null;
+            } else {
+                mGameSurface.setSurfaceTextureDestroyed();
+                mGameSurface.stopGlContext();
+            }
         }
 
         if(mCoreFragment != null)

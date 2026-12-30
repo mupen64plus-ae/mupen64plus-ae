@@ -65,6 +65,9 @@ public enum ShaderLoader {
     }
 
     public static boolean needsVsync(ArrayList<ShaderLoader> shaderList) {
+        if (shaderList == null) {
+            return false;
+        }
         for(ShaderLoader shader : shaderList) {
             if (shader.mNeedsVsync) {
                 return true;
@@ -72,6 +75,26 @@ public enum ShaderLoader {
         }
 
         return false;
+    }
+
+    /**
+     * Returns true when no custom post-processing shader pass or shader scaling is active,
+     * allowing the video plugin to render directly to the SurfaceView without an offscreen
+     * SurfaceTexture + ShaderDrawer pass.
+     */
+    public static boolean isDirectSurfaceEligible(ArrayList<ShaderLoader> shaderList, int shaderScaleFactor) {
+        if (shaderScaleFactor != 1) {
+            return false;
+        }
+        if (shaderList == null || shaderList.isEmpty()) {
+            return true;
+        }
+        for (ShaderLoader shader : shaderList) {
+            if (shader != DEFAULT) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static void loadShaders(Context context){

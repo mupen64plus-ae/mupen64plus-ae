@@ -40,6 +40,7 @@ import androidx.lifecycle.ViewModelProvider;
 import android.os.Vibrator;
 import android.text.InputType;
 import android.util.Log;
+import android.view.Surface;
 
 import paulscode.android.mupen64plusae.R;
 
@@ -1105,5 +1106,17 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
 
     public PixelBuffer.SurfaceTextureWithSize getSurfaceTexture() {
         return mCoreService != null ? mCoreService.getSurfaceTexture() : null;
+    }
+
+    public void setDirectSurface(Surface surface) {
+        if (mCoreService != null && surface != null) {
+            mCoreService.setDirectSurface(surface);
+        }
+    }
+
+    public void unsetDirectSurface() {
+        if (mCoreService != null) {
+            mCoreService.unsetDirectSurface();
+        }
     }
 }

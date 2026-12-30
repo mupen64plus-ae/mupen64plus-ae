@@ -45,6 +45,8 @@ import android.util.AttributeSet;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Choreographer;
+import android.view.PixelCopy;
+import android.view.Surface;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 
@@ -74,6 +76,12 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
     public interface GameSurfaceCreatedListener {
         //This is called every time the game surface is created
         void onGameSurfaceCreated();
+    }
+
+    // Listener for direct SurfaceView rendering (bypassing SurfaceTexture + ShaderDrawer)
+    public interface DirectSurfaceListener {
+        void onDirectSurfaceCreated(Surface surface);
+        void onDirectSurfaceDestroyed();
     }
 
     protected boolean mTryFullGl = false;
@@ -131,6 +139,8 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
     private PixelBuffer.SurfaceTextureWithSize mSurfaceTexture = null;
     boolean mSurfaceAvailable = false;
     boolean mGlContextStarted = false;
+    private boolean mDirectSurfaceMode = false;
+    private DirectSurfaceListener mDirectSurfaceListener = null;
     Context mContext;
     int mShaderScaleFactor = 1;
     ArrayList<ShaderLoader> mSelectedShaders = null;
@@ -178,23 +188,108 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
         mSurfaceTexture = null;
     }
 
+    public void setDirectSurfaceMode(boolean directMode, DirectSurfaceListener listener) {
+        mDirectSurfaceMode = directMode;
+        mDirectSurfaceListener = listener;
+    }
+
+    public boolean isDirectSurfaceMode() {
+        return mDirectSurfaceMode;
+    }
+
     public void takeScreenshot(String directory, String filename) {
         Log.i(TAG, "takeScreenshot: " + directory + " " + filename);
         Notifier.showToast(mContext, R.string.toast_savingScreenshot);
+
+        if (mDirectSurfaceMode) {
+            if (!mSurfaceAvailable || getWidth() <= 0 || getHeight() <= 0) {
+                Log.w(TAG, "Direct surface not ready for screenshot");
+                return;
+            }
+            final Bitmap bitmap = Bitmap.createBitmap(getWidth(), getHeight(), Bitmap.Config.ARGB_8888);
+            try {
+                PixelCopy.request(this, bitmap, copyResult -> {
+                    if (copyResult == PixelCopy.SUCCESS) {
+                        new Thread(() -> {
+                            saveScreenshotBitmap(bitmap, directory, filename);
+                            bitmap.recycle();
+                        }, "ScreenshotSaver").start();
+                    } else {
+                        bitmap.recycle();
+                        Log.e(TAG, "PixelCopy screenshot failed with code " + copyResult);
+                    }
+                }, new Handler(Looper.getMainLooper()));
+            } catch (IllegalArgumentException e) {
+                bitmap.recycle();
+                Log.e(TAG, "PixelCopy screenshot exception", e);
+            }
+            return;
+        }
 
         if (mRenderThread != null && mRenderThread.getHandler() != null) {
             mRenderThread.getHandler().sendScreenshotRequest(directory, filename);
         }
     }
 
+    private void saveScreenshotBitmap(Bitmap screenshot, String directory, String filename) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            final String relativeLocation = Environment.DIRECTORY_PICTURES + File.separator + "mupen64plus";
+
+            final ContentValues contentValues = new ContentValues();
+            contentValues.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
+            contentValues.put(MediaStore.MediaColumns.MIME_TYPE, "image/png");
+            contentValues.put(MediaStore.MediaColumns.RELATIVE_PATH, relativeLocation);
+
+            final ContentResolver resolver = mContext.getContentResolver();
+            final Uri contentUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+            Uri uri = null;
+
+            try {
+                uri = resolver.insert(contentUri, contentValues);
+            } catch (IllegalStateException | IllegalArgumentException e) {
+                e.printStackTrace();
+            }
+
+            if (uri != null) {
+                try (OutputStream stream = resolver.openOutputStream(uri)) {
+                    if (stream != null) {
+                        if (!screenshot.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
+                            Log.e(TAG, "Compress: Could not save picture: " + filename);
+                        }
+                    } else {
+                        Log.e(TAG, "Null: Could not save picture: " + filename);
+                    }
+                } catch (IOException e) {
+                    resolver.delete(uri, null, null);
+                    Log.e(TAG, "Exception: Could not save picture: " + filename);
+                }
+            }
+        } else {
+            File file = new File(directory, filename + ".png");
+            try (FileOutputStream outputStream = new FileOutputStream(file)) {
+                screenshot.compress(Bitmap.CompressFormat.PNG, 100, outputStream);
+                outputStream.flush();
+            } catch (IOException e) {
+                e.printStackTrace();
+                Log.e(TAG, "Exception: Could not save picture: " + filename);
+            }
+        }
+    }
+
     @Override
     public void surfaceCreated(@NonNull SurfaceHolder holder) {
-        Log.i(TAG, "surfaceCreated");
+        Log.i(TAG, "surfaceCreated (direct=" + mDirectSurfaceMode + ")");
         mSurfaceAvailable = true;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             holder.getSurface().setFrameRate(59.94f, FRAME_RATE_COMPATIBILITY_DEFAULT);
         }
-        startGlContext();
+        if (mDirectSurfaceMode) {
+            if (mDirectSurfaceListener != null) {
+                mDirectSurfaceListener.onDirectSurfaceCreated(holder.getSurface());
+            }
+        } else {
+            startGlContext();
+        }
     }
 
     @Override
@@ -204,13 +299,22 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
 
     @Override
     public void surfaceDestroyed(@NonNull SurfaceHolder holder) {
-        Log.i(TAG, "surfaceDestroyed");
+        Log.i(TAG, "surfaceDestroyed (direct=" + mDirectSurfaceMode + ")");
 
-        stopGlContext();
+        if (mDirectSurfaceMode) {
+            if (mDirectSurfaceListener != null) {
+                mDirectSurfaceListener.onDirectSurfaceDestroyed();
+            }
+        } else {
+            stopGlContext();
+        }
         mSurfaceAvailable = false;
     }
 
     protected void startGlContext() {
+        if (mDirectSurfaceMode) {
+            return;
+        }
         Log.i(TAG, "StartGlContext");
 
         if (mSurfaceAvailable && !mGlContextStarted) {
@@ -225,6 +329,9 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
     }
 
     protected void stopGlContext() {
+        if (mDirectSurfaceMode) {
+            return;
+        }
 
         Log.i(TAG, "stopGlContext");
 
@@ -854,53 +961,7 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
                     screenshotMirrored.getHeight(), mirror, false);
             screenshot.setDensity(DisplayMetrics.DENSITY_DEFAULT);
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                final String relativeLocation = Environment.DIRECTORY_PICTURES + File.separator + "mupen64plus";
-
-                final ContentValues contentValues = new ContentValues();
-                contentValues.put(MediaStore.MediaColumns.DISPLAY_NAME, screenShotRequest.mFilename);
-                contentValues.put(MediaStore.MediaColumns.MIME_TYPE, "image/png");
-                contentValues.put(MediaStore.MediaColumns.RELATIVE_PATH, relativeLocation);
-
-                final ContentResolver resolver = mContext.getContentResolver();
-
-                final Uri contentUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
-                Uri uri = null;
-
-                try {
-                    uri = resolver.insert(contentUri, contentValues);
-                } catch (IllegalStateException|IllegalArgumentException e) {
-                    e.printStackTrace();
-                }
-
-                if (uri != null) {
-                    try (OutputStream stream = resolver.openOutputStream(uri)) {
-                        if (stream != null) {
-                            if (!screenshot.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
-                                Log.e(TAG, "Compress: Could not save picture: " + screenShotRequest.mFilename);
-                            }
-                        }
-                        else {
-                            Log.e(TAG, "Null: Could not save picture: " + screenShotRequest.mFilename);
-                        }
-                    } catch (IOException e) {
-                        resolver.delete(uri, null, null);
-                        Log.e(TAG, "Exception: Could not save picture: " + screenShotRequest.mFilename);
-                    }
-                }
-            } else {
-                File file = new File(screenShotRequest.mDir, screenShotRequest.mFilename + ".png");
-                FileOutputStream outpuStream;
-                try {
-                    outpuStream = new FileOutputStream(file);
-                    screenshot.compress(Bitmap.CompressFormat.PNG, 100, outpuStream);
-                    outpuStream.flush();
-                    outpuStream.close();
-                } catch (IOException e) {
-                    e.printStackTrace();
-                    Log.e(TAG, "Exception: Could not save picture: " + screenShotRequest.mFilename);
-                }
-            }
+            saveScreenshotBitmap(screenshot, screenShotRequest.mDir, screenShotRequest.mFilename);
         }
 
         private void surfaceTextureDestroyed() {

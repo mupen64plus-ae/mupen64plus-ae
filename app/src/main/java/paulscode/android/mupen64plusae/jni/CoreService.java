@@ -66,6 +66,7 @@ import paulscode.android.mupen64plusae.cheat.CheatUtils;
 import paulscode.android.mupen64plusae.jni.RetroAchievementsManager;
 import paulscode.android.mupen64plusae.game.GameActivity;
 import paulscode.android.mupen64plusae.game.GameDataManager;
+import paulscode.android.mupen64plusae.game.ShaderLoader;
 import paulscode.android.mupen64plusae.persistent.AppData;
 import paulscode.android.mupen64plusae.persistent.GamePrefs;
 import paulscode.android.mupen64plusae.persistent.GlobalPrefs;
@@ -157,6 +158,8 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     private byte mRomCountryCode = 0;
     private int mVideoRenderWidth = 0;
     private int mVideoRenderHeight = 0;
+    private boolean mDirectSurfaceMode = false;
+    private Surface mCurrentDirectSurface = null;
     private PixelBuffer mPixelBuffer = null;
 
     private final Object mWaitForNetPlay = new Object();
@@ -520,6 +523,20 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
     PixelBuffer.SurfaceTextureWithSize getSurfaceTexture() {
         return mPixelBuffer != null ? mPixelBuffer.getSurfaceTexture() : null;
+    }
+
+    void setDirectSurface(Surface surface) {
+        if (surface != null && surface != mCurrentDirectSurface) {
+            mCurrentDirectSurface = surface;
+            setSurface(surface);
+        }
+    }
+
+    void unsetDirectSurface() {
+        if (mCurrentDirectSurface != null) {
+            mCurrentDirectSurface = null;
+            unsetSurface();
+        }
     }
 
     private void setSurface(Surface surface)
@@ -1169,8 +1186,12 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
             mPeriodicActionHandler.postDelayed(mPeriodicAction, 500);
 
             // This must happen here instead of OnCreate because we only find out the rendering
-            // resolution here.
-            if (mPixelBuffer == null) {
+            // resolution here. In direct SurfaceView mode (no post-processing shaders), GameActivity
+            // hands the SurfaceView's Surface straight to ae-bridge, avoiding an offscreen
+            // SurfaceTexture + ShaderDrawer pass altogether.
+            mDirectSurfaceMode = ShaderLoader.isDirectSurfaceEligible(
+                    mGlobalPrefs.getShaderPasses(), mGlobalPrefs.shaderScaleFactor);
+            if (!mDirectSurfaceMode && mPixelBuffer == null) {
                 mPixelBuffer = new PixelBuffer(mVideoRenderWidth, mVideoRenderHeight);
                 setSurface(mPixelBuffer.getSurface());
                 mPixelBuffer.destroyGlContext();
@@ -1217,6 +1238,10 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
             destroySurface();
             mPixelBuffer.releaseSurfaceTexture();
             mPixelBuffer = null;
+        } else if (mDirectSurfaceMode) {
+            mCurrentDirectSurface = null;
+            unsetSurface();
+            destroySurface();
         }
 
         if (mHandlerThread != null) {
