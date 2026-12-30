@@ -29,6 +29,7 @@
 #include "hle_external.h"
 #include "hle_internal.h"
 #include "memory.h"
+#include "neon_helpers.h"
 
 #define SUBBLOCK_SIZE 64
 
@@ -44,12 +45,16 @@ static void jpeg_decode_std(struct hle_t* hle,
 
 /* helper functions */
 static uint8_t clamp_u8(int16_t x);
+#ifndef M64P_RSP_HLE_NEON
 static int16_t clamp_s12(int16_t x);
 static uint16_t clamp_RGBA_component(int16_t x);
+#endif
 
 /* pixel conversion & formatting */
 static uint32_t GetUYVY(int16_t y1, int16_t y2, int16_t u, int16_t v);
+#ifndef M64P_RSP_HLE_NEON
 static uint16_t GetRGBA(int16_t y, int16_t u, int16_t v);
+#endif
 
 /* tile line emitters */
 static void EmitYUVTileLine(struct hle_t* hle, const int16_t *y, const int16_t *u, uint32_t address);
@@ -72,7 +77,9 @@ static void ReorderSubBlock(int16_t *dst, const int16_t *src, const unsigned int
 static void MultSubBlocks(int16_t *dst, const int16_t *src1, const int16_t *src2, unsigned int shift);
 static void ScaleSubBlock(int16_t *dst, const int16_t *src, int16_t scale);
 static void RShiftSubBlock(int16_t *dst, const int16_t *src, unsigned int shift);
+#ifndef M64P_RSP_HLE_NEON
 static void InverseDCT1D(const float *const x, float *dst, unsigned int stride);
+#endif
 static void InverseDCTSubBlock(int16_t *dst, const int16_t *src);
 static void RescaleYSubBlock(int16_t *dst, const int16_t *src);
 static void RescaleUVSubBlock(int16_t *dst, const int16_t *src);
@@ -101,6 +108,7 @@ static const unsigned int ZIGZAG_TABLE[SUBBLOCK_SIZE] = {
     35, 36, 48, 49, 57, 58, 62, 63
 };
 
+#ifndef M64P_RSP_HLE_NEON
 /* transposition indices */
 static const unsigned int TRANSPOSE_TABLE[SUBBLOCK_SIZE] = {
     0,  8, 16, 24, 32, 40, 48, 56,
@@ -112,6 +120,7 @@ static const unsigned int TRANSPOSE_TABLE[SUBBLOCK_SIZE] = {
     6, 14, 22, 30, 38, 46, 54, 62,
     7, 15, 23, 31, 39, 47, 55, 63
 };
+#endif
 
 
 
@@ -273,6 +282,7 @@ static uint8_t clamp_u8(int16_t x)
     return (x & (0xff00)) ? ((-x) >> 15) & 0xff : x;
 }
 
+#ifndef M64P_RSP_HLE_NEON
 static int16_t clamp_s12(int16_t x)
 {
     if (x < -0x800)
@@ -290,6 +300,7 @@ static uint16_t clamp_RGBA_component(int16_t x)
         x = 0;
     return (x & 0xf80);
 }
+#endif
 
 static uint32_t GetUYVY(int16_t y1, int16_t y2, int16_t u, int16_t v)
 {
@@ -299,18 +310,20 @@ static uint32_t GetUYVY(int16_t y1, int16_t y2, int16_t u, int16_t v)
            (uint32_t)clamp_u8(y2);
 }
 
+#ifndef M64P_RSP_HLE_NEON
 static uint16_t GetRGBA(int16_t y, int16_t u, int16_t v)
 {
     const float fY = (float)y + 2048.0f;
     const float fU = (float)u;
     const float fV = (float)v;
 
-    const uint16_t r = clamp_RGBA_component((int16_t)(fY               + 1.4025 * fV));
-    const uint16_t g = clamp_RGBA_component((int16_t)(fY - 0.3443 * fU - 0.7144 * fV));
-    const uint16_t b = clamp_RGBA_component((int16_t)(fY + 1.7729 * fU));
+    const uint16_t r = clamp_RGBA_component((int16_t)(fY                + 1.4025f * fV));
+    const uint16_t g = clamp_RGBA_component((int16_t)(fY - 0.3443f * fU - 0.7144f * fV));
+    const uint16_t b = clamp_RGBA_component((int16_t)(fY + 1.7729f * fU));
 
     return (r << 4) | (g >> 1) | (b >> 6) | 1;
 }
+#endif
 
 static void EmitYUVTileLine(struct hle_t* hle, const int16_t *y, const int16_t *u, uint32_t address)
 {
@@ -331,6 +344,30 @@ static void EmitYUVTileLine(struct hle_t* hle, const int16_t *y, const int16_t *
     dram_store_u32(hle, uyvy, address, 8);
 }
 
+#ifdef M64P_RSP_HLE_NEON
+static inline uint16x4_t jpeg_rgba4_neon(int16x4_t vy, int16x4_t vu, int16x4_t vv)
+{
+    const float32x4_t fY = vaddq_f32(vcvtq_f32_s32(vmovl_s16(vy)), vdupq_n_f32(2048.0f));
+    const float32x4_t fU = vcvtq_f32_s32(vmovl_s16(vu));
+    const float32x4_t fV = vcvtq_f32_s32(vmovl_s16(vv));
+    const int32x4_t zero = vdupq_n_s32(0);
+    const int32x4_t maxc = vdupq_n_s32(0xff0);
+    const uint16x4_t mask = vdup_n_u16(0xf80);
+
+    float32x4_t fr = vaddq_f32(fY, vmulq_n_f32(fV, 1.4025f));
+    float32x4_t fg = vsubq_f32(vsubq_f32(fY, vmulq_n_f32(fU, 0.3443f)),
+                               vmulq_n_f32(fV, 0.7144f));
+    float32x4_t fb = vaddq_f32(fY, vmulq_n_f32(fU, 1.7729f));
+
+    uint16x4_t r = vand_u16(vreinterpret_u16_s16(vmovn_s32(vminq_s32(vmaxq_s32(vcvtq_s32_f32(fr), zero), maxc))), mask);
+    uint16x4_t g = vand_u16(vreinterpret_u16_s16(vmovn_s32(vminq_s32(vmaxq_s32(vcvtq_s32_f32(fg), zero), maxc))), mask);
+    uint16x4_t b = vand_u16(vreinterpret_u16_s16(vmovn_s32(vminq_s32(vmaxq_s32(vcvtq_s32_f32(fb), zero), maxc))), mask);
+
+    return vorr_u16(vorr_u16(vshl_n_u16(r, 4), vshr_n_u16(g, 1)),
+                    vorr_u16(vshr_n_u16(b, 6), vdup_n_u16(1)));
+}
+#endif
+
 static void EmitRGBATileLine(struct hle_t* hle, const int16_t *y, const int16_t *u, uint32_t address)
 {
     uint16_t rgba[16];
@@ -338,6 +375,19 @@ static void EmitRGBATileLine(struct hle_t* hle, const int16_t *y, const int16_t 
     const int16_t *const v  = u + SUBBLOCK_SIZE;
     const int16_t *const y2 = y + SUBBLOCK_SIZE;
 
+#ifdef M64P_RSP_HLE_NEON
+    {
+        int16x4x2_t u01 = vzip_s16(vld1_s16(u),     vld1_s16(u));
+        int16x4x2_t v01 = vzip_s16(vld1_s16(v),     vld1_s16(v));
+        int16x4x2_t u23 = vzip_s16(vld1_s16(u + 4), vld1_s16(u + 4));
+        int16x4x2_t v23 = vzip_s16(vld1_s16(v + 4), vld1_s16(v + 4));
+
+        vst1_u16(rgba +  0, jpeg_rgba4_neon(vld1_s16(y + 0),  u01.val[0], v01.val[0]));
+        vst1_u16(rgba +  4, jpeg_rgba4_neon(vld1_s16(y + 4),  u01.val[1], v01.val[1]));
+        vst1_u16(rgba +  8, jpeg_rgba4_neon(vld1_s16(y2 + 0), u23.val[0], v23.val[0]));
+        vst1_u16(rgba + 12, jpeg_rgba4_neon(vld1_s16(y2 + 4), u23.val[1], v23.val[1]));
+    }
+#else
     rgba[0]  = GetRGBA(y[0],  u[0], v[0]);
     rgba[1]  = GetRGBA(y[1],  u[0], v[0]);
     rgba[2]  = GetRGBA(y[2],  u[1], v[1]);
@@ -354,6 +404,7 @@ static void EmitRGBATileLine(struct hle_t* hle, const int16_t *y, const int16_t 
     rgba[13] = GetRGBA(y2[5], u[6], v[6]);
     rgba[14] = GetRGBA(y2[6], u[7], v[7]);
     rgba[15] = GetRGBA(y2[7], u[7], v[7]);
+#endif
 
     dram_store_u16(hle, rgba, address, 16);
 }
@@ -462,7 +513,46 @@ static void decode_macroblock_std(const subblock_transform_t transform_luma,
 
 static void TransposeSubBlock(int16_t *dst, const int16_t *src)
 {
+#ifdef M64P_RSP_HLE_NEON
+    /* source and destination sublocks cannot overlap */
+    assert(labs(dst - src) >= SUBBLOCK_SIZE);
+
+    {
+        int16x8x2_t a01 = vtrnq_s16(vld1q_s16(src +  0), vld1q_s16(src +  8));
+        int16x8x2_t a23 = vtrnq_s16(vld1q_s16(src + 16), vld1q_s16(src + 24));
+        int16x8x2_t a45 = vtrnq_s16(vld1q_s16(src + 32), vld1q_s16(src + 40));
+        int16x8x2_t a67 = vtrnq_s16(vld1q_s16(src + 48), vld1q_s16(src + 56));
+
+        int32x4x2_t b02 = vtrnq_s32(vreinterpretq_s32_s16(a01.val[0]),
+                                    vreinterpretq_s32_s16(a23.val[0]));
+        int32x4x2_t b13 = vtrnq_s32(vreinterpretq_s32_s16(a01.val[1]),
+                                    vreinterpretq_s32_s16(a23.val[1]));
+        int32x4x2_t b46 = vtrnq_s32(vreinterpretq_s32_s16(a45.val[0]),
+                                    vreinterpretq_s32_s16(a67.val[0]));
+        int32x4x2_t b57 = vtrnq_s32(vreinterpretq_s32_s16(a45.val[1]),
+                                    vreinterpretq_s32_s16(a67.val[1]));
+
+        int16x8_t c0 = vreinterpretq_s16_s32(b02.val[0]);
+        int16x8_t c2 = vreinterpretq_s16_s32(b02.val[1]);
+        int16x8_t c1 = vreinterpretq_s16_s32(b13.val[0]);
+        int16x8_t c3 = vreinterpretq_s16_s32(b13.val[1]);
+        int16x8_t c4 = vreinterpretq_s16_s32(b46.val[0]);
+        int16x8_t c6 = vreinterpretq_s16_s32(b46.val[1]);
+        int16x8_t c5 = vreinterpretq_s16_s32(b57.val[0]);
+        int16x8_t c7 = vreinterpretq_s16_s32(b57.val[1]);
+
+        vst1q_s16(dst +  0, vcombine_s16(vget_low_s16(c0),  vget_low_s16(c4)));
+        vst1q_s16(dst +  8, vcombine_s16(vget_low_s16(c1),  vget_low_s16(c5)));
+        vst1q_s16(dst + 16, vcombine_s16(vget_low_s16(c2),  vget_low_s16(c6)));
+        vst1q_s16(dst + 24, vcombine_s16(vget_low_s16(c3),  vget_low_s16(c7)));
+        vst1q_s16(dst + 32, vcombine_s16(vget_high_s16(c0), vget_high_s16(c4)));
+        vst1q_s16(dst + 40, vcombine_s16(vget_high_s16(c1), vget_high_s16(c5)));
+        vst1q_s16(dst + 48, vcombine_s16(vget_high_s16(c2), vget_high_s16(c6)));
+        vst1q_s16(dst + 56, vcombine_s16(vget_high_s16(c3), vget_high_s16(c7)));
+    }
+#else
     ReorderSubBlock(dst, src, TRANSPOSE_TABLE);
+#endif
 }
 
 static void ZigZagSubBlock(int16_t *dst, const int16_t *src)
@@ -485,28 +575,61 @@ static void MultSubBlocks(int16_t *dst, const int16_t *src1, const int16_t *src2
 {
     unsigned int i;
 
+#ifdef M64P_RSP_HLE_NEON
+    {
+        const int16x8_t vshift = vdupq_n_s16((int16_t)shift);
+        for (i = 0; i < SUBBLOCK_SIZE; i += 8) {
+            int16x8_t a = vld1q_s16(src1 + i);
+            int16x8_t b = vld1q_s16(src2 + i);
+            int16x8_t p = vcombine_s16(
+                vqmovn_s32(vmull_s16(vget_low_s16(a),  vget_low_s16(b))),
+                vqmovn_s32(vmull_s16(vget_high_s16(a), vget_high_s16(b))));
+            if (shift != 0)
+                p = vshlq_s16(p, vshift);
+            vst1q_s16(dst + i, p);
+        }
+    }
+#else
     for (i = 0; i < SUBBLOCK_SIZE; ++i) {
         int32_t v = src1[i] * src2[i];
         dst[i] = clamp_s16(v) << shift;
     }
+#endif
 }
 
 static void ScaleSubBlock(int16_t *dst, const int16_t *src, int16_t scale)
 {
     unsigned int i;
 
+#ifdef M64P_RSP_HLE_NEON
+    for (i = 0; i < SUBBLOCK_SIZE; i += 8) {
+        int16x8_t a = vld1q_s16(src + i);
+        vst1q_s16(dst + i, vcombine_s16(
+            vqmovn_s32(vmull_n_s16(vget_low_s16(a),  scale)),
+            vqmovn_s32(vmull_n_s16(vget_high_s16(a), scale))));
+    }
+#else
     for (i = 0; i < SUBBLOCK_SIZE; ++i) {
         int32_t v = src[i] * scale;
         dst[i] = clamp_s16(v);
     }
+#endif
 }
 
 static void RShiftSubBlock(int16_t *dst, const int16_t *src, unsigned int shift)
 {
     unsigned int i;
 
+#ifdef M64P_RSP_HLE_NEON
+    {
+        const int16x8_t vshift = vdupq_n_s16(-(int16_t)shift);
+        for (i = 0; i < SUBBLOCK_SIZE; i += 8)
+            vst1q_s16(dst + i, vshlq_s16(vld1q_s16(src + i), vshift));
+    }
+#else
     for (i = 0; i < SUBBLOCK_SIZE; ++i)
         dst[i] = src[i] >> shift;
+#endif
 }
 
 /***************************************************************************
@@ -515,6 +638,42 @@ static void RShiftSubBlock(int16_t *dst, const int16_t *src, unsigned int shift)
  * Implementation based on Wikipedia :
  * http://fr.wikipedia.org/wiki/Transform%C3%A9e_en_cosinus_discr%C3%A8te
  **************************************************************************/
+#ifdef M64P_RSP_HLE_NEON
+static inline void InverseDCT1D_neon(const float32x4_t x[8], float32x4_t out[8])
+{
+    float32x4_t x15   = vmulq_n_f32(vaddq_f32(x[1], x[5]), IDCT_K[2]);
+    float32x4_t x37   = vmulq_n_f32(vaddq_f32(x[3], x[7]), IDCT_K[3]);
+    float32x4_t x17   = vmulq_n_f32(vaddq_f32(x[1], x[7]), IDCT_K[8]);
+    float32x4_t x35   = vmulq_n_f32(vaddq_f32(x[3], x[5]), IDCT_K[9]);
+    float32x4_t x1357 = vmulq_n_f32(
+        vaddq_f32(vaddq_f32(vaddq_f32(x[1], x[3]), x[5]), x[7]), IDCT_C3);
+    float32x4_t x26   = vmulq_n_f32(vaddq_f32(x[2], x[6]), IDCT_C6);
+
+    float32x4_t f0 = vaddq_f32(x[0], x[4]);
+    float32x4_t f1 = vsubq_f32(x[0], x[4]);
+    float32x4_t f2 = vaddq_f32(x26, vmulq_n_f32(x[2], IDCT_K[0]));
+    float32x4_t f3 = vaddq_f32(x26, vmulq_n_f32(x[6], IDCT_K[1]));
+
+    float32x4_t e0 = vaddq_f32(vaddq_f32(vaddq_f32(x1357, x15), vmulq_n_f32(x[1], IDCT_K[4])), x17);
+    float32x4_t e1 = vaddq_f32(vaddq_f32(vaddq_f32(x1357, x37), vmulq_n_f32(x[3], IDCT_K[6])), x35);
+    float32x4_t e2 = vaddq_f32(vaddq_f32(vaddq_f32(x1357, x15), vmulq_n_f32(x[5], IDCT_K[5])), x35);
+    float32x4_t e3 = vaddq_f32(vaddq_f32(vaddq_f32(x1357, x37), vmulq_n_f32(x[7], IDCT_K[7])), x17);
+
+    float32x4_t f0p2 = vaddq_f32(f0, f2);
+    float32x4_t f0m2 = vsubq_f32(f0, f2);
+    float32x4_t f1p3 = vaddq_f32(f1, f3);
+    float32x4_t f1m3 = vsubq_f32(f1, f3);
+
+    out[0] = vaddq_f32(f0p2, e0);
+    out[1] = vaddq_f32(f1p3, e1);
+    out[2] = vaddq_f32(f1m3, e2);
+    out[3] = vaddq_f32(f0m2, e3);
+    out[4] = vsubq_f32(f0m2, e3);
+    out[5] = vsubq_f32(f1m3, e2);
+    out[6] = vsubq_f32(f1p3, e1);
+    out[7] = vsubq_f32(f0p2, e0);
+}
+#else
 static void InverseDCT1D(const float *const x, float *dst, unsigned int stride)
 {
     float e[4];
@@ -554,11 +713,64 @@ static void InverseDCT1D(const float *const x, float *dst, unsigned int stride)
     dst += stride;
     *dst = f[0] + f[2] - e[0];
 }
+#endif
 
 static void InverseDCTSubBlock(int16_t *dst, const int16_t *src)
 {
-    float x[8];
     float block[SUBBLOCK_SIZE];
+#ifdef M64P_RSP_HLE_NEON
+    unsigned int g, k;
+
+    /* Pass 1: 1D IDCT on rows (4 rows at a time, transposed into block) */
+    for (g = 0; g < 8; g += 4) {
+        float32x4_t x[8], y[8];
+        int16x8_t r0 = vld1q_s16(src + (g + 0) * 8);
+        int16x8_t r1 = vld1q_s16(src + (g + 1) * 8);
+        int16x8_t r2 = vld1q_s16(src + (g + 2) * 8);
+        int16x8_t r3 = vld1q_s16(src + (g + 3) * 8);
+
+        x[0] = vcvtq_f32_s32(vmovl_s16(vget_low_s16(r0)));
+        x[1] = vcvtq_f32_s32(vmovl_s16(vget_low_s16(r1)));
+        x[2] = vcvtq_f32_s32(vmovl_s16(vget_low_s16(r2)));
+        x[3] = vcvtq_f32_s32(vmovl_s16(vget_low_s16(r3)));
+        x[4] = vcvtq_f32_s32(vmovl_s16(vget_high_s16(r0)));
+        x[5] = vcvtq_f32_s32(vmovl_s16(vget_high_s16(r1)));
+        x[6] = vcvtq_f32_s32(vmovl_s16(vget_high_s16(r2)));
+        x[7] = vcvtq_f32_s32(vmovl_s16(vget_high_s16(r3)));
+
+        neon_transpose4x4_f32(&x[0], &x[1], &x[2], &x[3]);
+        neon_transpose4x4_f32(&x[4], &x[5], &x[6], &x[7]);
+
+        InverseDCT1D_neon(x, y);
+
+        for (k = 0; k < 8; ++k)
+            vst1q_f32(&block[k * 8 + g], y[k]);
+    }
+
+    /* Pass 2: 1D IDCT on columns (4 columns at a time, written directly to dst) */
+    for (g = 0; g < 8; g += 4) {
+        float32x4_t x[8], y[8];
+
+        x[0] = vld1q_f32(&block[(g + 0) * 8 + 0]);
+        x[1] = vld1q_f32(&block[(g + 1) * 8 + 0]);
+        x[2] = vld1q_f32(&block[(g + 2) * 8 + 0]);
+        x[3] = vld1q_f32(&block[(g + 3) * 8 + 0]);
+        x[4] = vld1q_f32(&block[(g + 0) * 8 + 4]);
+        x[5] = vld1q_f32(&block[(g + 1) * 8 + 4]);
+        x[6] = vld1q_f32(&block[(g + 2) * 8 + 4]);
+        x[7] = vld1q_f32(&block[(g + 3) * 8 + 4]);
+
+        neon_transpose4x4_f32(&x[0], &x[1], &x[2], &x[3]);
+        neon_transpose4x4_f32(&x[4], &x[5], &x[6], &x[7]);
+
+        InverseDCT1D_neon(x, y);
+
+        /* C4 = 1 normalization implies a division by 8 */
+        for (k = 0; k < 8; ++k)
+            vst1_s16(&dst[k * 8 + g], vshrn_n_s32(vcvtq_s32_f32(y[k]), 3));
+    }
+#else
+    float x[8];
     unsigned int i, j;
 
     /* idct 1d on rows (+transposition) */
@@ -577,21 +789,58 @@ static void InverseDCTSubBlock(int16_t *dst, const int16_t *src)
         for (j = 0; j < 8; ++j)
             dst[i + j * 8] = (int16_t)x[j] >> 3;
     }
+#endif
 }
 
 static void RescaleYSubBlock(int16_t *dst, const int16_t *src)
 {
     unsigned int i;
 
+#ifdef M64P_RSP_HLE_NEON
+    {
+        const int16x8_t vmin = vdupq_n_s16(-0x800);
+        const int16x8_t vmax = vdupq_n_s16(0x7f0);
+        const int16x8_t voff = vdupq_n_s16(0x800);
+        const uint16x8_t v10 = vdupq_n_u16(0x10);
+
+        for (i = 0; i < SUBBLOCK_SIZE; i += 8) {
+            int16x8_t c = vmaxq_s16(vminq_s16(vld1q_s16(src + i), vmax), vmin);
+            uint16x8_t u = vreinterpretq_u16_s16(vaddq_s16(c, voff));
+            uint16x8_t res = vaddq_u16(
+                vcombine_u16(vshrn_n_u32(vmull_n_u16(vget_low_u16(u),  0xdb0), 16),
+                             vshrn_n_u32(vmull_n_u16(vget_high_u16(u), 0xdb0), 16)),
+                v10);
+            vst1q_s16(dst + i, vreinterpretq_s16_u16(res));
+        }
+    }
+#else
     for (i = 0; i < SUBBLOCK_SIZE; ++i)
         dst[i] = (((uint32_t)(clamp_s12(src[i]) + 0x800) * 0xdb0) >> 16) + 0x10;
+#endif
 }
 
 static void RescaleUVSubBlock(int16_t *dst, const int16_t *src)
 {
     unsigned int i;
 
+#ifdef M64P_RSP_HLE_NEON
+    {
+        const int16x8_t vmin = vdupq_n_s16(-0x800);
+        const int16x8_t vmax = vdupq_n_s16(0x7f0);
+        const int16x8_t v80  = vdupq_n_s16(0x80);
+
+        for (i = 0; i < SUBBLOCK_SIZE; i += 8) {
+            int16x8_t c = vmaxq_s16(vminq_s16(vld1q_s16(src + i), vmax), vmin);
+            int16x8_t res = vaddq_s16(
+                vcombine_s16(vshrn_n_s32(vmull_n_s16(vget_low_s16(c),  0xe00), 16),
+                             vshrn_n_s32(vmull_n_s16(vget_high_s16(c), 0xe00), 16)),
+                v80);
+            vst1q_s16(dst + i, res);
+        }
+    }
+#else
     for (i = 0; i < SUBBLOCK_SIZE; ++i)
         dst[i] = (((int)clamp_s12(src[i]) * 0xe00) >> 16) + 0x80;
+#endif
 }
 

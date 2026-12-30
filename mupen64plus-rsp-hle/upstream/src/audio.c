@@ -22,8 +22,10 @@
 #include <assert.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "arithmetics.h"
+#include "neon_helpers.h"
 
 const int16_t RESAMPLE_LUT[64 * 4] = {
     (int16_t)0x0c39, (int16_t)0x66ad, (int16_t)0x0d46, (int16_t)0xffdf,
@@ -115,14 +117,78 @@ void adpcm_compute_residuals(int16_t* dst, const int16_t* src,
     const int16_t l1 = last_samples[0];
     const int16_t l2 = last_samples[1];
 
-    size_t i;
-
     assert(count <= 8);
+
+#ifdef M64P_RSP_HLE_NEON
+    {
+        int16_t tmp_src[8];
+        int16_t tmp_dst[8];
+        int16x8_t vsrc;
+
+        if (count == 8) {
+            vsrc = vld1q_s16(src);
+        } else {
+            memset(tmp_src, 0, sizeof(tmp_src));
+            memcpy(tmp_src, src, count * sizeof(int16_t));
+            vsrc = vld1q_s16(tmp_src);
+        }
+
+        {
+            const int16x8_t vb1 = vld1q_s16(book1);
+            const int16x8_t vb2 = vld1q_s16(book2);
+            const int16x8_t zero = vdupq_n_s16(0);
+            const int16x4_t z4 = vget_low_s16(zero);
+            const int16x4_t vb2_lo = vget_low_s16(vb2);
+            const int16x4_t vsrc_lo = vget_low_s16(vsrc);
+            const int16x4_t vsrc_hi = vget_high_s16(vsrc);
+
+            int32x4_t accu_lo = vshll_n_s16(vsrc_lo, 11);
+            int32x4_t accu_hi = vshll_n_s16(vsrc_hi, 11);
+
+            int16x8_t s1 = vextq_s16(zero, vb2, 7);
+            int16x8_t s2 = vextq_s16(zero, vb2, 6);
+            int16x8_t s3 = vextq_s16(zero, vb2, 5);
+
+            accu_lo = vmlal_n_s16(accu_lo, vget_low_s16(vb1), l1);
+            accu_hi = vmlal_n_s16(accu_hi, vget_high_s16(vb1), l1);
+
+            accu_lo = vmlal_n_s16(accu_lo, vb2_lo, l2);
+            accu_hi = vmlal_n_s16(accu_hi, vget_high_s16(vb2), l2);
+
+            accu_lo = vmlal_lane_s16(accu_lo, vget_low_s16(s1), vsrc_lo, 0);
+            accu_hi = vmlal_lane_s16(accu_hi, vget_high_s16(s1), vsrc_lo, 0);
+
+            accu_lo = vmlal_lane_s16(accu_lo, vget_low_s16(s2), vsrc_lo, 1);
+            accu_hi = vmlal_lane_s16(accu_hi, vget_high_s16(s2), vsrc_lo, 1);
+
+            accu_lo = vmlal_lane_s16(accu_lo, vget_low_s16(s3), vsrc_lo, 2);
+            accu_hi = vmlal_lane_s16(accu_hi, vget_high_s16(s3), vsrc_lo, 2);
+
+            accu_hi = vmlal_lane_s16(accu_hi, vb2_lo, vsrc_lo, 3);
+            accu_hi = vmlal_lane_s16(accu_hi, vext_s16(z4, vb2_lo, 3), vsrc_hi, 0);
+            accu_hi = vmlal_lane_s16(accu_hi, vext_s16(z4, vb2_lo, 2), vsrc_hi, 1);
+            accu_hi = vmlal_lane_s16(accu_hi, vext_s16(z4, vb2_lo, 1), vsrc_hi, 2);
+
+            {
+                int16x8_t res = vcombine_s16(vqshrn_n_s32(accu_lo, 11),
+                                             vqshrn_n_s32(accu_hi, 11));
+                if (count == 8) {
+                    vst1q_s16(dst, res);
+                } else {
+                    vst1q_s16(tmp_dst, res);
+                    memcpy(dst, tmp_dst, count * sizeof(int16_t));
+                }
+            }
+        }
+    }
+#else
+    size_t i;
 
     for(i = 0; i < count; ++i) {
         int32_t accu = (int32_t)src[i] * 2048;
         accu += book1[i]*l1 + book2[i]*l2 + rdot(i, book2, src);
         dst[i] = clamp_s16(accu >> 11);
    }
+#endif
 }
 

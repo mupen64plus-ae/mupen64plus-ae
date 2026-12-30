@@ -28,6 +28,7 @@
 #include "hle_external.h"
 #include "hle_internal.h"
 #include "memory.h"
+#include "neon_helpers.h"
 
  /* Nest size  */
 #define HVQM2_NESTSIZE_L 70	/* Number of elements on long side */
@@ -193,15 +194,19 @@ static int process_info(struct hle_t* hle, uint8_t* base, int16_t* out)
     return 1;
 }
 
+#ifndef M64P_RSP_HLE_NEON
 #define SATURATE8(x) ((unsigned int) x <= 255 ? x : (x < 0 ? 0: 255))
 static struct RGBA YCbCr_to_RGBA(int16_t Y, int16_t Cb, int16_t Cr, uint8_t alpha)
 {
     struct RGBA color;
 
-    //Format S10.6
-    int r = (int)(((double)Y + 0.5) + (1.765625 * (double)(Cr - 128)));
-    int g = (int)(((double)Y + 0.5) - (0.34375 * (double)(Cr - 128)) - (0.71875 * (double)(Cb - 128)));
-    int b = (int)(((double)Y + 0.5) + (1.40625 * (double)(Cb - 128)));
+    /* Exact S10.6 fixed-point: 1.765625=113/64, 0.34375=22/64, 0.71875=46/64, 1.40625=90/64 */
+    int y64 = ((int)Y << 6) + 32;
+    int cr  = (int)Cr - 128;
+    int cb  = (int)Cb - 128;
+    int r = (y64 + 113 * cr) >> 6;
+    int g = (y64 - 22 * cr - 46 * cb) >> 6;
+    int b = (y64 + 90 * cb) >> 6;
 
     color.r = SATURATE8(r);
     color.g = SATURATE8(g);
@@ -210,6 +215,7 @@ static struct RGBA YCbCr_to_RGBA(int16_t Y, int16_t Cb, int16_t Cr, uint8_t alph
 
     return color;
 }
+#endif
 
 void store_rgba5551(struct hle_t* hle, struct RGBA color, uint32_t * addr)
 {
@@ -225,7 +231,90 @@ void store_rgba8888(struct hle_t* hle, struct RGBA color, uint32_t * addr)
     *addr += 4;
 }
 
-typedef void(*store_pixel_t)(struct hle_t* hle, struct RGBA color, uint32_t * addr);
+static void hvqm_store_row8(struct hle_t* hle,
+                            const int16_t* pY1, const int16_t* pY2,
+                            const int16_t* pCb, const int16_t* pCr,
+                            uint8_t alpha, int is32, uint32_t addr)
+{
+#ifdef M64P_RSP_HLE_NEON
+    const int32x4_t c32 = vdupq_n_s32(32);
+    int16x4_t y_lo = vld1_s16(pY1);
+    int16x4_t y_hi = vld1_s16(pY2);
+    int16x4_t cb4 = vsub_s16(vld1_s16(pCb), vdup_n_s16(128));
+    int16x4_t cr4 = vsub_s16(vld1_s16(pCr), vdup_n_s16(128));
+    int16x4x2_t cb_dup = vzip_s16(cb4, cb4);
+    int16x4x2_t cr_dup = vzip_s16(cr4, cr4);
+
+    int32x4_t y64_lo = vaddq_s32(vshll_n_s16(y_lo, 6), c32);
+    int32x4_t y64_hi = vaddq_s32(vshll_n_s16(y_hi, 6), c32);
+
+    int32x4_t r_lo = vmlal_n_s16(y64_lo, cr_dup.val[0], 113);
+    int32x4_t r_hi = vmlal_n_s16(y64_hi, cr_dup.val[1], 113);
+
+    int32x4_t g_lo = vmlsl_n_s16(vmlsl_n_s16(y64_lo, cr_dup.val[0], 22), cb_dup.val[0], 46);
+    int32x4_t g_hi = vmlsl_n_s16(vmlsl_n_s16(y64_hi, cr_dup.val[1], 22), cb_dup.val[1], 46);
+
+    int32x4_t b_lo = vmlal_n_s16(y64_lo, cb_dup.val[0], 90);
+    int32x4_t b_hi = vmlal_n_s16(y64_hi, cb_dup.val[1], 90);
+
+    uint8x8_t r8 = vqmovn_u16(vcombine_u16(vqshrun_n_s32(r_lo, 6), vqshrun_n_s32(r_hi, 6)));
+    uint8x8_t g8 = vqmovn_u16(vcombine_u16(vqshrun_n_s32(g_lo, 6), vqshrun_n_s32(g_hi, 6)));
+    uint8x8_t b8 = vqmovn_u16(vcombine_u16(vqshrun_n_s32(b_lo, 6), vqshrun_n_s32(b_hi, 6)));
+
+    if (is32) {
+        uint32_t row32[8];
+        uint8x8_t a8 = vdup_n_u8(alpha);
+        uint8x8x4_t rgba;
+#ifdef M64P_BIG_ENDIAN
+        rgba.val[0] = b8;
+        rgba.val[1] = g8;
+        rgba.val[2] = r8;
+        rgba.val[3] = a8;
+#else
+        rgba.val[0] = a8;
+        rgba.val[1] = r8;
+        rgba.val[2] = g8;
+        rgba.val[3] = b8;
+#endif
+        vst4_u8((uint8_t *)row32, rgba);
+        dram_store_u32(hle, row32, addr, 8);
+    } else {
+        uint16_t row16[8];
+        uint16x8_t b5 = vshlq_n_u16(vmovl_u8(vshr_n_u8(b8, 3)), 11);
+        uint16x8_t g5 = vshlq_n_u16(vmovl_u8(vshr_n_u8(g8, 3)), 6);
+        uint16x8_t r5 = vshlq_n_u16(vmovl_u8(vshr_n_u8(r8, 3)), 1);
+        uint16x8_t a1 = vdupq_n_u16(alpha & 1);
+        vst1q_u16(row16, vorrq_u16(vorrq_u16(b5, g5), vorrq_u16(r5, a1)));
+        dram_store_u16(hle, row16, addr, 8);
+    }
+#else
+    if (is32) {
+        uint32_t row32[8];
+        int l;
+        for (l = 0; l < 4; l++) {
+            struct RGBA c = YCbCr_to_RGBA(pY1[l], pCb[l >> 1], pCr[l >> 1], alpha);
+            row32[l] = ((uint32_t)c.b << 24) | ((uint32_t)c.g << 16) | ((uint32_t)c.r << 8) | c.a;
+        }
+        for (l = 0; l < 4; l++) {
+            struct RGBA c = YCbCr_to_RGBA(pY2[l], pCb[(l + 4) >> 1], pCr[(l + 4) >> 1], alpha);
+            row32[l + 4] = ((uint32_t)c.b << 24) | ((uint32_t)c.g << 16) | ((uint32_t)c.r << 8) | c.a;
+        }
+        dram_store_u32(hle, row32, addr, 8);
+    } else {
+        uint16_t row16[8];
+        int l;
+        for (l = 0; l < 4; l++) {
+            struct RGBA c = YCbCr_to_RGBA(pY1[l], pCb[l >> 1], pCr[l >> 1], alpha);
+            row16[l] = (uint16_t)(((c.b >> 3) << 11) | ((c.g >> 3) << 6) | ((c.r >> 3) << 1) | (c.a & 1));
+        }
+        for (l = 0; l < 4; l++) {
+            struct RGBA c = YCbCr_to_RGBA(pY2[l], pCb[(l + 4) >> 1], pCr[(l + 4) >> 1], alpha);
+            row16[l + 4] = (uint16_t)(((c.b >> 3) << 11) | ((c.g >> 3) << 6) | ((c.r >> 3) << 1) | (c.a & 1));
+        }
+        dram_store_u16(hle, row16, addr, 8);
+    }
+#endif
+}
 
 static void hvqm2_decode(struct hle_t* hle, int is32)
 {
@@ -266,21 +355,18 @@ static void hvqm2_decode(struct hle_t* hle, int is32)
     assert((*hle->sp_status & 0x80) == 0);  //SP_STATUS_YIELD
 
     int length, skip;
-    store_pixel_t store_pixel;
 
     if (is32)
     {
         length = 0x20;
         skip = arg.buf_width << 2;
         arg.buf_width <<= 4;
-        store_pixel = &store_rgba8888;
     }
     else
     {
         length = 0x10;
         skip = arg.buf_width << 1;
         arg.buf_width <<= 3;
-        store_pixel = &store_rgba5551;
     }
 
     if (arg.chroma_step_v == 2)
@@ -328,17 +414,7 @@ static void hvqm2_decode(struct hle_t* hle, int is32)
             {
                 for (int m = 0; m < arg.chroma_step_v; m++)
                 {
-                    uint32_t addr = out_buf;
-                    for (int l = 0; l < 4; l++)
-                    {
-                        struct RGBA color = YCbCr_to_RGBA(pY1[l], pCb[l >> 1], pCr[l >> 1], arg.alpha);
-                        store_pixel(hle, color, &addr);
-                    }
-                    for (int l = 0; l < 4; l++)
-                    {
-                        struct RGBA color = YCbCr_to_RGBA(pY2[l], pCb[(l + 4) >> 1], pCr[(l + 4) >> 1], arg.alpha);
-                        store_pixel(hle, color, &addr);
-                    }
+                    hvqm_store_row8(hle, pY1, pY2, pCb, pCr, arg.alpha, is32, out_buf);
                     out_buf += skip;
                     pY1 += 4;
                     pY2 += 4;

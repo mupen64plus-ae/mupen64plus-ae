@@ -30,6 +30,7 @@
 #include "hle_external.h"
 #include "hle_internal.h"
 #include "memory.h"
+#include "neon_helpers.h"
 
 /* various constants */
 enum { SUBFRAME_SIZE = 192 };
@@ -440,33 +441,70 @@ static void init_subframes_v1(musyx_t *musyx)
     int16_t *cc0   = musyx->cc0;
     int16_t *e50   = musyx->e50;
 
+#ifdef M64P_RSP_HLE_NEON
+    {
+        const int16x4_t vbase_cc0_4 = vdup_n_s16(base_cc0);
+        const int16x8_t vbase_e50 = vdupq_n_s16(base_e50);
+        const int16x8_t vzero = vdupq_n_s16(0);
+
+        for (i = 0; i < SUBFRAME_SIZE; i += 8) {
+            int16x8_t vcc0 = vld1q_s16(cc0 + i);
+            int32x4_t sum_lo = vaddl_s16(vget_low_s16(vcc0), vbase_cc0_4);
+            int32x4_t sum_hi = vaddl_s16(vget_high_s16(vcc0), vbase_cc0_4);
+
+            vst1q_s16(e50 + i, vbase_e50);
+            vst1q_s16(left + i, vcombine_s16(vqmovn_s32(sum_lo), vqmovn_s32(sum_hi)));
+            vst1q_s16(right + i, vcombine_s16(vqmovn_s32(vnegq_s32(sum_lo)),
+                                              vqmovn_s32(vnegq_s32(sum_hi))));
+            vst1q_s16(cc0 + i, vzero);
+        }
+    }
+#else
     for (i = 0; i < SUBFRAME_SIZE; ++i) {
         *(e50++)    = base_e50;
         *(left++)   = clamp_s16(*cc0 + base_cc0);
         *(right++)  = clamp_s16(-*cc0 - base_cc0);
         *(cc0++)    = 0;
     }
+#endif
 }
 
 static void init_subframes_v2(musyx_t *musyx)
 {
-    unsigned i,k;
+    unsigned i, k;
     int16_t values[4];
-    int16_t* subframes[4];
 
-    for(k = 0; k < 4; ++k)
+    for (k = 0; k < 4; ++k)
         values[k] = clamp_s16(musyx->base_vol[k]);
 
-    subframes[0] = musyx->left;
-    subframes[1] = musyx->right;
-    subframes[2] = musyx->cc0;
-    subframes[3] = musyx->e50;
+#ifdef M64P_RSP_HLE_NEON
+    {
+        const int16x8_t v0 = vdupq_n_s16(values[0]);
+        const int16x8_t v1 = vdupq_n_s16(values[1]);
+        const int16x8_t v2 = vdupq_n_s16(values[2]);
+        const int16x8_t v3 = vdupq_n_s16(values[3]);
 
-    for (i = 0; i < SUBFRAME_SIZE; ++i) {
-
-        for(k = 0; k < 4; ++k)
-            *(subframes[k]++) = values[k];
+        for (i = 0; i < SUBFRAME_SIZE; i += 8) {
+            vst1q_s16(musyx->left  + i, v0);
+            vst1q_s16(musyx->right + i, v1);
+            vst1q_s16(musyx->cc0   + i, v2);
+            vst1q_s16(musyx->e50   + i, v3);
+        }
     }
+#else
+    {
+        int16_t* subframes[4];
+        subframes[0] = musyx->left;
+        subframes[1] = musyx->right;
+        subframes[2] = musyx->cc0;
+        subframes[3] = musyx->e50;
+
+        for (i = 0; i < SUBFRAME_SIZE; ++i) {
+            for (k = 0; k < 4; ++k)
+                *(subframes[k]++) = values[k];
+        }
+    }
+#endif
 }
 
 /* MusyX v2 sub-studio send mixer (IMEM overlay 6: ptr_10 / mask_14 / ptr_24) */
@@ -507,6 +545,26 @@ static void mix_substudios_v2(struct hle_t* hle, musyx_t *musyx,
 
         use_fir = (coeffs[0] | coeffs[1] | coeffs[2] | coeffs[3]) != 0;
         if (use_fir) {
+#ifdef M64P_RSP_HLE_NEON
+            if (coeffs[0] != INT16_MIN && coeffs[1] != INT16_MIN &&
+                coeffs[2] != INT16_MIN && coeffs[3] != INT16_MIN) {
+                for (ch = 0; ch < 3; ++ch) {
+                    for (i = 0; i < SUBFRAME_SIZE; i += 8) {
+                        int16x8_t p0 = vqrdmulhq_n_s16(vld1q_s16(&buf[ch][i + 1]), coeffs[0]);
+                        int16x8_t p1 = vqrdmulhq_n_s16(vld1q_s16(&buf[ch][i + 2]), coeffs[1]);
+                        int16x8_t p2 = vqrdmulhq_n_s16(vld1q_s16(&buf[ch][i + 3]), coeffs[2]);
+                        int16x8_t p3 = vqrdmulhq_n_s16(vld1q_s16(&buf[ch][i + 4]), coeffs[3]);
+                        int32x4_t s_lo = vaddq_s32(vaddl_s16(vget_low_s16(p0), vget_low_s16(p1)),
+                                                   vaddl_s16(vget_low_s16(p2), vget_low_s16(p3)));
+                        int32x4_t s_hi = vaddq_s32(vaddl_s16(vget_high_s16(p0), vget_high_s16(p1)),
+                                                   vaddl_s16(vget_high_s16(p2), vget_high_s16(p3)));
+                        vst1q_s16(&filtered[ch][i],
+                                  vcombine_s16(vqmovn_s32(s_lo), vqmovn_s32(s_hi)));
+                    }
+                    ch_in[ch] = filtered[ch];
+                }
+            } else
+#endif
             for (ch = 0; ch < 3; ++ch) {
                 for (i = 0; i < SUBFRAME_SIZE; ++i) {
                     int32_t p0 = vmulf(buf[ch][i + 1], coeffs[0]);
@@ -522,6 +580,59 @@ static void mix_substudios_v2(struct hle_t* hle, musyx_t *musyx,
                 ch_in[ch] = buf[ch] + 4;
         }
 
+#ifdef M64P_RSP_HLE_NEON
+        {
+            const int32_t g0 = (int32_t)gains[0];
+            const int32_t g1 = (int32_t)gains[1];
+            const int32_t g2 = (int32_t)gains[2];
+            const int32x2_t vg3 = vdup_n_s32((int32_t)gains[3]);
+            int16x8_t vl = vdupq_n_s16(0);
+            int16x8_t vr = vdupq_n_s16(0);
+            int16x8_t vc = vdupq_n_s16(0);
+            int16x8_t ve = vdupq_n_s16(0);
+
+            for (i = 0; i < SUBFRAME_SIZE; i += 8) {
+                int16x8_t sl = vld1q_s16(ch_in[0] + i);
+                int16x8_t sr = vld1q_s16(ch_in[1] + i);
+                int16x8_t sc = vld1q_s16(ch_in[2] + i);
+
+                int32x4_t sl_lo = vmovl_s16(vget_low_s16(sl));
+                int32x4_t sl_hi = vmovl_s16(vget_high_s16(sl));
+                int32x4_t sr_lo = vmovl_s16(vget_low_s16(sr));
+                int32x4_t sr_hi = vmovl_s16(vget_high_s16(sr));
+                int32x4_t sc_lo = vmovl_s16(vget_low_s16(sc));
+                int32x4_t sc_hi = vmovl_s16(vget_high_s16(sc));
+
+                int32x4_t sum_lo = vaddq_s32(vaddq_s32(sl_lo, sr_lo), sc_lo);
+                int32x4_t sum_hi = vaddq_s32(vaddq_s32(sl_hi, sr_hi), sc_hi);
+
+                int32x4_t e32_lo = vcombine_s32(
+                    vshrn_n_s64(vmull_s32(vget_low_s32(sum_lo),  vg3), 16),
+                    vshrn_n_s64(vmull_s32(vget_high_s32(sum_lo), vg3), 16));
+                int32x4_t e32_hi = vcombine_s32(
+                    vshrn_n_s64(vmull_s32(vget_low_s32(sum_hi),  vg3), 16),
+                    vshrn_n_s64(vmull_s32(vget_high_s32(sum_hi), vg3), 16));
+
+                vl = vcombine_s16(vshrn_n_s32(vmulq_n_s32(sl_lo, g0), 16),
+                                  vshrn_n_s32(vmulq_n_s32(sl_hi, g0), 16));
+                vr = vcombine_s16(vshrn_n_s32(vmulq_n_s32(sr_lo, g1), 16),
+                                  vshrn_n_s32(vmulq_n_s32(sr_hi, g1), 16));
+                vc = vcombine_s16(vshrn_n_s32(vmulq_n_s32(sc_lo, g2), 16),
+                                  vshrn_n_s32(vmulq_n_s32(sc_hi, g2), 16));
+                ve = vcombine_s16(vqmovn_s32(e32_lo), vqmovn_s32(e32_hi));
+
+                vst1q_s16(musyx->left  + i, vqaddq_s16(vld1q_s16(musyx->left  + i), vl));
+                vst1q_s16(musyx->right + i, vqaddq_s16(vld1q_s16(musyx->right + i), vr));
+                vst1q_s16(musyx->cc0   + i, vqaddq_s16(vld1q_s16(musyx->cc0   + i), vc));
+                vst1q_s16(musyx->e50   + i, vqaddq_s16(vld1q_s16(musyx->e50   + i), ve));
+            }
+
+            last[0] = vgetq_lane_s16(vl, 7);
+            last[1] = vgetq_lane_s16(vr, 7);
+            last[2] = vgetq_lane_s16(vc, 7);
+            last[3] = vgetq_lane_s16(ve, 7);
+        }
+#else
         for (i = 0; i < SUBFRAME_SIZE; ++i) {
             int16_t sl = ch_in[0][i];
             int16_t sr = ch_in[1][i];
@@ -546,6 +657,7 @@ static void mix_substudios_v2(struct hle_t* hle, musyx_t *musyx,
             last[2] = vc;
             last[3] = ve;
         }
+#endif
 
         if (ptr_24 != 0) {
             dram_store_u16(hle, (uint16_t*)last, ptr_24 + ci * 8, 4);
@@ -788,6 +900,24 @@ static void adpcm_predict_frame(int16_t *dst, const uint8_t *src,
                                 const uint8_t *nibbles,
                                 unsigned int rshift)
 {
+#ifdef M64P_RSP_HLE_NEON
+    uint8x16_t raw = vld1q_u8(nibbles);
+    uint8x8_t lo8 = vget_low_u8(raw);
+    uint8x8_t hi8 = vget_high_u8(raw);
+    uint8x8_t mask_hi = vdup_n_u8(0xf0);
+    int16x8_t vshift = vdupq_n_s16(-(int16_t)rshift);
+
+    uint8x8x2_t z0 = vzip_u8(vand_u8(lo8, mask_hi), vshl_n_u8(lo8, 4));
+    uint8x8x2_t z1 = vzip_u8(vand_u8(hi8, mask_hi), vshl_n_u8(hi8, 4));
+
+    vst1q_s16(dst +  0, vshlq_s16(vreinterpretq_s16_u16(vshll_n_u8(z0.val[0], 8)), vshift));
+    vst1q_s16(dst +  8, vshlq_s16(vreinterpretq_s16_u16(vshll_n_u8(z0.val[1], 8)), vshift));
+    vst1q_s16(dst + 16, vshlq_s16(vreinterpretq_s16_u16(vshll_n_u8(z1.val[0], 8)), vshift));
+    vst1q_s16(dst + 24, vshlq_s16(vreinterpretq_s16_u16(vshll_n_u8(z1.val[1], 8)), vshift));
+
+    dst[0] = (int16_t)((src[0] << 8) | src[1]);
+    dst[1] = (int16_t)((src[2] << 8) | src[3]);
+#else
     unsigned int i;
 
     *(dst++) = (src[0] << 8) | src[1];
@@ -799,6 +929,7 @@ static void adpcm_predict_frame(int16_t *dst, const uint8_t *src,
         *(dst++) = adpcm_predict_sample(byte, 0xf0,  8, rshift);
         *(dst++) = adpcm_predict_sample(byte, 0x0f, 12, rshift);
     }
+#endif
 }
 
 static void mix_voice_samples(struct hle_t* hle, musyx_t *musyx,
@@ -853,6 +984,112 @@ static void mix_voice_samples(struct hle_t* hle, musyx_t *musyx,
                       v4_env[0],      v4_env[1],      v4_env[2],      v4_env[3],
                       v4_env_step[0], v4_env_step[1], v4_env_step[2], v4_env_step[3]);
 
+#ifdef M64P_RSP_HLE_NEON
+    {
+        int16_t resampled[SUBFRAME_SIZE];
+        const int32x4_t c4000 = vdupq_n_s32(0x4000);
+
+        /* Stage 1: Resample 4 samples at a time with exact saturating dot4 tree */
+        for (i = 0; i < SUBFRAME_SIZE; i += 4) {
+            const int16_t *luts[4];
+            int32_t idxs[4];
+            int j;
+            bool all_in_bounds = true;
+
+            for (j = 0; j < 4; ++j) {
+                int32_t dist;
+                luts[j] = RESAMPLE_LUT + ((pitch_accu & 0xfc00) >> 8);
+                sample_idx += (int32_t)(pitch_accu >> 16);
+                pitch_accu &= 0xffff;
+                pitch_accu += pitch_step;
+
+                dist = sample_idx - sample_end;
+                if (dist >= 0)
+                    sample_idx = sample_restart + dist;
+
+                idxs[j] = sample_idx;
+                if (sample_idx < 0 || sample_idx + 4 > SAMPLE_BUFFER_SIZE)
+                    all_in_bounds = false;
+            }
+
+            if (all_in_bounds) {
+                int16x8_t x01 = vcombine_s16(vld1_s16(samples + idxs[0]),
+                                             vld1_s16(samples + idxs[1]));
+                int16x8_t x23 = vcombine_s16(vld1_s16(samples + idxs[2]),
+                                             vld1_s16(samples + idxs[3]));
+                int16x8_t c01 = vcombine_s16(vld1_s16(luts[0]), vld1_s16(luts[1]));
+                int16x8_t c23 = vcombine_s16(vld1_s16(luts[2]), vld1_s16(luts[3]));
+                int16x8_t p01 = vqrdmulhq_s16(x01, c01);
+                int16x8_t p23 = vqrdmulhq_s16(x23, c23);
+                int16x8x2_t u1 = vuzpq_s16(p01, p23);
+                int16x8_t s1 = vqaddq_s16(u1.val[0], u1.val[1]);
+                int16x4x2_t u2 = vuzp_s16(vget_low_s16(s1), vget_high_s16(s1));
+                vst1_s16(resampled + i, vqadd_s16(u2.val[0], u2.val[1]));
+            } else {
+                for (j = 0; j < 4; ++j) {
+                    int32_t sidx = idxs[j];
+                    int16_t v = 0;
+                    if (sidx >= 0 && sidx + 4 <= SAMPLE_BUFFER_SIZE) {
+                        v = clamp_s16(dot4(samples + sidx, luts[j]));
+                    } else if (sidx >= 0 && sidx < SAMPLE_BUFFER_SIZE) {
+                        int16_t tail[4] = { 0, 0, 0, 0 };
+                        int32_t t;
+                        for (t = 0; t < 4 && sidx + t < SAMPLE_BUFFER_SIZE; ++t)
+                            tail[t] = samples[sidx + t];
+                        v = clamp_s16(dot4(tail, luts[j]));
+                    }
+                    resampled[i + j] = v;
+                }
+            }
+        }
+
+        /* Stage 2: 4-channel envmix (8 samples/iter) + compute v4[k] once at sample 191 */
+        for (k = 0; k < 4; ++k) {
+            uint32_t env_u = (uint32_t)v4_env[k];
+            uint32_t step_u = (uint32_t)v4_env_step[k];
+            int16_t *dst = v4_dst[k];
+            int32_t env_last = (int32_t)(env_u + (SUBFRAME_SIZE - 1u) * step_u);
+
+            v4[k] = clamp_s16(vmulf(resampled[SUBFRAME_SIZE - 1], (int16_t)(env_last >> 16)));
+
+            if (step_u == 0 && (int16_t)((int32_t)env_u >> 16) != INT16_MIN) {
+                int16_t gain16 = (int16_t)((int32_t)env_u >> 16);
+                for (i = 0; i < SUBFRAME_SIZE; i += 8) {
+                    int16x8_t vv = vld1q_s16(resampled + i);
+                    int16x8_t vd = vld1q_s16(dst + i);
+                    vst1q_s16(dst + i, vqaddq_s16(vd, vqrdmulhq_n_s16(vv, gain16)));
+                }
+            } else {
+                uint32_t init_lo[4] = {
+                    env_u,
+                    env_u + step_u,
+                    env_u + 2u * step_u,
+                    env_u + 3u * step_u
+                };
+                uint32x4_t e_lo = vld1q_u32(init_lo);
+                uint32x4_t e_hi = vaddq_u32(e_lo, vdupq_n_u32(4u * step_u));
+                uint32x4_t step8 = vdupq_n_u32(8u * step_u);
+
+                for (i = 0; i < SUBFRAME_SIZE; i += 8) {
+                    int16x8_t vv = vld1q_s16(resampled + i);
+                    int16x8_t vd = vld1q_s16(dst + i);
+                    int16x4_t g_lo = vshrn_n_s32(vreinterpretq_s32_u32(e_lo), 16);
+                    int16x4_t g_hi = vshrn_n_s32(vreinterpretq_s32_u32(e_hi), 16);
+                    int32x4_t a_lo = vshrq_n_s32(
+                        vaddq_s32(vmull_s16(vget_low_s16(vv), g_lo), c4000), 15);
+                    int32x4_t a_hi = vshrq_n_s32(
+                        vaddq_s32(vmull_s16(vget_high_s16(vv), g_hi), c4000), 15);
+                    int32x4_t sum_lo = vaddq_s32(a_lo, vmovl_s16(vget_low_s16(vd)));
+                    int32x4_t sum_hi = vaddq_s32(a_hi, vmovl_s16(vget_high_s16(vd)));
+
+                    vst1q_s16(dst + i, vcombine_s16(vqmovn_s32(sum_lo), vqmovn_s32(sum_hi)));
+                    e_lo = vaddq_u32(e_lo, step8);
+                    e_hi = vaddq_u32(e_hi, step8);
+                }
+            }
+        }
+    }
+#else
     for (i = 0; i < SUBFRAME_SIZE; ++i) {
         /* update sample and lut pointers and then pitch_accu */
         const int16_t *lut = (RESAMPLE_LUT + ((pitch_accu & 0xfc00) >> 8));
@@ -890,6 +1127,7 @@ static void mix_voice_samples(struct hle_t* hle, musyx_t *musyx,
             v4_env[k] += v4_env_step[k];
         }
     }
+#endif
 
     /* save last resampled sample */
     dram_store_u16(hle, (uint16_t *)v4, last_sample_ptr, 4);
@@ -1005,11 +1243,19 @@ static void mix_sfx_with_main_subframes_v1(musyx_t *musyx, const int16_t *subfra
 {
     unsigned i;
 
+#ifdef M64P_RSP_HLE_NEON
+    for (i = 0; i < SUBFRAME_SIZE; i += 8) {
+        int16x8_t v = vld1q_s16(subframe + i);
+        vst1q_s16(musyx->left  + i, vqaddq_s16(vld1q_s16(musyx->left  + i), v));
+        vst1q_s16(musyx->right + i, vqaddq_s16(vld1q_s16(musyx->right + i), v));
+    }
+#else
     for (i = 0; i < SUBFRAME_SIZE; ++i) {
         int16_t v = subframe[i];
         musyx->left[i]  = clamp_s16(musyx->left[i]  + v);
         musyx->right[i] = clamp_s16(musyx->right[i] + v);
     }
+#endif
 }
 
 static void mix_sfx_with_main_subframes_v2(musyx_t *musyx, const int16_t *subframe,
@@ -1017,6 +1263,26 @@ static void mix_sfx_with_main_subframes_v2(musyx_t *musyx, const int16_t *subfra
 {
     unsigned i;
 
+#ifdef M64P_RSP_HLE_NEON
+    {
+        const int32_t g0 = (int32_t)gains[0];
+        const int32_t g1 = (int32_t)gains[1];
+
+        for (i = 0; i < SUBFRAME_SIZE; i += 8) {
+            int16x8_t vv = vld1q_s16(subframe + i);
+            int32x4_t vlo = vmovl_s16(vget_low_s16(vv));
+            int32x4_t vhi = vmovl_s16(vget_high_s16(vv));
+            int16x8_t vv1 = vcombine_s16(vshrn_n_s32(vmulq_n_s32(vlo, g0), 16),
+                                         vshrn_n_s32(vmulq_n_s32(vhi, g0), 16));
+            int16x8_t vv2 = vcombine_s16(vshrn_n_s32(vmulq_n_s32(vlo, g1), 16),
+                                         vshrn_n_s32(vmulq_n_s32(vhi, g1), 16));
+
+            vst1q_s16(musyx->left  + i, vqaddq_s16(vld1q_s16(musyx->left  + i), vv1));
+            vst1q_s16(musyx->right + i, vqaddq_s16(vld1q_s16(musyx->right + i), vv1));
+            vst1q_s16(musyx->cc0   + i, vqaddq_s16(vld1q_s16(musyx->cc0   + i), vv2));
+        }
+    }
+#else
     for (i = 0; i < SUBFRAME_SIZE; ++i) {
         int16_t v = subframe[i];
         int16_t v1 = (int32_t)(v * gains[0]) >> 16;
@@ -1026,6 +1292,7 @@ static void mix_sfx_with_main_subframes_v2(musyx_t *musyx, const int16_t *subfra
         musyx->right[i] = clamp_s16(musyx->right[i] + v1);
         musyx->cc0[i]   = clamp_s16(musyx->cc0[i]   + v2);
     }
+#endif
 }
 
 static void mix_samples(int16_t *y, int16_t x, int16_t hgain)
@@ -1036,6 +1303,17 @@ static void mix_samples(int16_t *y, int16_t x, int16_t hgain)
 static void mix_subframes(int16_t *y, const int16_t *x, int16_t hgain)
 {
     unsigned int i;
+
+#ifdef M64P_RSP_HLE_NEON
+    if (hgain != INT16_MIN) {
+        for (i = 0; i < SUBFRAME_SIZE; i += 8) {
+            int16x8_t vx = vld1q_s16(x + i);
+            int16x8_t vy = vld1q_s16(y + i);
+            vst1q_s16(y + i, vqaddq_s16(vy, vqrdmulhq_n_s16(vx, hgain)));
+        }
+        return;
+    }
+#endif
 
     for (i = 0; i < SUBFRAME_SIZE; ++i)
         mix_samples(&y[i], x[i], hgain);
@@ -1051,6 +1329,16 @@ static void mix_fir4(int16_t *y, const int16_t *x, int16_t hgain, const int16_t 
     h[2] = clamp_s16(vmulf(hgain, hcoeffs[2]));
     h[3] = clamp_s16(vmulf(hgain, hcoeffs[3]));
 
+#ifdef M64P_RSP_HLE_NEON
+    for (i = 0; i < SUBFRAME_SIZE; i += 8) {
+        int16x8_t p0 = vqrdmulhq_n_s16(vld1q_s16(x + i + 0), h[0]);
+        int16x8_t p1 = vqrdmulhq_n_s16(vld1q_s16(x + i + 1), h[1]);
+        int16x8_t p2 = vqrdmulhq_n_s16(vld1q_s16(x + i + 2), h[2]);
+        int16x8_t p3 = vqrdmulhq_n_s16(vld1q_s16(x + i + 3), h[3]);
+        int16x8_t v = vqaddq_s16(vqaddq_s16(p0, p1), vqaddq_s16(p2, p3));
+        vst1q_s16(y + i, vqaddq_s16(vld1q_s16(y + i), v));
+    }
+#else
     for (i = 0; i < SUBFRAME_SIZE; ++i) {
         int16_t p0 = clamp_s16(vmulf(h[0], x[i]));
         int16_t p1 = clamp_s16(vmulf(h[1], x[i + 1]));
@@ -1059,6 +1347,7 @@ static void mix_fir4(int16_t *y, const int16_t *x, int16_t hgain, const int16_t 
         int16_t v = clamp_s16(clamp_s16(p0 + p1) + clamp_s16(p2 + p3));
         y[i] = clamp_s16(y[i] + v);
     }
+#endif
 }
 
 static void interleave_stage_v1(struct hle_t* hle, musyx_t *musyx, uint32_t output_ptr)
@@ -1081,12 +1370,33 @@ static void interleave_stage_v1(struct hle_t* hle, musyx_t *musyx, uint32_t outp
     right = musyx->right;
     dst  = dram_u32(hle, output_ptr);
 
+#ifdef M64P_RSP_HLE_NEON
+    {
+        const int16x8_t vbase_l = vdupq_n_s16(base_left);
+        const int16x8_t vbase_r = vdupq_n_s16(base_right);
+
+        for (i = 0; i < SUBFRAME_SIZE; i += 8) {
+            int16x8_t vl = vqaddq_s16(vld1q_s16(left + i), vbase_l);
+            int16x8_t vr = vqaddq_s16(vld1q_s16(right + i), vbase_r);
+            uint16x8x2_t pair;
+#ifdef M64P_BIG_ENDIAN
+            pair.val[0] = vreinterpretq_u16_s16(vl);
+            pair.val[1] = vreinterpretq_u16_s16(vr);
+#else
+            pair.val[0] = vreinterpretq_u16_s16(vr);
+            pair.val[1] = vreinterpretq_u16_s16(vl);
+#endif
+            vst2q_u16((uint16_t *)(dst + i), pair);
+        }
+    }
+#else
     for (i = 0; i < SUBFRAME_SIZE; ++i) {
         uint16_t l = clamp_s16(*(left++)  + base_left);
         uint16_t r = clamp_s16(*(right++) + base_right);
 
         *(dst++) = ((uint32_t)l << 16) | r;
     }
+#endif
 }
 
 static void interleave_stage_v2(struct hle_t* hle, musyx_t *musyx,
@@ -1105,6 +1415,46 @@ static void interleave_stage_v2(struct hle_t* hle, musyx_t *musyx,
     /* compute L_total, R_total and update subframe @ptr_1c */
     memset(subframe, 0, SUBFRAME_SIZE*sizeof(subframe[0]));
 
+#ifdef M64P_RSP_HLE_NEON
+    dram_load_u16(hle, (uint16_t *)musyx->left, ptr_1c, SUBFRAME_SIZE);
+    for (i = 0; i < SUBFRAME_SIZE; i += 8)
+        vst1q_s16(musyx->right + i, vqnegq_s16(vld1q_s16(musyx->left + i)));
+
+    for (k = 0, mask = 1; k < 8; ++k, mask <<= 1, ptr_18 += 8) {
+        int16_t hgain;
+        uint32_t address;
+        int16_t tmp[SUBFRAME_SIZE];
+
+        if ((mask_16 & mask) == 0)
+            continue;
+
+        address = *dram_u32(hle, ptr_18);
+        hgain   = *dram_u16(hle, ptr_18 + 4);
+
+        dram_load_u16(hle, (uint16_t *)tmp, address, SUBFRAME_SIZE);
+        mix_subframes(musyx->left, tmp, hgain);
+
+        dram_load_u16(hle, (uint16_t *)tmp, address + 2 * SUBFRAME_SIZE, SUBFRAME_SIZE);
+        mix_subframes(musyx->right, tmp, hgain);
+
+        dram_load_u16(hle, (uint16_t *)tmp, address + 4 * SUBFRAME_SIZE, SUBFRAME_SIZE);
+        mix_subframes(subframe, tmp, hgain);
+    }
+
+    /* interleave L_total and R_total */
+    dst = dram_u32(hle, output_ptr);
+    for (i = 0; i < SUBFRAME_SIZE; i += 8) {
+        uint16x8x2_t pair;
+#ifdef M64P_BIG_ENDIAN
+        pair.val[0] = vld1q_u16((const uint16_t *)(musyx->left + i));
+        pair.val[1] = vld1q_u16((const uint16_t *)(musyx->right + i));
+#else
+        pair.val[0] = vld1q_u16((const uint16_t *)(musyx->right + i));
+        pair.val[1] = vld1q_u16((const uint16_t *)(musyx->left + i));
+#endif
+        vst2q_u16((uint16_t *)(dst + i), pair);
+    }
+#else
     for(i = 0; i < SUBFRAME_SIZE; ++i) {
         int16_t v = *dram_u16(hle, ptr_1c + i*2);
         musyx->left[i] = v;
@@ -1135,6 +1485,7 @@ static void interleave_stage_v2(struct hle_t* hle, musyx_t *musyx,
         uint16_t r = musyx->right[i];
         *(dst++) = ((uint32_t)l << 16) | r;
     }
+#endif
 
     /* writeback subframe @ptr_1c */
     dram_store_u16(hle, (uint16_t*)subframe, ptr_1c, SUBFRAME_SIZE);

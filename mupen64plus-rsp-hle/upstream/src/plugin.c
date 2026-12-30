@@ -207,6 +207,8 @@ static void DebugMessage(int level, const char *message, va_list args)
 void HleVerboseMessage(void* UNUSED(user_defined), const char *message, ...)
 {
     va_list args;
+    if (l_DebugCallback == NULL)
+        return;
     va_start(args, message);
     DebugMessage(M64MSG_VERBOSE, message, args);
     va_end(args);
@@ -215,6 +217,8 @@ void HleVerboseMessage(void* UNUSED(user_defined), const char *message, ...)
 void HleInfoMessage(void* UNUSED(user_defined), const char *message, ...)
 {
     va_list args;
+    if (l_DebugCallback == NULL)
+        return;
     va_start(args, message);
     DebugMessage(M64MSG_INFO, message, args);
     va_end(args);
@@ -223,6 +227,8 @@ void HleInfoMessage(void* UNUSED(user_defined), const char *message, ...)
 void HleErrorMessage(void* UNUSED(user_defined), const char *message, ...)
 {
     va_list args;
+    if (l_DebugCallback == NULL)
+        return;
     va_start(args, message);
     DebugMessage(M64MSG_ERROR, message, args);
     va_end(args);
@@ -231,6 +237,8 @@ void HleErrorMessage(void* UNUSED(user_defined), const char *message, ...)
 void HleWarnMessage(void* UNUSED(user_defined), const char *message, ...)
 {
     va_list args;
+    if (l_DebugCallback == NULL)
+        return;
     va_start(args, message);
     DebugMessage(M64MSG_WARNING, message, args);
     va_end(args);

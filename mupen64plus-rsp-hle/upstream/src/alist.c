@@ -32,6 +32,7 @@
 #include "hle_external.h"
 #include "hle_internal.h"
 #include "memory.h"
+#include "neon_helpers.h"
 
 struct ramp_t
 {
@@ -96,6 +97,92 @@ static int16_t ramp_step(struct ramp_t* ramp)
     return (int16_t)(ramp->value >> 16);
 }
 
+#ifdef M64P_RSP_HLE_NEON
+static inline bool ptrs_have_partial_overlap8(const int16_t* a, const int16_t* b)
+{
+    ptrdiff_t diff = a - b;
+    if (diff < 0)
+        diff = -diff;
+    return (diff > 0 && diff < 8);
+}
+
+static inline bool envmix_ptrs_safe8(const int16_t* in,
+                                     const int16_t* dl, const int16_t* dr,
+                                     const int16_t* wl, const int16_t* wr,
+                                     bool aux)
+{
+    if (ptrs_have_partial_overlap8(dl, in) ||
+        ptrs_have_partial_overlap8(dr, in) ||
+        ptrs_have_partial_overlap8(dl, dr))
+        return false;
+
+    if (aux) {
+        if (ptrs_have_partial_overlap8(wl, in) ||
+            ptrs_have_partial_overlap8(wr, in) ||
+            ptrs_have_partial_overlap8(wl, dl) ||
+            ptrs_have_partial_overlap8(wl, dr) ||
+            ptrs_have_partial_overlap8(wr, dl) ||
+            ptrs_have_partial_overlap8(wr, dr) ||
+            ptrs_have_partial_overlap8(wl, wr))
+            return false;
+    }
+
+    return true;
+}
+
+static inline void envmix_block8_const_neon(const int16_t* in,
+                                            int16_t* dl, int16_t* dr,
+                                            int16_t* wl, int16_t* wr,
+                                            bool aux,
+                                            int16_t g0, int16_t g1,
+                                            int16_t g2, int16_t g3)
+{
+    int16x8_t vin = vld1q_s16(in);
+
+    /* gains produced by clamp_s16((vol * dry/wet + 0x4000) >> 15) are always
+     * in [-32767, 32767] (never -32768), so vqdmulhq_n_s16 is 100% bit-exact. */
+    vst1q_s16(dl, vqaddq_s16(vld1q_s16(dl), vqdmulhq_n_s16(vin, g0)));
+    vst1q_s16(dr, vqaddq_s16(vld1q_s16(dr), vqdmulhq_n_s16(vin, g1)));
+    if (aux) {
+        vst1q_s16(wl, vqaddq_s16(vld1q_s16(wl), vqdmulhq_n_s16(vin, g2)));
+        vst1q_s16(wr, vqaddq_s16(vld1q_s16(wr), vqdmulhq_n_s16(vin, g3)));
+    }
+}
+
+static inline void envmix_block8_ramp_neon(const int16_t* in,
+                                           int16_t* dl, int16_t* dr,
+                                           int16_t* wl, int16_t* wr,
+                                           bool aux,
+                                           int16_t dry, int16_t wet,
+                                           struct ramp_t* ramps)
+{
+    int16_t l_vols[8];
+    int16_t r_vols[8];
+    int x;
+    int16x8_t vl_vol, vr_vol, vin, g0, g1;
+
+    for (x = 0; x < 8; ++x) {
+        l_vols[x ^ S] = ramp_step(&ramps[0]);
+        r_vols[x ^ S] = ramp_step(&ramps[1]);
+    }
+
+    vl_vol = vld1q_s16(l_vols);
+    vr_vol = vld1q_s16(r_vols);
+    vin = vld1q_s16(in);
+
+    g0 = vqrdmulhq_n_s16(vl_vol, dry);
+    g1 = vqrdmulhq_n_s16(vr_vol, dry);
+    vst1q_s16(dl, vqaddq_s16(vld1q_s16(dl), vqdmulhq_s16(vin, g0)));
+    vst1q_s16(dr, vqaddq_s16(vld1q_s16(dr), vqdmulhq_s16(vin, g1)));
+    if (aux) {
+        int16x8_t g2 = vqrdmulhq_n_s16(vl_vol, wet);
+        int16x8_t g3 = vqrdmulhq_n_s16(vr_vol, wet);
+        vst1q_s16(wl, vqaddq_s16(vld1q_s16(wl), vqdmulhq_s16(vin, g2)));
+        vst1q_s16(wr, vqaddq_s16(vld1q_s16(wr), vqdmulhq_s16(vin, g3)));
+    }
+}
+#endif
+
 /* global functions */
 void alist_process(struct hle_t* hle, const acmd_callback_t abi[], unsigned int abi_size)
 {
@@ -146,7 +233,22 @@ void alist_set_address(struct hle_t* hle, uint32_t so, uint32_t *segments, size_
 
 void alist_clear(struct hle_t* hle, uint16_t dmem, uint16_t count)
 {
-    while(count != 0) {
+    while (count != 0 && (dmem & 3) != 0) {
+        *alist_u8(hle, dmem++) = 0;
+        --count;
+    }
+
+    while (count >= 4) {
+        uint16_t off = dmem & 0xfff;
+        uint16_t avail = (uint16_t)(0x1000 - off);
+        uint16_t chunk = (count < avail) ? (count & (uint16_t)~3u) : avail;
+
+        memset(hle->alist_buffer + off, 0, chunk);
+        dmem += chunk;
+        count -= chunk;
+    }
+
+    while (count != 0) {
         *alist_u8(hle, dmem++) = 0;
         --count;
     }
@@ -172,6 +274,27 @@ void alist_save(struct hle_t* hle, uint16_t dmem, uint32_t address, uint16_t cou
 
 void alist_move(struct hle_t* hle, uint16_t dmemo, uint16_t dmemi, uint16_t count)
 {
+    if ((dmemo & 3) == (dmemi & 3) && count >= 4) {
+        while (count != 0 && (dmemo & 3) != 0) {
+            *alist_u8(hle, dmemo++) = *alist_u8(hle, dmemi++);
+            --count;
+        }
+
+        if (count >= 4) {
+            uint16_t chunk = count & (uint16_t)~3u;
+            uint32_t out_s = dmemo & 0xfff;
+            uint32_t in_s  = dmemi & 0xfff;
+
+            if (out_s + chunk <= 0x1000 && in_s + chunk <= 0x1000 &&
+                (out_s + chunk <= in_s || out_s >= in_s + chunk)) {
+                memcpy(hle->alist_buffer + out_s, hle->alist_buffer + in_s, chunk);
+                dmemo += chunk;
+                dmemi += chunk;
+                count -= chunk;
+            }
+        }
+    }
+
     while (count != 0) {
         *alist_u8(hle, dmemo++) = *alist_u8(hle, dmemi++);
         --count;
@@ -180,6 +303,43 @@ void alist_move(struct hle_t* hle, uint16_t dmemo, uint16_t dmemi, uint16_t coun
 
 void alist_copy_every_other_sample(struct hle_t* hle, uint16_t dmemo, uint16_t dmemi, uint16_t count)
 {
+#if defined(M64P_RSP_HLE_NEON) && !defined(M64P_BIG_ENDIAN)
+    if (count != 0 && (dmemo & 3) != 0) {
+        *alist_s16(hle, dmemo) = *alist_s16(hle, dmemi);
+        dmemo += 2;
+        dmemi += 4;
+        --count;
+    }
+
+    if (count >= 8 && (dmemo & 3) == 0 && (dmemi & 1) == 0) {
+        uint16_t n = count & (uint16_t)~7u;
+        uint32_t out_s = dmemo & 0xfff;
+        uint32_t out_e = out_s + (uint32_t)n * 2;
+        uint32_t in_s  = dmemi & 0xffc;
+        uint32_t in_e  = in_s + (uint32_t)n * 4;
+
+        if (out_e <= 0x1000 && in_e <= 0x1000 &&
+            (out_e <= in_s || out_s >= in_e || out_s <= in_s)) {
+            uint16_t* dst = (uint16_t*)(hle->alist_buffer + out_s);
+            const uint16_t* src = (const uint16_t*)(hle->alist_buffer + in_s);
+            bool pick_odd = ((dmemi & 3) == 0);
+            uint16_t rem = n;
+
+            while (rem != 0) {
+                uint16x8x2_t pair = vld2q_u16(src);
+                uint16x8_t picked = pick_odd ? pair.val[1] : pair.val[0];
+                vst1q_u16(dst, vrev32q_u16(picked));
+                src += 16;
+                dst += 8;
+                rem -= 8;
+            }
+
+            dmemo += (uint16_t)(n * 2);
+            dmemi += (uint16_t)(n * 4);
+            count -= n;
+        }
+    }
+#endif
     while (count != 0) {
         *alist_s16(hle, dmemo) = *alist_s16(hle, dmemi);
         dmemo += 2;
@@ -230,6 +390,30 @@ void alist_interleave(struct hle_t* hle, uint16_t dmemo, uint16_t left, uint16_t
     const uint16_t *srcR = (uint16_t*)(hle->alist_buffer + right);
 
     count >>= 2;
+
+#ifdef M64P_RSP_HLE_NEON
+    if (count >= 4 &&
+        (dst + (size_t)count * 4 <= srcL || dst >= srcL + (size_t)count * 2) &&
+        (dst + (size_t)count * 4 <= srcR || dst >= srcR + (size_t)count * 2)) {
+        while (count >= 4) {
+            uint16x8_t vL = vld1q_u16(srcL);
+            uint16x8_t vR = vld1q_u16(srcR);
+            uint16x8x2_t out;
+#ifdef M64P_BIG_ENDIAN
+            out.val[0] = vL;
+            out.val[1] = vR;
+#else
+            out.val[0] = vrev32q_u16(vR);
+            out.val[1] = vrev32q_u16(vL);
+#endif
+            vst2q_u16(dst, out);
+            srcL += 8;
+            srcR += 8;
+            dst += 16;
+            count -= 4;
+        }
+    }
+#endif
 
     while(count != 0) {
         uint16_t l1 = *(srcL++);
@@ -309,6 +493,39 @@ void alist_envmix_exp(
     ramps[0].step = ramps[0].target - ramps[0].value;
     ramps[1].step = ramps[1].target - ramps[1].value;
 
+#ifdef M64P_RSP_HLE_NEON
+    if (envmix_ptrs_safe8(in, dl, dr, wl, wr, aux)) {
+        for (y = 0; y < count; y += 16) {
+            if (ramps[0].step != 0) {
+                exp_seq[0] = ((int64_t)exp_seq[0]*(int64_t)exp_rates[0]) >> 16;
+                ramps[0].step = (exp_seq[0] - ramps[0].value) >> 3;
+            }
+
+            if (ramps[1].step != 0) {
+                exp_seq[1] = ((int64_t)exp_seq[1]*(int64_t)exp_rates[1]) >> 16;
+                ramps[1].step = (exp_seq[1] - ramps[1].value) >> 3;
+            }
+
+            if (ramps[0].step == 0 && ramps[1].step == 0) {
+                int16_t l_vol = ramp_step(&ramps[0]);
+                int16_t r_vol = ramp_step(&ramps[1]);
+                int16_t g0 = clamp_s16((l_vol * dry + 0x4000) >> 15);
+                int16_t g1 = clamp_s16((r_vol * dry + 0x4000) >> 15);
+                int16_t g2 = clamp_s16((l_vol * wet + 0x4000) >> 15);
+                int16_t g3 = clamp_s16((r_vol * wet + 0x4000) >> 15);
+
+                envmix_block8_const_neon(in + ptr, dl + ptr, dr + ptr,
+                                         wl + ptr, wr + ptr, aux,
+                                         g0, g1, g2, g3);
+            } else {
+                envmix_block8_ramp_neon(in + ptr, dl + ptr, dr + ptr,
+                                        wl + ptr, wr + ptr, aux,
+                                        dry, wet, ramps);
+            }
+            ptr += 8;
+        }
+    } else
+#endif
     for (y = 0; y < count; y += 16) {
 
         if (ramps[0].step != 0)
@@ -404,7 +621,33 @@ void alist_envmix_ge(
     }
 
     count >>= 1;
-    for (k = 0; k < count; ++k) {
+    k = 0;
+#ifdef M64P_RSP_HLE_NEON
+    if (envmix_ptrs_safe8(in, dl, dr, wl, wr, aux)) {
+        while (k + 8 <= count && (ramps[0].step != 0 || ramps[1].step != 0)) {
+            envmix_block8_ramp_neon(in + k, dl + k, dr + k,
+                                    wl + k, wr + k, aux,
+                                    dry, wet, ramps);
+            k += 8;
+        }
+
+        if (k + 8 <= count && ramps[0].step == 0 && ramps[1].step == 0) {
+            int16_t l_vol = ramp_step(&ramps[0]);
+            int16_t r_vol = ramp_step(&ramps[1]);
+            int16_t g0 = clamp_s16((l_vol * dry + 0x4000) >> 15);
+            int16_t g1 = clamp_s16((r_vol * dry + 0x4000) >> 15);
+            int16_t g2 = clamp_s16((l_vol * wet + 0x4000) >> 15);
+            int16_t g3 = clamp_s16((r_vol * wet + 0x4000) >> 15);
+
+            for (; k + 8 <= count; k += 8) {
+                envmix_block8_const_neon(in + k, dl + k, dr + k,
+                                         wl + k, wr + k, aux,
+                                         g0, g1, g2, g3);
+            }
+        }
+    }
+#endif
+    for (; k < count; ++k) {
         int16_t  gains[4];
         int16_t* buffers[4];
         int16_t l_vol = ramp_step(&ramps[0]);
@@ -479,7 +722,33 @@ void alist_envmix_lin(
     }
 
     count >>= 1;
-    for(k = 0; k < count; ++k) {
+    k = 0;
+#ifdef M64P_RSP_HLE_NEON
+    if (envmix_ptrs_safe8(in, dl, dr, wl, wr, true)) {
+        while (k + 8 <= count && (ramps[0].step != 0 || ramps[1].step != 0)) {
+            envmix_block8_ramp_neon(in + k, dl + k, dr + k,
+                                    wl + k, wr + k, true,
+                                    dry, wet, ramps);
+            k += 8;
+        }
+
+        if (k + 8 <= count && ramps[0].step == 0 && ramps[1].step == 0) {
+            int16_t l_vol = ramp_step(&ramps[0]);
+            int16_t r_vol = ramp_step(&ramps[1]);
+            int16_t g0 = clamp_s16((l_vol * dry + 0x4000) >> 15);
+            int16_t g1 = clamp_s16((r_vol * dry + 0x4000) >> 15);
+            int16_t g2 = clamp_s16((l_vol * wet + 0x4000) >> 15);
+            int16_t g3 = clamp_s16((r_vol * wet + 0x4000) >> 15);
+
+            for (; k + 8 <= count; k += 8) {
+                envmix_block8_const_neon(in + k, dl + k, dr + k,
+                                         wl + k, wr + k, true,
+                                         g0, g1, g2, g3);
+            }
+        }
+    }
+#endif
+    for(; k < count; ++k) {
         int16_t  gains[4];
         int16_t* buffers[4];
         int16_t l_vol = ramp_step(&ramps[0]);
@@ -534,6 +803,51 @@ void alist_envmix_nead(
     if (swap_wet_LR)
         swap(&wl, &wr);
 
+#ifdef M64P_RSP_HLE_NEON
+    if (envmix_ptrs_safe8(in, dl, dr, wl, wr, true)) {
+        const int16x8_t vxor0 = vdupq_n_s16(xors[0]);
+        const int16x8_t vxor1 = vdupq_n_s16(xors[1]);
+        const int16x8_t vxor2 = vdupq_n_s16(xors[2]);
+        const int16x8_t vxor3 = vdupq_n_s16(xors[3]);
+
+        while (count != 0) {
+            int32_t e0 = (int32_t)env_values[0];
+            int32_t e1 = (int32_t)env_values[1];
+            int32_t e2 = (int32_t)env_values[2];
+
+            int16x8_t vin = vld1q_s16(in);
+            int32x4_t in_lo = vmovl_s16(vget_low_s16(vin));
+            int32x4_t in_hi = vmovl_s16(vget_high_s16(vin));
+
+            int16x8_t vl = veorq_s16(vcombine_s16(vshrn_n_s32(vmulq_n_s32(in_lo, e0), 16),
+                                                  vshrn_n_s32(vmulq_n_s32(in_hi, e0), 16)), vxor0);
+            int16x8_t vr = veorq_s16(vcombine_s16(vshrn_n_s32(vmulq_n_s32(in_lo, e1), 16),
+                                                  vshrn_n_s32(vmulq_n_s32(in_hi, e1), 16)), vxor1);
+            int16x8_t vl2 = veorq_s16(vcombine_s16(vshrn_n_s32(vmulq_n_s32(vmovl_s16(vget_low_s16(vl)), e2), 16),
+                                                   vshrn_n_s32(vmulq_n_s32(vmovl_s16(vget_high_s16(vl)), e2), 16)), vxor2);
+            int16x8_t vr2 = veorq_s16(vcombine_s16(vshrn_n_s32(vmulq_n_s32(vmovl_s16(vget_low_s16(vr)), e2), 16),
+                                                   vshrn_n_s32(vmulq_n_s32(vmovl_s16(vget_high_s16(vr)), e2), 16)), vxor3);
+
+            vst1q_s16(dl, vqaddq_s16(vld1q_s16(dl), vl));
+            vst1q_s16(dr, vqaddq_s16(vld1q_s16(dr), vr));
+            vst1q_s16(wl, vqaddq_s16(vld1q_s16(wl), vl2));
+            vst1q_s16(wr, vqaddq_s16(vld1q_s16(wr), vr2));
+
+            env_values[0] += env_steps[0];
+            env_values[1] += env_steps[1];
+            env_values[2] += env_steps[2];
+
+            dl += 8;
+            dr += 8;
+            wl += 8;
+            wr += 8;
+            in += 8;
+            count -= 8;
+        }
+        return;
+    }
+#endif
+
     while (count != 0) {
         size_t i;
         for(i = 0; i < 8; ++i) {
@@ -569,6 +883,19 @@ void alist_mix(struct hle_t* hle, uint16_t dmemo, uint16_t dmemi, uint16_t count
 
     count >>= 1;
 
+#ifdef M64P_RSP_HLE_NEON
+    if (gain != INT16_MIN && !(dst > src && (size_t)(dst - src) < 8)) {
+        while (count >= 8) {
+            int16x8_t vsrc = vld1q_s16(src);
+            int16x8_t vdst = vld1q_s16(dst);
+            vst1q_s16(dst, vqaddq_s16(vdst, vqdmulhq_n_s16(vsrc, gain)));
+            dst += 8;
+            src += 8;
+            count -= 8;
+        }
+    }
+#endif
+
     while(count != 0) {
         sample_mix(dst, *src, gain);
 
@@ -584,6 +911,20 @@ void alist_multQ44(struct hle_t* hle, uint16_t dmem, uint16_t count, int8_t gain
 
     count >>= 1;
 
+#ifdef M64P_RSP_HLE_NEON
+    {
+        int16_t g16 = (int16_t)gain;
+        while (count >= 8) {
+            int16x8_t v = vld1q_s16(dst);
+            int32x4_t lo = vmull_n_s16(vget_low_s16(v), g16);
+            int32x4_t hi = vmull_n_s16(vget_high_s16(v), g16);
+            vst1q_s16(dst, vcombine_s16(vqshrn_n_s32(lo, 4), vqshrn_n_s32(hi, 4)));
+            dst += 8;
+            count -= 8;
+        }
+    }
+#endif
+
     while(count != 0) {
         *dst = clamp_s16(*dst * gain >> 4);
 
@@ -598,6 +939,17 @@ void alist_add(struct hle_t* hle, uint16_t dmemo, uint16_t dmemi, uint16_t count
     const int16_t *src = (int16_t*)(hle->alist_buffer + dmemi);
 
     count >>= 1;
+
+#ifdef M64P_RSP_HLE_NEON
+    if (!(dst > src && (size_t)(dst - src) < 8)) {
+        while (count >= 8) {
+            vst1q_s16(dst, vqaddq_s16(vld1q_s16(dst), vld1q_s16(src)));
+            dst += 8;
+            src += 8;
+            count -= 8;
+        }
+    }
+#endif
 
     while(count != 0) {
         *dst = clamp_s16(*dst + *src);
@@ -663,6 +1015,70 @@ void alist_resample(
     else
         alist_resample_load(hle, address, ipos, &pitch_accu);
 
+#ifdef M64P_RSP_HLE_NEON
+    if (count >= 4 && ipos < 0x800 && (opos & 1) == 0 &&
+        (uint32_t)opos + count <= 0x800) {
+        uint64_t total_adv = (uint64_t)(count - 1) * (uint64_t)pitch + (uint64_t)(pitch_accu & 0xffff);
+        uint64_t max_ipos = (uint64_t)ipos + (total_adv >> 16) + 3;
+
+        if (max_ipos < 0x800 &&
+            ((uint32_t)opos + count <= (uint32_t)ipos || (uint32_t)opos > (uint32_t)max_ipos)) {
+            uint32_t in_base = (uint32_t)ipos & ~1u;
+            uint32_t pos = ((uint32_t)ipos << 16) | (pitch_accu & 0xffff);
+            int16_t *out_dst = (int16_t*)hle->alist_buffer + opos;
+#ifndef M64P_BIG_ENDIAN
+            uint32_t in_end  = ((uint32_t)max_ipos + 2u) & ~1u;
+            uint32_t in_len  = in_end - in_base;
+            int16_t linear_in[0x800];
+            const int16_t *src_s16 = (const int16_t*)hle->alist_buffer + in_base;
+            uint32_t idx = 0;
+
+            while (idx + 8 <= in_len) {
+                vst1q_s16(linear_in + idx, vrev32q_s16(vld1q_s16(src_s16 + idx)));
+                idx += 8;
+            }
+            for (; idx < in_len; ++idx)
+                linear_in[idx] = src_s16[idx ^ S];
+            const int16_t *in_base_ptr = linear_in;
+#else
+            const int16_t *in_base_ptr = (const int16_t*)hle->alist_buffer + in_base;
+#endif
+
+            while (count >= 4) {
+                uint32_t p0 = pos; pos += pitch;
+                uint32_t p1 = pos; pos += pitch;
+                uint32_t p2 = pos; pos += pitch;
+                uint32_t p3 = pos; pos += pitch;
+
+                int32x4_t d0 = vmull_s16(vld1_s16(in_base_ptr + ((p0 >> 16) - in_base)),
+                                         vld1_s16(RESAMPLE_LUT + ((p0 & 0xfc00u) >> 8)));
+                int32x4_t d1 = vmull_s16(vld1_s16(in_base_ptr + ((p1 >> 16) - in_base)),
+                                         vld1_s16(RESAMPLE_LUT + ((p1 & 0xfc00u) >> 8)));
+                int32x4_t d2 = vmull_s16(vld1_s16(in_base_ptr + ((p2 >> 16) - in_base)),
+                                         vld1_s16(RESAMPLE_LUT + ((p2 & 0xfc00u) >> 8)));
+                int32x4_t d3 = vmull_s16(vld1_s16(in_base_ptr + ((p3 >> 16) - in_base)),
+                                         vld1_s16(RESAMPLE_LUT + ((p3 & 0xfc00u) >> 8)));
+
+                int32x4_t s01 = neon_vpaddq_s32(d0, d1);
+                int32x4_t s23 = neon_vpaddq_s32(d2, d3);
+                int32x4_t sums = neon_vpaddq_s32(s01, s23);
+                int16x4_t out4 = vqshrn_n_s32(sums, 15);
+#ifdef M64P_BIG_ENDIAN
+                vst1_s16(out_dst, out4);
+#else
+                vst1_s16(out_dst, vrev32_s16(out4));
+#endif
+                out_dst += 4;
+                opos += 4;
+                count -= 4;
+            }
+
+            ipos = (uint16_t)(pos >> 16);
+            pitch_accu = pos & 0xffff;
+        }
+    }
+#endif
+
     while (count != 0) {
         const int16_t* lut = RESAMPLE_LUT + ((pitch_accu & 0xfc00) >> 8);
 
@@ -704,14 +1120,40 @@ void alist_resample_zoh(
     }
 }
 
-typedef unsigned int (*adpcm_predict_frame_t)(struct hle_t* hle,
-                                              int16_t* dst, uint16_t dmemi, unsigned char scale);
-
 static unsigned int adpcm_predict_frame_4bits(struct hle_t* hle,
                                               int16_t* dst, uint16_t dmemi, unsigned char scale)
 {
-    unsigned int i;
     unsigned int rshift = (scale < 12) ? 12 - scale : 0;
+
+#ifdef M64P_RSP_HLE_NEON
+    uint8x8_t bytes;
+#ifndef M64P_BIG_ENDIAN
+    if ((dmemi & 0xfff) <= 0xff0) {
+        uint8_t tmp[16];
+        vst1q_u8(tmp, vrev32q_u8(vld1q_u8(hle->alist_buffer + (dmemi & 0xffc))));
+        bytes = vld1_u8(tmp + (dmemi & 3));
+    } else
+#endif
+    {
+        uint8_t raw[8];
+        unsigned int i;
+        for (i = 0; i < 8; ++i)
+            raw[i] = *alist_u8(hle, (uint16_t)(dmemi + i));
+        bytes = vld1_u8(raw);
+    }
+
+    {
+        uint8x8_t hi_nib = vand_u8(bytes, vdup_n_u8(0xf0));
+        uint8x8_t lo_nib = vshl_n_u8(bytes, 4);
+        uint8x8x2_t zipped = vzip_u8(hi_nib, lo_nib);
+        int16x8_t vshift = vdupq_n_s16(-(int16_t)rshift);
+        int16x8_t s0 = vshlq_s16(vreinterpretq_s16_u16(vshll_n_u8(zipped.val[0], 8)), vshift);
+        int16x8_t s1 = vshlq_s16(vreinterpretq_s16_u16(vshll_n_u8(zipped.val[1], 8)), vshift);
+        vst1q_s16(dst, s0);
+        vst1q_s16(dst + 8, s1);
+    }
+#else
+    unsigned int i;
 
     for(i = 0; i < 8; ++i) {
         uint8_t byte = *alist_u8(hle, dmemi++);
@@ -719,6 +1161,7 @@ static unsigned int adpcm_predict_frame_4bits(struct hle_t* hle,
         *(dst++) = adpcm_predict_sample(byte, 0xf0,  8, rshift);
         *(dst++) = adpcm_predict_sample(byte, 0x0f, 12, rshift);
     }
+#endif
 
     return 8;
 }
@@ -741,6 +1184,24 @@ static unsigned int adpcm_predict_frame_2bits(struct hle_t* hle,
     return 4;
 }
 
+static inline uint16_t adpcm_store_frame16(struct hle_t* hle, uint16_t dmemo, const int16_t* frame)
+{
+#if defined(M64P_RSP_HLE_NEON) && !defined(M64P_BIG_ENDIAN)
+    if ((dmemo & 3) == 0 && (dmemo & 0xfff) <= 0xfe0) {
+        int16_t* out = (int16_t*)(hle->alist_buffer + (dmemo & 0xfff));
+        vst1q_s16(out,     vrev32q_s16(vld1q_s16(frame)));
+        vst1q_s16(out + 8, vrev32q_s16(vld1q_s16(frame + 8)));
+        return (uint16_t)(dmemo + 32);
+    }
+#endif
+    {
+        size_t i;
+        for (i = 0; i < 16; ++i, dmemo += 2)
+            *alist_s16(hle, dmemo) = frame[i];
+        return dmemo;
+    }
+}
+
 void alist_adpcm(
         struct hle_t* hle,
         bool init,
@@ -754,11 +1215,6 @@ void alist_adpcm(
         uint32_t last_frame_address)
 {
     int16_t last_frame[16];
-    size_t i;
-
-    adpcm_predict_frame_t predict_frame = (two_bit_per_sample)
-        ? adpcm_predict_frame_2bits
-        : adpcm_predict_frame_4bits;
 
     assert((count & 0x1f) == 0);
 
@@ -767,52 +1223,57 @@ void alist_adpcm(
     else
         dram_load_u16(hle, (uint16_t*)last_frame, (loop) ? loop_address : last_frame_address, 16);
 
-    for(i = 0; i < 16; ++i, dmemo += 2)
-        *alist_s16(hle, dmemo) = last_frame[i];
+    dmemo = adpcm_store_frame16(hle, dmemo, last_frame);
 
-    while (count != 0) {
-        int16_t frame[16];
-        uint8_t code = *alist_u8(hle, dmemi++);
-        unsigned char scale = (code & 0xf0) >> 4;
-        const int16_t* const cb_entry = codebook + ((code & 0xf) << 4);
+    if (two_bit_per_sample) {
+        while (count != 0) {
+            int16_t frame[16];
+            uint8_t code = *alist_u8(hle, dmemi++);
+            unsigned char scale = (code & 0xf0) >> 4;
+            const int16_t* const cb_entry = codebook + ((code & 0xf) << 4);
 
-        dmemi += predict_frame(hle, frame, dmemi, scale);
+            dmemi += adpcm_predict_frame_2bits(hle, frame, dmemi, scale);
 
-        adpcm_compute_residuals(last_frame    , frame    , cb_entry, last_frame + 14, 8);
-        adpcm_compute_residuals(last_frame + 8, frame + 8, cb_entry, last_frame + 6 , 8);
+            adpcm_compute_residuals(last_frame    , frame    , cb_entry, last_frame + 14, 8);
+            adpcm_compute_residuals(last_frame + 8, frame + 8, cb_entry, last_frame + 6 , 8);
 
-        for(i = 0; i < 16; ++i, dmemo += 2)
-            *alist_s16(hle, dmemo) = last_frame[i];
+            dmemo = adpcm_store_frame16(hle, dmemo, last_frame);
+            count -= 32;
+        }
+    } else {
+        while (count != 0) {
+            int16_t frame[16];
+            uint8_t code = *alist_u8(hle, dmemi++);
+            unsigned char scale = (code & 0xf0) >> 4;
+            const int16_t* const cb_entry = codebook + ((code & 0xf) << 4);
 
-        count -= 32;
+            dmemi += adpcm_predict_frame_4bits(hle, frame, dmemi, scale);
+
+            adpcm_compute_residuals(last_frame    , frame    , cb_entry, last_frame + 14, 8);
+            adpcm_compute_residuals(last_frame + 8, frame + 8, cb_entry, last_frame + 6 , 8);
+
+            dmemo = adpcm_store_frame16(hle, dmemo, last_frame);
+            count -= 32;
+        }
     }
 
     dram_store_u16(hle, (uint16_t*)last_frame, last_frame_address, 16);
 }
 
 
-void alist_filter(
+static void alist_filter_scalar(
         struct hle_t* hle,
         uint16_t dmem,
         uint16_t count,
         uint32_t address,
-        const uint32_t* lut_address)
+        const int16_t* lutt6)
 {
     int x;
     int16_t outbuff[0x3c0];
     int16_t *outp = outbuff;
 
-    int16_t* const lutt6 = (int16_t*)(hle->dram + lut_address[0]);
-    int16_t* const lutt5 = (int16_t*)(hle->dram + lut_address[1]);
-
     int16_t* in1 = (int16_t*)(hle->dram + address);
     int16_t* in2 = (int16_t*)(hle->alist_buffer + dmem);
-
-
-    for (x = 0; x < 8; ++x) {
-        int32_t v = (lutt5[x] + lutt6[x]) >> 1;
-        lutt5[x] = lutt6[x] = v;
-    }
 
     for (x = 0; x < count; x += 16) {
         int32_t v[8];
@@ -906,6 +1367,86 @@ void alist_filter(
     memcpy(hle->alist_buffer + dmem, outbuff, count);
 }
 
+void alist_filter(
+        struct hle_t* hle,
+        uint16_t dmem,
+        uint16_t count,
+        uint32_t address,
+        const uint32_t* lut_address)
+{
+    int16_t* const lutt6 = (int16_t*)(hle->dram + lut_address[0]);
+    int16_t* const lutt5 = (int16_t*)(hle->dram + lut_address[1]);
+
+#ifdef M64P_RSP_HLE_NEON
+    {
+        int16x8_t vavg = vhaddq_s16(vld1q_s16(lutt5), vld1q_s16(lutt6));
+        vst1q_s16(lutt5, vavg);
+        vst1q_s16(lutt6, vavg);
+    }
+
+    if (count > 0 && (count & 15) == 0) {
+        const int16_t c0 = lutt6[6], c1 = lutt6[7], c2 = lutt6[4], c3 = lutt6[5];
+        const int16_t c4 = lutt6[2], c5 = lutt6[3], c6 = lutt6[0], c7 = lutt6[1];
+        int16_t* in2 = (int16_t*)(hle->alist_buffer + dmem);
+        int16x8_t last_raw = vld1q_s16((const int16_t*)(hle->dram + address));
+        int16x8_t prev = vrev32q_s16(last_raw);
+        int x;
+
+        for (x = 0; x < count; x += 16) {
+            int16x8_t raw_curr = vld1q_s16(in2);
+            int16x8_t curr = vrev32q_s16(raw_curr);
+            int16x8_t w0 = vextq_s16(prev, curr, 1);
+            int16x8_t w1 = vextq_s16(prev, curr, 2);
+            int16x8_t w2 = vextq_s16(prev, curr, 3);
+            int16x8_t w3 = vextq_s16(prev, curr, 4);
+            int16x8_t w4 = vextq_s16(prev, curr, 5);
+            int16x8_t w5 = vextq_s16(prev, curr, 6);
+            int16x8_t w6 = vextq_s16(prev, curr, 7);
+
+            int32x4_t acc_lo = vmull_n_s16(vget_low_s16(w0), c0);
+            int32x4_t acc_hi = vmull_n_s16(vget_high_s16(w0), c0);
+            acc_lo = vmlal_n_s16(acc_lo, vget_low_s16(w1), c1);
+            acc_hi = vmlal_n_s16(acc_hi, vget_high_s16(w1), c1);
+            acc_lo = vmlal_n_s16(acc_lo, vget_low_s16(w2), c2);
+            acc_hi = vmlal_n_s16(acc_hi, vget_high_s16(w2), c2);
+            acc_lo = vmlal_n_s16(acc_lo, vget_low_s16(w3), c3);
+            acc_hi = vmlal_n_s16(acc_hi, vget_high_s16(w3), c3);
+            acc_lo = vmlal_n_s16(acc_lo, vget_low_s16(w4), c4);
+            acc_hi = vmlal_n_s16(acc_hi, vget_high_s16(w4), c4);
+            acc_lo = vmlal_n_s16(acc_lo, vget_low_s16(w5), c5);
+            acc_hi = vmlal_n_s16(acc_hi, vget_high_s16(w5), c5);
+            acc_lo = vmlal_n_s16(acc_lo, vget_low_s16(w6), c6);
+            acc_hi = vmlal_n_s16(acc_hi, vget_high_s16(w6), c6);
+            acc_lo = vmlal_n_s16(acc_lo, vget_low_s16(curr), c7);
+            acc_hi = vmlal_n_s16(acc_hi, vget_high_s16(curr), c7);
+
+            {
+                int16x8_t out = vcombine_s16(vrshrn_n_s32(acc_lo, 15),
+                                             vrshrn_n_s32(acc_hi, 15));
+                vst1q_s16(in2, vrev32q_s16(out));
+            }
+
+            prev = curr;
+            last_raw = raw_curr;
+            in2 += 8;
+        }
+
+        vst1q_s16((int16_t*)(hle->dram + address), last_raw);
+        return;
+    }
+#else
+    {
+        int x;
+        for (x = 0; x < 8; ++x) {
+            int32_t v = (lutt5[x] + lutt6[x]) >> 1;
+            lutt5[x] = lutt6[x] = v;
+        }
+    }
+#endif
+
+    alist_filter_scalar(hle, dmem, count, address, lutt6);
+}
+
 void alist_polef(
         struct hle_t* hle,
         bool init,
@@ -941,6 +1482,80 @@ void alist_polef(
         h2[i] = (((int32_t)h2[i] * gain) >> 14);
     }
 
+#ifdef M64P_RSP_HLE_NEON
+    {
+        const int32_t gain32 = (int32_t)gain;
+        const int16x8_t vh1 = vld1q_s16(h1);
+        const int16x8_t vh2_before = vld1q_s16(h2_before);
+        const int16x8_t vh2 = vld1q_s16(h2);
+        const int16x8_t zero = vdupq_n_s16(0);
+        const int16x4_t z4 = vget_low_s16(zero);
+        const int16x4_t vh2_lo = vget_low_s16(vh2);
+        const int16x8_t s1 = vextq_s16(zero, vh2, 7);
+        const int16x8_t s2 = vextq_s16(zero, vh2, 6);
+        const int16x8_t s3 = vextq_s16(zero, vh2, 5);
+        const int16x4_t s5_hi = vext_s16(z4, vh2_lo, 3);
+        const int16x4_t s6_hi = vext_s16(z4, vh2_lo, 2);
+        const int16x4_t s7_hi = vext_s16(z4, vh2_lo, 1);
+
+        do {
+            int16x8_t vsrc;
+#ifndef M64P_BIG_ENDIAN
+            if ((dmemi & 3) == 0 && (dmemi & 0xfff) <= 0xff0) {
+                vsrc = vrev32q_s16(vld1q_s16((const int16_t*)(hle->alist_buffer + (dmemi & 0xfff))));
+                dmemi += 16;
+            } else
+#endif
+            {
+                int16_t frame[8];
+                for (i = 0; i < 8; ++i, dmemi += 2)
+                    frame[i] = *alist_s16(hle, dmemi);
+                vsrc = vld1q_s16(frame);
+            }
+
+            {
+                int16x4_t vsrc_lo = vget_low_s16(vsrc);
+                int16x4_t vsrc_hi = vget_high_s16(vsrc);
+                int32x4_t accu_lo = vmulq_n_s32(vmovl_s16(vsrc_lo), gain32);
+                int32x4_t accu_hi = vmulq_n_s32(vmovl_s16(vsrc_hi), gain32);
+                int16x8_t res;
+
+                accu_lo = vmlal_n_s16(accu_lo, vget_low_s16(vh1), l1);
+                accu_hi = vmlal_n_s16(accu_hi, vget_high_s16(vh1), l1);
+
+                accu_lo = vmlal_n_s16(accu_lo, vget_low_s16(vh2_before), l2);
+                accu_hi = vmlal_n_s16(accu_hi, vget_high_s16(vh2_before), l2);
+
+                accu_lo = vmlal_lane_s16(accu_lo, vget_low_s16(s1), vsrc_lo, 0);
+                accu_hi = vmlal_lane_s16(accu_hi, vget_high_s16(s1), vsrc_lo, 0);
+
+                accu_lo = vmlal_lane_s16(accu_lo, vget_low_s16(s2), vsrc_lo, 1);
+                accu_hi = vmlal_lane_s16(accu_hi, vget_high_s16(s2), vsrc_lo, 1);
+
+                accu_lo = vmlal_lane_s16(accu_lo, vget_low_s16(s3), vsrc_lo, 2);
+                accu_hi = vmlal_lane_s16(accu_hi, vget_high_s16(s3), vsrc_lo, 2);
+
+                accu_hi = vmlal_lane_s16(accu_hi, vh2_lo, vsrc_lo, 3);
+                accu_hi = vmlal_lane_s16(accu_hi, s5_hi,  vsrc_hi, 0);
+                accu_hi = vmlal_lane_s16(accu_hi, s6_hi,  vsrc_hi, 1);
+                accu_hi = vmlal_lane_s16(accu_hi, s7_hi,  vsrc_hi, 2);
+
+                res = vcombine_s16(vqshrn_n_s32(accu_lo, 14),
+                                   vqshrn_n_s32(accu_hi, 14));
+                l1 = vgetq_lane_s16(res, 6);
+                l2 = vgetq_lane_s16(res, 7);
+#ifdef M64P_BIG_ENDIAN
+                vst1q_s16(dst, res);
+#else
+                vst1q_s16(dst, vrev32q_s16(res));
+#endif
+            }
+
+            dst += 8;
+            count -= 16;
+        } while (count != 0);
+    }
+#else
     do
     {
         int16_t frame[8];
@@ -960,6 +1575,7 @@ void alist_polef(
         dst += 8;
         count -= 16;
     } while (count != 0);
+#endif
 
     dram_store_u32(hle, (uint32_t*)(dst - 4), address, 2);
 }

@@ -27,6 +27,7 @@
 #include "arithmetics.h"
 #include "hle_internal.h"
 #include "memory.h"
+#include "neon_helpers.h"
 
 static void InnerLoop(struct hle_t* hle,
                       uint32_t outPtr, uint32_t inPtr,
@@ -582,6 +583,137 @@ static void InnerLoop(struct hle_t* hle,
     addptr = t6 & 0xFFE0;
 
     offset = 0x10 - (t4 >> 1);
+#ifdef M64P_RSP_HLE_NEON
+    for (x = 0; x < 8; x++) {
+        const int16_t *base = (const int16_t *)(hle->mp3_buffer + addptr);
+        const int16_t *lut = (const int16_t *)&DeWindowLUT[offset];
+        /* DeWindowLUT values are in [-27955, 32767] (never -32768),
+         * so vqrdmulhq_s16 is 100% bit-exact with (a * b + 0x4000) >> 15. */
+        int16x8_t p2 = vqrdmulhq_s16(vld1q_s16(base + 0x00), vld1q_s16(lut + 0x00));
+        int16x8_t p4 = vqrdmulhq_s16(vld1q_s16(base + 0x08), vld1q_s16(lut + 0x08));
+        int16x8_t p6 = vqrdmulhq_s16(vld1q_s16(base + 0x10), vld1q_s16(lut + 0x20));
+        int16x8_t p8 = vqrdmulhq_s16(vld1q_s16(base + 0x18), vld1q_s16(lut + 0x28));
+        int32_t v0  = clamp_s16(neon_hadd_s32(vpadalq_s16(vpaddlq_s16(p2), p4)));
+        int32_t v18 = clamp_s16(neon_hadd_s32(vpadalq_s16(vpaddlq_s16(p6), p8)));
+
+        *(int16_t *)(hle->mp3_buffer + (outPtr ^ S16)) = (int16_t)v0;
+        *(int16_t *)(hle->mp3_buffer + ((outPtr + 2) ^ S16)) = (int16_t)v18;
+        outPtr += 4;
+        addptr += 0x40;
+        offset += 0x40;
+    }
+
+    offset = 0x10 - (t4 >> 1) + 8 * 0x40;
+    {
+        const int16_t *base = (const int16_t *)(hle->mp3_buffer + addptr);
+        const int16_t *lut = (const int16_t *)&DeWindowLUT[offset];
+        int16x4x2_t d0 = vld2_s16(base + 0x00);
+        int16x4x2_t d1 = vld2_s16(base + 0x08);
+        int16x4x2_t w0 = vld2_s16(lut + 0x00);
+        int16x4x2_t w1 = vld2_s16(lut + 0x08);
+
+        mult6 = *(int32_t *)(hle->mp3_buffer + 0xCE8);
+        mult4 = *(int32_t *)(hle->mp3_buffer + 0xCEC);
+        if (t4 & 0x2) {
+            int16x4_t q0 = vqrdmulh_s16(d0.val[0], w0.val[0]);
+            int16x4_t q1 = vqrdmulh_s16(d1.val[0], w1.val[0]);
+            v2 = neon_hadd_s32(vaddl_s16(q0, q1));
+            v2 = clamp_s16((int32_t)(((int64_t)v2 * (int64_t)mult6) >> 0x10));
+            *(int16_t *)(hle->mp3_buffer + (outPtr ^ S16)) = (int16_t)v2;
+        } else {
+            int16x4_t q0 = vqrdmulh_s16(d0.val[1], w0.val[1]);
+            int16x4_t q1 = vqrdmulh_s16(d1.val[1], w1.val[1]);
+            v4 = neon_hadd_s32(vaddl_s16(q0, q1));
+            v4 = clamp_s16((int32_t)(((int64_t)v4 * (int64_t)mult6) >> 0x10));
+            *(int16_t *)(hle->mp3_buffer + (outPtr ^ S16)) = (int16_t)v4;
+            mult4 = mult6;
+        }
+        addptr -= 0x40;
+    }
+
+    for (x = 0; x < 8; x++) {
+        const int16_t *base = (const int16_t *)(hle->mp3_buffer + addptr);
+        const int16_t *lut = (const int16_t *)&DeWindowLUT[0x22F - (t4 >> 1) + x * 0x40];
+
+        int16x4x2_t d2 = vld2_s16(base + 0x10);
+        int16x4x2_t w2 = vld2_s16(lut + 0x00);
+        int16x4x2_t d4 = vld2_s16(base + 0x18);
+        int16x4x2_t w4 = vld2_s16(lut + 0x08);
+        int16x4x2_t d6 = vld2_s16(base + 0x00);
+        int16x4x2_t w6 = vld2_s16(lut + 0x20);
+        int16x4x2_t d8 = vld2_s16(base + 0x08);
+        int16x4x2_t w8 = vld2_s16(lut + 0x28);
+
+        int32x4_t s2 = vsubl_s16(vqrdmulh_s16(d2.val[0], w2.val[0]),
+                                 vqrdmulh_s16(d2.val[1], w2.val[1]));
+        int32x4_t s4 = vsubl_s16(vqrdmulh_s16(d4.val[0], w4.val[0]),
+                                 vqrdmulh_s16(d4.val[1], w4.val[1]));
+        int32x4_t s6 = vsubl_s16(vqrdmulh_s16(d6.val[0], w6.val[0]),
+                                 vqrdmulh_s16(d6.val[1], w6.val[1]));
+        int32x4_t s8 = vsubl_s16(vqrdmulh_s16(d8.val[0], w8.val[0]),
+                                 vqrdmulh_s16(d8.val[1], w8.val[1]));
+
+        int32_t v0  = clamp_s16(neon_hadd_s32(vaddq_s32(s2, s4)));
+        int32_t v18 = clamp_s16(neon_hadd_s32(vaddq_s32(s6, s8)));
+
+        *(int16_t *)(hle->mp3_buffer + ((outPtr + 2) ^ S16)) = (int16_t)v0;
+        *(int16_t *)(hle->mp3_buffer + ((outPtr + 4) ^ S16)) = (int16_t)v18;
+        outPtr += 4;
+        addptr -= 0x40;
+    }
+
+    tmp = outPtr;
+    hi0 = (int)mult6 >> 0x10;
+    hi1 = (int)mult4 >> 0x10;
+    {
+        int16_t g0 = (int16_t)hi0;
+        int16_t g1 = (int16_t)hi1;
+        int16_t *p0 = (int16_t *)(hle->mp3_buffer + tmp - 0x40);
+        int16_t *p1 = (int16_t *)(hle->mp3_buffer + tmp - 0x30);
+        int16x8_t va = vld1q_s16(p0);
+        int16x8_t vb = vld1q_s16(p1);
+
+        vst1q_s16(p0, vcombine_s16(vqmovn_s32(vmull_n_s16(vget_low_s16(va), g0)),
+                                   vqmovn_s32(vmull_n_s16(vget_high_s16(va), g0))));
+        vst1q_s16(p1, vcombine_s16(vqmovn_s32(vmull_n_s16(vget_low_s16(vb), g0)),
+                                   vqmovn_s32(vmull_n_s16(vget_high_s16(vb), g0))));
+#ifdef M64P_BIG_ENDIAN
+        {
+            int16_t *p2 = (int16_t *)(hle->mp3_buffer + tmp - 0x1E);
+            int16_t *p3 = (int16_t *)(hle->mp3_buffer + tmp - 0x0E);
+            int16x8_t vc = vld1q_s16(p2);
+            int16x8_t vd = vld1q_s16(p3);
+            vst1q_s16(p2, vcombine_s16(vqmovn_s32(vmull_n_s16(vget_low_s16(vc), g1)),
+                                       vqmovn_s32(vmull_n_s16(vget_high_s16(vc), g1))));
+            vst1q_s16(p3, vcombine_s16(vqmovn_s32(vmull_n_s16(vget_low_s16(vd), g1)),
+                                       vqmovn_s32(vmull_n_s16(vget_high_s16(vd), g1))));
+        }
+#else
+        {
+            int16_t *p2 = (int16_t *)(hle->mp3_buffer + tmp - 0x1C);
+            int16_t *p3 = (int16_t *)(hle->mp3_buffer + tmp - 0x0C);
+            int16x8_t vc = vld1q_s16(p2);
+            int16x4_t vd = vld1_s16(p3);
+            int16_t *s0 = (int16_t *)(hle->mp3_buffer + tmp - 0x20);
+            int16_t *s1 = (int16_t *)(hle->mp3_buffer + tmp - 0x04);
+            int16_t *s2 = (int16_t *)(hle->mp3_buffer + tmp - 0x02);
+            int16_t *s3 = (int16_t *)(hle->mp3_buffer + tmp + 0x02);
+
+            vst1q_s16(p2, vcombine_s16(vqmovn_s32(vmull_n_s16(vget_low_s16(vc), g1)),
+                                       vqmovn_s32(vmull_n_s16(vget_high_s16(vc), g1))));
+            vst1_s16(p3, vqmovn_s32(vmull_n_s16(vd, g1)));
+
+            *s0 = clamp_s16(*s0 * hi1);
+            *s1 = clamp_s16(*s1 * hi1);
+            *s2 = clamp_s16(*s2 * hi1);
+            *s3 = clamp_s16(*s3 * hi1);
+        }
+#endif
+    }
+    (void)v6;
+    (void)v8;
+    (void)vt;
+#else
     for (x = 0; x < 8; x++) {
         int32_t v0;
         int32_t v18;
@@ -680,5 +812,6 @@ static void InnerLoop(struct hle_t* hle,
 
         tmp += 2;
     }
+#endif
 }
 

@@ -32,6 +32,7 @@
 #include "hle_external.h"
 #include "hle_internal.h"
 #include "memory.h"
+#include "neon_helpers.h"
 #include "ucodes.h"
 
 #define min(a,b) (((a) < (b)) ? (a) : (b))
@@ -176,11 +177,34 @@ void hle_execute(struct hle_t* hle)
 static unsigned int sum_bytes(const unsigned char *bytes, unsigned int size)
 {
     unsigned int sum = 0;
+#ifdef M64P_RSP_HLE_NEON
+    uint32x4_t total32 = vdupq_n_u32(0);
+
+    /* Each uint16_t lane adds up to 2*255 = 510 per 16B step;
+     * 128 steps (2048B) -> max 65280 <= 65535 without overflow. */
+    while (size >= 16) {
+        unsigned int chunk = (size >= 2048) ? 2048 : (size & ~15u);
+        uint16x8_t acc16 = vdupq_n_u16(0);
+        const unsigned char *const chunk_end = bytes + chunk;
+
+        while (bytes != chunk_end) {
+            acc16 = vpadalq_u8(acc16, vld1q_u8(bytes));
+            bytes += 16;
+        }
+
+        total32 = vpadalq_u16(total32, acc16);
+        size -= chunk;
+    }
+
+    sum = neon_hadd_u32(total32);
+    while (size-- != 0)
+        sum += *bytes++;
+#else
     const unsigned char *const bytes_end = bytes + size;
 
     while (bytes != bytes_end)
         sum += *bytes++;
-
+#endif
     return sum;
 }
 
