@@ -163,6 +163,7 @@ private:
     double mDrcIntegral = 0.0;
     double mStretchIntegral = 0.0;
     double mSmoothedTempo = 1.0;
+    double mLastSpeedFactor = 1.0;
     bool mSoundTouchActive = false;
     bool mSoundTouchResampleMode = false;
     double mStretchEnterTimer = 0.0;
@@ -186,6 +187,8 @@ private:
     // Emulator-thread pacing state (accessed ONLY in paceEmulator / resetPacingState)
     AdpfPerformanceHint mAdpfHint;
     std::chrono::steady_clock::time_point mLastWorkEndTime{};
+    int64_t mAdpfAccumWorkNanos = 0;
+    int64_t mAdpfAccumTargetNanos = 0;
     std::chrono::steady_clock::time_point mFallbackAnchorTime{};
     double mFallbackAccumulatedSec = 0.0;
     bool mFallbackActive = false;

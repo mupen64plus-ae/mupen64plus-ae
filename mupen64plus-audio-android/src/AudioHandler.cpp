@@ -242,6 +242,8 @@ void AudioHandler::pushData(const int16_t* data, int frames) {
 
 void AudioHandler::resetPacingState() {
     mLastWorkEndTime = {};
+    mAdpfAccumWorkNanos = 0;
+    mAdpfAccumTargetNanos = 0;
     mFallbackAnchorTime = {};
     mFallbackAccumulatedSec = 0.0;
     mFallbackActive = false;
@@ -258,13 +260,27 @@ void AudioHandler::paceEmulator(int framesPushed, int inputFreq, int speedFactor
     const double chunkSec = static_cast<double>(framesPushed) / (static_cast<double>(inputFreq) * sf);
 
     // Report emulator thread work duration to Android 13+ ADPF so DVFS stays responsive
-    // without burning battery in whole-frame busy-wait loops.
+    // without burning battery in busy-wait loops. Accumulate variable-sized N64 AI DMA chunks
+    // into a fixed ~60 Hz window so updateTargetWorkDuration IPC is not thrashed every chunk.
     if (mLastWorkEndTime.time_since_epoch().count() != 0) {
         const auto workNanos = std::chrono::duration_cast<std::chrono::nanoseconds>(
             now - mLastWorkEndTime).count();
         const int64_t targetNanos = static_cast<int64_t>(chunkSec * 1e9);
         if (workNanos > 0 && targetNanos > 0 && workNanos < 200'000'000LL) {
-            mAdpfHint.reportWork(targetNanos, workNanos);
+            mAdpfAccumWorkNanos += workNanos;
+            mAdpfAccumTargetNanos += targetNanos;
+            constexpr int64_t kAdpfWindowNanos = 16'666'667LL;
+            if (mAdpfAccumTargetNanos >= kAdpfWindowNanos) {
+                const int64_t normalizedWork = std::max<int64_t>(
+                    1,
+                    static_cast<int64_t>(
+                        (static_cast<double>(mAdpfAccumWorkNanos) *
+                         static_cast<double>(kAdpfWindowNanos)) /
+                        static_cast<double>(mAdpfAccumTargetNanos)));
+                mAdpfHint.reportWork(kAdpfWindowNanos, normalizedWork);
+                mAdpfAccumWorkNanos = 0;
+                mAdpfAccumTargetNanos = 0;
+            }
         }
     }
 
@@ -306,25 +322,14 @@ void AudioHandler::paceEmulator(int framesPushed, int inputFreq, int speedFactor
         }
     }
 
-    if (sleepSec > 0.0004) {
+    if (sleepSec > 0.0005) {
         // Cap individual sleeps so pause/shutdown stays responsive within milliseconds.
-        sleepSec = std::min(sleepSec, 0.050);
-        const auto deadline = now + std::chrono::duration<double>(sleepSec);
-
-        // Coarse OS sleep followed by a short <=1.5 ms yield tail to avoid kernel timer
-        // overshoot without burning an entire frame in a busy-wait loop.
-        constexpr double kTailSpinSec = 0.0015;
-        if (sleepSec > kTailSpinSec + 0.0005) {
-            const auto coarseWake = deadline - std::chrono::duration<double>(kTailSpinSec);
-            std::this_thread::sleep_until(coarseWake);
-        }
-
-        while (std::chrono::steady_clock::now() < deadline) {
-            if (mPlaybackPaused.load(std::memory_order_acquire)) {
-                break;
-            }
-            std::this_thread::yield();
-        }
+        // Avoid busy-spinning with sched_yield(): Android high-res timers are sub-ms accurate
+        // and the DAC-locked output ring self-corrects any tiny wake overshoot on the next chunk.
+        const double clampedSec = std::min(sleepSec, 0.025);
+        const auto sleepDur = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::duration<double>(clampedSec));
+        std::this_thread::sleep_for(sleepDur);
     }
 
     mLastWorkEndTime = std::chrono::steady_clock::now();
@@ -913,12 +918,15 @@ void AudioHandler::configureDspOnWorker(bool resetBuffers) {
     mSoundTouch.setTempo(std::clamp(static_cast<double>(mSpeedFactor.load(std::memory_order_relaxed)) / 100.0, 0.1, 3.0));
 
     if (resetBuffers) {
+        const double initSpeed = std::clamp(
+            static_cast<double>(mSpeedFactor.load(std::memory_order_relaxed)) / 100.0, 0.1, 3.0);
         mResampler.reset();
         mSoundTouch.clear();
         mSoundTouchBufferedFrames.store(0, std::memory_order_relaxed);
         mDrcIntegral = 0.0;
         mStretchIntegral = 0.0;
-        mSmoothedTempo = std::clamp(static_cast<double>(mSpeedFactor.load(std::memory_order_relaxed)) / 100.0, 0.1, 3.0);
+        mSmoothedTempo = initSpeed;
+        mLastSpeedFactor = initSpeed;
         mSoundTouchActive = false;
         mSoundTouchResampleMode = false;
         mStretchEnterTimer = 0.0;
@@ -941,6 +949,14 @@ void AudioHandler::processDspOnWorker() {
         targetFrames * 3,
         static_cast<uint32_t>(outputFreq / 4)); // Cap at >= 250 ms or 3x target
 
+    auto computeSoundTouchBufferedOutFrames = [this](double tempo) -> uint32_t {
+        const uint32_t readyOut = mSoundTouch.numSamples();
+        const uint32_t pendingIn = mSoundTouch.numUnprocessedSamples();
+        const uint32_t pendingOut = static_cast<uint32_t>(
+            static_cast<double>(pendingIn) / std::max(0.15, tempo));
+        return readyOut + pendingOut;
+    };
+
     while (!mPlaybackPaused.load(std::memory_order_acquire)) {
         const uint32_t inFrames = mInputRing.read(mDspInputBuf.data(), kDspChunkFrames);
         if (inFrames == 0) {
@@ -952,10 +968,24 @@ void AudioHandler::processDspOnWorker() {
             0.1, 3.0);
         const bool stretchEnabled = mTimeStretchEnabled.load(std::memory_order_relaxed);
         const int samplingType = mSamplingType.load(std::memory_order_relaxed);
-        const double dt = static_cast<double>(inFrames) / static_cast<double>(inputFreq);
+        // Wall-clock duration represented by this input chunk at the requested speed factor.
+        const double dt = static_cast<double>(inFrames) / (static_cast<double>(inputFreq) * speedFactor);
 
+        // Reset adaptive integrators immediately when the user changes playback speed so
+        // stale windup from a previous speed or pause never throttles fast-forward/nominal speed.
+        if (std::fabs(speedFactor - mLastSpeedFactor) > 0.01) {
+            mLastSpeedFactor = speedFactor;
+            mDrcIntegral = 0.0;
+            mStretchIntegral = 0.0;
+            mSmoothedTempo = speedFactor;
+            if (mSoundTouchActive || mSoundTouchResampleMode) {
+                mSoundTouch.setTempo(mSmoothedTempo);
+            }
+        }
+
+        const double activeTempo = mSoundTouchActive ? mSmoothedTempo : speedFactor;
         const uint32_t stBuffered = (mSoundTouchActive || mSoundTouchResampleMode)
-            ? mSoundTouch.numSamples()
+            ? computeSoundTouchBufferedOutFrames(activeTempo)
             : 0;
         mSoundTouchBufferedFrames.store(stBuffered, std::memory_order_relaxed);
 
@@ -998,7 +1028,9 @@ void AudioHandler::processDspOnWorker() {
                                    mDspResampledBuf.data(), kDspMaxOutFrames,
                                    baseRatio, consumed, resampled);
 
-                mSoundTouch.setTempo(std::clamp(speedFactor * (1.0 + drc), 0.1, 3.0));
+                const double resampleTempo = std::clamp(
+                    speedFactor * (1.0 + drc), 0.1, std::max(3.0, speedFactor * 1.05));
+                mSoundTouch.setTempo(resampleTempo);
                 if (resampled > 0) {
                     mSoundTouch.putSamples(mDspResampledBuf.data(), resampled);
                 }
@@ -1009,7 +1041,9 @@ void AudioHandler::processDspOnWorker() {
                     }
                     writeOutputFramesOnWorker(mDspOutputBuf.data(), got, maxLatencyFrames);
                 }
-                mSoundTouchBufferedFrames.store(mSoundTouch.numSamples(), std::memory_order_relaxed);
+                mSoundTouchBufferedFrames.store(
+                    computeSoundTouchBufferedOutFrames(resampleTempo),
+                    std::memory_order_relaxed);
             } else {
                 // Fast 4-point Catmull-Rom cubic resampling with gentle drift-locking DRC
                 if (mSoundTouchResampleMode) {
@@ -1042,11 +1076,17 @@ void AudioHandler::processDspOnWorker() {
         }
 
         if (!mSoundTouchActive) {
-            mDrcIntegral = std::clamp(mDrcIntegral + 0.08 * error * dt, -0.08, 0.08);
+            if (error >= -0.15 && mDrcIntegral < 0.0) {
+                // Relax negative DRC integral once buffer is healthy so paceEmulator cannot
+                // trap it below zero and falsely trip SoundTouch.
+                mDrcIntegral = std::min(0.0, mDrcIntegral + 0.20 * dt);
+            } else {
+                mDrcIntegral = std::clamp(mDrcIntegral + 0.08 * error * dt, -0.08, 0.08);
+            }
             const double control = std::clamp(0.04 * error + mDrcIntegral, -0.05, 0.05);
 
             const bool nonNominalSpeed = std::fabs(speedFactor - 1.0) > 0.04;
-            const bool sustainedDrift = (error < -0.35 || error > 0.65 || std::fabs(mDrcIntegral) > 0.04);
+            const bool sustainedDrift = (error < -0.35 || error > 0.65 || std::fabs(mDrcIntegral) > 0.045);
 
             if (nonNominalSpeed) {
                 mStretchEnterTimer = 1.0; // Engage pitch-preserved SoundTouch immediately
@@ -1061,8 +1101,9 @@ void AudioHandler::processDspOnWorker() {
                 mSoundTouchActive = true;
                 mStretchEnterTimer = 0.0;
                 mStretchExitTimer = 0.0;
-                mStretchIntegral = std::clamp(mDrcIntegral, -0.80, 1.50);
-                mSmoothedTempo = std::clamp(speedFactor * (1.0 + mStretchIntegral), 0.15, 3.0);
+                mStretchIntegral = nonNominalSpeed ? 0.0 : std::clamp(mDrcIntegral, -0.80, 0.25);
+                const double maxTempo = std::max(3.0, speedFactor * 1.10);
+                mSmoothedTempo = std::clamp(speedFactor * (1.0 + mStretchIntegral), 0.15, maxTempo);
 
                 mSoundTouch.clear();
                 mSoundTouch.setSampleRate(outputFreq);
@@ -1093,10 +1134,27 @@ void AudioHandler::processDspOnWorker() {
                            mDspResampledBuf.data(), kDspMaxOutFrames,
                            baseRatio, consumed, resampled);
 
-        mStretchIntegral = std::clamp(mStretchIntegral + 0.30 * error * dt, -0.80, 1.50);
+        // Asymmetric recovery prevents integrator windup deadlock against paceEmulator():
+        // paceEmulator sleeps as soon as totalBuffered > targetFrames (error > 0), so error
+        // can never stay large positive to unwind a negative integral. Only integrate downward
+        // when the buffer is genuinely starving (error < -0.20), and relax rapidly back to 0
+        // as soon as the buffer is healthy again (error >= -0.15).
+        if (error < -0.20) {
+            mStretchIntegral = std::clamp(mStretchIntegral + 0.45 * error * dt, -0.80, 0.25);
+        } else if (error >= -0.15) {
+            if (mStretchIntegral < 0.0) {
+                mStretchIntegral = std::min(0.0, mStretchIntegral + 1.50 * dt);
+            } else if (error > 0.15) {
+                mStretchIntegral = std::clamp(mStretchIntegral + 0.25 * (error - 0.15) * dt, -0.80, 0.25);
+            } else if (mStretchIntegral > 0.0) {
+                mStretchIntegral = std::max(0.0, mStretchIntegral - 0.50 * dt);
+            }
+        }
+
+        const double maxTempo = std::max(3.0, speedFactor * 1.10);
         const double targetTempo = std::clamp(
             speedFactor * (1.0 + 0.15 * error + mStretchIntegral),
-            0.15, 3.0);
+            0.15, maxTempo);
         const double alpha = std::min(1.0, dt * 8.0);
         mSmoothedTempo += alpha * (targetTempo - mSmoothedTempo);
         mSoundTouch.setTempo(mSmoothedTempo);
@@ -1112,7 +1170,9 @@ void AudioHandler::processDspOnWorker() {
             }
             writeOutputFramesOnWorker(mDspOutputBuf.data(), got, maxLatencyFrames);
         }
-        mSoundTouchBufferedFrames.store(mSoundTouch.numSamples(), std::memory_order_relaxed);
+        mSoundTouchBufferedFrames.store(
+            computeSoundTouchBufferedOutFrames(mSmoothedTempo),
+            std::memory_order_relaxed);
 
         // Return smoothly to zero-latency DRC once speed stabilizes near 100%
         const bool nearNominal =
