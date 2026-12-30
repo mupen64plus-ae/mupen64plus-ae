@@ -95,6 +95,7 @@ class NativeConfigFiles
         mupen64plus_cfg.put( "Audio-Android", "SAMPLING_RATE", String.valueOf( global.audioSamplingRate) );
         mupen64plus_cfg.put( "Audio-Android", "SAMPLING_TYPE", String.valueOf( global.audioSamplingType) );
         mupen64plus_cfg.put( "Audio-Android", "TIME_STRETCH_ENABLED", boolToTF( global.enableAudioTimeSretching) );
+        mupen64plus_cfg.put( "Audio-Android", "FLOATING_POINT", boolToTF( global.audioFloatingPoint) );
 
         // Nubia devices don't implement AAudio correctly
         mupen64plus_cfg.put( "Audio-Android", "FORCE_SLES", boolToTF(appData.manufacturer.toLowerCase().contains("nubia")) );

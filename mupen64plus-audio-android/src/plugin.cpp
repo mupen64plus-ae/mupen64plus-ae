@@ -1,5 +1,5 @@
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
- *   Mupen64plus-audio-android - main.c                                       *
+ *   Mupen64plus-audio-android - plugin.cpp                                *
  *   Mupen64Plus homepage: http://code.google.com/p/mupen64plus/           *
  *   Copyright (C) 2015 Gilles Siberlin                                    *
  *   Copyright (C) 2007-2009 Richard Goedeken                              *
@@ -23,60 +23,46 @@
  *   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.          *
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
+#include <algorithm>
+#include <atomic>
 #include <cstdarg>
 #include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <thread>
-#include <cerrno>
-#include <cmath>
 
 #define M64P_PLUGIN_PROTOTYPES 1
 
+#include "AudioHandler.h"
 #include "m64p_common.h"
 #include "m64p_config.h"
+#include "m64p_frontend.h"
 #include "m64p_plugin.h"
 #include "m64p_types.h"
-#include "m64p_frontend.h"
-#include "plugin.h"
 #include "osal_dynamiclib.h"
-#include <jni.h>
-#include "AudioHandler.h"
+#include "plugin.h"
 
-/* number of bytes per sample */
-#define N64_SAMPLE_BYTES 4
+/* number of bytes per N64 stereo sample (2 channels * 16-bit PCM) */
+static constexpr unsigned int kN64SampleBytes = 4;
 
-/* local variables */
-static void (*l_DebugCallback)(void *, int, const char *) = nullptr;
-
-static void *l_DebugCallContext = nullptr;
+/* local state */
+static void (*l_DebugCallback)(void*, int, const char*) = nullptr;
+static void* l_DebugCallContext = nullptr;
 static int l_PluginInit = 0;
-static m64p_handle l_ConfigAudio;
+static m64p_handle l_ConfigAudio = nullptr;
 
-// This sets default frequency what is used if rom doesn't want to change it.
-// Probably only game that needs this is Zelda: Ocarina Of Time Master Quest
-// *NOTICE* We should try to find out why Demos' frequencies are always wrong
-// They tend to rely on a default frequency, apparently, never the same one ;)
-static const int defaultFrequency = 33600;
+static AUDIO_INFO l_AudioInfo{};
+static int l_GameFreq = AudioHandler::defaultFreq;
+static int l_SpeedFactor = 100;
+static int l_VolumeLevel = 100;
+static bool l_VolumeMuted = false;
+static char l_VolumeString[16] = "100%";
+static std::atomic<bool> l_IsUsingNetplay{false};
+static std::atomic<bool> l_TimeStretchConfigured{true};
 
-/* Read header for type definition */
-static AUDIO_INFO AudioInfo;
-/* Audio frequency, this is usually obtained from the game, but for compatibility we set default value */
-static int GameFreq = defaultFrequency;
-/* SpeedFactor is used to increase/decrease game playback speed */
-static unsigned int speed_factor = 100;
-static int samplingRateSelection = 0;
-static bool isUsingNetplay = false;
-static bool timeStretchEnabled = false;
-
-
-/* Definitions of pointers to Core config functions */
+/* Core config & command function pointers */
 ptr_ConfigOpenSection ConfigOpenSection = nullptr;
 ptr_ConfigDeleteSection ConfigDeleteSection = nullptr;
 ptr_ConfigSaveSection ConfigSaveSection = nullptr;
 ptr_ConfigSetParameter ConfigSetParameter = nullptr;
 ptr_ConfigGetParameter ConfigGetParameter = nullptr;
-ptr_ConfigGetParameterHelp ConfigGetParameterHelp = nullptr;
 ptr_ConfigSetDefaultInt ConfigSetDefaultInt = nullptr;
 ptr_ConfigSetDefaultFloat ConfigSetDefaultFloat = nullptr;
 ptr_ConfigSetDefaultBool ConfigSetDefaultBool = nullptr;
@@ -85,70 +71,81 @@ ptr_ConfigGetParamInt ConfigGetParamInt = nullptr;
 ptr_ConfigGetParamFloat ConfigGetParamFloat = nullptr;
 ptr_ConfigGetParamBool ConfigGetParamBool = nullptr;
 ptr_ConfigGetParamString ConfigGetParamString = nullptr;
-ptr_CoreDoCommand CoreDoCommand = nullptr;
+static ptr_CoreDoCommand CoreDoCommand = nullptr;
 
-/* Global functions */
-static void DebugMessage(int level, const char *message, ...) {
+static void DebugMessage(int level, const char* message, ...) {
+    if (l_DebugCallback == nullptr) {
+        return;
+    }
+
     char msgbuf[1024];
     va_list args;
-
-    if (l_DebugCallback == nullptr)
-        return;
-
     va_start(args, message);
-    vsprintf(msgbuf, message, args);
+    std::vsnprintf(msgbuf, sizeof(msgbuf), message, args);
+    va_end(args);
 
     (*l_DebugCallback)(l_DebugCallContext, level, msgbuf);
-
-    va_end(args);
 }
 
 static void ReadConfig() {
-    /* read the configuration values into our static variables */
-    int swapChannels = ConfigGetParamBool(l_ConfigAudio, "SWAP_CHANNELS");
-    int hardwareBufferSize = ConfigGetParamInt(l_ConfigAudio, "HARDWARE_BUFFER_SIZE");
-    int audioBuffersMs = ConfigGetParamInt(l_ConfigAudio, "AUDIO_BUFFER_SIZE_MS");
-    int volume = ConfigGetParamInt(l_ConfigAudio, "VOLUME");
-    samplingRateSelection = ConfigGetParamInt(l_ConfigAudio, "SAMPLING_RATE");
-    int samplingType = ConfigGetParamInt(l_ConfigAudio, "SAMPLING_TYPE");
-    timeStretchEnabled = ConfigGetParamBool(l_ConfigAudio, "TIME_STRETCH_ENABLED") != 0;
-    int forceSles = ConfigGetParamBool(l_ConfigAudio, "FORCE_SLES");
+    if (l_ConfigAudio == nullptr) {
+        return;
+    }
 
-    AudioHandler::get().setSwapChannels(swapChannels);
-    AudioHandler::get().setHardwareBufferSize(hardwareBufferSize);
-    AudioHandler::get().setTargetPrimingBuffersMs(audioBuffersMs);
-    AudioHandler::get().setSamplingRateSelection(samplingRateSelection);
-    AudioHandler::get().setSamplingType(samplingType);
-    AudioHandler::get().setTimeStretchEnabled(isUsingNetplay || timeStretchEnabled);
-    AudioHandler::get().setVolume(volume);
-    AudioHandler::get().forceSles(forceSles);
+    const bool swapChannels = ConfigGetParamBool(l_ConfigAudio, "SWAP_CHANNELS") != 0;
+    const int hardwareBufferSize = ConfigGetParamInt(l_ConfigAudio, "HARDWARE_BUFFER_SIZE");
+    const int audioBufferMs = ConfigGetParamInt(l_ConfigAudio, "AUDIO_BUFFER_SIZE_MS");
+    const int volume = std::clamp(ConfigGetParamInt(l_ConfigAudio, "VOLUME"), 0, 100);
+    const int samplingRate = ConfigGetParamInt(l_ConfigAudio, "SAMPLING_RATE");
+    const int samplingType = ConfigGetParamInt(l_ConfigAudio, "SAMPLING_TYPE");
+    const bool timeStretch = ConfigGetParamBool(l_ConfigAudio, "TIME_STRETCH_ENABLED") != 0;
+    const int forceSles = ConfigGetParamBool(l_ConfigAudio, "FORCE_SLES");
+    const bool floatingPoint = ConfigGetParamBool(l_ConfigAudio, "FLOATING_POINT") != 0;
+
+    l_VolumeLevel = volume;
+    l_TimeStretchConfigured.store(timeStretch, std::memory_order_relaxed);
+
+    auto& handler = AudioHandler::get();
+    handler.setSwapChannels(swapChannels);
+    handler.setHardwareBufferSize(hardwareBufferSize);
+    handler.setTargetPrimingBuffersMs(audioBufferMs);
+    handler.setSamplingRateSelection(samplingRate);
+    handler.setSamplingType(samplingType);
+    handler.setFloatingPoint(floatingPoint);
+    handler.setTimeStretchEnabled(l_IsUsingNetplay.load(std::memory_order_relaxed) || timeStretch);
+    handler.setVolume(l_VolumeMuted ? 0 : volume);
+    handler.forceSles(forceSles);
+}
+
+static bool isSpeedLimiterEnabled() {
+    int enabled = 1;
+    if (CoreDoCommand != nullptr) {
+        CoreDoCommand(M64CMD_CORE_STATE_QUERY, M64CORE_SPEED_LIMITER, &enabled);
+    }
+    return enabled != 0;
 }
 
 /* Mupen64Plus plugin functions */
-EXPORT m64p_error CALL PluginStartup(m64p_dynlib_handle CoreLibHandle, void *Context,
-                                     void (*DebugCallback)(void *, int, const char *)) {
-    ptr_CoreGetAPIVersions CoreAPIVersionFunc;
-
-    int ConfigAPIVersion, DebugAPIVersion, VidextAPIVersion, bSaveConfig;
-    float fConfigParamsVersion = 0.0f;
-
-    if (l_PluginInit)
+EXPORT m64p_error CALL PluginStartup(m64p_dynlib_handle CoreLibHandle, void* Context,
+                                     void (*DebugCallback)(void*, int, const char*)) {
+    if (l_PluginInit) {
         return M64ERR_ALREADY_INIT;
+    }
 
-    /* first thing is to set the callback function for debug info */
     l_DebugCallback = DebugCallback;
     l_DebugCallContext = Context;
-
     AudioHandler::get().setLoggingFunction(Context, DebugCallback);
 
-    /* attach and call the CoreGetAPIVersions function, check Config API version for compatibility */
-    CoreAPIVersionFunc = (ptr_CoreGetAPIVersions) osal_dynlib_getproc(CoreLibHandle,
-                                                                      "CoreGetAPIVersions");
+    auto CoreAPIVersionFunc = reinterpret_cast<ptr_CoreGetAPIVersions>(
+        osal_dynlib_getproc(CoreLibHandle, "CoreGetAPIVersions"));
     if (CoreAPIVersionFunc == nullptr) {
-        DebugMessage(M64MSG_ERROR, "Core emulator broken; no CoreAPIVersionFunc() function found.");
+        DebugMessage(M64MSG_ERROR, "Core emulator broken; no CoreGetAPIVersions() function found.");
         return M64ERR_INCOMPATIBLE;
     }
 
+    int ConfigAPIVersion = 0;
+    int DebugAPIVersion = 0;
+    int VidextAPIVersion = 0;
     (*CoreAPIVersionFunc)(&ConfigAPIVersion, &DebugAPIVersion, &VidextAPIVersion, nullptr);
     if ((ConfigAPIVersion & 0xffff0000) != (CONFIG_API_VERSION & 0xffff0000)) {
         DebugMessage(M64MSG_ERROR,
@@ -158,55 +155,53 @@ EXPORT m64p_error CALL PluginStartup(m64p_dynlib_handle CoreLibHandle, void *Con
         return M64ERR_INCOMPATIBLE;
     }
 
-    /* Get the core config function pointers from the library handle */
-    ConfigOpenSection = (ptr_ConfigOpenSection) osal_dynlib_getproc(CoreLibHandle,
-                                                                    "ConfigOpenSection");
-    ConfigDeleteSection = (ptr_ConfigDeleteSection) osal_dynlib_getproc(CoreLibHandle,
-                                                                        "ConfigDeleteSection");
-    ConfigSaveSection = (ptr_ConfigSaveSection) osal_dynlib_getproc(CoreLibHandle,
-                                                                    "ConfigSaveSection");
-    ConfigSetParameter = (ptr_ConfigSetParameter) osal_dynlib_getproc(CoreLibHandle,
-                                                                      "ConfigSetParameter");
-    ConfigGetParameter = (ptr_ConfigGetParameter) osal_dynlib_getproc(CoreLibHandle,
-                                                                      "ConfigGetParameter");
-    ConfigSetDefaultInt = (ptr_ConfigSetDefaultInt) osal_dynlib_getproc(CoreLibHandle,
-                                                                        "ConfigSetDefaultInt");
-    ConfigSetDefaultFloat = (ptr_ConfigSetDefaultFloat) osal_dynlib_getproc(CoreLibHandle,
-                                                                            "ConfigSetDefaultFloat");
-    ConfigSetDefaultBool = (ptr_ConfigSetDefaultBool) osal_dynlib_getproc(CoreLibHandle,
-                                                                          "ConfigSetDefaultBool");
-    ConfigSetDefaultString = (ptr_ConfigSetDefaultString) osal_dynlib_getproc(CoreLibHandle,
-                                                                              "ConfigSetDefaultString");
-    ConfigGetParamInt = (ptr_ConfigGetParamInt) osal_dynlib_getproc(CoreLibHandle,
-                                                                    "ConfigGetParamInt");
-    ConfigGetParamFloat = (ptr_ConfigGetParamFloat) osal_dynlib_getproc(CoreLibHandle,
-                                                                        "ConfigGetParamFloat");
-    ConfigGetParamBool = (ptr_ConfigGetParamBool) osal_dynlib_getproc(CoreLibHandle,
-                                                                      "ConfigGetParamBool");
-    ConfigGetParamString = (ptr_ConfigGetParamString) osal_dynlib_getproc(CoreLibHandle,
-                                                                          "ConfigGetParamString");
-    CoreDoCommand = (ptr_CoreDoCommand) osal_dynlib_getproc(CoreLibHandle, "CoreDoCommand");
+    ConfigOpenSection = reinterpret_cast<ptr_ConfigOpenSection>(
+        osal_dynlib_getproc(CoreLibHandle, "ConfigOpenSection"));
+    ConfigDeleteSection = reinterpret_cast<ptr_ConfigDeleteSection>(
+        osal_dynlib_getproc(CoreLibHandle, "ConfigDeleteSection"));
+    ConfigSaveSection = reinterpret_cast<ptr_ConfigSaveSection>(
+        osal_dynlib_getproc(CoreLibHandle, "ConfigSaveSection"));
+    ConfigSetParameter = reinterpret_cast<ptr_ConfigSetParameter>(
+        osal_dynlib_getproc(CoreLibHandle, "ConfigSetParameter"));
+    ConfigGetParameter = reinterpret_cast<ptr_ConfigGetParameter>(
+        osal_dynlib_getproc(CoreLibHandle, "ConfigGetParameter"));
+    ConfigSetDefaultInt = reinterpret_cast<ptr_ConfigSetDefaultInt>(
+        osal_dynlib_getproc(CoreLibHandle, "ConfigSetDefaultInt"));
+    ConfigSetDefaultFloat = reinterpret_cast<ptr_ConfigSetDefaultFloat>(
+        osal_dynlib_getproc(CoreLibHandle, "ConfigSetDefaultFloat"));
+    ConfigSetDefaultBool = reinterpret_cast<ptr_ConfigSetDefaultBool>(
+        osal_dynlib_getproc(CoreLibHandle, "ConfigSetDefaultBool"));
+    ConfigSetDefaultString = reinterpret_cast<ptr_ConfigSetDefaultString>(
+        osal_dynlib_getproc(CoreLibHandle, "ConfigSetDefaultString"));
+    ConfigGetParamInt = reinterpret_cast<ptr_ConfigGetParamInt>(
+        osal_dynlib_getproc(CoreLibHandle, "ConfigGetParamInt"));
+    ConfigGetParamFloat = reinterpret_cast<ptr_ConfigGetParamFloat>(
+        osal_dynlib_getproc(CoreLibHandle, "ConfigGetParamFloat"));
+    ConfigGetParamBool = reinterpret_cast<ptr_ConfigGetParamBool>(
+        osal_dynlib_getproc(CoreLibHandle, "ConfigGetParamBool"));
+    ConfigGetParamString = reinterpret_cast<ptr_ConfigGetParamString>(
+        osal_dynlib_getproc(CoreLibHandle, "ConfigGetParamString"));
+    CoreDoCommand = reinterpret_cast<ptr_CoreDoCommand>(
+        osal_dynlib_getproc(CoreLibHandle, "CoreDoCommand"));
 
     if (!ConfigOpenSection || !ConfigDeleteSection || !ConfigSetParameter || !ConfigGetParameter ||
         !ConfigSetDefaultInt || !ConfigSetDefaultFloat || !ConfigSetDefaultBool ||
-        !ConfigSetDefaultString ||
-        !ConfigGetParamInt || !ConfigGetParamFloat || !ConfigGetParamBool ||
-        !ConfigGetParamString ||
-        !CoreDoCommand)
+        !ConfigSetDefaultString || !ConfigGetParamInt || !ConfigGetParamFloat ||
+        !ConfigGetParamBool || !ConfigGetParamString || !CoreDoCommand) {
         return M64ERR_INCOMPATIBLE;
+    }
 
-    /* ConfigSaveSection was added in Config API v2.1.0 */
-    if (ConfigAPIVersion >= 0x020100 && !ConfigSaveSection)
+    if (ConfigAPIVersion >= 0x020100 && !ConfigSaveSection) {
         return M64ERR_INCOMPATIBLE;
+    }
 
-    /* get a configuration section handle */
     if (ConfigOpenSection("Audio-Android", &l_ConfigAudio) != M64ERR_SUCCESS) {
         DebugMessage(M64MSG_ERROR, "Couldn't open config section 'Audio-Android'");
         return M64ERR_INPUT_NOT_FOUND;
     }
 
-    /* check the section version number */
-    bSaveConfig = 0;
+    int bSaveConfig = 0;
+    float fConfigParamsVersion = 0.0f;
     if (ConfigGetParameter(l_ConfigAudio, "Version", M64TYPE_FLOAT, &fConfigParamsVersion,
                            sizeof(float)) != M64ERR_SUCCESS) {
         DebugMessage(M64MSG_WARNING,
@@ -214,15 +209,14 @@ EXPORT m64p_error CALL PluginStartup(m64p_dynlib_handle CoreLibHandle, void *Con
         ConfigDeleteSection("Audio-Android");
         ConfigOpenSection("Audio-Android", &l_ConfigAudio);
         bSaveConfig = 1;
-    } else if (((int) fConfigParamsVersion) != ((int) CONFIG_PARAM_VERSION)) {
+    } else if (static_cast<int>(fConfigParamsVersion) != static_cast<int>(CONFIG_PARAM_VERSION)) {
         DebugMessage(M64MSG_WARNING,
                      "Incompatible version %.2f in 'Audio-Android' config section: current is %.2f. Setting defaults.",
-                     fConfigParamsVersion, (float) CONFIG_PARAM_VERSION);
+                     fConfigParamsVersion, static_cast<float>(CONFIG_PARAM_VERSION));
         ConfigDeleteSection("Audio-Android");
         ConfigOpenSection("Audio-Android", &l_ConfigAudio);
         bSaveConfig = 1;
     } else if ((CONFIG_PARAM_VERSION - fConfigParamsVersion) >= 0.0001f) {
-        /* handle upgrades */
         float fVersion = CONFIG_PARAM_VERSION;
         ConfigSetParameter(l_ConfigAudio, "Version", M64TYPE_FLOAT, &fVersion);
         DebugMessage(M64MSG_INFO,
@@ -231,332 +225,260 @@ EXPORT m64p_error CALL PluginStartup(m64p_dynlib_handle CoreLibHandle, void *Con
         bSaveConfig = 1;
     }
 
-    /* set the default values for this plugin */
     ConfigSetDefaultFloat(l_ConfigAudio, "Version", CONFIG_PARAM_VERSION,
-                          "Mupen64Plus SDL Audio Plugin config parameter version number");
+                          "Mupen64Plus Android Audio Plugin config parameter version number");
     ConfigSetDefaultBool(l_ConfigAudio, "SWAP_CHANNELS", 0, "Swaps left and right channels");
     ConfigSetDefaultInt(l_ConfigAudio, "HARDWARE_BUFFER_SIZE", AudioHandler::defaultHardwareBufferSize,
-                        "Size of  hardware buffer in samples");
-    ConfigSetDefaultInt(l_ConfigAudio, "AUDIO_BUFFER_SIZE_MS", AudioHandler::maxBufferSizeMs,
-                        "Audio buffer size in milliseconds");
-    ConfigSetDefaultInt(l_ConfigAudio, "VOLUME", 100, "Desired volume");
+                        "Size of hardware buffer in samples");
+    ConfigSetDefaultInt(l_ConfigAudio, "AUDIO_BUFFER_SIZE_MS", AudioHandler::defaultBufferSizeMs,
+                        "Target audio buffer size in milliseconds");
+    ConfigSetDefaultInt(l_ConfigAudio, "VOLUME", 100, "Desired volume (0-100)");
     ConfigSetDefaultInt(l_ConfigAudio, "SAMPLING_RATE", 0,
-                        "Sampling rate in hz, (0=game original");
+                        "Sampling rate in Hz (0=game original)");
     ConfigSetDefaultInt(l_ConfigAudio, "SAMPLING_TYPE", 0,
-                        "Sampling type when not time streteching, (0=trivial, 1=soundtouch");
+                        "Resampling mode when time stretching is disabled (0=cubic, 1=soundtouch)");
     ConfigSetDefaultBool(l_ConfigAudio, "TIME_STRETCH_ENABLED", 1,
-                         "Enable audio time stretching to prevent crackling");
-    ConfigSetDefaultBool(l_ConfigAudio, "FORCE_SLES", 0, "Force SLES audio (0=auto,1=force)");
+                         "Enable adaptive rate control and time stretching to prevent crackling");
+    ConfigSetDefaultBool(l_ConfigAudio, "FORCE_SLES", 0, "Force OpenSL ES audio (0=auto, 1=force)");
+    ConfigSetDefaultBool(l_ConfigAudio, "FLOATING_POINT", 0,
+                         "Request floating-point Oboe output stream (0=I16, 1=Float)");
 
-    if (bSaveConfig && ConfigAPIVersion >= 0x020100)
+    if (bSaveConfig && ConfigAPIVersion >= 0x020100) {
         ConfigSaveSection("Audio-Android");
+    }
 
     l_PluginInit = 1;
-
     return M64ERR_SUCCESS;
 }
 
-static bool l_hasBeenReset = false;
-static unsigned long l_totalElapsedSamples = 0;
-static std::chrono::time_point<std::chrono::steady_clock, std::chrono::duration<double>> l_gameStartTime;
-static std::chrono::time_point<std::chrono::steady_clock, std::chrono::duration<double>> l_gameStartTimeNonAdjusted;
-static int l_lastSpeedFactor = 100;
-static bool l_lastSpeedLimiterEnabledState = false;
-static bool l_busyWait = false;
-static int l_busyWaitEnableCount = 0;
-static int l_busyWaitDisableCount = 0;
-
-static void resetTimingState(void)
-{
-    l_hasBeenReset = false;
-    l_totalElapsedSamples = 0;
-    l_gameStartTime = {};
-    l_gameStartTimeNonAdjusted = {};
-    l_lastSpeedFactor = 100;
-    l_lastSpeedLimiterEnabledState = false;
-    l_busyWait = false;
-    l_busyWaitEnableCount = 0;
-    l_busyWaitDisableCount = 0;
-}
-
-EXPORT m64p_error CALL PluginShutdown(void)
-{
-    if (!l_PluginInit)
+EXPORT m64p_error CALL PluginShutdown(void) {
+    if (!l_PluginInit) {
         return M64ERR_NOT_INIT;
+    }
 
     AudioHandler::get().closeAudio();
     AudioHandler::get().setLoggingFunction(nullptr, nullptr);
 
-    /* reset some local variables */
     l_DebugCallback = nullptr;
     l_DebugCallContext = nullptr;
     l_ConfigAudio = nullptr;
-    GameFreq = defaultFrequency;
-    speed_factor = 100;
-    isUsingNetplay = false;
-    resetTimingState();
+    l_GameFreq = AudioHandler::defaultFreq;
+    l_SpeedFactor = 100;
+    l_VolumeLevel = 100;
+    l_VolumeMuted = false;
+    l_IsUsingNetplay.store(false, std::memory_order_relaxed);
     l_PluginInit = 0;
 
     return M64ERR_SUCCESS;
 }
 
-EXPORT m64p_error CALL
-PluginGetVersion(m64p_plugin_type *PluginType, int *PluginVersion, int *APIVersion,
-                 const char **PluginNamePtr, int *Capabilities) {
-    /* set version info */
-    if (PluginType != nullptr)
+EXPORT m64p_error CALL PluginGetVersion(m64p_plugin_type* PluginType,
+                                        int* PluginVersion,
+                                        int* APIVersion,
+                                        const char** PluginNamePtr,
+                                        int* Capabilities) {
+    if (PluginType != nullptr) {
         *PluginType = M64PLUGIN_AUDIO;
-
-    if (PluginVersion != nullptr)
-        *PluginVersion = OPENSLES_AUDIO_PLUGIN_VERSION;
-
-    if (APIVersion != nullptr)
+    }
+    if (PluginVersion != nullptr) {
+        *PluginVersion = ANDROID_AUDIO_PLUGIN_VERSION;
+    }
+    if (APIVersion != nullptr) {
         *APIVersion = AUDIO_PLUGIN_API_VERSION;
-
-    if (PluginNamePtr != nullptr)
+    }
+    if (PluginNamePtr != nullptr) {
         *PluginNamePtr = "Mupen64Plus Android Audio Plugin";
-
+    }
     if (Capabilities != nullptr) {
         *Capabilities = 0;
     }
-
     return M64ERR_SUCCESS;
 }
 
 /* ----------- Audio Functions ------------- */
 EXPORT void CALL AiDacrateChanged(int SystemType) {
-    int freq;
-
-    if (!l_PluginInit)
+    if (!l_PluginInit) {
         return;
+    }
 
+    int freq = AudioHandler::defaultFreq;
     switch (SystemType) {
         case SYSTEM_NTSC:
-            freq = 48681812 / (*AudioInfo.AI_DACRATE_REG + 1);
+            freq = 48681812 / (*l_AudioInfo.AI_DACRATE_REG + 1);
             break;
         case SYSTEM_PAL:
-            freq = 49656530 / (*AudioInfo.AI_DACRATE_REG + 1);
+            freq = 49656530 / (*l_AudioInfo.AI_DACRATE_REG + 1);
             break;
         case SYSTEM_MPAL:
-            freq = 48628316 / (*AudioInfo.AI_DACRATE_REG + 1);
+            freq = 48628316 / (*l_AudioInfo.AI_DACRATE_REG + 1);
             break;
         default:
-            freq = defaultFrequency;
+            freq = AudioHandler::defaultFreq;
             break;
     }
 
     ReadConfig();
-    GameFreq = freq;
+    l_GameFreq = freq;
     AudioHandler::get().initializeAudio(freq);
 }
 
-bool isSpeedLimiterEnabled() {
-    int e = 1;
-    CoreDoCommand(M64CMD_CORE_STATE_QUERY, M64CORE_SPEED_LIMITER, &e);
-    return static_cast<bool>(e);
-}
-
 EXPORT void CALL AiLenChanged(void) {
-    static const double minSleepNeededForReset = -5.0;
-    static const double minSleepNeeded = -0.05;
-    static const double maxSleepNeeded = 0.5;
-    static const int busyWaitCheck = 30;
-
-    if (!l_PluginInit)
+    if (!l_PluginInit) {
         return;
-
-    bool coreLimiterEnabled = isUsingNetplay || isSpeedLimiterEnabled();
-
-    auto currentTime = std::chrono::steady_clock::now();
-
-    //if this is the first time or we are resuming from pause
-    if (l_gameStartTime.time_since_epoch().count() == 0 || !l_hasBeenReset ||
-        l_lastSpeedFactor != speed_factor || l_lastSpeedLimiterEnabledState != coreLimiterEnabled) {
-        l_lastSpeedLimiterEnabledState = coreLimiterEnabled;
-        l_gameStartTime = currentTime;
-		l_gameStartTimeNonAdjusted = currentTime;
-        l_totalElapsedSamples = 0;
-        l_hasBeenReset = true;
     }
 
-    l_lastSpeedFactor = speed_factor;
+    const unsigned int lenReg = *l_AudioInfo.AI_LEN_REG;
+    if (lenReg < kN64SampleBytes) {
+        return;
+    }
 
-    unsigned int LenReg = *AudioInfo.AI_LEN_REG;
-    unsigned char *inputAudio = AudioInfo.RDRAM + (*AudioInfo.AI_DRAM_ADDR_REG & 0xFFFFFF);
+    const unsigned char* inputAudio =
+        l_AudioInfo.RDRAM + (*l_AudioInfo.AI_DRAM_ADDR_REG & 0xFFFFFF);
+    const int frames = static_cast<int>(lenReg / kN64SampleBytes);
 
-    // Push data to the audio handler
-    std::chrono::duration<double> timeSinceStart = currentTime - l_gameStartTime;
-    std::chrono::duration<double> timeSinceStartNonAdjusted = currentTime - l_gameStartTimeNonAdjusted;
-	AudioHandler::get().pushData(reinterpret_cast<int16_t*>(inputAudio), LenReg/N64_SAMPLE_BYTES, timeSinceStartNonAdjusted);
+    auto& handler = AudioHandler::get();
+    handler.pushData(reinterpret_cast<const int16_t*>(inputAudio), frames);
 
-    //Calculate total ellapsed game time
-    l_totalElapsedSamples += LenReg / N64_SAMPLE_BYTES;
-    double speedFactor = static_cast<double>(speed_factor) / 100.0;
-    double totalElapsedGameTime = ((double) l_totalElapsedSamples) / (double) GameFreq / speedFactor;
-
-    //Slow the game down if sync game to audio is enabled
+    const bool coreLimiterEnabled =
+        l_IsUsingNetplay.load(std::memory_order_relaxed) || isSpeedLimiterEnabled();
     if (!coreLimiterEnabled) {
-        double sleepNeeded = totalElapsedGameTime - timeSinceStart.count();
-
-        if (sleepNeeded < minSleepNeededForReset || sleepNeeded > (maxSleepNeeded / speedFactor)) {
-            l_hasBeenReset = false;
-        }
-
-        //We don't want to let the game get too far ahead, otherwise we may have a sudden burst of speed
-        if (sleepNeeded < minSleepNeeded) {
-            l_gameStartTime -= std::chrono::duration<double>(minSleepNeeded);
-        }
-
-        //Enable busywait mode if we have X callbacks of negative sleep. Don't disable busywait
-        //until we have X positive callbacks
-        if (sleepNeeded <= 0.0) {
-            ++l_busyWaitEnableCount;
-        } else {
-            l_busyWaitEnableCount = 0;
-        }
-
-        // Don't busy wait until threshold is reached OR the sampling rate selection is set to "Game frequency" since
-        // that corresponds to the low performance mode
-        if (l_busyWaitEnableCount >= busyWaitCheck && samplingRateSelection != 0) {
-            l_busyWait = true;
-            l_busyWaitEnableCount = 0;
-            l_busyWaitDisableCount = 0;
-        }
-
-        if (l_busyWait) {
-            if (sleepNeeded > 0) {
-                ++l_busyWaitDisableCount;
-            }
-
-            if (l_busyWaitDisableCount == busyWaitCheck) {
-                l_busyWait = false;
-            }
-        }
-
-        //Useful logging
-        //DebugMessage(M64MSG_ERROR, "Real=%f, Game=%f, sleep=%f, start=%f, speed=%d, sleep_before_factor=%f",
-        //             timeSinceStart.count(), totalElapsedGameTime, sleepNeeded, gameStartTime, speed_factor, sleepNeeded*speedFactor);
-        if (sleepNeeded > 0.0 && sleepNeeded < (maxSleepNeeded / speedFactor)) {
-            auto endTime = currentTime + std::chrono::duration<double>(sleepNeeded);
-
-            if (l_busyWait) {
-                while (std::chrono::steady_clock::now() < endTime) {
-                    std::this_thread::yield();
-                }
-            }
-            else {
-                std::this_thread::sleep_until(endTime);
-            }
-        }
-    }
-
-    // Don't let the queue size get too big, this can happen
-    // if the time stretching is not regulating the queue size and
-    // audio playback rate and time elapse don't match up exactly
-    if (!coreLimiterEnabled && !timeStretchEnabled) {
-
-        auto timeStart = std::chrono::steady_clock::now();
-        AudioHandler::get().waitForBufferToClear();
-        auto timeEnd = std::chrono::steady_clock::now();
-        std::chrono::duration<double> sleepTime = timeEnd - timeStart;
-        if (sleepTime.count() > 0.050) {
-            DebugMessage(M64MSG_ERROR, "Slept for too long: %f seconds, resetting", sleepTime.count());
-            l_hasBeenReset = false;
-        }
+        handler.paceEmulator(frames, l_GameFreq, l_SpeedFactor);
+    } else {
+        handler.resetPacingState();
     }
 }
 
 EXPORT int CALL InitiateAudio(AUDIO_INFO Audio_Info) {
-    if (!l_PluginInit)
+    if (!l_PluginInit) {
         return 0;
-
-    AudioInfo = Audio_Info;
+    }
+    l_AudioInfo = Audio_Info;
     return 1;
 }
 
 EXPORT int CALL RomOpen(void) {
-    if (!l_PluginInit)
+    if (!l_PluginInit) {
         return 0;
+    }
 
-    resetTimingState();
-    GameFreq = defaultFrequency;
-    speed_factor = 100;
-    AudioHandler::get().setSpeedFactor(speed_factor);
+    l_GameFreq = AudioHandler::defaultFreq;
+    l_SpeedFactor = 100;
+    l_VolumeMuted = false;
+
+    auto& handler = AudioHandler::get();
+    handler.resetPacingState();
+    handler.setSpeedFactor(l_SpeedFactor);
     ReadConfig();
-    AudioHandler::get().initializeAudio(GameFreq);
+    handler.initializeAudio(l_GameFreq);
 
     return 1;
 }
 
 EXPORT void CALL RomClosed(void) {
-    if (!l_PluginInit)
+    if (!l_PluginInit) {
         return;
+    }
 
     DebugMessage(M64MSG_VERBOSE, "Cleaning up Android sound plugin...");
 
     AudioHandler::get().closeAudio();
-    GameFreq = defaultFrequency;
-    speed_factor = 100;
-    isUsingNetplay = false;
-    resetTimingState();
+    l_GameFreq = AudioHandler::defaultFreq;
+    l_SpeedFactor = 100;
+    l_VolumeMuted = false;
+    l_IsUsingNetplay.store(false, std::memory_order_relaxed);
 }
 
 EXPORT void CALL ProcessAList(void) {
 }
 
 EXPORT void CALL SetSpeedFactor(int percentage) {
-    if (!l_PluginInit)
+    if (!l_PluginInit) {
         return;
+    }
     if (percentage >= 10 && percentage <= 300) {
-        speed_factor = percentage;
-        AudioHandler::get().setSpeedFactor(speed_factor);
+        l_SpeedFactor = percentage;
+        AudioHandler::get().setSpeedFactor(l_SpeedFactor);
     }
 }
 
 EXPORT void CALL VolumeMute(void) {
+    if (!l_PluginInit) {
+        return;
+    }
+    l_VolumeMuted = !l_VolumeMuted;
+    AudioHandler::get().setVolume(l_VolumeMuted ? 0 : l_VolumeLevel);
 }
 
 EXPORT void CALL VolumeUp(void) {
+    if (!l_PluginInit) {
+        return;
+    }
+    l_VolumeMuted = false;
+    l_VolumeLevel = std::clamp(l_VolumeLevel + 5, 0, 100);
+    AudioHandler::get().setVolume(l_VolumeLevel);
 }
 
 EXPORT void CALL VolumeDown(void) {
-    DebugMessage(M64MSG_ERROR, "VOLUME DOWN");
+    if (!l_PluginInit) {
+        return;
+    }
+    l_VolumeMuted = false;
+    l_VolumeLevel = std::clamp(l_VolumeLevel - 5, 0, 100);
+    AudioHandler::get().setVolume(l_VolumeLevel);
 }
 
 EXPORT int CALL VolumeGetLevel(void) {
-    return 100;
+    return l_VolumeMuted ? 0 : l_VolumeLevel;
 }
 
 EXPORT void CALL VolumeSetLevel(int level) {
-}
-
-EXPORT const char *CALL VolumeGetString(void) {
-    return "100%";
-}
-
-extern "C" EXPORT void pauseEmulator(void) {
-    if (!l_PluginInit)
+    if (!l_PluginInit) {
         return;
-	AudioHandler::get().pausePlayback();
+    }
+    l_VolumeMuted = false;
+    l_VolumeLevel = std::clamp(level, 0, 100);
+    AudioHandler::get().setVolume(l_VolumeLevel);
+}
+
+EXPORT const char* CALL VolumeGetString(void) {
+    if (l_VolumeMuted) {
+        return "Mute";
+    }
+    std::snprintf(l_VolumeString, sizeof(l_VolumeString), "%d%%", l_VolumeLevel);
+    return l_VolumeString;
+}
+
+/* ----------- Android Frontend JNA Exports ------------- */
+extern "C" EXPORT void CALL pauseEmulator(void) {
+    if (!l_PluginInit) {
+        return;
+    }
+    AudioHandler::get().pausePlayback();
 }
 
 extern "C" EXPORT void CALL resumeEmulator(void) {
-    if (!l_PluginInit)
+    if (!l_PluginInit) {
         return;
-	AudioHandler::get().resumePlayback();
+    }
+    AudioHandler::get().resumePlayback();
 }
 
 extern "C" EXPORT void CALL setVolume(int volume) {
-    if (!l_PluginInit)
+    if (!l_PluginInit) {
         return;
-	AudioHandler::get().setVolume(volume);
+    }
+    l_VolumeMuted = false;
+    l_VolumeLevel = std::clamp(volume, 0, 100);
+    AudioHandler::get().setVolume(l_VolumeLevel);
 }
 
 extern "C" EXPORT void CALL usingNetplay(int netplay) {
-    if (!l_PluginInit)
+    if (!l_PluginInit) {
         return;
-    isUsingNetplay = netplay != 0;
-
-    // Always force time stretching to be enabled when using netplay
-    AudioHandler::get().setTimeStretchEnabled(isUsingNetplay || timeStretchEnabled);
+    }
+    const bool netplayEnabled = (netplay != 0);
+    l_IsUsingNetplay.store(netplayEnabled, std::memory_order_relaxed);
+    // Always force adaptive rate control / time stretching when using Netplay
+    AudioHandler::get().setTimeStretchEnabled(
+        netplayEnabled || l_TimeStretchConfigured.load(std::memory_order_relaxed));
 }

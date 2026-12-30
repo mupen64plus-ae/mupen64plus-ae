@@ -130,7 +130,6 @@ class CoreInterface
 
     public AeBridgeLibrary getAeBridgeLibrary() { return mAeBridgeLibrary; }
     private final AndroidAudioLibrary mAndroidAudioLibrary = Native.load("mupen64plus-audio-android", AndroidAudioLibrary.class);
-    private final AndroidAudioLibrary mAndroidAudioLibraryFp = Native.load("mupen64plus-audio-android-fp", AndroidAudioLibrary.class);
     private AppData.AudioPlugin mSelectedAudioPlugin = AppData.AudioPlugin.DUMMY;
     private final HashMap<CoreTypes.m64p_plugin_type, PluginLibrary> mPlugins = new HashMap<>();
     private final HashMap<CoreTypes.m64p_plugin_type, Pointer> mPluginHandles = new HashMap<>();
@@ -758,8 +757,6 @@ class CoreInterface
 
         if (mSelectedAudioPlugin == AppData.AudioPlugin.ANDROID) {
             mAndroidAudioLibrary.resumeEmulator();
-        } else if (mSelectedAudioPlugin == AppData.AudioPlugin.ANDROID_FP) {
-            mAndroidAudioLibraryFp.resumeEmulator();
         }
 
         Pointer parameter = null;
@@ -772,8 +769,6 @@ class CoreInterface
 
         if (mSelectedAudioPlugin == AppData.AudioPlugin.ANDROID) {
             mAndroidAudioLibrary.pauseEmulator();
-        } else if (mSelectedAudioPlugin == AppData.AudioPlugin.ANDROID_FP) {
-            mAndroidAudioLibraryFp.pauseEmulator();
         }
 
         Pointer parameter = null;
@@ -783,16 +778,12 @@ class CoreInterface
     void setVolume(int volume) {
         if (mSelectedAudioPlugin == AppData.AudioPlugin.ANDROID) {
             mAndroidAudioLibrary.setVolume(volume);
-        } else if (mSelectedAudioPlugin == AppData.AudioPlugin.ANDROID_FP) {
-            mAndroidAudioLibraryFp.setVolume(volume);
         }
     }
 
     void usingNetplay(boolean isUsingNetplay) {
         if (mSelectedAudioPlugin == AppData.AudioPlugin.ANDROID) {
             mAndroidAudioLibrary.usingNetplay(isUsingNetplay ? 1 : 0);
-        } else if (mSelectedAudioPlugin == AppData.AudioPlugin.ANDROID_FP) {
-            mAndroidAudioLibraryFp.usingNetplay(isUsingNetplay ? 1 : 0);
         }
     }
 
@@ -802,8 +793,6 @@ class CoreInterface
 
         if (mSelectedAudioPlugin == AppData.AudioPlugin.ANDROID) {
             mAndroidAudioLibrary.resumeEmulator();
-        } else if (mSelectedAudioPlugin == AppData.AudioPlugin.ANDROID_FP) {
-            mAndroidAudioLibraryFp.resumeEmulator();
         }
 
         Pointer parameter = null;

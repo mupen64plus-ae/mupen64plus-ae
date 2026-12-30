@@ -1,5 +1,5 @@
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
- *   Mupen64plus - main.h                                                  *
+ *   Mupen64plus - plugin.h                                                *
  *   Mupen64Plus homepage: http://code.google.com/p/mupen64plus/           *
  *   Copyright (C) 2008-2012 Tillin9, Richard42                            *
  *                                                                         *
@@ -19,26 +19,23 @@
  *   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.          *
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-/* version info */
+#pragma once
+
 #include "m64p_config.h"
 
-#define OPENSLES_AUDIO_PLUGIN_VERSION 	0x020000
-#define AUDIO_PLUGIN_API_VERSION 		0x020000
-#define CONFIG_API_VERSION       		0x020100
-#define CONFIG_PARAM_VERSION     		1.00
+#define ANDROID_AUDIO_PLUGIN_VERSION 0x020500
+#define AUDIO_PLUGIN_API_VERSION     0x020000
+#define CONFIG_API_VERSION           0x020100
+#define CONFIG_PARAM_VERSION         1.00
 
 #define VERSION_PRINTF_SPLIT(x) (((x) >> 16) & 0xffff), (((x) >> 8) & 0xff), ((x) & 0xff)
 
 /* declarations of pointers to Core config functions */
-extern ptr_ConfigListSections     ConfigListSections;
 extern ptr_ConfigOpenSection      ConfigOpenSection;
 extern ptr_ConfigDeleteSection    ConfigDeleteSection;
 extern ptr_ConfigSaveSection      ConfigSaveSection;
-extern ptr_ConfigListParameters   ConfigListParameters;
-extern ptr_ConfigSaveFile         ConfigSaveFile;
 extern ptr_ConfigSetParameter     ConfigSetParameter;
 extern ptr_ConfigGetParameter     ConfigGetParameter;
-extern ptr_ConfigGetParameterHelp ConfigGetParameterHelp;
 extern ptr_ConfigSetDefaultInt    ConfigSetDefaultInt;
 extern ptr_ConfigSetDefaultFloat  ConfigSetDefaultFloat;
 extern ptr_ConfigSetDefaultBool   ConfigSetDefaultBool;

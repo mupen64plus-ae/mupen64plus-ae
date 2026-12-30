@@ -155,8 +155,7 @@ public class AppData
 
     public enum AudioPlugin {
         DUMMY("dummy"),
-        ANDROID("mupen64plus-audio-android"),
-        ANDROID_FP("mupen64plus-audio-android-fp");
+        ANDROID("mupen64plus-audio-android");
 
         String mPlugingLib;
 
@@ -175,10 +174,6 @@ public class AppData
             if (prefs.audioVolume == 0)
             {
                 return DUMMY;
-            }
-            else if (prefs.audioFloatingPoint)
-            {
-                return ANDROID_FP;
             }
             else
             {
