@@ -298,4 +298,22 @@ public class Shader {
 
         ++mFrameCount;
     }
+
+    public void release()
+    {
+        if (mFboId != 0) {
+            int[] fbos = new int[] { mFboId };
+            GLES20.glDeleteFramebuffers(1, fbos, 0);
+            mFboId = 0;
+        }
+        if (mFboTextureId != 0) {
+            int[] textures = new int[] { mFboTextureId };
+            GLES20.glDeleteTextures(1, textures, 0);
+            mFboTextureId = 0;
+        }
+        if (program != 0) {
+            GLES20.glDeleteProgram(program);
+            program = 0;
+        }
+    }
 }

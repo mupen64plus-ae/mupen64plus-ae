@@ -34,6 +34,7 @@ import android.opengl.EGLDisplay;
 import android.opengl.EGLExt;
 import android.opengl.EGLSurface;
 import android.opengl.GLES10;
+import android.opengl.GLES20;
 import android.os.Build;
 import android.os.Environment;
 import android.os.Handler;
@@ -316,22 +317,23 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
     private boolean destroyGLContext()
     {
         Log.i( TAG, "Destroying GL context" );
-        if( unbindEGLContext() )
-        {
-            if( destroyEGLSurface() )
-            {
-                if( destroyEGLContext() )
-                {
-                    if( terminateEGL() )
-                    {
-                        mIsEGLContextReady = false;
-                        return true;
-                    }
-                }
-            }
+        if (mEglDisplay != null && mEglDisplay != EGL14.EGL_NO_DISPLAY &&
+                mEglContext != null && EGL14.eglGetCurrentContext().equals(mEglContext)) {
+            GLES20.glFinish();
+            EGL14.eglWaitClient();
         }
-        Log.e( TAG, "Failed to destroy GL context" );
-        return false;
+
+        boolean ok = unbindEGLContext();
+        ok &= destroyEGLSurface();
+        ok &= destroyEGLContext();
+        ok &= terminateEGL();
+        EGL14.eglReleaseThread();
+        mIsEGLContextReady = false;
+
+        if (!ok) {
+            Log.e( TAG, "Failed to destroy GL context" );
+        }
+        return ok;
     }
 
     /**

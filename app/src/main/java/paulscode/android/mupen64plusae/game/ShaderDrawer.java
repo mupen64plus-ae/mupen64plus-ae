@@ -16,6 +16,7 @@ public class ShaderDrawer {
 
     private static final String TAG = "ShaderDrawer";
     private SurfaceTexture mGameTexture;
+    private int mExternalTextureId = 0;
     private final ArrayList<ArrayList<Shader>> mShaderPasses = new ArrayList<>();
     private int mWidth = 0;
     private int mHeight = 0;
@@ -55,6 +56,7 @@ public class ShaderDrawer {
             int[] textures = new int[1];
             GLES20.glGenTextures(1, textures, 0);
             int texture = textures[0];
+            mExternalTextureId = texture;
             GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textures[0]);
 
             GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
@@ -126,6 +128,7 @@ public class ShaderDrawer {
 
         if (mGameTexture != null) {
             Log.i(TAG, "Dettaching texture");
+            GLES20.glFinish();
 
             if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O || !mGameTexture.isReleased()) {
                 try {
@@ -135,6 +138,18 @@ public class ShaderDrawer {
                 }
             }
             mGameTexture = null;
+        }
+
+        if (mExternalTextureId != 0) {
+            int[] textures = new int[] { mExternalTextureId };
+            GLES20.glDeleteTextures(1, textures, 0);
+            mExternalTextureId = 0;
+        }
+
+        for (ArrayList<Shader> shaderSubPasses : mShaderPasses) {
+            for (Shader shader : shaderSubPasses) {
+                shader.release();
+            }
         }
     }
 

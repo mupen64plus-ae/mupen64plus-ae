@@ -6,6 +6,7 @@ package paulscode.android.mupen64plusae.util;
 
 import android.graphics.Bitmap;
 import android.graphics.SurfaceTexture;
+import android.opengl.EGL14;
 import android.opengl.GLES11Ext;
 import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
@@ -126,9 +127,14 @@ public class PixelBuffer {
     public void destroyGlContext()
     {
         if (mEGL != null && mEGLSurface != null && mEGLContext != null) {
+            GLES20.glFinish();
             mEGL.eglMakeCurrent(mEGLDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-            mEGL.eglDestroySurface(mEGLDisplay, mEGLSurface );
+            mEGL.eglDestroySurface(mEGLDisplay, mEGLSurface);
             mEGL.eglDestroyContext(mEGLDisplay, mEGLContext);
+            mEGLSurface = null;
+            mEGLContext = null;
+            mEGLDisplay = null;
+            EGL14.eglReleaseThread();
         }
     }
 

@@ -211,6 +211,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     private boolean mIsNetplayEnabled = false;
     private boolean mIsNetplayServer = false;
     private boolean mForceExit = false;
+    private boolean mIsExiting = false;
     private int mServerPort = 0;
 
     // App data and user preferences
@@ -733,7 +734,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
 
         //Don't pause emulation when rotating the screen or the core fragment has been set to null
         //on a shutdown
-        if(!this.isChangingConfigurations() && mCoreFragment != null)
+        if(!this.isChangingConfigurations() && !mIsExiting && mCoreFragment != null)
         {
             if(mGlobalPrefs.maxAutoSaves != 0)
             {
@@ -762,6 +763,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         if(mHandler != null)
         {
             mHandler.removeCallbacks(mPeriodicChecker);
+            mHandler.removeCallbacks(mExitFallbackRunnable);
         }
 
         if (mOverlay != null) {
@@ -872,7 +874,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     @Override
     public void onExitFinished()
     {
-        finishAndRemoveTask();
+        finishActivity();
     }
 
     @Override
@@ -1603,8 +1605,14 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         }
     }
 
+    private final Runnable mExitFallbackRunnable = this::finishActivity;
+
     public void finishActivity()
     {
+        if (mHandler != null) {
+            mHandler.removeCallbacks(mExitFallbackRunnable);
+        }
+
         if (mGameSurface != null) {
             mGameSurface.setSurfaceTextureDestroyed();
             mGameSurface.stopGlContext();
@@ -1616,8 +1624,10 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
             mCoreFragment = null;
         }
 
-        setResult(RESULT_OK, null);
-        finish();
+        if (!isFinishing() && !isDestroyed()) {
+            setResult(RESULT_OK, null);
+            finish();
+        }
     }
 
     /**
@@ -1819,13 +1829,19 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     {
         Log.i( TAG, "shutdownEmulator" );
 
+        if (mIsExiting) {
+            return;
+        }
+        mIsExiting = true;
+
         if(mCoreFragment != null && mCoreFragment.hasServiceStarted())
         {
             if (mNetplayFragment != null) {
                 mNetplayFragment.onFinish();
             }
 
-            //Generate auto save file
+            // Generate auto save file and wait for CoreService to finish tearing down
+            // emulation & GLideN64 before tearing down GameActivity's HWUI surface.
             if(mGlobalPrefs.maxAutoSaves != 0 && !mIsNetplayEnabled)
             {
                 mCoreFragment.autoSaveState(true);
@@ -1834,9 +1850,17 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
             {
                 mCoreFragment.shutdownEmulator();
             }
-        }
 
-        finishActivity();
+            // Safety fallback in case the core hangs during shutdown
+            if (mHandler != null) {
+                mHandler.removeCallbacks(mExitFallbackRunnable);
+                mHandler.postDelayed(mExitFallbackRunnable, 3000);
+            }
+        }
+        else
+        {
+            finishActivity();
+        }
     }
 
     //Checks a few things every 500ms

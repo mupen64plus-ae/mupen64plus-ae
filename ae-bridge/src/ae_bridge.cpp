@@ -1144,6 +1144,7 @@ extern "C" DECLSPEC void emuDestroySurface(void)
 	// emulation thread will unbind and destroy the surface safely.
 	if (display != EGL_NO_DISPLAY && surface != EGL_NO_SURFACE &&
 	    (context == EGL_NO_CONTEXT || eglGetCurrentContext() == context)) {
+		eglWaitClient();
 		eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 		eglDestroySurface(display, surface);
 		surface = EGL_NO_SURFACE;
@@ -1157,6 +1158,9 @@ extern DECLSPEC m64p_error VidExtFuncQuit()
 	LOGI("VidExtFuncQuit");
 
 	if (display != EGL_NO_DISPLAY) {
+		if (context != EGL_NO_CONTEXT && eglGetCurrentContext() == context) {
+			eglWaitClient();
+		}
 		eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 
 		if (surface != EGL_NO_SURFACE) {
@@ -1172,6 +1176,7 @@ extern DECLSPEC m64p_error VidExtFuncQuit()
 		// Do not call eglTerminate() on EGL_DEFAULT_DISPLAY: the default display is
 		// process-global and shared with GameSurface, PixelBuffer, and Android HWUI.
 		display = EGL_NO_DISPLAY;
+		eglReleaseThread();
 	}
 
 	if(native_window != nullptr) {

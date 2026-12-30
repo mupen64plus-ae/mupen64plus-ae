@@ -291,7 +291,8 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         {
             mLastFpsChangedTime = System.currentTimeMillis() / 1000L;
             mFpsCangedHandler.removeCallbacks(mLastFpsChangedChecker);
-            mFpsCangedHandler.postDelayed(mLastFpsChangedChecker, 500);
+            // Allow autosave time to complete cleanly before watchdog forces emuStop()
+            mFpsCangedHandler.postDelayed(mLastFpsChangedChecker, 3000);
 
             mIsShuttingDown = true;
 
@@ -324,13 +325,13 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                         mOwnedStateListeners.remove(this);
                     }
 
-                    // Don't do this on teh same thread since the core doesn't like to be called
-                    // back to again on a call back
+                    // Don't do this on the same thread since the core doesn't like to be called
+                    // back to again on a callback
                     mShutdownHandler.postDelayed(() -> {
                         if (shutdownOnFinish) {
                             shutdownEmulator();
                         }
-                    }, 500);
+                    }, 50);
 
                 } else {
                     Log.i(TAG, "Param changed = " + paramChanged + " value = " + newValue);
@@ -819,9 +820,9 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                 mIsRunning = false;
             }
 
-            if(mListener != null && !mIsShuttingDown)
+            if (mListener != null)
             {
-                if(!loadingSuccess)
+                if (!loadingSuccess && !mIsShuttingDown)
                 {
                     mListener.onFailure(1);
                     try {
