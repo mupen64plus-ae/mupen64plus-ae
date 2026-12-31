@@ -3,6 +3,17 @@ name: Mupen64Plus-AE
 on: [push, pull_request]
 
 jobs:
+  check-translations:
+    name: Check Translations
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout mupen64plus-ae repo
+      uses: actions/checkout@v7
+
+    - name: Check translations
+      run: python3 tools/check-translations.py
+
   build:
     name: Build
     runs-on: ubuntu-latest
@@ -115,7 +126,7 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
-    needs: [build]
+    needs: [build, check-translations]
     if: github.ref == 'refs/heads/master'
     permissions:
       contents: write
@@ -154,7 +165,7 @@ jobs:
   tag-release:
     name: Tag Release
     runs-on: ubuntu-latest
-    needs: [build]
+    needs: [build, check-translations]
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
