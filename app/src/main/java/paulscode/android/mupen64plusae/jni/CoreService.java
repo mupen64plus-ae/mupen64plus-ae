@@ -150,6 +150,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     private boolean mIsRestarting = false;
     private boolean mUseRaphnetDevicesIfAvailable = false;
     private volatile boolean mIsRunning = false;
+    private volatile boolean mCoreStarted = false;
     private volatile boolean mServiceHandlerStarted = false;
     private volatile boolean mIsPaused = false;
     private String mArtPath = null;
@@ -236,6 +237,11 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     boolean isRunning()
     {
         return mIsRunning;
+    }
+
+    boolean isCoreStarted()
+    {
+        return mCoreStarted;
     }
 
     boolean isShuttingDown()
@@ -663,6 +669,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                 if (loadingFailedListener != null) {
                     loadingFailedListener.loadingFinished();
                 }
+                mCoreStarted = false;
                 mIsRunning = false;
                 mServiceHandlerStarted = false;
                 notifyFinish(false);
@@ -816,6 +823,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                         }
                     }
 
+                    mCoreStarted = true;
                     CoreServiceListener startedListener = mListener;
                     if (startedListener != null) {
                         startedListener.onCoreServiceStarted();
@@ -870,6 +878,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                     mCoreInterface.emuShutdown();
                 }
 
+                mCoreStarted = false;
                 mIsRunning = false;
                 mServiceHandlerStarted = false;
             }
@@ -1084,7 +1093,9 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         notificationIntent.putExtra( ActivityHelper.Keys.VIDEO_RENDER_WIDTH, mVideoRenderWidth );
         notificationIntent.putExtra( ActivityHelper.Keys.VIDEO_RENDER_HEIGHT, mVideoRenderHeight );
         notificationIntent.putExtra( ActivityHelper.Keys.NETPLAY_ENABLED, mUsingNetplay );
-        notificationIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        notificationIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT |
                 PendingIntent.FLAG_IMMUTABLE);
@@ -1296,6 +1307,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
             listener.onCoreServiceDestroyed();
         }
 
+        mCoreStarted = false;
         mIsForeground = false;
         sIsServiceRunning.set(false);
     }
@@ -1433,6 +1445,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
             {
                 Log.e(TAG, "Core unresponsive during shutdown for >60s; forcing service teardown");
                 mFpsCangedHandler.removeCallbacks(mLastFpsChangedChecker);
+                mCoreStarted = false;
                 mIsRunning = false;
                 mServiceHandlerStarted = false;
                 CoreServiceListener finishListener = mListener;

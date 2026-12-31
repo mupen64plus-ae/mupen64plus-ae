@@ -925,13 +925,25 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     @Override
     public void onBindService()
     {
-        if(mCoreFragment.isShuttingDown())
+        if (mCoreFragment == null) {
+            return;
+        }
+
+        if (mCoreFragment.isShuttingDown())
         {
             Log.i(TAG, "Shutting down because previous instance hasn't finished");
 
             runOnUiThread(() -> Notifier.showToast( getApplicationContext(), R.string.toast_not_done_shutting_down ));
 
             finishActivity();
+            return;
+        }
+
+        if (mCoreFragment.isCoreStarted())
+        {
+            Log.i(TAG, "Reattached to already-running CoreService");
+            onGameStarted();
+            attachToRunningCore();
         }
     }
 
@@ -1565,11 +1577,15 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     }
 
     @Override
-    @SuppressWarnings({"deprecation", "RedundantSuppression"})
     public void onCoreServiceStarted()
     {
         Log.i(TAG, "onCoreServiceStarted");
+        attachToRunningCore();
+    }
 
+    @SuppressWarnings({"deprecation", "RedundantSuppression"})
+    private void attachToRunningCore()
+    {
         if(mCoreFragment == null) return;
 
         Vibrator vibrator;
@@ -1586,8 +1602,11 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
 
         ReloadAllMenus();
 
-        mDrawerLayout.closeDrawer(GravityCompat.START);
-        mOverlay.requestFocus();
+        if (!mDrawerOpenState) {
+            mDrawerLayout.closeDrawer(GravityCompat.START);
+            mOverlay.requestFocus();
+        }
+
         if (mGameSurface.isDirectSurfaceMode()) {
             if (mDirectSurface != null) {
                 mCoreFragment.setDirectSurface(mDirectSurface);
@@ -1600,6 +1619,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         {
             mCoreFragment.shutdownEmulator();
             finish();
+            return;
         }
 
         if(!mCoreFragment.isShuttingDown()) {

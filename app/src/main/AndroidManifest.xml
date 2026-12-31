@@ -363,6 +363,7 @@
             android:name="paulscode.android.mupen64plusae.game.GameActivity"
             android:exported="false"
             android:label="@string/GameActivity_title"
+            android:launchMode="singleTop"
             android:windowActionBar="false"
             android:theme="@style/Theme.Mupen64plusaeTheme.Game"/>
         <activity

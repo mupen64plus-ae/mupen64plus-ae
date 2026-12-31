@@ -1151,6 +1151,11 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         return mCoreService != null;
     }
 
+    public boolean isCoreStarted()
+    {
+        return mCoreService != null && mCoreService.isCoreStarted();
+    }
+
     public PixelBuffer.SurfaceTextureWithSize getSurfaceTexture() {
         return mCoreService != null ? mCoreService.getSurfaceTexture() : null;
     }

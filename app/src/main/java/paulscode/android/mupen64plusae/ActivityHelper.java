@@ -213,7 +213,7 @@ public class ActivityHelper
         intent.putExtra( Keys.ROM_GOOD_NAME, romGoodName );
         intent.putExtra( Keys.ROM_DISPLAY_NAME, romDisplayName );
         intent.putExtra( Keys.DO_RESTART, doRestart );
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         intent.putExtra( Keys.NETPLAY_ENABLED, false );
         intent.putExtra( Keys.NETPLAY_SERVER, false );
         context.startActivity( intent );
