@@ -70,7 +70,10 @@ public class SyncProgramsJobService extends JobService implements GalleryRefresh
             if (intent.getAction() != null) {
                 if (intent.getAction().equals(Intent.ACTION_BOOT_COMPLETED)) {
                     AppData appData = new AppData( context );
-                    syncProgramsForChannel(context, appData.getChannelId());
+                    long channelId = appData.getChannelId();
+                    if (channelId != -1) {
+                        syncProgramsForChannel(context, channelId);
+                    }
                 }
             }
         }
@@ -128,6 +131,9 @@ public class SyncProgramsJobService extends JobService implements GalleryRefresh
      */
     public static void syncProgramsForChannel(Context context, long channelId)
     {
+        if (channelId == -1) {
+            return;
+        }
         AppData appData = new AppData(context);
         if (appData.isAndroidTv) {
             ComponentName componentName = new ComponentName(context, SyncProgramsJobService.class);
@@ -141,15 +147,20 @@ public class SyncProgramsJobService extends JobService implements GalleryRefresh
             bundle.putLong(TvContractCompat.EXTRA_CHANNEL_ID, channelId);
             builder.setExtras(bundle);
 
-            JobScheduler scheduler = (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-            if (scheduler != null) {
-                scheduler.cancel(getJobIdForChannelId(channelId));
-                scheduler.schedule(builder.build());
+            try {
+                JobScheduler scheduler = (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+                if (scheduler != null) {
+                    scheduler.cancel(getJobIdForChannelId(channelId));
+                    scheduler.schedule(builder.build());
+                }
+            } catch (IllegalArgumentException e) {
+                e.printStackTrace();
             }
         }
     }
 
     private long mChannelId = -1;
+    private volatile boolean mStopped = false;
 
     JobParameters mJobParameters;
     GalleryRefreshTask mGalleryRefreshTask = null;
@@ -158,6 +169,7 @@ public class SyncProgramsJobService extends JobService implements GalleryRefresh
     public boolean onStartJob(final JobParameters jobParameters) {
         Log.d(TAG, "onStartJob(): " + jobParameters);
 
+        mStopped = false;
         mJobParameters = jobParameters;
         PersistableBundle extras = jobParameters.getExtras();
         long channelId = extras.getLong(TvContractCompat.EXTRA_CHANNEL_ID, -1L);
@@ -181,6 +193,7 @@ public class SyncProgramsJobService extends JobService implements GalleryRefresh
 
     @Override
     public boolean onStopJob(JobParameters jobParameters) {
+        mStopped = true;
         return true;
     }
 
@@ -275,7 +288,13 @@ public class SyncProgramsJobService extends JobService implements GalleryRefresh
     @Override
     public void onGalleryRefreshFinished(List<GalleryItem> items, List<GalleryItem> allItems, List<GalleryItem> recentItems)
     {
+        if (mStopped) {
+            return;
+        }
         syncPrograms(mChannelId, recentItems);
+        if (mStopped) {
+            return;
+        }
         // Daisy chain listening for the next change to the channel.
         scheduleSyncingProgramsForChannel(SyncProgramsJobService.this, mChannelId);
         jobFinished(mJobParameters, false);
