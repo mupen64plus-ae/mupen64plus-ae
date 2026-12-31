@@ -60,7 +60,28 @@ public class CopyToSdFragment extends Fragment implements CopyFilesListener
 
         //Service connection for the progress dialog
         private ServiceConnection mServiceConnection;
+        private Context mBoundAppContext;
+        private boolean mIsServiceBound = false;
         LocalBinder mBinder;
+
+        void unbindServiceSafely() {
+            if (mIsServiceBound && mBoundAppContext != null && mServiceConnection != null) {
+                mIsServiceBound = false;
+                try {
+                    mBoundAppContext.unbindService(mServiceConnection);
+                } catch (IllegalArgumentException ignored) {
+                }
+                mServiceConnection = null;
+                mBinder = null;
+                mBoundAppContext = null;
+            }
+        }
+
+        @Override
+        protected void onCleared() {
+            super.onCleared();
+            unbindServiceSafely();
+        }
 
         private File mSource = null;
         private Uri mDestination = null;
@@ -118,6 +139,7 @@ public class CopyToSdFragment extends Fragment implements CopyFilesListener
     public void onCopyToSdServiceDestroyed()
     {
         mViewModel.mInProgress = false;
+        mViewModel.unbindServiceSafely();
         mProgress.dismiss();
     }
 
@@ -149,6 +171,8 @@ public class CopyToSdFragment extends Fragment implements CopyFilesListener
         mProgress = new ProgressDialog( mProgress, activity, title, "", message, true );
         mProgress.show();
         
+        mViewModel.unbindServiceSafely();
+
         /* Defines callbacks for service binding, passed to bindService() */
         mViewModel.mServiceConnection = new ServiceConnection() {
             
@@ -168,7 +192,10 @@ public class CopyToSdFragment extends Fragment implements CopyFilesListener
         };
 
         // Asynchronously copy data to SD
-        ActivityHelper.startCopyToSdService(activity.getApplicationContext(), mViewModel.mServiceConnection,
+        Context appContext = activity.getApplicationContext();
+        mViewModel.mBoundAppContext = appContext;
+        mViewModel.mIsServiceBound = true;
+        ActivityHelper.startCopyToSdService(appContext, mViewModel.mServiceConnection,
                 mViewModel.mSource, mViewModel.mDestination);
     }
     

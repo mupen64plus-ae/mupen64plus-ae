@@ -60,7 +60,28 @@ public class ExtractTexturesFragment extends Fragment implements ExtractTextures
 
         //Service connection for the progress dialog
         private ServiceConnection mServiceConnection;
+        private Context mBoundAppContext;
+        private boolean mIsServiceBound = false;
         LocalBinder mBinder = null;
+
+        void unbindServiceSafely() {
+            if (mIsServiceBound && mBoundAppContext != null && mServiceConnection != null) {
+                mIsServiceBound = false;
+                try {
+                    mBoundAppContext.unbindService(mServiceConnection);
+                } catch (IllegalArgumentException ignored) {
+                }
+                mServiceConnection = null;
+                mBinder = null;
+                mBoundAppContext = null;
+            }
+        }
+
+        @Override
+        protected void onCleared() {
+            super.onCleared();
+            unbindServiceSafely();
+        }
 
         private Uri mTexturesFile = null;
         private boolean mInProgress = false;
@@ -120,6 +141,7 @@ public class ExtractTexturesFragment extends Fragment implements ExtractTextures
     public void onExtractTexturesServiceDestroyed()
     {
         mViewModel.mInProgress = false;
+        mViewModel.unbindServiceSafely();
         mProgress.dismiss();
     }
 
@@ -152,6 +174,8 @@ public class ExtractTexturesFragment extends Fragment implements ExtractTextures
         mProgress = new ProgressDialog( mProgress, activity, title, file == null ? "" : file.getName(), message, true );
         mProgress.show();
         
+        mViewModel.unbindServiceSafely();
+
         /* Defines callbacks for service binding, passed to bindService() */
         mViewModel.mServiceConnection = new ServiceConnection() {
             
@@ -171,7 +195,10 @@ public class ExtractTexturesFragment extends Fragment implements ExtractTextures
         };
 
         // Asynchronously extract textures
-        ActivityHelper.startExtractTexturesService(activity.getApplicationContext(), mViewModel.mServiceConnection,
+        Context appContext = activity.getApplicationContext();
+        mViewModel.mBoundAppContext = appContext;
+        mViewModel.mIsServiceBound = true;
+        ActivityHelper.startExtractTexturesService(appContext, mViewModel.mServiceConnection,
                 mViewModel.mTexturesFile);
     }
     

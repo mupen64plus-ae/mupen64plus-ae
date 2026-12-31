@@ -56,7 +56,28 @@ public class DeleteFilesFragment extends Fragment implements DeleteFilesListener
 
         //Service connection for the progress dialog
         private ServiceConnection mServiceConnection;
+        private Context mBoundAppContext;
+        private boolean mIsServiceBound = false;
         LocalBinder mBinder = null;
+
+        void unbindServiceSafely() {
+            if (mIsServiceBound && mBoundAppContext != null && mServiceConnection != null) {
+                mIsServiceBound = false;
+                try {
+                    mBoundAppContext.unbindService(mServiceConnection);
+                } catch (IllegalArgumentException ignored) {
+                }
+                mServiceConnection = null;
+                mBinder = null;
+                mBoundAppContext = null;
+            }
+        }
+
+        @Override
+        protected void onCleared() {
+            super.onCleared();
+            unbindServiceSafely();
+        }
 
         private ArrayList<String> mDeleteFilesPath = new ArrayList<>();
         private ArrayList<String> mFilter = new ArrayList<>();
@@ -112,6 +133,7 @@ public class DeleteFilesFragment extends Fragment implements DeleteFilesListener
     @Override
     public void onDeleteFilesServiceDestroyed() {
         mViewModel.mInProgress = false;
+        mViewModel.unbindServiceSafely();
         mProgress.dismiss();
     }
 
@@ -144,6 +166,8 @@ public class DeleteFilesFragment extends Fragment implements DeleteFilesListener
         mProgress = new ProgressDialog(mProgress, activity, title, "", message, false);
         mProgress.show();
 
+        mViewModel.unbindServiceSafely();
+
         // Defines callbacks for service binding, passed to bindService() */
         mViewModel.mServiceConnection = new ServiceConnection() {
 
@@ -163,7 +187,10 @@ public class DeleteFilesFragment extends Fragment implements DeleteFilesListener
         };
 
         // Asynchronously delete files
-        ActivityHelper.startDeleteFilesService(activity.getApplicationContext(), mViewModel.mServiceConnection,
+        Context appContext = activity.getApplicationContext();
+        mViewModel.mBoundAppContext = appContext;
+        mViewModel.mIsServiceBound = true;
+        ActivityHelper.startDeleteFilesService(appContext, mViewModel.mServiceConnection,
                 mViewModel.mDeleteFilesPath, mViewModel.mFilter);
     }
 

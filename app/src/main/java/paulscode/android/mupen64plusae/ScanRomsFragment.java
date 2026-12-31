@@ -54,7 +54,29 @@ public class ScanRomsFragment extends Fragment implements CacheRomInfoListener
         public DataViewModel() { }
 
         //Service connection for the progress dialog
+        ServiceConnection mServiceConnection = null;
+        Context mBoundAppContext = null;
+        boolean mIsServiceBound = false;
         LocalBinder mBinder = null;
+
+        void unbindServiceSafely() {
+            if (mIsServiceBound && mBoundAppContext != null && mServiceConnection != null) {
+                mIsServiceBound = false;
+                try {
+                    mBoundAppContext.unbindService(mServiceConnection);
+                } catch (IllegalArgumentException ignored) {
+                }
+                mServiceConnection = null;
+                mBinder = null;
+                mBoundAppContext = null;
+            }
+        }
+
+        @Override
+        protected void onCleared() {
+            super.onCleared();
+            unbindServiceSafely();
+        }
 
         AppData mAppData = null;
 
@@ -122,6 +144,7 @@ public class ScanRomsFragment extends Fragment implements CacheRomInfoListener
     public void onCacheRomInfoServiceDestroyed()
     {
         mViewModel.mInProgress = false;
+        mViewModel.unbindServiceSafely();
 
         try {
             Activity activity = requireActivity();
@@ -173,8 +196,10 @@ public class ScanRomsFragment extends Fragment implements CacheRomInfoListener
         mProgress = new ProgressDialog( mProgress, activity, title, text, message, true );
         mProgress.show();
         
+        mViewModel.unbindServiceSafely();
+
         /* Defines callbacks for service binding, passed to bindService() */
-        ServiceConnection serviceConnection = new ServiceConnection() {
+        mViewModel.mServiceConnection = new ServiceConnection() {
             
             @Override
             public void onServiceConnected(ComponentName className, IBinder service) {
@@ -191,7 +216,10 @@ public class ScanRomsFragment extends Fragment implements CacheRomInfoListener
         };
 
         // Asynchronously search for ROMs
-        ActivityHelper.startCacheRomInfoService(activity.getApplicationContext(), serviceConnection,
+        Context appContext = activity.getApplicationContext();
+        mViewModel.mBoundAppContext = appContext;
+        mViewModel.mIsServiceBound = true;
+        ActivityHelper.startCacheRomInfoService(appContext, mViewModel.mServiceConnection,
                 mViewModel.mSearchUri, mViewModel.mAppData.mupen64plus_ini, mViewModel.mGlobalPrefs.romInfoCacheCfg,
                 mViewModel.mGlobalPrefs.coverArtDir, mViewModel.mSearchZips,
                 mViewModel.mDownloadArt, mViewModel.mClearGallery, mViewModel.mSearchSubdirectories, mViewModel.mSearchSingleFile);
