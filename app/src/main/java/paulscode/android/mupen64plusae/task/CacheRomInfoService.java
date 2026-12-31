@@ -107,6 +107,7 @@ public class CacheRomInfoService extends Service
 
     private int mStartId;
     private int mStartedId = -1;
+    private HandlerThread mHandlerThread;
     private ServiceHandler mServiceHandler;
     
     private final IBinder mBinder = new LocalBinder();
@@ -278,13 +279,12 @@ public class CacheRomInfoService extends Service
       // separate thread because the service normally runs in the process's
       // main thread, which we don't want to block.  We also make it
       // background priority so CPU-intensive work will not disrupt our UI.
-      HandlerThread thread = new HandlerThread("ServiceStartArguments",
+      mHandlerThread = new HandlerThread("CacheRomInfoService",
               Process.THREAD_PRIORITY_BACKGROUND);
-      thread.start();
+      mHandlerThread.start();
 
       // Get the HandlerThread's Looper and use it for our Handler
-      Looper serviceLooper;
-      serviceLooper = thread.getLooper();
+      Looper serviceLooper = mHandlerThread.getLooper();
       mServiceHandler = new ServiceHandler(serviceLooper);
 
       //Show the notification
@@ -644,6 +644,11 @@ public class CacheRomInfoService extends Service
     public void onDestroy()
     {
         mbStopped = true;
+
+        if (mHandlerThread != null) {
+            mHandlerThread.quitSafely();
+            mHandlerThread = null;
+        }
 
         if (mListener != null)
         {

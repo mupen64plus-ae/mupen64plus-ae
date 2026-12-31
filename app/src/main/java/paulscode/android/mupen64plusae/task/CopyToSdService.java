@@ -66,6 +66,7 @@ public class CopyToSdService extends Service
     
     private int mStartId;
     private int mStartedId = -1;
+    private HandlerThread mHandlerThread;
     private Looper mServiceLooper;
     private ServiceHandler mServiceHandler;
 
@@ -244,12 +245,12 @@ public class CopyToSdService extends Service
       // separate thread because the service normally runs in the process's
       // main thread, which we don't want to block.  We also make it
       // background priority so CPU-intensive work will not disrupt our UI.
-      HandlerThread thread = new HandlerThread("ServiceStartArguments",
+      mHandlerThread = new HandlerThread("CopyToSdService",
               Process.THREAD_PRIORITY_BACKGROUND);
-      thread.start();
+      mHandlerThread.start();
 
       // Get the HandlerThread's Looper and use it for our Handler
-      mServiceLooper = thread.getLooper();
+      mServiceLooper = mHandlerThread.getLooper();
       mServiceHandler = new ServiceHandler(mServiceLooper);
 
       //Show the notification
@@ -300,7 +301,14 @@ public class CopyToSdService extends Service
     
     @Override
     public void onDestroy()
-    {        
+    {
+        mCancelled = true;
+
+        if (mHandlerThread != null) {
+            mHandlerThread.quitSafely();
+            mHandlerThread = null;
+        }
+
         if (mListener != null)
         {
             mListener.onCopyToSdServiceDestroyed();
