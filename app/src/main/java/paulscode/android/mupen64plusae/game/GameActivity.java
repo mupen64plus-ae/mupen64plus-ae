@@ -765,6 +765,14 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         //on a shutdown
         if(!this.isChangingConfigurations() && !mIsExiting && mCoreFragment != null)
         {
+            // Detach the direct SurfaceView before pausing so the GL thread can switch
+            // to the fallback pbuffer cleanly before pause halts VidExtFuncGLSwapBuf()
+            // and before Android tears down the SurfaceView BufferQueue.
+            if (mGameSurface != null && mGameSurface.isDirectSurfaceMode())
+            {
+                mCoreFragment.unsetDirectSurface();
+            }
+
             if(mGlobalPrefs.maxAutoSaves != 0 && !mIsNetplayEnabled)
             {
                 mCoreFragment.autoSaveAndPause();

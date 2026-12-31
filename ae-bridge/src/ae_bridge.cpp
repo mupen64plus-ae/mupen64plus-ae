@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <time.h>
 #include <zstd.h>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <math.h>
@@ -47,7 +48,7 @@ uint32_t frameCount = 0;
 int64_t oldTime;
 int vsync = 0;
 int oldVsync = 1;
-bool isPaused = false;
+std::atomic<bool> isPaused{false};
 static bool surfaceWaitCancelled = false;
 static bool detachOnQuitCore = false;
 static pthread_t attachedFpsThread;
@@ -702,7 +703,7 @@ extern DECLSPEC m64p_error VidExtFuncInit()
     struct timespec spec;
     clock_gettime(CLOCK_MONOTONIC, &spec);
     oldTime = (int64_t) spec.tv_sec * 1000000000LL + spec.tv_nsec;
-    isPaused = false;
+    isPaused.store(false, std::memory_order_release);
     isGLES2 = 1;
     oldVsync = 1;
     surfaceWaitCancelled = false;
@@ -1143,7 +1144,7 @@ extern DECLSPEC m64p_error VidExtFuncGLSwapBuf()
 				oldVsync = vsync;
 			}
 
-			if (!isPaused) {
+			if (!isPaused.load(std::memory_order_acquire)) {
 				eglSwapBuffers(display, surface);
 			}
 		}
@@ -1152,7 +1153,7 @@ extern DECLSPEC m64p_error VidExtFuncGLSwapBuf()
 	{
 		std::lock_guard<std::recursive_mutex> raLock(g_ra_mutex);
 		if (g_rc_client) {
-			if (isPaused)
+			if (isPaused.load(std::memory_order_acquire))
 				rc_client_idle(g_rc_client);
 			else
 				rc_client_do_frame(g_rc_client);
@@ -1208,7 +1209,7 @@ extern "C" DECLSPEC void unsetNativeWindow(void)
 
 	// If a live window surface is currently active and emulation is running, wait briefly
 	// for the GL thread to detach it cleanly before Android destroys the SurfaceView queue.
-	if (surface != EGL_NO_SURFACE && surface != fallback_pbuffer && !isPaused) {
+	if (surface != EGL_NO_SURFACE && surface != fallback_pbuffer && !isPaused.load(std::memory_order_acquire)) {
 		surfaceDetachedCv.wait_for(guard, std::chrono::milliseconds(150), []() {
 			return !detach_surface || surface == EGL_NO_SURFACE || surface == fallback_pbuffer;
 		});
@@ -1297,7 +1298,7 @@ extern DECLSPEC m64p_error VidExtFuncQuit()
 
 	new_surface = false;
 	detach_surface = false;
-	isPaused = false;
+	isPaused.store(false, std::memory_order_release);
 	oldVsync = 1;
 	surfaceDetachedCv.notify_all();
 
@@ -1344,12 +1345,12 @@ extern DECLSPEC void vsyncEnabled(int enabled)
 
 extern DECLSPEC void pauseEmulator()
 {
-    isPaused = true;
+    isPaused.store(true, std::memory_order_release);
 }
 
 extern DECLSPEC void resumeEmulator()
 {
-    isPaused = false;
+    isPaused.store(false, std::memory_order_release);
 }
 
 extern "C" DECLSPEC void overrideAeVidExtFuncs(void)
