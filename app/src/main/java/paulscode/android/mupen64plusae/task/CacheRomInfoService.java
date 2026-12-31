@@ -107,6 +107,7 @@ public class CacheRomInfoService extends Service
 
     private int mStartId;
     private int mStartedId = -1;
+    private volatile boolean mIsForeground = false;
     private HandlerThread mHandlerThread;
     private ServiceHandler mServiceHandler;
     
@@ -246,6 +247,8 @@ public class CacheRomInfoService extends Service
 
             // Stop the service using the startId, so that we don't stop
             // the service in the middle of handling another job
+            mIsForeground = false;
+            stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf(msg.arg1);
         }
     }
@@ -286,6 +289,12 @@ public class CacheRomInfoService extends Service
       // Get the HandlerThread's Looper and use it for our Handler
       Looper serviceLooper = mHandlerThread.getLooper();
       mServiceHandler = new ServiceHandler(serviceLooper);
+    }
+
+    private void promoteToForeground() {
+      if (mIsForeground) {
+          return;
+      }
 
       //Show the notification
       initChannels(getApplicationContext());
@@ -298,11 +307,11 @@ public class CacheRomInfoService extends Service
           .setContentIntent(pendingIntent);
       try {
           startForeground(ONGOING_NOTIFICATION_ID, builder.build());
+          mIsForeground = true;
       } catch (IllegalStateException e) {
           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                   && e instanceof ForegroundServiceStartNotAllowedException) {
               Log.w("CacheRomInfoService", "Unable to start foreground service from background", e);
-              stopSelf();
           } else {
               throw e;
           }
@@ -311,6 +320,7 @@ public class CacheRomInfoService extends Service
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        promoteToForeground();
         if(intent != null)
         {
             Bundle extras = intent.getExtras();
@@ -641,9 +651,24 @@ public class CacheRomInfoService extends Service
     }
 
     @Override
+    public void onTimeout(int startId, int fgsType)
+    {
+        Log.w("CacheRomInfoService", "Foreground service timed out; stopping");
+        mbStopped = true;
+        mIsForeground = false;
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopSelf(startId);
+    }
+
+    @Override
     public void onDestroy()
     {
         mbStopped = true;
+
+        if (mIsForeground) {
+            mIsForeground = false;
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        }
 
         if (mHandlerThread != null) {
             mHandlerThread.quitSafely();
