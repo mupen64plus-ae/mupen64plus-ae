@@ -26,7 +26,9 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -86,6 +88,7 @@ public class NetplayFragment extends Fragment implements NetplayService.NetplayS
             unbindServiceSafely();
         }
 
+        final Handler mMainHandler = new Handler(Looper.getMainLooper());
         private boolean mIsNetplayRunning = false;
         private NetplayFragment mCurrentFragment = null;
     }
@@ -121,7 +124,10 @@ public class NetplayFragment extends Fragment implements NetplayService.NetplayS
             @Override
             public void onServiceConnected(ComponentName className, IBinder service) {
                 mViewModel.mNetplayServiceBinder = (NetplayService.LocalBinder) service;
-                mViewModel.mNetplayServiceBinder.getService().startListening(mViewModel.mCurrentFragment);
+                NetplayFragment current = mViewModel.mCurrentFragment;
+                if (current != null) {
+                    mViewModel.mNetplayServiceBinder.getService().startListening(current);
+                }
             }
 
             @Override
@@ -143,48 +149,51 @@ public class NetplayFragment extends Fragment implements NetplayService.NetplayS
 
     @Override
     public void onPortObtained(int port) {
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
 
-        try {
-            Activity activity = requireActivity();
-
-            if (activity instanceof NetplayListener) {
-                NetplayListener listner = (NetplayListener)activity;
-                listner.onPortObtained(port);
+        vm.mMainHandler.post(() -> {
+            NetplayFragment current = vm.mCurrentFragment;
+            Activity activity = current != null ? current.getActivity() : null;
+            if (activity instanceof NetplayListener && !activity.isFinishing() && !activity.isDestroyed()) {
+                ((NetplayListener) activity).onPortObtained(port);
             }
-        } catch (IllegalStateException e) {
-            e.printStackTrace();
-        }
+        });
     }
 
     @Override
     public void onDesync(int vi) {
-        try {
-            Activity activity = requireActivity();
-            activity.runOnUiThread(() -> Notifier.showToast(activity, R.string.netplay_toastDesyncDetected));
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
 
-        } catch (IllegalStateException e) {
-            e.printStackTrace();
-        }
+        vm.mMainHandler.post(() -> {
+            NetplayFragment current = vm.mCurrentFragment;
+            Activity activity = current != null ? current.getActivity() : null;
+            if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+                Notifier.showToast(activity, R.string.netplay_toastDesyncDetected);
+            }
+        });
     }
 
     @Override
     public void onFinish() {
-        if(mViewModel != null && mViewModel.mServiceConnection != null)
-        {
-            try {
-                if (mViewModel.mNetplayServiceBinder != null) {
-                    mViewModel.mNetplayServiceBinder.getService().stopServers();
-                }
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
 
-                Activity activity = requireActivity();
-                Intent intent = new Intent(activity.getApplicationContext(), NetplayService.class);
-                mViewModel.unbindServiceSafely();
-                activity.stopService(intent);
-
-            } catch (IllegalStateException e) {
-                e.printStackTrace();
+        vm.mMainHandler.post(() -> {
+            if (vm.mNetplayServiceBinder != null) {
+                vm.mNetplayServiceBinder.getService().stopServers();
             }
-        }
+
+            Context appContext = vm.mBoundAppContext;
+            vm.unbindServiceSafely();
+            vm.mIsNetplayRunning = false;
+
+            if (appContext != null) {
+                Intent intent = new Intent(appContext, NetplayService.class);
+                appContext.stopService(intent);
+            }
+        });
     }
 
     @Override
@@ -196,16 +205,16 @@ public class NetplayFragment extends Fragment implements NetplayService.NetplayS
      */
     public void onUpnpPortsObtained(int tcpPort1, int tcpPort2, int udpPort2)
     {
-        try {
-            Activity activity = requireActivity();
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
 
-            if (activity instanceof NetplayListener) {
-                NetplayListener listner = (NetplayListener)activity;
-                listner.onUpnpPortsObtained(tcpPort1, tcpPort2, udpPort2);
+        vm.mMainHandler.post(() -> {
+            NetplayFragment current = vm.mCurrentFragment;
+            Activity activity = current != null ? current.getActivity() : null;
+            if (activity instanceof NetplayListener && !activity.isFinishing() && !activity.isDestroyed()) {
+                ((NetplayListener) activity).onUpnpPortsObtained(tcpPort1, tcpPort2, udpPort2);
             }
-        } catch (IllegalStateException e) {
-            e.printStackTrace();
-        }
+        });
     }
 
     @Override
@@ -222,5 +231,18 @@ public class NetplayFragment extends Fragment implements NetplayService.NetplayS
         if (mViewModel.mNetplayServiceBinder != null) {
             mViewModel.mNetplayServiceBinder.getService().startListening(mViewModel.mCurrentFragment);
         }
+    }
+
+    @Override
+    public void onDetach() {
+        if (mViewModel != null) {
+            if (mViewModel.mNetplayServiceBinder != null) {
+                mViewModel.mNetplayServiceBinder.getService().clearListener(this);
+            }
+            if (mViewModel.mCurrentFragment == this) {
+                mViewModel.mCurrentFragment = null;
+            }
+        }
+        super.onDetach();
     }
 }

@@ -97,18 +97,21 @@ public class NetplayService extends Service
     private GlobalPrefs mGlobalPrefs = null;
 
     private int mStartId;
+    private int mStartedId = -1;
     private HandlerThread mHandlerThread;
     private Looper mServiceLooper;
     private ServiceHandler mServiceHandler;
-    private boolean mRunning = false;
+    private volatile boolean mRunning = false;
+    private volatile boolean mIsForeground = false;
     private UdpServer mUdpServer;
     private TcpServer mTcpServer;
-    private NetplayServiceListener mNetplayServiceListener;
+    private volatile NetplayServiceListener mNetplayServiceListener;
     private boolean mPortMappingEnabled = false;
     private int mRoomPort = -1;
     private final MiniUpnpLibrary mMiniUpnpLibrary = Native.load("miniupnp-bridge", MiniUpnpLibrary.class);
     private final Object mUpnpSyncObject = new Object();
-    private boolean mShuttingDown = false;
+    private volatile boolean mShuttingDown = false;
+    private ConnectivityManager.NetworkCallback mNetworkCallback = null;
 
     // Set to true if we are currently using UPnP for port forwarding false if we are using NAT-PMP
     private boolean mUsingUpnp = true;
@@ -146,7 +149,12 @@ public class NetplayService extends Service
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
 
             final int bufferTarget = 2;
-            mUdpServer = new UdpServer(bufferTarget, vi -> mNetplayServiceListener.onDesync(vi));
+            mUdpServer = new UdpServer(bufferTarget, vi -> {
+                NetplayServiceListener listener = mNetplayServiceListener;
+                if (listener != null) {
+                    listener.onDesync(vi);
+                }
+            });
             mTcpServer = new TcpServer(bufferTarget, mUdpServer);
 
             Log.i(TAG, "Netplay service started");
@@ -158,7 +166,10 @@ public class NetplayService extends Service
             mTcpServer.setPort(port);
             int tcpPort = mTcpServer.getPort();
             if (tcpPort > 0) {
-                mNetplayServiceListener.onPortObtained(tcpPort);
+                NetplayServiceListener listener = mNetplayServiceListener;
+                if (listener != null) {
+                    listener.onPortObtained(tcpPort);
+                }
                 mUdpServer.setPort(tcpPort);
 
                 mUdpServer.waitForServerToEnd();
@@ -170,10 +181,15 @@ public class NetplayService extends Service
             Log.i(TAG, "Netplay service finished");
             mRunning = false;
 
-            mNetplayServiceListener.onFinish();
+            NetplayServiceListener finishListener = mNetplayServiceListener;
+            mNetplayServiceListener = null;
+            if (finishListener != null) {
+                finishListener.onFinish();
+            }
 
             synchronized (mUpnpSyncObject) {
                 mShuttingDown = true;
+                unregisterNetworkCallbackLocked();
                 Log.i(TAG, "Shutting down ports");
 
                 if (mUsingUpnp) {
@@ -182,6 +198,10 @@ public class NetplayService extends Service
                     mMiniUpnpLibrary.NATPMP_Shutdown();
                 }
             }
+
+            mIsForeground = false;
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf(msg.arg1);
         }
     }
 
@@ -207,13 +227,20 @@ public class NetplayService extends Service
         // separate thread because the service normally runs in the process's
         // main thread, which we don't want to block.  We also make it
         // background priority so CPU-intensive work will not disrupt our UI.
-        mHandlerThread = new HandlerThread("ServiceStartArguments",
+        mHandlerThread = new HandlerThread("NetplayService",
               Process.THREAD_PRIORITY_BACKGROUND);
         mHandlerThread.start();
 
         // Get the HandlerThread's Looper and use it for our Handler
         mServiceLooper = mHandlerThread.getLooper();
         mServiceHandler = new ServiceHandler(mServiceLooper);
+    }
+
+    private void promoteToForeground()
+    {
+        if (mIsForeground) {
+            return;
+        }
 
         Intent stopIntent = new Intent(this, NetplayService.class);
         stopIntent.setAction(SERVICE_QUIT);
@@ -229,6 +256,7 @@ public class NetplayService extends Service
                 .addAction(R.drawable.ic_box, getString(R.string.inputMapActivity_stop), stopPendingIntent);
         try {
             startForeground(ONGOING_NOTIFICATION_ID, builder.build());
+            mIsForeground = true;
         } catch (IllegalStateException e) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                     && e instanceof ForegroundServiceStartNotAllowedException) {
@@ -254,13 +282,23 @@ public class NetplayService extends Service
             if (quitMessage) {
                 //Stop the service immediately
                 stopServers();
+                return START_NOT_STICKY;
             }
         }
 
         mStartId = startId;
+        promoteToForeground();
 
         // Don't restart service if killed
         return START_NOT_STICKY;
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent)
+    {
+        Log.i(TAG, "onTaskRemoved");
+        super.onTaskRemoved(rootIntent);
+        stopServers();
     }
 
     @Override
@@ -272,7 +310,8 @@ public class NetplayService extends Service
     {
         mNetplayServiceListener = netplayServiceListener;
 
-        if (!mRunning) {
+        if (!mRunning && !mShuttingDown && mStartedId != mStartId) {
+            mStartedId = mStartId;
             // For each start request, send a message to start a job and deliver the
             // start ID so we know which request we're stopping when we finish the job
             Message msg = mServiceHandler.obtainMessage();
@@ -283,10 +322,22 @@ public class NetplayService extends Service
         }
     }
 
+    public void clearListener(NetplayServiceListener listener)
+    {
+        if (mNetplayServiceListener == listener) {
+            mNetplayServiceListener = null;
+        }
+    }
+
     @SuppressWarnings({"deprecation", "RedundantSuppression"})
     public void stopServers()
     {
         Log.i("NetplayService", "Stopping netplay service");
+
+        synchronized (mUpnpSyncObject) {
+            mShuttingDown = true;
+            unregisterNetworkCallbackLocked();
+        }
 
         if (mUdpServer != null) {
             mUdpServer.stopServer();
@@ -296,12 +347,18 @@ public class NetplayService extends Service
             mTcpServer.stopServer();
         }
 
+        mIsForeground = false;
         stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelf();
+        stopSelf(mStartId);
     }
 
     public void mapPorts(int roomPort)
     {
+        if (mGlobalPrefs == null) {
+            AppData appData = new AppData(getApplicationContext());
+            mGlobalPrefs = new GlobalPrefs(getApplicationContext(), appData);
+        }
+
         if (!mPortMappingEnabled && mGlobalPrefs.useUpnpToMapNetplayPorts) {
             mPortMappingEnabled = true;
             mRoomPort = roomPort;
@@ -312,8 +369,11 @@ public class NetplayService extends Service
         }
 
         if (!mGlobalPrefs.useUpnpToMapNetplayPorts) {
-            mNetplayServiceListener.onUpnpPortsObtained(mGlobalPrefs.netplayRoomTcpPort,
-                    mGlobalPrefs.netplayServerUdpTcpPort, mGlobalPrefs.netplayServerUdpTcpPort);
+            NetplayServiceListener listener = mNetplayServiceListener;
+            if (listener != null) {
+                listener.onUpnpPortsObtained(mGlobalPrefs.netplayRoomTcpPort,
+                        mGlobalPrefs.netplayServerUdpTcpPort, mGlobalPrefs.netplayServerUdpTcpPort);
+            }
         }
     }
 
@@ -358,11 +418,31 @@ public class NetplayService extends Service
             success = mapPortsUpnp();
         }
 
-        if (success) {
-            mNetplayServiceListener.onUpnpPortsObtained(mRoomPort, mTcpServer.getPort(), mTcpServer.getPort());
+        NetplayServiceListener listener = mNetplayServiceListener;
+        if (listener == null || mShuttingDown) {
+            return;
+        }
+
+        if (success && mTcpServer != null) {
+            listener.onUpnpPortsObtained(mRoomPort, mTcpServer.getPort(), mTcpServer.getPort());
         } else {
             Log.w(TAG, "UPnP port forwading failed");
-            mNetplayServiceListener.onUpnpPortsObtained(-1, -1, -1);
+            listener.onUpnpPortsObtained(-1, -1, -1);
+        }
+    }
+
+    private void unregisterNetworkCallbackLocked()
+    {
+        if (mNetworkCallback != null) {
+            ConnectivityManager connectivityManager =
+                    (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (connectivityManager != null) {
+                try {
+                    connectivityManager.unregisterNetworkCallback(mNetworkCallback);
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+            mNetworkCallback = null;
         }
     }
 
@@ -374,6 +454,11 @@ public class NetplayService extends Service
             }
 
             final ConnectivityManager connectivityManager = (ConnectivityManager)getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (connectivityManager == null) {
+                return;
+            }
+
+            unregisterNetworkCallbackLocked();
 
             NetworkRequest.Builder builder = new NetworkRequest.Builder();
             builder.addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET);
@@ -383,38 +468,49 @@ public class NetplayService extends Service
 
             ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback()
             {
-                public void onAvailable(Network network)
+                public void onAvailable(@NonNull Network network)
                 {
                     super.onAvailable(network);
 
                     LinkProperties linkProperties = connectivityManager.getLinkProperties(network);
-                    List<RouteInfo> routes = linkProperties.getRoutes();
-                    for (RouteInfo route : routes) {
-                        if (route.getGateway() != null)
-                        {
-                            InetAddress gatewayAddress = route.getGateway();
+                    if (linkProperties != null) {
+                        List<RouteInfo> routes = linkProperties.getRoutes();
+                        for (RouteInfo route : routes) {
+                            if (route.getGateway() != null)
+                            {
+                                InetAddress gatewayAddress = route.getGateway();
 
-                            byte[] addressBytes = gatewayAddress.getAddress();
-                            ByteBuffer addressBuffer = ByteBuffer.allocate(addressBytes.length);
-                            addressBuffer.order(ByteOrder.LITTLE_ENDIAN);
-                            addressBuffer.put(addressBytes);
-                            addressBuffer.position(0);
-                            int addressInt = addressBuffer.getInt();
+                                byte[] addressBytes = gatewayAddress.getAddress();
+                                ByteBuffer addressBuffer = ByteBuffer.allocate(addressBytes.length);
+                                addressBuffer.order(ByteOrder.LITTLE_ENDIAN);
+                                addressBuffer.put(addressBytes);
+                                addressBuffer.position(0);
+                                int addressInt = addressBuffer.getInt();
 
-                            if (addressInt != 0 && gatewayAddress instanceof Inet4Address) {
-                                Log.i(TAG, "Received gateway address=" + gatewayAddress);
+                                if (addressInt != 0 && gatewayAddress instanceof Inet4Address) {
+                                    Log.i(TAG, "Received gateway address=" + gatewayAddress);
 
-                                actuallyMapPorts(addressInt);
+                                    actuallyMapPorts(addressInt);
 
-                                break;
+                                    break;
+                                }
                             }
                         }
                     }
 
-                    connectivityManager.unregisterNetworkCallback(this);
+                    synchronized (mUpnpSyncObject) {
+                        if (mNetworkCallback == this) {
+                            mNetworkCallback = null;
+                        }
+                    }
+                    try {
+                        connectivityManager.unregisterNetworkCallback(this);
+                    } catch (IllegalArgumentException ignored) {
+                    }
                 }
             };
-            
+
+            mNetworkCallback = callback;
             connectivityManager.registerNetworkCallback(networkRequest, callback);
         }
     }
@@ -422,10 +518,16 @@ public class NetplayService extends Service
     @Override
     public void onDestroy()
     {
+        synchronized (mUpnpSyncObject) {
+            mShuttingDown = true;
+            unregisterNetworkCallbackLocked();
+        }
+        mNetplayServiceListener = null;
         if (mHandlerThread != null) {
             mHandlerThread.quitSafely();
             mHandlerThread = null;
         }
+        mIsForeground = false;
         stopForeground(STOP_FOREGROUND_REMOVE);
     }
 }
