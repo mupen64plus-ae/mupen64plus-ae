@@ -117,15 +117,18 @@ void CachedBindTexture::bind(Parameter _tmuIndex, Parameter _target, ObjectHandl
 {
 	const u32 tmu = u32(_tmuIndex);
 	const GLenum target = GLenum(_target);
+	// Non-DSA callers (glTexParameteri, glTexSubImage2D, glTexImage2D) rely on
+	// GL_TEXTURE0 + tmu being active after bind(), even when the texture is
+	// already bound on that TMU.
+	if (m_activeTmu != tmu) {
+		glActiveTexture(GL_TEXTURE0 + tmu);
+		m_activeTmu = tmu;
+	}
 #ifdef CACHED_USE_CACHE2
 	if (tmu < kMaxTmus) {
 		Slot & slot = m_slots[tmu];
 		if (slot.valid && slot.target == target && slot.name == _name)
 			return;
-		if (m_activeTmu != tmu) {
-			glActiveTexture(GL_TEXTURE0 + tmu);
-			m_activeTmu = tmu;
-		}
 		glBindTexture(target, GLuint(_name));
 		slot.target = target;
 		slot.name = _name;
@@ -133,10 +136,6 @@ void CachedBindTexture::bind(Parameter _tmuIndex, Parameter _target, ObjectHandl
 		return;
 	}
 #endif
-	if (m_activeTmu != tmu) {
-		glActiveTexture(GL_TEXTURE0 + tmu);
-		m_activeTmu = tmu;
-	}
 	glBindTexture(target, GLuint(_name));
 }
 
