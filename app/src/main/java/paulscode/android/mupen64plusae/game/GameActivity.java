@@ -225,6 +225,8 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     private static final String STATE_DRAWER_OPEN = "STATE_DRAWER_OPEN";
     private boolean mDrawerOpenState = false;
 
+    private static final String STATE_IS_EXITING = "STATE_IS_EXITING";
+
     private static final String STATE_CORE_FRAGMENT = "STATE_CORE_FRAGMENT";
     private CoreFragment mCoreFragment = null;
 
@@ -535,6 +537,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         {
             mDrawerOpenState = savedInstanceState.getBoolean(STATE_DRAWER_OPEN);
             currentFps = savedInstanceState.getInt(STATE_CURRENT_FPS);
+            mIsExiting = savedInstanceState.getBoolean(STATE_IS_EXITING, false);
         }
 
         mDrawerLayout.addDrawerListener(new DrawerLayout.DrawerListener(){
@@ -675,6 +678,21 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
 
         if(mCoreFragment != null)
         {
+            if (mCoreFragment.isExitFinished()) {
+                finishActivity();
+                return;
+            }
+
+            if (mIsExiting) {
+                if (!mCoreFragment.hasServiceStarted()) {
+                    finishActivity();
+                } else if (mHandler != null) {
+                    mHandler.removeCallbacks(mExitFallbackRunnable);
+                    mHandler.postDelayed(mExitFallbackRunnable, 3000);
+                }
+                return;
+            }
+
             if (!mCoreFragment.IsInProgress()) {
                 mCoreFragment.startCore(mGlobalPrefs, mGamePrefs, mRomGoodName, mRomDisplayName, mRomPath, mZipPath,
                         mRomMd5, mRomCrc, mRomHeaderName, mRomCountryCode, mRomArtPath, mDoRestart,
@@ -743,6 +761,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     {
         savedInstanceState.putBoolean(STATE_DRAWER_OPEN, mDrawerOpenState);
         savedInstanceState.putInt(STATE_CURRENT_FPS, currentFps);
+        savedInstanceState.putBoolean(STATE_IS_EXITING, mIsExiting);
 
         super.onSaveInstanceState( savedInstanceState );
     }

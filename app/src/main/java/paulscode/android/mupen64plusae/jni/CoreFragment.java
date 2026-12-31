@@ -27,7 +27,9 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.ServiceConnection;
 import android.net.Uri;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.documentfile.provider.DocumentFile;
@@ -191,6 +193,8 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         int mCustomSpeed = DEFAULT_SPEED;
         boolean mAskingForExit = false;
         boolean mLoadingInProgress = false;
+        final Handler mMainHandler = new Handler(Looper.getMainLooper());
+        boolean mExitFinished = false;
         CoreFragment mCurrentFragment = null;
     }
 
@@ -210,7 +214,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         mViewModel = new ViewModelProvider(requireActivity()).get(CoreFragment.DataViewModel.class);
         mViewModel.mCurrentFragment = this;
 
-        if (mViewModel.mLoadingInProgress) {
+        if (!mViewModel.mExitFinished && mViewModel.mLoadingInProgress) {
             CharSequence title = activity.getString( R.string.extractRomTask_title );
             CharSequence message = activity.getString( R.string.toast_pleaseWait );
 
@@ -227,7 +231,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
             mProgress.show();
         }
 
-        if (mViewModel.mBinder != null) {
+        if (!mViewModel.mExitFinished && mViewModel.mBinder != null) {
             Log.i(TAG, "Assigning service");
             mCoreService = mViewModel.mBinder.getService();
             mCoreService.setCoreServiceListener(mViewModel.mCurrentFragment);
@@ -266,17 +270,18 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
     {
         if( errorCode != 0)
         {
-            String message = null;
-            try {
-                FragmentActivity activity = requireActivity();
-                message = activity.getString( R.string.toast_nativeMainFailure07 );
-                String finalMessage = message;
-                activity.runOnUiThread(() -> Notifier.showToast( activity, finalMessage));
-            } catch (java.lang.IllegalStateException e) {
-                e.printStackTrace();
-            }
+            final DataViewModel vm = mViewModel;
+            if (vm == null) return;
 
-            Log.e( TAG, "Launch failure: " + message );
+            vm.mMainHandler.post(() -> {
+                CoreFragment current = vm.mCurrentFragment;
+                FragmentActivity activity = current != null ? current.getActivity() : null;
+                if (activity != null && !activity.isDestroyed()) {
+                    String message = activity.getString( R.string.toast_nativeMainFailure07 );
+                    Notifier.showToast( activity, message);
+                    Log.e( TAG, "Launch failure: " + message );
+                }
+            });
         }
     }
 
@@ -285,35 +290,50 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
     {
         Log.i(TAG, "onFinish");
 
-        try {
-            requireActivity().runOnUiThread(() -> {
-                if (mCoreEventListener != null) {
-                    mCoreEventListener.onExitFinished();
-                }
-            });
-        } catch (java.lang.IllegalStateException e) {
-            e.printStackTrace();
+        final DataViewModel vm = mViewModel;
+        if (vm == null) {
+            return;
         }
 
-        mCoreService = null;
-        if (mViewModel != null) {
-            mViewModel.unbindServiceSafely();
-        }
+        // Dispatch everything to the main thread so GameActivity tears down its surface/RenderThread
+        // before CoreService is unbound (and before CoreService.onDestroy() releases SurfaceTexture),
+        // and so DataViewModel state is mutated only on the main thread.
+        vm.mMainHandler.post(() -> {
+            vm.mExitFinished = true;
+            vm.mIsRunning = false;
+            vm.mLoadingInProgress = false;
+
+            CoreFragment current = vm.mCurrentFragment;
+            if (current != null) {
+                if (current.mProgress != null) {
+                    current.mProgress.dismiss();
+                    current.mProgress = null;
+                }
+                CoreEventListener eventListener = current.mCoreEventListener;
+                if (eventListener != null) {
+                    eventListener.onExitFinished();
+                }
+                current.mCoreService = null;
+            }
+
+            mCoreService = null;
+            vm.unbindServiceSafely();
+        });
     }
 
     @Override
     public void onCoreServiceStarted() {
         Log.i(TAG, "onCoreServiceStarted");
 
-        try {
-            requireActivity().runOnUiThread(() -> {
-                if (mCoreEventListener != null) {
-                    mCoreEventListener.onCoreServiceStarted();
-                }
-            });
-        } catch (java.lang.IllegalStateException e) {
-            e.printStackTrace();
-        }
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
+
+        vm.mMainHandler.post(() -> {
+            CoreFragment current = vm.mCurrentFragment;
+            if (current != null && current.mCoreEventListener != null) {
+                current.mCoreEventListener.onCoreServiceStarted();
+            }
+        });
     }
 
     @Override
@@ -321,15 +341,15 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
     {
         Log.i(TAG, "onNetplayReady");
 
-        try {
-            requireActivity().runOnUiThread(() -> {
-                if (mCoreEventListener != null) {
-                    mCoreEventListener.onNetplayReady();
-                }
-            });
-        } catch (java.lang.IllegalStateException e) {
-            e.printStackTrace();
-        }
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
+
+        vm.mMainHandler.post(() -> {
+            CoreFragment current = vm.mCurrentFragment;
+            if (current != null && current.mCoreEventListener != null) {
+                current.mCoreEventListener.onNetplayReady();
+            }
+        });
     }
 
     @Override
@@ -337,68 +357,72 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
     {
         Log.i(TAG, "onCoreServiceDestroyed");
 
-        mViewModel.mIsRunning = false;
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
+
+        vm.mMainHandler.post(() -> vm.mIsRunning = false);
     }
 
     @Override
     public void onFpsChanged(int newValue) {
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
 
-        try {
-            requireActivity().runOnUiThread(() -> {
-                if (mCoreEventListener != null) {
-                    mCoreEventListener.onFpsChanged(newValue);
-                }
-            });
-        } catch (java.lang.IllegalStateException e) {
-            e.printStackTrace();
-        }
+        vm.mMainHandler.post(() -> {
+            CoreFragment current = vm.mCurrentFragment;
+            if (current != null && current.mCoreEventListener != null) {
+                current.mCoreEventListener.onFpsChanged(newValue);
+            }
+        });
     }
 
     @Override
     public void loadingStarted()
     {
-        try {
-            FragmentActivity activity = requireActivity();
-            activity.runOnUiThread(() -> {
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
+
+        vm.mMainHandler.post(() -> {
+            vm.mLoadingInProgress = true;
+            CoreFragment current = vm.mCurrentFragment;
+            FragmentActivity activity = current != null ? current.getActivity() : null;
+            if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
                 CharSequence title = activity.getString( R.string.extractRomTask_title );
                 CharSequence message = activity.getString( R.string.toast_pleaseWait );
 
                 String displayName;
 
-                if (mViewModel.mZipPath != null) {
-                    DocumentFile file = FileUtil.getDocumentFileSingle(activity, Uri.parse(mViewModel.mZipPath));
-                    displayName = file == null ? mViewModel.mRomDisplayName : file.getName();
+                if (vm.mZipPath != null) {
+                    DocumentFile file = FileUtil.getDocumentFileSingle(activity, Uri.parse(vm.mZipPath));
+                    displayName = file == null ? vm.mRomDisplayName : file.getName();
                 } else {
-                    displayName = mViewModel.mRomDisplayName;
+                    displayName = vm.mRomDisplayName;
                 }
-                mProgress = new ProgressDialog( mProgress, activity, title, displayName, message, false );
-                mProgress.show();
-
-                mViewModel.mLoadingInProgress = true;
-            });
-        } catch (java.lang.IllegalStateException e) {
-            e.printStackTrace();
-        }
+                current.mProgress = new ProgressDialog( current.mProgress, activity, title, displayName, message, false );
+                current.mProgress.show();
+            }
+        });
     }
 
     @Override
     public void loadingFinished()
     {
-        mViewModel.mLoadingInProgress = false;
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
 
-        try {
-            Activity activity = requireActivity();
-            activity.runOnUiThread(() -> {
-                if (mProgress != null) {
-                    mProgress.dismiss();
-                    if (mCoreEventListener != null) {
-                        mCoreEventListener.onGameStarted();
-                    }
+        vm.mMainHandler.post(() -> {
+            vm.mLoadingInProgress = false;
+            CoreFragment current = vm.mCurrentFragment;
+            if (current != null) {
+                if (current.mProgress != null) {
+                    current.mProgress.dismiss();
+                    current.mProgress = null;
                 }
-            });
-        } catch (java.lang.IllegalStateException e) {
-            e.printStackTrace();
-        }
+                if (current.mCoreEventListener != null) {
+                    current.mCoreEventListener.onGameStarted();
+                }
+            }
+        });
     }
 
     public void setCoreEventListener(CoreEventListener coreEventListener)
@@ -1114,7 +1138,12 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
     
     public boolean IsInProgress()
     {
-        return mViewModel.mIsRunning;
+        return mViewModel != null && mViewModel.mIsRunning;
+    }
+
+    public boolean isExitFinished()
+    {
+        return mViewModel != null && mViewModel.mExitFinished;
     }
 
     public boolean hasServiceStarted()
