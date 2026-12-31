@@ -911,6 +911,16 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         }
     }
 
+    public void autoSaveAndPause()
+    {
+        Log.i(TAG, "autoSaveAndPause");
+
+        if (mCoreService != null)
+        {
+            mCoreService.autoSaveAndPause();
+        }
+    }
+
     public void autoSaveState(boolean shutdownOnFinish)
     {
         Log.i(TAG, "autoSaveState");

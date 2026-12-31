@@ -774,6 +774,13 @@ class CoreInterface
         mMupen64PlusLibrary.CoreDoCommand(CoreTypes.m64p_command.M64CMD_RESUME.ordinal(), 0, parameter);
     }
 
+    void pauseAudio()
+    {
+        if (mSelectedAudioPlugin == AppData.AudioPlugin.ANDROID) {
+            mAndroidAudioLibrary.pauseEmulator();
+        }
+    }
+
     void emuPause()
     {
         mAeBridgeLibrary.pauseEmulator();

@@ -186,6 +186,22 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     }
 
     private final ArrayList<CoreInterface.OnStateCallbackListener> mOwnedStateListeners = new ArrayList<>();
+    private CoreInterface.OnStateCallbackListener mPendingAutoSaveListener = null;
+    private volatile boolean mPausePendingAfterSave = false;
+
+    private enum AutoSaveAction {
+        NONE,
+        PAUSE_ON_FINISH,
+        SHUTDOWN_ON_FINISH
+    }
+
+    private final Runnable mPauseFallbackRunnable = () -> {
+        if (mPausePendingAfterSave && !mIsShuttingDown) {
+            Log.w(TAG, "Background autosave timed out; pausing emulator");
+            mPausePendingAfterSave = false;
+            pauseEmulator();
+        }
+    };
 
     private final IBinder mBinder = new LocalBinder();
     private volatile CoreServiceListener mListener = null;
@@ -296,6 +312,8 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         {
             Log.e(TAG, "Actually resume emulator");
 
+            mPausePendingAfterSave = false;
+            mShutdownHandler.removeCallbacks(mPauseFallbackRunnable);
             mIsPaused = false;
             mCoreInterface.emuResume();
 
@@ -303,16 +321,41 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         }
     }
 
+    void autoSaveAndPause()
+    {
+        if (mIsShuttingDown || mUsingNetplay || !mCoreStarted || mGameDataManager == null) {
+            pauseEmulator();
+            return;
+        }
+        autoSaveState(AutoSaveAction.PAUSE_ON_FINISH);
+    }
+
     void autoSaveState(final boolean shutdownOnFinish)
     {
+        autoSaveState(shutdownOnFinish ? AutoSaveAction.SHUTDOWN_ON_FINISH : AutoSaveAction.NONE);
+    }
+
+    private void autoSaveState(final AutoSaveAction action)
+    {
+        if (mGameDataManager == null) {
+            if (action == AutoSaveAction.SHUTDOWN_ON_FINISH) {
+                shutdownEmulator();
+            } else if (action == AutoSaveAction.PAUSE_ON_FINISH) {
+                pauseEmulator();
+            }
+            return;
+        }
+
         final String latestSave = mGameDataManager.getAutoSaveFileName();
 
         // Auto-save in case device doesn't resume properly (e.g. OS kills process, battery dies, etc.)
-
         Log.i(TAG, "Saving file: " + latestSave);
 
-        if (shutdownOnFinish)
+        mShutdownHandler.removeCallbacks(mPauseFallbackRunnable);
+
+        if (action == AutoSaveAction.SHUTDOWN_ON_FINISH)
         {
+            mPausePendingAfterSave = false;
             mLastFpsChangedTime = System.currentTimeMillis() / 1000L;
             mFpsCangedHandler.removeCallbacks(mLastFpsChangedChecker);
             // Allow autosave time to complete cleanly before watchdog forces emuStop()
@@ -324,6 +367,12 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
             Log.e(TAG, "Autosave started");
         }
+        else if (action == AutoSaveAction.PAUSE_ON_FINISH)
+        {
+            mPausePendingAfterSave = true;
+            mCoreInterface.pauseAudio();
+            mShutdownHandler.postDelayed(mPauseFallbackRunnable, 2000);
+        }
 
         CoreInterface.OnStateCallbackListener saveComplete = new CoreInterface.OnStateCallbackListener() {
             @Override
@@ -331,8 +380,8 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                 if (paramChanged == CoreTypes.m64p_core_param.M64CORE_STATE_SAVECOMPLETE.ordinal()) {
                     Log.e(TAG, "Save completed: " + latestSave);
 
-                    //newValue == 1, then it was successful
-                    if (newValue == 1) {
+                    // newValue == 1 indicates success; also verify the file exists before creating marker
+                    if (newValue == 1 && new File(latestSave).exists()) {
                         try {
                             if (!new File(latestSave + "." + COMPLETE_EXTENSION).createNewFile()) {
                                 Log.e(TAG, "Unable to save file due to file write failure: " + latestSave);
@@ -347,13 +396,22 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                     mCoreInterface.removeOnStateCallbackListener(this);
                     synchronized (mOwnedStateListeners) {
                         mOwnedStateListeners.remove(this);
+                        if (mPendingAutoSaveListener == this) {
+                            mPendingAutoSaveListener = null;
+                        }
                     }
 
                     // Don't do this on the same thread since the core doesn't like to be called
                     // back to again on a callback
                     mShutdownHandler.post(() -> {
-                        if (shutdownOnFinish) {
+                        if (action == AutoSaveAction.SHUTDOWN_ON_FINISH) {
                             shutdownEmulator();
+                        } else if (action == AutoSaveAction.PAUSE_ON_FINISH) {
+                            mShutdownHandler.removeCallbacks(mPauseFallbackRunnable);
+                            if (mPausePendingAfterSave && !mIsShuttingDown) {
+                                mPausePendingAfterSave = false;
+                                pauseEmulator();
+                            }
                         }
                     });
 
@@ -364,6 +422,11 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         };
 
         synchronized (mOwnedStateListeners) {
+            if (mPendingAutoSaveListener != null) {
+                mCoreInterface.removeOnStateCallbackListener(mPendingAutoSaveListener);
+                mOwnedStateListeners.remove(mPendingAutoSaveListener);
+            }
+            mPendingAutoSaveListener = saveComplete;
             mOwnedStateListeners.add(saveComplete);
         }
         mCoreInterface.addOnStateCallbackListener(saveComplete);
@@ -372,9 +435,9 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         mCoreInterface.emuSaveFile( latestSave );
 
         // Mupen64Plus only processes M64CMD_STATE_SAVE inside the running R4300 loop.
-        // Exit dialogs pause the emulator first, so wake the core (keeping audio muted/paused)
-        // so the autosave completes immediately instead of waiting for the shutdown watchdog.
-        if (shutdownOnFinish && mIsPaused) {
+        // Wake a paused core (keeping audio muted/paused) so autosaves complete promptly
+        // instead of stalling until resume or the shutdown watchdog.
+        if ((action == AutoSaveAction.SHUTDOWN_ON_FINISH || action == AutoSaveAction.PAUSE_ON_FINISH) && mIsPaused) {
             mIsPaused = false;
             mCoreInterface.emuResumeCoreOnly();
         }
@@ -1272,7 +1335,9 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                 mCoreInterface.removeOnStateCallbackListener(listener);
             }
             mOwnedStateListeners.clear();
+            mPendingAutoSaveListener = null;
         }
+        mPausePendingAfterSave = false;
 
         // Unregister since the activity is about to be closed.
         try {
@@ -1338,7 +1403,9 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                 mCoreInterface.removeOnStateCallbackListener(listener);
             }
             mOwnedStateListeners.clear();
+            mPendingAutoSaveListener = null;
         }
+        mPausePendingAfterSave = false;
 
         if (mUseRaphnetDevicesIfAvailable && mRaphnetHandler != null) {
             mRaphnetHandler.shutdownAccess();

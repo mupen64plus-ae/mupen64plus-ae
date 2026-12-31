@@ -765,12 +765,14 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         //on a shutdown
         if(!this.isChangingConfigurations() && !mIsExiting && mCoreFragment != null)
         {
-            if(mGlobalPrefs.maxAutoSaves != 0)
+            if(mGlobalPrefs.maxAutoSaves != 0 && !mIsNetplayEnabled)
             {
-                mCoreFragment.autoSaveState(false);
+                mCoreFragment.autoSaveAndPause();
             }
-
-            mCoreFragment.pauseEmulator();
+            else
+            {
+                mCoreFragment.pauseEmulator();
+            }
         }
 
         if (mSensorController != null) {
