@@ -104,8 +104,6 @@ public class ActivityHelper
         public static final String DELETE_PATH          = NAMESPACE + "DELETE_PATH";
         public static final String DELETE_FILTER        = NAMESPACE + "DELETE_FILTER";
         public static final String USE_RAPHNET_DEVICES  = NAMESPACE + "USE_RAPHNET_DEVICES";
-        public static final String EXIT_GAME            = NAMESPACE + "EXIT_GAME";
-        public static final String FORCE_EXIT_GAME      = NAMESPACE + "FORCE_EXIT_GAME";
         public static final String VIDEO_RENDER_WIDTH   = NAMESPACE + "VIDEO_RENDER_WIDTH";
         public static final String VIDEO_RENDER_HEIGHT  = NAMESPACE + "VIDEO_RENDER_HEIGHT";
         public static final String NETPLAY_ENABLED      = NAMESPACE + "NETPLAY_ENABLED";

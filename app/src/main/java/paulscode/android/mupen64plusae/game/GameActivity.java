@@ -199,7 +199,6 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     private Handler mHandler;
 
     // args data
-    private boolean mShouldExit = false;
     private String mRomPath = null;
     private String mZipPath = null;
     private String mRomMd5 = null;
@@ -212,7 +211,6 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     private boolean mDoRestart = false;
     private boolean mIsNetplayEnabled = false;
     private boolean mIsNetplayServer = false;
-    private boolean mForceExit = false;
     private boolean mIsExiting = false;
     private int mServerPort = 0;
 
@@ -281,20 +279,6 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
 
         // Only remember the last intent used
         setIntent( intent );
-        final Bundle extras = this.getIntent().getExtras();
-
-        if(extras != null)
-        {
-            mShouldExit = extras.getBoolean(ActivityHelper.Keys.EXIT_GAME);
-            Log.i(TAG, "mShouldExit=" + mShouldExit);
-
-            mForceExit = extras.getBoolean(ActivityHelper.Keys.FORCE_EXIT_GAME);
-            Log.i(TAG, "forceExit=" + mForceExit);
-
-            if (mCoreFragment != null && mCoreFragment.hasServiceStarted()) {
-                handleExitIntent();
-            }
-        }
     }
 
     @Override
@@ -324,12 +308,6 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
             finish();
             return;
         }
-
-        mShouldExit = extras.getBoolean(ActivityHelper.Keys.EXIT_GAME);
-        Log.i(TAG, "mShouldExit=" + mShouldExit);
-
-        mForceExit = extras.getBoolean(ActivityHelper.Keys.FORCE_EXIT_GAME);
-        Log.i(TAG, "forceExit=" + mForceExit);
 
         mRomPath = extras.getString( ActivityHelper.Keys.ROM_PATH );
         mZipPath = extras.getString( ActivityHelper.Keys.ZIP_PATH );
@@ -940,11 +918,6 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
             runOnUiThread(() -> Notifier.showToast( getApplicationContext(), R.string.toast_not_done_shutting_down ));
 
             finishActivity();
-            return;
-        }
-
-        if (handleExitIntent())
-        {
             return;
         }
 
@@ -1624,11 +1597,6 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
             mGameSurface.setSurfaceTexture(mCoreFragment.getSurfaceTexture());
         }
 
-        if (handleExitIntent())
-        {
-            return;
-        }
-
         if(!mCoreFragment.isShuttingDown()) {
             //This can happen if GameActivity is killed while service is running
             tryRunning();
@@ -1708,6 +1676,10 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
                 mGameSurface.setSurfaceTextureDestroyed();
                 mGameSurface.stopGlContext();
             }
+        }
+
+        if (mNetplayFragment != null) {
+            mNetplayFragment.onFinish();
         }
 
         if(mCoreFragment != null)
@@ -1914,51 +1886,6 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         if( mGlobalPrefs.isImmersiveModeEnabled )
         {
             DisplayWrapper.enableImmersiveMode(this);
-        }
-    }
-
-    private boolean handleExitIntent()
-    {
-        if (mForceExit) {
-            Log.w(TAG, "Force exit requested");
-            mForceExit = false;
-            mShouldExit = false;
-            forceShutdownEmulator();
-            return true;
-        }
-
-        if (mShouldExit) {
-            Log.i(TAG, "Graceful exit requested via intent");
-            mShouldExit = false;
-            shutdownEmulator();
-            return true;
-        }
-
-        return false;
-    }
-
-    private void forceShutdownEmulator()
-    {
-        Log.w(TAG, "forceShutdownEmulator");
-
-        if (mIsExiting) {
-            return;
-        }
-        mIsExiting = true;
-
-        if (mCoreFragment != null && mCoreFragment.hasServiceStarted()) {
-            if (mNetplayFragment != null) {
-                mNetplayFragment.onFinish();
-            }
-
-            mCoreFragment.forceExit();
-
-            if (mHandler != null) {
-                mHandler.removeCallbacks(mExitFallbackRunnable);
-                mHandler.postDelayed(mExitFallbackRunnable, EXIT_FALLBACK_TIMEOUT_MS);
-            }
-        } else {
-            finishActivity();
         }
     }
 

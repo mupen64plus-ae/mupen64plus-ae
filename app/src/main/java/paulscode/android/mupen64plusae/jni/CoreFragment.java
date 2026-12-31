@@ -1136,16 +1136,6 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         }
     }
 
-    public void forceExit()
-    {
-        Log.i(TAG, "forceExit");
-
-        if(mCoreService != null)
-        {
-            mCoreService.forceExit();
-        }
-    }
-    
     public boolean IsInProgress()
     {
         return mViewModel != null && mViewModel.mIsRunning;

@@ -134,6 +134,8 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     public static final String SERVICE_EVENT = "M64P_SERVICE_EVENT";
     public static final String SERVICE_RESUME = "M64P_SERVICE_RESUME";
     public static final String SERVICE_QUIT = "M64P_SERVICE_QUIT";
+    public static final String ACTION_STOP = "M64P_CORE_SERVICE_STOP";
+    public static final String ACTION_FORCE_EXIT = "M64P_CORE_SERVICE_FORCE_EXIT";
     final static String NOTIFICATION_CHANNEL_ID = "CoreServiceChannel";
     final static String NOTIFICATION_CHANNEL_ID_V2 = "CoreServiceChannelV2";
 
@@ -243,8 +245,8 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
                 if (quitMessage) {
 
-                    //Stop the service immediately
-                    forceExit();
+                    //Stop the service gracefully
+                    shutdownEmulator();
                 }
             }
         }
@@ -1152,8 +1154,6 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         notificationIntent.putExtra( ActivityHelper.Keys.ROM_GOOD_NAME, mRomGoodName );
         notificationIntent.putExtra( ActivityHelper.Keys.ROM_DISPLAY_NAME, mRomDisplayName );
         notificationIntent.putExtra( ActivityHelper.Keys.DO_RESTART, mIsRestarting );
-        notificationIntent.putExtra( ActivityHelper.Keys.EXIT_GAME, false );
-        notificationIntent.putExtra( ActivityHelper.Keys.FORCE_EXIT_GAME, false );
         notificationIntent.putExtra( ActivityHelper.Keys.VIDEO_RENDER_WIDTH, mVideoRenderWidth );
         notificationIntent.putExtra( ActivityHelper.Keys.VIDEO_RENDER_HEIGHT, mVideoRenderHeight );
         notificationIntent.putExtra( ActivityHelper.Keys.NETPLAY_ENABLED, mUsingNetplay );
@@ -1164,19 +1164,19 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                 PendingIntent.FLAG_UPDATE_CURRENT |
                 PendingIntent.FLAG_IMMUTABLE);
 
-        //Intent for closing the game
-        Intent exitIntent = (Intent)notificationIntent.clone();
-        exitIntent.putExtra( ActivityHelper.Keys.EXIT_GAME, true );
-        PendingIntent pendingExitIntent = PendingIntent.getActivity(this, 1, exitIntent,
+        // Route Stop and Force Exit actions straight to CoreService so stopping or killing
+        // a backgrounded/hung game does not have to foreground GameActivity.
+        Intent stopIntent = new Intent(this, CoreService.class);
+        stopIntent.setAction(ACTION_STOP);
+        PendingIntent pendingExitIntent = PendingIntent.getService(this, 1, stopIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT |
                 PendingIntent.FLAG_IMMUTABLE);
 
-        //Intent for force closing the game
-        Intent forceExitIntent = (Intent)notificationIntent.clone();
-        forceExitIntent.putExtra( ActivityHelper.Keys.FORCE_EXIT_GAME, true );
-        PendingIntent pendingForceExitIntent = PendingIntent.getActivity(this, 2, forceExitIntent,
+        Intent forceExitIntent = new Intent(this, CoreService.class);
+        forceExitIntent.setAction(ACTION_FORCE_EXIT);
+        PendingIntent pendingForceExitIntent = PendingIntent.getService(this, 2, forceExitIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT |
-                        PendingIntent.FLAG_IMMUTABLE);
+                PendingIntent.FLAG_IMMUTABLE);
 
         initChannels(getBaseContext());
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID_V2)
@@ -1239,6 +1239,24 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
         if(intent != null)
         {
+            String action = intent.getAction();
+            if (ACTION_FORCE_EXIT.equals(action)) {
+                Log.w(TAG, "Force exit requested via notification");
+                killCoreProcess();
+                return START_NOT_STICKY;
+            }
+            if (ACTION_STOP.equals(action)) {
+                Log.i(TAG, "Stop requested via notification");
+                if (!mIsShuttingDown) {
+                    if (mCoreStarted && mGlobalPrefs != null && mGlobalPrefs.maxAutoSaves != 0 && !mUsingNetplay) {
+                        autoSaveState(true);
+                    } else {
+                        shutdownEmulator();
+                    }
+                }
+                return START_NOT_STICKY;
+            }
+
             if (mIsRunning || mIsShuttingDown) {
                 Log.w(TAG, "CoreService already running or shutting down; ignoring new start command");
                 mStartId = startId;
@@ -1333,7 +1351,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         if (mCoreStarted && mGlobalPrefs != null && mGlobalPrefs.maxAutoSaves != 0 && !mUsingNetplay) {
             autoSaveState(true);
         } else {
-            forceExit();
+            shutdownEmulator();
         }
     }
 
@@ -1392,18 +1410,42 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         sIsServiceRunning.set(false);
     }
 
-    public void forceExit()
+    public void killCoreProcess()
     {
-        if (mIsRunning || mServiceHandlerStarted) {
-            shutdownEmulator();
-        } else {
-            CoreServiceListener finishListener = mListener;
-            mListener = null;
-            if (finishListener != null) {
-                finishListener.onFinish();
-            }
-            exitGracefully();
+        Log.w(TAG, "Terminating process to recover from hung/force-exited core");
+
+        mFpsCangedHandler.removeCallbacks(mLastFpsChangedChecker);
+        mPeriodicActionHandler.removeCallbacks(mPeriodicAction);
+        mShutdownHandler.removeCallbacksAndMessages(null);
+
+        mIsShuttingDown = true;
+        mIsRunning = false;
+        mCoreStarted = false;
+        mServiceHandlerStarted = false;
+        mIsForeground = false;
+
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        NotificationManager notificationManager =
+                (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (notificationManager != null) {
+            notificationManager.cancel(ONGOING_NOTIFICATION_ID);
         }
+        stopSelf(mStartId);
+
+        CoreServiceListener finishListener = mListener;
+        mListener = null;
+        mLoadingDataListener = null;
+        if (finishListener != null) {
+            finishListener.onFinish();
+        }
+
+        // Queue process termination after onFinish()'s main-thread runnable finishes GameActivity,
+        // so ActivityManagerService marks GameActivity finished instead of auto-recreating the
+        // hung ROM in a new process.
+        mShutdownHandler.post(() -> {
+            Process.killProcess(Process.myPid());
+            System.exit(0);
+        });
     }
 
     @SuppressWarnings({"deprecation", "RedundantSuppression"})
@@ -1528,20 +1570,11 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         public void run() {
             long seconds = System.currentTimeMillis() / 1000L;
 
-            // Use a 60 second timeout before giving up on a hung core
+            // Use a 60 second timeout before terminating the process for a hung core
             if(seconds - mLastFpsChangedTime > 60)
             {
-                Log.e(TAG, "Core unresponsive during shutdown for >60s; forcing service teardown");
-                mFpsCangedHandler.removeCallbacks(mLastFpsChangedChecker);
-                mCoreStarted = false;
-                mIsRunning = false;
-                mServiceHandlerStarted = false;
-                CoreServiceListener finishListener = mListener;
-                mListener = null;
-                if (finishListener != null) {
-                    finishListener.onFinish();
-                }
-                exitGracefully();
+                Log.e(TAG, "Core unresponsive during shutdown for >60s; killing process");
+                killCoreProcess();
                 return;
             }
 
