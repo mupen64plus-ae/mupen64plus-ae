@@ -1,291 +1,1048 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="utf-8"?><!--
+    ***********************************************************************************
+    RECOMMENDED PRACTICES FOR DESIGNERS & DEVELOPERS:
+    
+    All strings visible to the user should be defined in this resource file.  Avoid
+    explicitly defining locale-dependent string values in the java code.
+    
+    Please follow the official Android guidelines for writing style:
+        http://developer.android.com/design/style/writing.html
+        http://developer.android.com/design/patterns/settings.html#writing
+    
+    Please follow the official Android guidelines for localization:
+        http://developer.android.com/guide/topics/resources/localization.html
+    Note that localization is easiest when the number of strings is minimized and the
+    strings themselves are concise.  Avoid strings wherever universally-recognized
+    icons will suffice.  Use Android's built-in string resources (@android:string/...)
+    wherever possible to eliminate translation requirements.
+    ***********************************************************************************
+-->
 <resources>
-  <!--**************************************************************************-->
-  <!--Menu Strings-->
-  <!--**************************************************************************-->
-  <!--In-Game Menu-->
-  <string name="menuItem_toggleSpeed">Hastighet %1$d %%</string>
-  <string name="menuItem_slotSave">Spara slot</string>
-  <string name="menuItem_slotLoad">Ladda slot</string>
-  <string name="menuItem_setSlot">Slot %1$d</string>
-  <string name="menuItem_fileSave">Spara till fil…</string>
-  <string name="menuItem_fileLoad">Ladda från fil…</string>
-  <string name="menuItem_setSpeed">Spel hastighet</string>
-  <string name="menuItem_paks">Kontroller Paks</string>
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <string name="menuItem_setIme">Byt IME</string>
-  <string name="menuItem_exit">Avsluta</string>
-  <!--Input Mapping Activity-->
-  <string name="menuItem_deadzone">Dödzon</string>
-  <string name="menuItem_sensitivity">Sensitivitet</string>
-  <!--Menu Activity-->
-  <string name="menuItem_play">Spela</string>
-  <string name="menuItem_settings">Inställningar</string>
-  <string name="menuItem_globalSettings">Globala inställningar</string>
-  <string name="menuItem_touchscreenProfiles">Pekskärmsprofiler</string>
-  <string name="menuItem_controllerProfiles">Kontrollerprofiler</string>
-  <string name="menuItem_help">Hjälp</string>
-  <string name="menuItem_faq">FAQ</string>
-  <string name="menuItem_controllerDiagnostics">Kontroll diagnostik</string>
-  <string name="menuItem_reportBug">Rapportera bugg</string>
-  <string name="menuItem_about">Om</string>
-  <string name="menuItem_credits">krediter</string>
-  <string name="menuItem_hardwareInfo">Hårdvaruinformation</string>
-  <string name="menuItem_localeOverride">Språk</string>
-  <!--ManageProfilesActivity-->
-  <string name="menuItem_new">Ny</string>
-  <string name="menuItem_hideBuiltins">Göm inbyggda</string>
-  <string name="menuItem_showBuiltins">Visa inbyggda</string>
-  <string name="popup_titleBuiltin">%1$s (inbyggd)</string>
-  <string name="popup_titleCustom">%1$s</string>
-  <string name="profile_name_cannot_be_empty">Namn kan inte vara tomt</string>
-  <string name="profile_name_cannot_contain_brackets">Namn kan inte innehålla klammerparentes</string>
-  <string name="profile_name_must_be_unique">Namn måste vara unikt</string>
-  <string name="profile_manage_profiles">Hantera profiler</string>
-  <!--Popup Dialogs-->
-  <!--Lists-->
-  <string name="listItem_edit">Ändra</string>
-  <string name="listItem_rename">Byt namn</string>
-  <string name="listItem_copy">Kopiera</string>
-  <string name="listItem_delete">Ta bort</string>
-  <string name="listItem_disabled">(Inaktiverad)</string>
-  <!--ManageProfilesActivity Name/Comment Dialog-->
-  <string name="hint_profileName">Profilnamn</string>
-  <string name="hint_profileComment">Beskrivning (valfritt)</string>
-  <!--**************************************************************************-->
-  <!--Toast Messages-->
-  <!--Developers: Follow punctuation and grammar as shown below-->
-  <!--**************************************************************************-->
-  <!--Something happening (typically use '-ing' and '…')-->
+
+    <!-- ************************************************************************** -->
+    <!-- Menu Strings -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- In-Game Menu -->
+    <string name="menuItem_toggleSpeed">Hastighet %1$d %%</string>
+    <string name="menuItem_slotSave">Spara slot</string>
+    <string name="menuItem_slotLoad">Ladda slot</string>
+    <string name="menuItem_setSlot">Slot %1$d</string>
+    <string name="menuItem_selectSlot">Välj slot</string>
+    <string name="menuItem_fileSave">Spara till fil…</string>
+    <string name="menuItem_fileLoad">Ladda från fil…</string>
+    <string name="menuItem_fileLoadAutoSave">Ladda från autosparning…</string>
+    <string name="menuItem_screenshot">Skärmbild</string>
+    <string name="menuItem_setSpeed">Spel hastighet</string>
+    <string name="menuItem_enableFramelimiter">Synka ljud</string>
+    <string name="menuItem_disableFramelimiter">Inaktivera ljudsynk</string>
+    <string name="menuItem_player_one">Spelare 1</string>
+    <string name="menuItem_player_two">Spelare 2</string>
+    <string name="menuItem_player_three">Spelare 3</string>
+    <string name="menuItem_player_four">Spelare 4</string>
+    <string name="menuItem_paks">Kontroller Paks</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_empty">Tom</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_mem">Memory Pak</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_rumble">Rumble Pak</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_transfer">Transfer Pak</string>
+    <string name="menuItem_paks_transfer">Transfer Paks</string>
+    <string name="menuItem_paks_transfer_player1_rom">Spelare 1 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player1_ram">Spelare 1 Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player2_rom">Spelare 2 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player2_ram">Spelare 2 Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player3_rom">Spelare 3 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player3_ram">Spelare 3 Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player4_rom">Spelare 4 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player4_ram">Spelare 4 Gameboy RAM</string>
+    <string name="menuItem_setIme">Byt IME</string>
+    <string name="menuItem_exit">Avsluta</string>
+
+    <!-- Input Mapping Activity -->
+    <string name="menuItem_deadzone">Dödzon</string>
+    <string name="menuItem_auto">Auto</string>
+    <string name="menuItem_sensitivity">Sensitivitet</string>
+    <string name="menuItem_sensitivity_x">Känslighet X-axel</string>
+    <string name="menuItem_sensitivity_y">Känslighet Y-axel</string>
+    <string name="menuItem_unmapAll">Ta bort alla mappningar</string>
+
+    <!-- Menu Activity -->
+    <string name="menuItem_search">Sök</string>
+    <string name="menuItem_play">Spela</string>
+    <string name="menuItem_refreshRoms">Uppdatera ROM-filer</string>
+    <string name="menuItem_settings">Inställningar</string>
+    <string name="menuItem_globalSettings">Globala inställningar</string>
+    <string name="menuItem_sensorConfiguration">Sensorkonfiguration</string>
+    <string name="menuItem_buttonsConfiguration">Knappkonfiguration</string>
+    <string name="menuItem_profiles">Profiler</string>
+    <string name="menuItem_emulationProfiles">Emulering</string>
+    <string name="menuItem_touchscreenProfiles">Pekskärm</string>
+    <string name="menuItem_controllerProfiles">Handkontroll</string>
+    <string name="menuItem_select_profiles">Välj profiler</string>
+    <string name="menuItem_help">Hjälp</string>
+    <string name="menuItem_faq">FAQ</string>
+    <string name="menuItem_helpForum">Hjälpforum</string>
+    <string name="menuItem_controllerDiagnostics">Kontroll diagnostik</string>
+    <string name="menuItem_reportBug">Rapportera bugg</string>
+    <string name="menuItem_about">Om</string>
+    <string name="menuItem_credits">krediter</string>
+    <string name="menuItem_appVersion">Appversion</string>
+    <string name="menuItem_logcat">Logcat</string>
+    <string name="menuItem_hardwareInfo">Hårdvaruinformation</string>
+    <string name="menuItem_Tools">Verktyg</string>
+    <string name="menuItem_Extract">Lägg till texturpaket</string>
+    <string name="menuItem_Clear">Rensa texturpaket</string>
+    <string name="menuItem_ClearShaderCache">Rensa shader-cache</string>
+    <string name="menuItem_ConfirmationClearShaderCache">Är du säker på att du vill rensa shader-cachen?</string>
+    <string name="menuItem_localeOverride">Språk</string>
+
+    <!-- ManageProfilesActivity -->
+    <string name="menuItem_new">Ny</string>
+    <string name="menuItem_hideBuiltins">Göm inbyggda</string>
+    <string name="menuItem_showBuiltins">Visa inbyggda</string>
+    <string name="popup_titleBuiltin">%1$s (inbyggd)</string>
+    <string name="popup_titleCustom">%1$s</string>
+    <string name="profile_name_cannot_be_empty">Namn kan inte vara tomt</string>
+    <string name="profile_name_cannot_contain_brackets">Namn kan inte innehålla klammerparentes</string>
+    <string name="profile_name_must_be_unique">Namn måste vara unikt</string>
+    <string name="profile_manage_profiles">Hantera profiler</string>
+
+    <!-- Popup Dialogs -->
+    <string name="popup_faq">Mupen64Plus AE utvecklas och underhålls av volontärer.<small>\n\nFör att åtgärda grafikfel, prova att byta <i>videotillägg</i>.\n\nFör att åtgärda lagg, prova att ändra inställningen för <i>bildhopp</i> eller byta <i>videotillägg</i>.\n\nFör ospelbara ROM-filer, prova att packa upp ROM-filen först eller testa en annan version av ROM-filen.\n\nVid problem med pekskärmskontroller, prova att ändra <i>knappskala</i> eller <i>knapplayout</i>.\n\nFör andra problem, eller om du fortfarande har fastnat, klicka på knappen <i>FAQ</i> nedan. För buggar som inte är spelspecifika, klicka på knappen <i>Rapportera fel</i> nedan. Vi svarar på de allra flesta inlägg inom 24 timmar. På riktigt.\n\n</small>Tack för att du hjälper oss att förbättra appen!</string>
+    <string name="popup_version">Version: %1$s\nVersionskod: %2$d</string>
+
+    <!-- Lists -->
+    <string name="listItem_edit">Ändra</string>
+    <string name="listItem_rename">Byt namn</string>
+    <string name="listItem_copy">Kopiera</string>
+    <string name="listItem_delete">Ta bort</string>
+    <string name="listItem_disabled">(Inaktiverad)</string>
+
+    <!-- ManageProfilesActivity Name/Comment Dialog -->
+    <string name="hint_profileName">Profilnamn</string>
+    <string name="hint_profileComment">Beskrivning (valfritt)</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Toast Messages -->
+    <!-- Developers: Follow punctuation and grammar as shown below -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Something happening (typically use '-ing' and '&#8230;') -->
     <string name="toast_loadingSlot">Laddar slot %1$d…</string>
-  <string name="toast_savingSlot">Sparar slot %1$d…</string>
-  <string name="toast_loadingFile">Laddar %1$s…</string>
-  <string name="toast_savingFile">Sparar %1$s…</string>
-  <string name="toast_overwritingFile">Skriver över %1$s…</string>
-    <!--Something happened (use '.')-->
-    <string name="toast_sdInaccessible">Det går inte att komma åt SD kortet (koppla ur USB kabeln och försök igen).</string>
-  <!--**************************************************************************-->
-  <!--Preference Menu Strings-->
-  <!--Developers: Please follow naming conventions described in preferences.xml-->
-  <!--Developers: In general, capitalize first word only and avoid punctuation-->
-  <!--**************************************************************************-->
-  <!--Actions (simply launch an action, aren't related to persistent data)-->
-  <string name="actionResume_title">Återuppta</string>
-  <string name="actionResume_summary">Oförutsägbar om fusk används</string>
+    <string name="toast_savingSlot">Sparar slot %1$d…</string>
+    <string name="toast_movingSlot">Byter till slot %1$d…</string>
+    <string name="toast_loadingFile">Laddar %1$s…</string>
+    <string name="toast_savingFile">Sparar %1$s…</string>
+    <string name="toast_overwritingFile">Skriver över %1$s…</string>
+    <string name="toast_savingScreenshot">Sparar skärmbild…</string>
+    <string name="toast_canceling">Avbryter…</string>
+    <string name="toast_pleaseWait">Vänta…</string>
+    <string name="toast_paused">Pausad…</string>
+    <string name="toast_running">Kör…</string>
+    <string name="toast_shutting_down">Sparar texturcache…</string>
+    <string name="toast_not_done_shutting_down">Vänta, sparar texturcache</string>
+    <string name="dialog_shutting_down_title">Stänger av…</string>
+    <string name="dialog_shutting_down_message">Vänta medan det föregående spelet avslutas.</string>
+    <string name="dialog_force_exit">Tvinga avslut</string>
+
+    <!-- Something happened (use '.') -->
+    <string name="toast_nativeMainFailure07">Kunde inte öppna ROM-filen för läsning.</string>
+    <string name="toast_sdInaccessible">Appdata saknas, försöker ladda om.</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Preference Menu Strings -->
+    <!-- Developers: Please follow naming conventions described in preferences.xml -->
+    <!-- Developers: In general, capitalize first word only and avoid punctuation -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Actions (simply launch an action, aren't related to persistent data) -->
+    <string name="actionResume_title">Återuppta</string>
+    <string name="actionResume_summary">Starta från senaste autosparning</string>
+    <string name="actionStart_title">Starta</string>
+    <string name="actionStart_summary">Återställ spelet</string>
+    <string name="actionConnectNetplay_title">Anslut till netplay</string>
+    <string name="actionConnectNetplay_summary">Anslut till en netplay-server med det här spelet.</string>
+    <string name="actionStartNetplay_title">Netplay-server</string>
+    <string name="actionStartNetplay_summary">Starta en netplay-server med det här spelet.</string>
+    <string name="actionRemove_title">Ta bort</string>
+    <string name="actionRemove_summary">Ta bort från biblioteket</string>
+    <string name="actionCreateShortcut_title">Skapa genväg</string>
+    <string name="actionCreateShortcut_summary">Lägg till en genväg till den här ROM-filen på startskärmen</string>
+    <string name="actionWiki_title">Wiki</string>
+    <string name="actionWiki_summary">Hjälp från communityn för det här spelet</string>
     <string name="actionReloadAssets_title">Ladda om app resurser</string>
-  <string name="actionReloadAssets_summary">Påverkar INTE användarinställningar, ROMs, sparfiler, eller andra egna data</string>
-  <string name="actionCheatEditor_title">Hantera fuskkoder</string>
-  <string name="actionShare_title">Dela</string>
-  <!--Preference Screens-->
+    <string name="actionReloadAssets_summary">Påverkar INTE användarinställningar, ROMs, sparfiler, eller andra egna data</string>
+    <string name="actionResetUserPrefs_title">Standardvärden</string>
+    <string name="actionResetUserPrefs_summary">Återställ globala standardinställningar</string>
+    <string name="actionResetUserPrefs_popupMessage">Återställ alla globala inställningar till standardvärden?</string>
+    <string name="actionResetGamePrefs_title">Standardvärden</string>
+    <string name="actionResetGamePrefs_summary">Återställ spelets standardinställningar</string>
+    <string name="actionResetGamePrefs_popupMessage">Återställ alla spelinställningar till standardvärden?<small>\n\nEventuella manuella ändringar du gjort i konfigurationsfilen kommer att skrivas över.</small></string>
+    <string name="actionCheatEditor_title">Hantera fuskkoder</string>
+    <string name="actionCheatEditor_summary">Lägg till, ändra och ta bort egna fusk</string>
+    <string name="actionShare_title">Dela</string>
+    <string name="actionSetGameCoverArt_title">Byt omslagsbild</string>
+    <string name="actionSetGameCoverArt_summary">Byt omslagsbild till en egen bild</string>
+    <string name="actionClearGameCoverArt_title">Rensa omslagsbild</string>
+    <string name="actionClearGameCoverArt_summary">Rensa tidigare angiven egen omslagsbild</string>
+    <string name="actionClearGameCoverArt_toast">Omslagsbilden har rensats</string>
+    <string name="actionDeleteGameData_title">Ta bort data</string>
+    <string name="actionDeleteGameData_summary">Ta bort data för det här spelet från intern lagring. Data på extern lagring lämnas kvar.</string>
+    <string name="actionDeleteGameData_confirmation">Är du säker på att du vill ta bort all data för det här spelet från intern lagring?</string>
+
+    <!-- Preference Screens -->
     <string name="screenCheats_title">Fusk</string>
-  <string name="screenCheats_summaryEnabled">Akriverad</string>
-  <string name="screenCheats_summaryDisabled">Inaktiverad</string>
-  <!--Preference Categories-->
-  <string name="categoryCheats_title">Fusk alternativ (håll in för beskrivning)</string>
-  <string name="categoryGln64_title">Gln64 inställningar</string>
-  <string name="categoryRice_title">Rice inställningar</string>
-  <string name="categoryGlide64_title">Glide64 inställningar</string>
-  <string name="categoryDisplay_title">Visa</string>
-  <string name="categoryAudio_title">Ljud</string>
-  <string name="categoryTouchscreen_title">Pekskärm</string>
-  <string name="categoryInput_title">ingång</string>
-  <string name="categoryData_title">Data</string>
-  <!--Checkbox Preferences-->
-  <string name="playShowCheats_title">Aktivera fusk</string>
-  <string name="touchscreenFeedback_title">Haptisk återkoppling</string>
-  <string name="touchscreenFeedback_summary">Vibrera vid knapptryckning</string>
-  <string name="inputVolumeMappable_title">Mappable volymknapparna</string>
-  <string name="inputVolumeMappable_summary">Tillåt volymknapparna at bli mappade till kontroller</string>
-  <string name="inputShareController_title">Dela controller</string>
-  <string name="inputShareController_summary">Låt en enda inmatningsenhet för att styra flera spelare på gång</string>
-  <string name="gln64Fog_title">Dimma</string>
-  <string name="gln64Fog_summary">(behövs arbete)</string>
-  <string name="gln64Sai_title">2xSaI textur filter</string>
-  <string name="gln64Sai_summary">Minskar textur bildpunktuppdelning</string>
-  <string name="gln64ScreenClear_title">Tving skärm klarning</string>
-  <string name="gln64ScreenClear_summary">Inaktivera för hastighet (kan orsaka video buggar)</string>
-  <string name="gln64AlphaTest_title">Alpha test</string>
-  <string name="gln64AlphaTest_summary">Inaktivera för hastighet (kan orsaka svarta texturer)</string>
-  <string name="riceAutoFrameskip_title">Auto frameskip</string>
-  <string name="riceAutoFrameskip_summary">Förbättrar spel hastighet till kostnad av framerate</string>
-  <string name="riceFastTexture_title">Snabb textur laddning</string>
-  <string name="riceFastTexture_summary">Fixar cirkel övergångar</string>
-  <string name="riceForceTextureFilter_title">Textur filtrering</string>
-  <string name="riceForceTextureFilter_summary">Fixar texture skimrande och oskärpa på avlägsna föremål</string>
-  <string name="riceHiResTextures_title">Högupplösta texturer</string>
-  <string name="riceHiResTextures_summary">Använd importerade textur förpackningar</string>
-  <string name="riceFog_title">Dimma</string>
-  <string name="riceFog_summary">Visa dim effekter.</string>
-  <string name="audioSwapChannels_title">Byt ljudkanaler</string>
-  <string name="audioSwapChannels_summary">Byt de vänstra och högra ljudkanalerna</string>
-  <!--Gallery sections-->
-  <!--List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue")-->
-  <string name="touchscreenAutoHold_title">Auto-hållning av knapp</string>
-  <string name="touchscreenAutoHold_entryDisabled">Inaktiverad</string>
-  <string name="touchscreenAutoHold_entryLongPress">vid långt-tryck</string>
-  <string name="touchscreenAutoHold_entrySlideOut">Vid slide-off</string>
-  <string name="touchscreenStyle_title">Knapp stil</string>
-  <string name="touchscreenStyle_entryOutline">Konturer</string>
-  <string name="touchscreenStyle_entryShaded">Skuggad</string>
-  <string name="displayOrientation_title">Skärmorientering</string>
-  <string name="displayOrientation_entryLandscape">Landskap</string>
-  <string name="displayOrientation_entryReverseLandscape">Omvänd landskap</string>
-  <string name="displayOrientation_entryPortrait">Porträtt</string>
-  <string name="displayOrientation_entryReversePortrait">Omvänd porträtt</string>
+    <string name="screenCheats_summaryEnabled">Akriverad</string>
+    <string name="screenCheats_summaryDisabled">Inaktiverad</string>
+    <string name="screenAdvanced_title">Avancerat</string>
+    <string name="screenAdvanced_CountPerOpDefault_title">Använd standardantal per operation</string>
+    <string name="screenAdvanced_CountPerOpDefault_summary">Att ändra detta påverkar spelets timing; lägre värden kan överklocka spelet men kan orsaka instabilitet.</string>
+    <string name="screenAdvanced_CountPerOp_title">Antal per operation</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_title">Använd standardfaktor för överklockning</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_summary">Att ändra detta överklockar R4300-processorn med en faktor på 2 för varje steg värdet ökas, 0 är ingen överklockning.</string>
+    <string name="screenAdvanced_CountPerOpDen_title">Överklockningsfaktor</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_title">Använd standarduppdateringsfrekvens för VI</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_summary">Att ändra detta påverkar spelets timing och kan påverka vissa klockor i spelet; spelet måste startas om för att ändringen ska börja gälla.</string>
+    <string name="screenAdvanced_ViRefreshRate_title">VI-uppdateringsfrekvens</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_title">Tvinga justering av PI DMA</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_summary">Behövs för vissa ROM-hack, lämna aktiverad för att använda spelets standardvärde.</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_title">Ignorera TLB-undantag</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_summary">Behövs för vissa ROM-hack eller Zelda-spel. Lämna inaktiverad annars.</string>
+    <string name="screenAdvanced_RandomizeInterrupts_title">Slumpa avbrott</string>
+    <string name="screenAdvanced_RandomizeInterrupts_summary">Slumpar avbrott så att spel med slumpmässiga element fungerar korrekt.</string>
+
+    <!-- Preference Categories -->
+    <string name="categoryCheats_title">Fusk alternativ (håll in för beskrivning)</string>
+    <string name="categoryGln64_title">Gln64 inställningar</string>
+    <string name="categoryRice_title">Rice inställningar</string>
+    <string name="categoryGlide64_title">Glide64 inställningar</string>
+    <string name="categoryGlide64Advanced_title">Avancerade inställningar för Glide64</string>
+    <string name="categoryAngrylion_title">Inställningar för Angrylion RDP Plus</string>
+    <string name="categoryParallel_title">Inställningar för Parallel RDP</string>
+    <string name="categoryLibrary_title">Bibliotek</string>
+    <string name="categoryDisplay_title">Visa</string>
+    <string name="categoryShaders_title">Shaders</string>
+    <string name="categoryAudio_title">Ljud</string>
+    <string name="categoryTouchscreen_title">Pekskärm</string>
+    <string name="categoryInput_title">ingång</string>
+
+    <string name="categoryData_title">Data</string>
+    <string name="categoryNetplay_title">Netplay</string>
+    <string name="categoryRetroAchievements_title">RetroAchievements</string>
+
+    <!-- RetroAchievements preferences -->
+    <string name="retroAchievementsEnabled_title">Aktivera RetroAchievements</string>
+    <string name="retroAchievementsEnabled_summary">Lås upp prestationer medan du spelar N64-spel</string>
+    <string name="retroAchievementsStatus_title">Status</string>
+    <string name="retroAchievementsStatus_loggedIn">Inloggad som %1$s</string>
+    <string name="retroAchievementsStatus_notLoggedIn">Inte inloggad</string>
+    <string name="retroAchievementsUsername_title">Användarnamn</string>
+    <string name="retroAchievementsPassword_title">Lösenord</string>
+    <string name="retroAchievementsPassword_set">Lösenord sparat (tryck på Logga in för att autentisera)</string>
+    <string name="retroAchievementsPassword_notset">Inte angivet</string>
+    <string name="retroAchievementsLogin_title">Logga in</string>
+    <string name="retroAchievementsLogin_summary">Anslut till retroachievements.org</string>
+    <string name="retroAchievementsLogin_missingFields">Ange användarnamn och lösenord först</string>
+    <string name="retroAchievementsLogin_loggingIn">Loggar in…</string>
+    <string name="retroAchievementsLogin_success">Inloggad som %1$s</string>
+    <string name="retroAchievementsLogin_failed">Inloggningen misslyckades</string>
+    <string name="retroAchievementsLogin_error">Inloggningsfel: %1$s</string>
+    <string name="retroAchievementsLogout_title">Logga ut</string>
+    <string name="retroAchievementsLogout_done">Utloggad</string>
+    <string name="retroAchievementsRichPresence_title">Rich presence</string>
+    <string name="retroAchievementsRichPresence_summary">Rapportera aktuell spelaktivitet till RetroAchievements (t.ex. vilken bana du är på)</string>
+    <string name="retroAchievementsUnofficialEnabled_title">Testa inofficiella prestationer</string>
+    <string name="retroAchievementsUnofficialEnabled_summary">Ladda och spåra inofficiella prestationer (för utvecklare och testare)</string>
+    <string name="menuItem_achievements">Prestationer</string>
+    <string name="ra_achievements_title">%1$s — %2$d/%3$d</string>
+    <string name="ra_achievements_not_loaded">Inga prestationer laddade för det här spelet</string>
+    <string name="ra_achievement_entry_unlocked">✔ %1$s  (%2$d p)</string>
+    <string name="ra_achievement_entry_locked">○ %1$s  (%2$d p)</string>
+
+    <!-- Checkbox Preferences -->
+    <string name="playShowCheats_title">Aktivera fusk</string>
+    <string name="touchscreenFeedback_title">Haptisk återkoppling</string>
+    <string name="touchscreenFeedback_summary">Vibrera vid knapptryckning</string>
+    <string name="touchscreenAutoHideEnabled_title">Dölj knappar när de inte används</string>
+    <string name="touchscreenAutoHideEnabled_summary">Dölj knappar när de inte har använts under angivet antal sekunder.</string>
+    <string name="useHighPriorityThread_title">Använd tråd med hög prioritet</string>
+    <string name="useHighPriorityThread_summary">Kärnan körs i en tråd med hög prioritet, vilket kan orsaka hackande på vissa enheter</string>
+    <string name="inputVolumeMappable_title">Mappable volymknapparna</string>
+    <string name="inputVolumeMappable_summary">Tillåt volymknapparna at bli mappade till kontroller</string>
+    <string name="inputBackMappable_title">Mappningsbar bakåtknapp</string>
+    <string name="inputBackMappable_summary">Tillåt att bakåtknappen mappas till kontroller; detta tvingar svepgesten att användas för spelmenyn</string>
+    <string name="inputMenuMappable_title">Mappningsbar menyknapp</string>
+    <string name="inputMenuMappable_summary">Tillåt att menyknappen mappas till kontroller; detta tvingar svepgesten att användas för spelmenyn</string>
+    <string name="inputUseRaphnetAdapter_title">Använd rå USB-åtkomst för Raphnet-adapter</string>
+    <string name="inputUseRaphnetAdapter_summary">Om en Raphnet-adapter hittas används den framför andra handkontroller i rått USB-åtkomstläge.</string>
+    <string name="inputHoldControllerMenuKey_title">Håll in handkontrollsknappar för funktioner</string>
+    <string name="inputHoldControllerMenuKey_summary">Håll in handkontrollsknappar i 3 sekunder för att aktivera vissa funktioner, som menyknappen.</string>
+    <string name="displayImmersiveMode_title">Helskärmsläge</string>
+    <string name="displayImmersiveMode_summary">Dölj navigerings- och statusfält helt</string>
+    <string name="defaultsAutoPlayerMapping_title">Automatisk spelarmappning</string>
+    <string name="defaultsAutoPlayerMapping_summary">Mappa en handkontroll till nästa lediga N64-spelare i spelet genom att trycka på en knapp</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_title">Alla emulerade handkontroller alltid anslutna</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_summary">Om aktiverad ansluts alla emulerade handkontroller till den emulerade N64-konsolen oavsett om tillräckligt många riktiga handkontroller är anslutna.</string>
+    <string name="gln64Fog_title">Dimma</string>
+    <string name="gln64Fog_summary">(behövs arbete)</string>
+    <string name="gln64Sai_title">2xSaI textur filter</string>
+    <string name="gln64Sai_summary">Minskar textur bildpunktuppdelning</string>
+    <string name="gln64ScreenClear_title">Tving skärm klarning</string>
+    <string name="gln64ScreenClear_summary">Inaktivera för hastighet (kan orsaka video buggar)</string>
+    <string name="gln64AlphaTest_title">Alpha test</string>
+    <string name="gln64AlphaTest_summary">Inaktivera för hastighet (kan orsaka svarta texturer)</string>
+    <string name="gln64HackDepth_title">Hacka djupkoordinater</string>
+    <string name="gln64HackDepth_summary">Kan åtgärda blinkande texturer i vissa spel</string>
+    <string name="riceAutoFrameskip_title">Auto frameskip</string>
+    <string name="riceAutoFrameskip_summary">Förbättrar spel hastighet till kostnad av framerate</string>
+    <string name="riceFastTexture_title">Snabb textur laddning</string>
+    <string name="riceFastTexture_summary">Fixar cirkel övergångar</string>
+    <string name="riceForceTextureFilter_title">Textur filtrering</string>
+    <string name="riceForceTextureFilter_summary">Fixar texture skimrande och oskärpa på avlägsna föremål</string>
+    <string name="riceHiResTextures_title">Högupplösta texturer</string>
+    <string name="riceHiResTextures_summary">Använd importerade textur förpackningar</string>
+    <string name="riceFog_title">Dimma</string>
+    <string name="riceFog_summary">Visa dim effekter.</string>
+    <string name="audioSynchronize_title">Synkronisera ljud och video</string>
+    <string name="audioSynchronize_summary">Minimerar fördröjning, men kan orsaka knaster i vissa spel/enheter</string>
+    <string name="audioSwapChannels_title">Byt ljudkanaler</string>
+    <string name="audioSwapChannels_summary">Byt de vänstra och högra ljudkanalerna</string>
+    <string name="audioTimeStretch_title">Tidssträck ljud</string>
+    <string name="audioTimeStretch_summary">Aktivera tidssträckning av ljud för att minska knaster, men ger ökad ljudfördröjning</string>
+    <string name="audioLowPerformanceMode_title">Lågprestandaläge</string>
+    <string name="audioLowPerformanceMode_summary">Bättre prestanda på bekostnad av ljudfördröjning.</string>
+    <string name="showRecentlyPlayed_title">Senast spelade</string>
+    <string name="showRecentlyPlayed_summary">Visa spel som spelats under den senaste veckan</string>
+    <string name="showFullNames_title">Fullständiga namn</string>
+    <string name="showFullNames_summary">Visa region- och dumpinformation för varje spel</string>
+
+    <!-- Gallery sections -->
+    <string name="galleryRecentlyPlayed">Senast spelade</string>
+    <string name="galleryLibrary">Bibliotek</string>
+
+    <!-- List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue") -->
+    <string name="preferenceAdd_title">Lägg till</string>
+    <string name="preferenceRemove_title">Ta bort</string>
+    <string name="gallerySortingMethod_title">Sortera</string>
+    <string name="gallerySortingMethod_entryRomName">ROM-namn</string>
+    <string name="gallerySortingMethod_entryFileName">Filnamn</string>
+    <string name="touchscreenAutoHold_title">Auto-hållning av knapp</string>
+    <string name="touchscreenAutoHold_entryDisabled">Inaktiverad</string>
+    <string name="touchscreenAutoHold_entryLongPress">vid långt-tryck</string>
+    <string name="touchscreenAutoHold_entrySlideOut">Vid slide-off</string>
+    <string name="touchscreenAnimation_summary">Animera styrspak</string>
+    <string name="touchscreenInvertTouchXAxis_summary">Invertera X-axel</string>
+    <string name="touchscreenInvertTouchYAxis_summary">Invertera Y-axel</string>
+    <string name="touchscreenStyle_title">Knapp stil</string>
+    <string name="touchscreenStyle_entryOutline">Konturer</string>
+    <string name="touchscreenStyle_entryShaded">Skuggad</string>
+    <string name="touchscreenStyle_entryJoshaGibs">JoshaGibs-stil</string>
+    <string name="touchscreenStyle_entryFlat">Platt</string>
+    <string name="touchscreenStyle_entryHiRes">HiRes</string>
+    <string name="touchscreenStyle_entryNewd">NewD</string>
+    <string name="touchscreenStyle_entry3DSXL">3DS XL-stil</string>
+    <string name="touchscreenStyle_entryGameCube">Gamecube-stil</string>
+    <string name="touchscreenStyle_entrySwitch">Switch-stil</string>
+    <string name="touchscreenStyle_entryWiiU">WiiU-stil</string>
+    <string name="touchscreenStyle_entryColored">Färgad</string>
+    <string name="touchscreenStyle_entryBlack">Svart</string>
+    <string name="touchscreenStyle_entryWhite">Vit</string>
+    <string name="touchscreenStyle_entryCustom">Anpassad</string>
+
+    <string name="displayOrientation_title">Skärmorientering</string>
+    <string name="displayOrientation_entryLandscape">Landskap</string>
+    <string name="displayOrientation_entryReverseLandscape">Omvänd landskap</string>
+    <string name="displayOrientation_entryPortrait">Porträtt</string>
+    <string name="displayOrientation_entryReversePortrait">Omvänd porträtt</string>
+    <string name="displayOrientation_entryAuto">Auto</string>
     <string name="displayResolution_title">Renderingsupplösning</string>
-  <string name="displayResolution_entry960x720">960 x 720</string>
-  <string name="displayResolution_entry800x600">800 x 600</string>
-  <string name="displayResolution_entry640x480">640 x 480</string>
-  <string name="displayResolution_entry480x360">480 x 360</string>
-  <string name="displayResolution_entry320x240">320 x 240</string>
-  <string name="displayResolution_entry160x120">160 x 120 (högsta framerate)</string>
-  <string name="displayScaling_title">Skärm skalning</string>
-  <string name="videoPlugin_entryNone">Ingen (video inaktiverad)</string>
-  <string name="videoHardwareType_title">Flimmer minskning</string>
-  <string name="videoHardwareType_entryAuto">Auto-upptäck från mobil/tablett modell</string>
-  <string name="videoHardwareType_entryStandard">Standard profil</string>
-  <string name="videoHardwareType_entryI">I profil</string>
-  <string name="videoHardwareType_entryO1">O-1 profil</string>
-  <string name="videoHardwareType_entryO2">O-2 profil</string>
-  <string name="videoHardwareType_entryQ">Q profil</string>
-  <string name="videoHardwareType_entryT">T profil</string>
-  <string name="videoHardwareType_entryCustom">Personlig profil</string>
-  <string name="gln64Frameskip_title">Frameskip</string>
-  <string name="gln64Frameskip_entryNever">Aldrig hoppa ramar</string>
-  <string name="gln64Frameskip_entryUpTo1">Inte mer än 1 ram</string>
-  <string name="gln64Frameskip_entryUpTo2">Inte mer än 2 ramar</string>
-  <string name="gln64Frameskip_entryUpTo3">Inte mer än 3 ramar</string>
-  <string name="gln64Frameskip_entryUpTo4">Inte mer än 4 ramar</string>
-  <string name="gln64Frameskip_entryUpTo5">Inte mer än 5 ramar</string>
-  <string name="gln64Frameskip_entryExactly1">Precis 1 ram</string>
-  <string name="gln64Frameskip_entryExactly2">Precis 2 ramar</string>
-  <string name="gln64Frameskip_entryExactly3">Precis 3 ramar</string>
-  <string name="gln64Frameskip_entryExactly4">Precis 4 ramar</string>
-  <string name="gln64Frameskip_entryExactly5">Precis 5 ramar</string>
-  <string name="riceScreenUpdate_title">Skärm uppdateringsmetod</string>
-  <string name="riceScreenUpdate_entryRomDefault">ROM standard</string>
-  <string name="riceScreenUpdate_entryVIOriginUpdate">VI ursprungs uppdatering</string>
-  <string name="riceScreenUpdate_entryVIOriginChange">VI ursprungs förändring</string>
-  <string name="riceScreenUpdate_entryCIChange">CI förändring</string>
-  <string name="riceScreenUpdate_entryFirstCIChange">Första CI förändringen</string>
-  <string name="riceTextureEnhancement_title">Textur uppskalning/förbättring</string>
-  <string name="riceTextureEnhancement_entryNone">Inga</string>
-  <string name="riceTextureEnhancement_entryScale2x">Skala 2x</string>
-  <string name="riceTextureEnhancement_entry2xsai">2x Sal</string>
-  <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
-  <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
-  <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
-  <string name="riceTextureEnhancement_entrySharpen">Skärpa</string>
-  <string name="riceTextureEnhancement_entrySharpen_more">Skärpa mer</string>
-  <string name="navigationMode_title">Tillgänglighet</string>
-  <string name="navigationMode_summary">Meny navigeringsläge: %1$s</string>
-  <string name="navigationMode_entryAuto">Auto-välj från enhetens konfiguration</string>
-  <string name="navigationMode_entryStandard">Standard läge</string>
-  <string name="r4300Emulator_title">R4300 emulator</string>
-  <string name="r4300Emulator_entryPureInterpreter">Ren interpreter</string>
-  <string name="r4300Emulator_entryCachedInterpreter">Cachad interpreter</string>
-  <string name="r4300Emulator_entryDynarec">Dynamisk recompiler (dynarec)</string>
-  <string name="localeOverride_entrySystemDefault">System standard</string>
-  <!--Seek Bar Preferences (selected value and units will become the summary-->
-  <string name="touchscreenTransparency_title">Knapp opacitet</string>
-  <string name="touchscreenScale_title">Knapp skala</string>
-  <string name="displayActionBarTransparency_title">Action bar opacitet</string>
-  <!--Path Preferences (selected path will become the summary)-->
-  <!--'~' indicates rel path & use storage dir if path doesn't exist-->
-  <!--'!' indicates rel path & create parent dirs if path doesn't exist-->
-    <!--Player Map Preferences-->
-  <string name="playerMap_title">Multi-player</string>
-  <string name="playerMap_summary">Definera varje spelares kontroll(er)</string>
-  <!--Profile Preferences-->
-  <!--**************************************************************************-->
-  <!--Dialogs and Other Feedback-->
-  <!--Developers: Use formatting arguments rather than string concatenation:-->
-  <!--http://developer.android.com/guide/topics/resources/string-resource.html-->
-  <!--**************************************************************************-->
-  <!--Confirmation Dialogs-->
-  <string name="confirm_title">Konfirmation</string>
-  <string name="confirmResetGame_message">Återställ spelet? Alla framsteg har sparats kommer att förloras.</string>
-  <string name="confirmOverwriteFile_message">Skriva över %1$s?</string>
-  <string name="confirmUnmapAll_message">Avtilldela alla kommandon för %1$s?</string>
-  <!--Change Log-->
-  <!--Corrupt Installation Warning-->
-    <string name="invalidInstall_message">Mupen64 Plus AE kanske inte har installerats korrekt. Försök att installera om appen om du upplever några krascher.</string>
-  <!--Text Editor Hints (start lower-case)-->
-  <string name="hintFileSave">filnamn</string>
-  <!--Asset Extractor-->
-  <string name="assetExtractor_initializing">Initierar</string>
-  <string name="assetExtractor_progress">%1$.0f%% gjort: %2$s</string>
-  <string name="assetExtractor_finished">Färdig</string>
-  <!--Cheats Configuration-->
-  <string name="cheats_defaultName">Fusk %1$d</string>
-  <string name="cheats_longPress">(lång-tryck för full text)</string>
-  <string name="cheat_disabled">(inaktiverad)</string>
-  <string name="cheatOption_title">Full text</string>
-  <string name="cheatNotes_title">Anteckningar</string>
-  <string name="cheatNotes_none">(inga anteckningar tillgängliga för detta fusk)</string>
-  <!--Cheat Editor-->
-    <!--Hi-Res Texture Unpacking-->
-  <string name="pathHiResTexturesTask_title">Uppackning texturer</string>
+    <string name="displayResolution_entryNative">Ursprunglig (högsta kvalitet)</string>
+    <string name="displayResolution_entry5760x4320">5760 x 4320</string>
+    <string name="displayResolution_entry5120x3840">5120 x 3840</string>
+    <string name="displayResolution_entry4320x3240">4320 x 3240</string>
+    <string name="displayResolution_entry3840x2880">3840 x 2880</string>
+    <string name="displayResolution_entry2880x2160">2880 x 2160</string>
+    <string name="displayResolution_entry2160x1620">2160 x 1620</string>
+    <string name="displayResolution_entry1920x1440">1920 x 1440</string>
+    <string name="displayResolution_entry1440x1080">1440 x 1080</string>
+    <string name="displayResolution_entry960x720">960 x 720</string>
+    <string name="displayResolution_entry800x600">800 x 600</string>
+    <string name="displayResolution_entry640x480">640 x 480</string>
+    <string name="displayResolution_entry480x360">480 x 360</string>
+    <string name="displayResolution_entry320x240">320 x 240</string>
+    <string name="displayResolution_entry160x120">160 x 120 (högsta framerate)</string>
+    <string name="displayScaling_title">Skärm skalning</string>
+    <string name="displayScaling_entryOriginal">Original\n<small>Fyll skärmen utan förvrängning (lägger till svarta kanter)</small></string>
+    <string name="displayScaling_entryStretch">Sträck ut\n<small>Fyll skärmen utan svarta kanter (ger förvrängning)</small></string>
+    <string name="displayScaling_entryStretch169">Sträck ut 16:9\n<small>Ändrar bildens bildförhållande till 16:9 (ger förvrängning)</small></string>
+    <string name="displayFps_title">Bildfrekvens</string>
+    <string name="displayFps_entryOff">Av</string>
+    <string name="displayFps_entryTopLeft">Överst till vänster</string>
+    <string name="displayFps_entryTopCenter">Överst i mitten</string>
+    <string name="displayFps_entryTopRight">Överst till höger</string>
+    <string name="displayFps_entryBottomLeft">Nederst till vänster</string>
+    <string name="displayFps_entryBottomCenter">Nederst i mitten</string>
+    <string name="displayFps_entryBottomRight">Nederst till höger</string>
+    <string name="fix_GLideN64_title">Åtgärda upp-och-nervänd skärm</string>
+    <string name="fix_GLideN64_summary">Åtgärdar problem på vissa enheter som visar skärmen upp och ner med GLideN64</string>
+    <string name="gliden64_hybrid_filter_title">GLideN64-hybridfilter</string>
+    <string name="gliden64_hybrid_filter_summary">Aktiverar GLideN64:s hybridtexturfilter med heltalsskalning. Detta kan försämra prestandan.</string>
+    <string name="gliden64_threaded_video_title">GLideN64 trådad video</string>
+    <string name="gliden64_threaded_video_summary">Aktivera trådad OpenGL-videobackend</string>
+    <string name="gliden64_async_shader_compilation_title">GLideN64 asynkron shaderkompilering</string>
+    <string name="gliden64_async_shader_compilation_summary">Kompilera nya shaderprogram asynkront för att minska hackande när det stöds av grafikdrivrutinen</string>
+    <string name="videoPlugin_title">Videotillägg</string>
+    <string name="videoPlugin_entryNone">Ingen (video inaktiverad)</string>
+    <string name="videoPlugin_entryGln64">gln64\n<small>(anpassning av GLN64 v0.4.1)</small></string>
+    <string name="videoPlugin_entryRice">rice\n<small>(anpassning av Rice Video v6.1.0(b))</small></string>
+    <string name="videoPlugin_entryAngrylion">angrylion-rdp-plus\n<small>(angrylion-rdp-plus mjukvarurenderare)</small></string>
+    <string name="videoPlugin_entryParallel">Parallel\n<small>(Parallel Vulkan-renderare)</small></string>
+    <string name="videoPlugin_entryGlide64">glide64\n<small>(anpassning av Glide64 Final (10th Anniversary))</small></string>
+    <string name="videoPlugin_entryGliden64">gliden64\n<small>(GLideN64 beta)</small></string>
+    <string name="videoHardwareType_title">Flimmer minskning</string>
+    <string name="videoHardwareType_entryDisableHack">Inaktivera flimmerreduceringshack</string>
+    <string name="videoHardwareType_entryAuto">Auto-upptäck från mobil/tablett modell</string>
+    <string name="videoHardwareType_entryStandard">Standard profil</string>
+    <string name="videoHardwareType_entryI">I profil</string>
+    <string name="videoHardwareType_entryO1">O-1 profil</string>
+    <string name="videoHardwareType_entryO2">O-2 profil</string>
+    <string name="videoHardwareType_entryQ">Q profil</string>
+    <string name="videoHardwareType_entryT">T profil</string>
+    <string name="videoHardwareType_entryCustom">Personlig profil</string>
+    <string name="videoPolygonOffset_title">Polygonförskjutning</string>
+    <string name="videoPolygonOffset_summary">Anpassad bias för flimmerreducering</string>
+    <string name="gln64Frameskip_title">Frameskip</string>
+    <string name="gln64Frameskip_entryNever">Aldrig hoppa ramar</string>
+    <string name="gln64Frameskip_entryUpTo1">Inte mer än 1 ram</string>
+    <string name="gln64Frameskip_entryUpTo2">Inte mer än 2 ramar</string>
+    <string name="gln64Frameskip_entryUpTo3">Inte mer än 3 ramar</string>
+    <string name="gln64Frameskip_entryUpTo4">Inte mer än 4 ramar</string>
+    <string name="gln64Frameskip_entryUpTo5">Inte mer än 5 ramar</string>
+    <string name="gln64Frameskip_entryExactly1">Precis 1 ram</string>
+    <string name="gln64Frameskip_entryExactly2">Precis 2 ramar</string>
+    <string name="gln64Frameskip_entryExactly3">Precis 3 ramar</string>
+    <string name="gln64Frameskip_entryExactly4">Precis 4 ramar</string>
+    <string name="gln64Frameskip_entryExactly5">Precis 5 ramar</string>
+    <string name="riceScreenUpdate_title">Skärm uppdateringsmetod</string>
+    <string name="riceScreenUpdate_entryRomDefault">ROM standard</string>
+    <string name="riceScreenUpdate_entryVIOriginUpdate">VI ursprungs uppdatering</string>
+    <string name="riceScreenUpdate_entryVIOriginChange">VI ursprungs förändring</string>
+    <string name="riceScreenUpdate_entryCIChange">CI förändring</string>
+    <string name="riceScreenUpdate_entryFirstCIChange">Första CI förändringen</string>
+    <string name="riceScreenUpdate_entryFirstPrimDraw">Första primitivritning</string>
+    <string name="riceScreenUpdate_entryBeforeScreenClear">Före skärmrensning</string>
+    <string name="riceScreenUpdate_entryAfterScreenDrawn">Efter skärmritning</string>
+    <string name="riceTextureEnhancement_title">Textur uppskalning/förbättring</string>
+    <string name="riceTextureEnhancement_entryNone">Inga</string>
+    <string name="riceTextureEnhancement_entryScale2x">Skala 2x</string>
+    <string name="riceTextureEnhancement_entry2xsai">2x Sal</string>
+    <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
+    <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
+    <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
+    <string name="riceTextureEnhancement_entrySharpen">Skärpa</string>
+    <string name="riceTextureEnhancement_entrySharpen_more">Skärpa mer</string>
+
+    <string name="gliden64_category_texture_title">Textur</string>
+    <string name="gliden64_fxaa_title">FXAA</string>
+    <string name="gliden64_fxaa_summary">Fast Approximate Anti-Aliasing FXAA</string>
+    <string name="gliden64_bilinear_mode_title">Bilinjärt filtreringsläge</string>
+    <string name="gliden64_bilinear_mode_entry_n64_3point">N64 3-punkts</string>
+    <string name="gliden64_bilinear_mode_entry_standard">Standard</string>
+    <string name="gliden64_enable_halos_removal_title">Ta bort glorior runt filtrerade texturer</string>
+    <string name="gliden64_enable_halos_removal_summary">Detta kan rensa konstiga färger runt text men kan förstöra andra texturer.</string>
+    <string name="gliden64_max_anisotropic_filtering_title">Maximal anisotropisk filtrering</string>
+    <string name="gliden64_category_general_title">Allmänt</string>
+    <string name="gliden64_widescreen_hack_title">Widescreen-hack</string>
+    <string name="gliden64_dithering_pattern_title">Dithering-mönster</string>
+    <string name="gliden64_dithering_pattern_summary">Aktivera dithering-mönster på utdatabilden.</string>
+    <string name="gliden64_hires_noise_dithering_title">Högupplöst brusdithering</string>
+    <string name="gliden64_hires_noise_dithering_summary">Aktivera högupplöst brusdithering.</string>
+    <string name="gliden64_dithering_quantization_title">Dithering-kvantisering</string>
+    <string name="gliden64_dithering_quantization_summary">Använd dithering med färgkvantisering.</string>
+    <string name="gliden64_dithering_mode_rdram_title">Dithering-läge för bild i RDRAM</string>
+    <string name="gliden64_dithering_mode_rdram_entry_disable">Inaktivera</string>
+    <string name="gliden64_dithering_mode_rdram_entry_bayer">Bayer</string>
+    <string name="gliden64_dithering_mode_rdram_entry_magic_square">Magisk kvadrat</string>
+    <string name="gliden64_dithering_mode_rdram_entry_blue_noise">Blått brus</string>
+    <string name="gliden64_enable_lod_title">LOD-emulering</string>
+    <string name="gliden64_enable_hw_lighting_title">Hårdvarubaserad per-pixel-belysning</string>
+    <string name="gliden64_enable_coverage_title">Täckningsemulering</string>
+    <string name="gliden64_enable_coverage_summary">Aktivera beräkning av pixeltäckning. Används för bättre blandningsemulering och trådramsläge. Kräver snabb GPU.</string>
+    <string name="gliden64_enable_softclip_title">Mjukvarubaserad vertex-klippning</string>
+    <string name="gliden64_enable_softclip_summary">Utför vertex-klippning i mjukvara; vanligtvis mer exakt, inaktivera vid problem.</string>
+    <string name="gliden64_enable_legacy_blending_title">Äldre blandning</string>
+    <string name="gliden64_enable_legacy_blending_summary">Att inaktivera detta ger mer korrekt belysning och dimma, men är långsammare på vissa enheter.</string>
+    <string name="gliden64_enable_fragment_depth_write_title">Fragmentbaserat djup</string>
+    <string name="gliden64_enable_fragment_depth_write_summary">Aktivera skrivning av fragmentdjup. Vissa enheter är inte kompatibla.</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_title">Använd snabbare shaders</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_summary">Att aktivera detta förbättrar prestandan, särskilt vid 2D-rendering, men kan ge små felaktigheter vid texturrendering.</string>
+    <string name="gliden64_category_2d_title">2D-inställningar</string>
+    <string name="gliden64_correct_texrect_coords_title">Gör texrect-koordinater kontinuerliga</string>
+    <string name="gliden64_correct_texrect_coords_off">Av</string>
+    <string name="gliden64_correct_texrect_coords_auto">Auto</string>
+    <string name="gliden64_correct_texrect_coords_force">Tvinga</string>
+    <string name="gliden64_enable_native_res_texrects_title">Åtgärda feljustering av texrect-bilder</string>
+    <string name="gliden64_enable_native_res_texrects_summary">Mer korrekt 2D-grafik men mycket långsammare och inaktiverar texturförbättringar.</string>
+    <string name="gliden64_render_backgrounds_mode_title">Läge för bakgrundsrendering (endast HLE)</string>
+    <string name="gliden64_render_backgrounds_mode_one_piece">Ett stycke (snabb)</string>
+    <string name="gliden64_render_backgrounds_mode_stripped">Uppdelad (exakt)</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_title">Begränsa koordinater för texturrektanglar</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_summary">Begränsa koordinater för texturrektanglar till värdena vid ursprunglig upplösning. Förhindrar grafikskräp från läsning utanför texturgränser, men kan ge hårda kanter.</string>
+    <string name="gliden64_category_fb_title">Bildbuffertemulering</string>
+    <string name="gliden64_enable_fb_emulation_title">Bild- och/eller djupbuffertemulering</string>
+    <string name="gliden64_swap_frame_buffers_title">Växla bildbuffertar</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_update">Vid VI-uppdateringsanrop</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_origin_change">Vid ändring av VI-ursprung</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_buffer_update">Vid buffertuppdatering</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_title">Kopiera färgbuffert till RDRAM</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_off">Kopiera inte</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_sync_mode">Kopiera i synkront läge</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode">Kopiera i asynkront läge (2 buffertar)</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode_3buffers">Kopiera i asynkront läge (3 buffertar)</string>
+    <string name="gliden64_enable_copy_auxiliary_to_RDRAM_title">Kopiera hjälpbuffertar till RDRAM</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_title">Kopiera djupbuffert till RDRAM</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_off">Kopiera inte</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_hardware">Hårdvarurenderare</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_software">Mjukvarurenderare</string>
+    <string name="gliden64_enable_color_buffer_from_RDRAM_title">Kopiera färgbuffert från RDRAM</string>
+    <string name="gliden64_enable_n64_depth_compare_title">N64-djupjämförelse</string>
+    <string name="gliden64_enable_force_depth_buffer_clear">Tvinga rensning av djupbuffert</string>
+    <string name="gliden64_use_native_resolution_factor_title">Använd faktor för ursprunglig upplösning</string>
+    <string name="gliden64_use_native_resolution_factor_off">Av</string>
+    <string name="gliden64_use_native_resolution_factor_1x">1x</string>
+    <string name="gliden64_use_native_resolution_factor_2x">2x</string>
+    <string name="gliden64_use_native_resolution_factor_3x">3x</string>
+    <string name="gliden64_use_native_resolution_factor_4x">4x</string>
+    <string name="gliden64_category_texture_filtering_title">Texturfiltrering</string>
+    <string name="gliden64_tx_filter_mode_title">Texturfilterläge</string>
+    <string name="gliden64_tx_filter_mode_entry_none">Inget</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth1">Mjuk 1</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth2">Mjuk 2</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth3">Mjuk 3</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp1">Skarp 1</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp2">Skarp 2</string>
+    <string name="gliden64_tx_enhancement_title">Texturförbättring</string>
+    <string name="gliden64_tx_enhancement_entry_none">Ingen</string>
+    <string name="gliden64_tx_enhancement_entry_store_as_is">Lagra som den är</string>
+    <string name="gliden64_tx_enhancement_entry_X2">X2</string>
+    <string name="gliden64_tx_enhancement_entry_X2SAI">X2SAI</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2X">HQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2XS">HQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2X">LQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2XS">LQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_HQ4X">HQ4X</string>
+    <string name="gliden64_tx_enhancement_entry_2xBRZ">2xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_3xBRZ">3xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_4xBRZ">4xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_5xBRZ">5xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_6xBRZ">6xBRZ</string>
+    <string name="gliden64_tx_deposterize_title">Avposterisera textur före förbättring</string>
+    <string name="gliden64_tx_filter_ignore_BG_title">Filtrera inte bakgrundstexturer</string>
+    <string name="gliden64_tx_cache_size_title">Storlek på cache för filtrerade texturer i megabyte</string>
+    <string name="gliden64_tx_hi_res_enable_title">Använd högupplösta texturpaket om tillgängliga</string>
+    <string name="gliden64_tx_hi_res_full_alpha_channel_title">Tillåt full användning av alfakanal för högupplösta texturer</string>
+    <string name="gliden64_tx_hi_res_alt_crc_title">Använd alternativ CRC-beräkning</string>
+    <string name="gliden64_tx_cache_compression_title">Komprimera texturcache</string>
+    <string name="gliden64_tx_force_16bpp_title">Tvinga 16-bitars texturformat för HD-texturer</string>
+    <string name="gliden64_tx_save_cache_title">Spara texturcache till lagring</string>
+    <string name="gliden64_tx_save_cache_summary">Sparar texturcachen till lagring vid avslut, vilket ger en fördröjning när ett spel avslutas.</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_title">Fillagring för förbättrade texturer</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_summary">Använd fillagring istället för minnescache för förbättrade texturer.</string>
+    <string name="gliden64_tx_hires_texture_file_storage_title">Fillagring för högupplösta texturer</string>
+    <string name="gliden64_tx_hires_texture_file_storage_summary">Använd fillagring istället för minnescache för högupplösta texturer.</string>
+    <string name="gliden64_tx_dump_title">Dumpa texturer</string>
+    <string name="gliden64_tx_dump_summary">Dumpa speltexturer efter hand som de påträffas</string>
+    <string name="gliden64_tx_strong_crc_title">Använd stark CRC för texturdump</string>
+    <string name="gliden64_tx_strong_crc_summary">Använd stark CRC vid dumpning av texturer för att minska hashkollisioner</string>
+    <string name="gliden64_category_gamma_title">Gammakorrigering</string>
+    <string name="gliden64_force_gamma_correction_title">Tvinga gammakorrigering</string>
+    <string name="gliden64_gamma_correction_level">Värde för gammakorrigering</string>
+
+    <string name="angrylion_parallel_mode_title">Trådat läge</string>
+    <string name="angrylion_num_workers_title">Antal arbetstrådar</string>
+    <string name="angrylion_busyloop_title">Aktiv väntloop vid väntan på arbete</string>
+    <string name="angrylion_vi_mode_title">VI-läge</string>
+    <string name="angrylion_vi_mode_entry_filtered">Filtrerad</string>
+    <string name="angrylion_vi_mode_entry_unfiltered">Ofiltrerad</string>
+    <string name="angrylion_vi_mode_entry_depth">Djup</string>
+    <string name="angrylion_vi_mode_entry_coverage">Täckning</string>
+    <string name="angrylion_vi_interpolation_title">VI-interpolering</string>
+    <string name="angrylion_vi_interpolation_entry_nearest_neighbor">Närmaste granne</string>
+    <string name="angrylion_vi_interpolation_entry_linear">Linjär</string>
+    <string name="angrylion_vi_interpolation_entry_soft">Mjuk</string>
+    <string name="angrylion_hide_overscan_title">Dölj överskanning</string>
+    <string name="angrylion_vi_integer_scaling_title">Heltalsskalning</string>
+    <string name="angrylion_vi_vsync_title">VSync</string>
+    <string name="angrylion_compatibility_mode_title">Kompatibilitetsläge</string>
+    <string name="angrylion_compatibility_mode_fast">Snabbt</string>
+    <string name="angrylion_compatibility_mode_moderate">Måttligt</string>
+    <string name="angrylion_compatibility_mode_slow">Långsamt</string>
+
+    <string name="parallel_upscaling_title">Uppskalning</string>
+    <string name="parallel_upscaling_entry_None">Ingen</string>
+    <string name="parallel_upscaling_entry_2x">2x</string>
+    <string name="parallel_upscaling_entry_4x">4x</string>
+    <string name="parallel_upscaling_entry_8x">8x</string>
+    <string name="parallel_superscaling_readbacks_title">Superskalning av återläsningar vid uppsampling</string>
+    <string name="parallel_superscaling_dithering_title">Superskalning av dithering vid uppsampling</string>
+    <string name="parallel_synchronous_title">Synkronisera RDP och CPU (långsamt)</string>
+    <string name="parallel_deinterlacing_title">Avflätningsmetod</string>
+    <string name="parallel_deinterlacing_entry_bob">Bob</string>
+    <string name="parallel_deinterlacing_entry_weave">Weave</string>
+    <string name="parallel_overscan_crop_title">Antal överskanningspixlar att beskära</string>
+    <string name="parallel_vi_antialiasing_title">VI-kantutjämning</string>
+    <string name="parallel_vi_antialiasing_summary">Jämnar ut polygonkanter</string>
+    <string name="parallel_vi_divot_filter_title">VI-divotfilter</string>
+    <string name="parallel_vi_divot_filter_summary">Rensar bort enstaka svarta pixlar</string>
+    <string name="parallel_vi_gamma_dither_title">VI-gammadithering</string>
+    <string name="parallel_vi_bilinear_scaling_title">Bilinjär VI-skalning</string>
+    <string name="parallel_vi_dedither_title">VI-avdithering</string>
+    <string name="parallel_downscale_title">Nedsamplingsfaktor, skalar ner utdata efter VI, motsvarar SSAA</string>
+    <string name="parallel_downscale_entry_disabled">Inaktiverad</string>
+    <string name="parallel_downscale_entry_half">1/2</string>
+    <string name="parallel_downscale_entry_fourth">1/4</string>
+    <string name="parallel_downscale_entry_eight">1/8</string>
+    <string name="parallel_native_texture_lod_title">Ursprunglig textur-LOD</string>
+    <string name="parallel_native_texture_lod_summary">Använd ursprunglig textur-LOD-beräkning vid uppskalning, fungerar som en LOD-bias</string>
+    <string name="parallel_native_res_text_rect_title">TEX_RECT i ursprunglig upplösning</string>
+    <string name="parallel_native_res_text_rect_summary">TEX_RECT-primitiver bör vanligtvis renderas i ursprunglig upplösning för att undvika skarvar</string>
+
+    <string name="glide64mk2_game_default">Spelets standard</string>
+    <string name="glide64mk2_disable">Inaktivera</string>
+    <string name="glide64mk2_enable">Aktivera</string>
+    <string name="glide64mk2_filtering_title">Filtreringsläge</string>
+    <string name="glide64mk2_filtering_automatic">Automatiskt</string>
+    <string name="glide64mk2_filtering_force_bilinear">Tvinga bilinjär</string>
+    <string name="glide64mk2_filtering_force_point_samples">Tvinga punktsamplad</string>
+    <string name="glide64mk2_fog_title">Dimma</string>
+    <string name="glide64mk2_buff_clear_title">Rensa buffert varje bildruta</string>
+    <string name="glide64mk2_swapmode_title">Metod för buffertväxling</string>
+    <string name="glide64mk2_swapmode_vi_ocurred">Växla buffertar när vertikalt avbrott inträffar</string>
+    <string name="glide64mk2_swapmode_conditional">Växla buffertar när villkor uppfylls. Förhindrar flimmer i vissa spel</string>
+    <string name="glide64mk2_swapmode_mix">Kombination av de två första metoderna</string>
+    <string name="glide64mk2_lodmode_title">LOD-beräkning</string>
+    <string name="glide64mk2_lodmode_fast">Snabb</string>
+    <string name="glide64mk2_lodmode_precise">Exakt</string>
+    <string name="glide64mk2_fb_smart_title">Smart bildbuffert</string>
+    <string name="glide64mk2_fb_hires_title">Hårdvarubaserad bildbuffertemulering</string>
+    <string name="glide64mk2_fb_render_title">Aktivera mjukvarubaserad djuprendering</string>
+    <string name="glide64mk2_fb_crc_mode_title">Ange CRC-läge för bildbuffert</string>
+    <string name="glide64mk2_fb_crc_mode_disable">Inaktivera CRC-beräkning</string>
+    <string name="glide64mk2_fb_crc_mode_fast">Snabb CRC-beräkning</string>
+    <string name="glide64mk2_fb_crc_mode_safe">Säker CRC-beräkning</string>
+    <string name="glide64mk2_read_back_to_screen_title">Rendera N64-bildbuffert som textur</string>
+    <string name="glide64mk2_read_back_to_screen_mode1">Läge 1</string>
+    <string name="glide64mk2_read_back_to_screen_mode2">Läge 2</string>
+    <string name="glide64mk2_detect_cpu_write_title">Visa bilder skrivna direkt av CPU</string>
+    <string name="glide64mk2_alt_tex_size_title">Alternativ metod för texturstorlek</string>
+    <string name="glide64mk2_use_sts1_only_title">Använd endast första SETTILESIZE</string>
+    <string name="glide64mk2_fast_crc_title">Använd snabb CRC-algoritm</string>
+    <string name="glide64mk2_force_microcheck_title">Kontrollera mikrokod varje bildruta</string>
+    <string name="glide64mk2_force_quad3d_title">Tvinga 0xb5-kommandot att vara quad, inte 3D-linje</string>
+    <string name="glide64mk2_optimize_texrect_title">Snabb texrect-rendering med hwfbe</string>
+    <string name="glide64mk2_hires_buf_clear_title">Rensa hjälptexturers bildbuffertar</string>
+    <string name="glide64mk2_fb_read_alpha_title">Läs alfa från bildbuffert</string>
+    <string name="glide64mk2_force_calc_sphere_title">Använd endast sfärisk mappning</string>
+    <string name="glide64mk2_texture_correction_title">Aktivera emulering av perspektivisk texturkorrigering</string>
+    <string name="glide64mk2_increase_texrect_edge_title">Tvinga texrect-storlek till heltalsvärde</string>
+    <string name="glide64mk2_decrease_fillrect_edge_title">Minska fillrect-storlek med 1</string>
+    <string name="glide64mk2_stipple_mode_title">Emuleringsläge för 3DFX-dithrad alfa</string>
+    <string name="glide64mk2_stipple_mode_disable">Inaktivera</string>
+    <string name="glide64mk2_stipple_mode_pattern">Mönster</string>
+    <string name="glide64mk2_stipple_mode_rotate">Rotera</string>
+    <string name="glide64mk2_clip_zmax_title">Aktivera klippning vid bortre plan</string>
+    <string name="glide64mk2_clip_zmin_title">Aktivera klippning vid nära z</string>
+    <string name="glide64mk2_adjust_aspect_title">Justera bildförhållande för widescreen-läge</string>
+    <string name="glide64mk2_correct_viewport_title">Tvinga positiv visningsyta</string>
+    <string name="glide64mk2_aspect_title">Bildförhållande</string>
+    <string name="glide64mk2_aspect_force_4_3">Tvinga 4:3</string>
+    <string name="glide64mk2_aspect_force_16_9">Tvinga 16:9</string>
+    <string name="glide64mk2_aspect_stretch">Sträck ut</string>
+    <string name="glide64mk2_aspect_original">Original</string>
+    <string name="glide64mk2_zmode_compare_less_title">Tvinga strikt kontroll vid djupbufferttest</string>
+    <string name="glide64mk2_old_style_adither_title">Tillämpa alfadithering oavsett alpha_dither_mode</string>
+    <string name="glide64mk2_n64_z_scale_title">Skala vertex z-värde före skrivning till djupbuffert</string>
+    <string name="glide64mk2_pal230_title">Ange särskild skala för PAL-spel</string>
+    <string name="glide64mk2_ignore_aux_copy_title">Kopiera inte hjälpbildbuffertar</string>
+    <string name="glide64mk2_useless_is_useless_title">Hantera oförändrad fb</string>
+    <string name="glide64mk2_fb_read_always_title">Läs bildbuffert varje bildruta (kan vara långsamt, använd endast för effekter som kräver det, t.ex. övergångar i Banjo Kazooie, DK64)</string>
+    <string name="glide64mk2_wrpAnisotropic_title">Inställning för anisotropisk filtrering</string>
+    <string name="glide64mk2_wrpAnisotropic_1x">1x</string>
+    <string name="glide64mk2_wrpAnisotropic_2x">2x</string>
+    <string name="glide64mk2_wrpAnisotropic_4x">4x</string>
+    <string name="glide64mk2_wrpAnisotropic_8x">8x</string>
+    <string name="glide64mk2_wrpAnisotropic_16x">16x</string>
+
+    <string name="navigationMode_title">Tillgänglighet</string>
+    <string name="navigationMode_summary">Meny navigeringsläge: %1$s</string>
+    <string name="navigationMode_entryAuto">Auto-välj från enhetens konfiguration</string>
+    <string name="navigationMode_entryStandard">Standard läge</string>
+    <string name="navigationMode_entryBigScreen">Storskärmsläge (ingen pekskärm; endast handkontroll/tangentbord)</string>
+    <string name="inGameMenuSetting_title">Visa spelmeny</string>
+    <string name="inGameMenuSetting_entryBackKey">När bakåtknappen trycks</string>
+    <string name="inGameMenuSetting_entrySwipe">När svepgest används</string>
+
+    <string name="r4300Emulator_title">R4300 emulator</string>
+    <string name="r4300Emulator_entryPureInterpreter">Ren interpreter</string>
+    <string name="r4300Emulator_entryCachedInterpreter">Cachad interpreter</string>
+    <string name="r4300Emulator_entryDynarec">Dynamisk recompiler (dynarec)</string>
+    <string name="disableExtraMem_title">Inaktivera Expansion Pak</string>
+    <string name="rsp_title">RSP</string>
+    <string name="rsp_hle">HLE</string>
+    <string name="rsp_cxd4_hle">CXD4 HLE Video</string>
+    <string name="rsp_cxd4_lle">CXD4 LLE Video</string>
+    <string name="rsp_parallel">Parallel</string>
+
+    <string name="displayZoom_title">Zoom</string>
+    <string name="displayZoomDefault_title">Använd standardzoom</string>
+    <string name="displayZoomDefault_summary">Avmarkera detta för att ange ett anpassat zoomvärde för det här spelet</string>
+
+    <string name="shadersScale_title">Skalningsfaktor för shaders</string>
+    <string name="shadersPasses_title">Shader-pass</string>
+    <string name="shadersPass_title">Pass</string>
+    <string name="shadersNone_title">Ingen</string>
+    <string name="shadersNone_summary">Ingen ändring av spelets bild</string>
+    <string name="shadersScanlines_title">Skanningslinjer</string>
+    <string name="shadersScanlines_summary">Enkla skanningslinjer med låg påverkan på prestandan.</string>
+    <string name="shadersTestPattern_title">Testmönster</string>
+    <string name="shadersTestPattern_summary">Testmönster för att se shadereffekten, ingen spelbild visas.</string>
+    <string name="shadersBlur9x9_title">Oskärpa</string>
+    <string name="shadersBlur9x9_summary">Oskärpeeffekt, detta kan vara krävande för prestandan.</string>
+    <string name="shadersN64Dither_title">N64 Dither</string>
+    <string name="shadersN64Dither_summary">Approximation av N64 VI-filter, medelhög påverkan på prestandan.</string>
+    <string name="shadersFxaa_title">FXAA</string>
+    <string name="shadersFxaa_summary">Fast approximate anti-aliasing, medelhög påverkan på prestandan.</string>
+    <string name="shadersCrtGeom_title">CRT Geometry</string>
+    <string name="shadersCrtGeom_summary">Efterliknar utseendet på en CRT-skärm, detta kan vara krävande för prestandan.</string>
+    <string name="shadersScaleFx_title">ScaleFX</string>
+    <string name="shadersScaleFx_summary">ScaleFX är en kantinterpoleringsalgoritm specialiserad på pixelgrafik.</string>
+
+    <string name="audioVolume_title">Ljudvolym</string>
+    <string name="audioBufferSize_title">Ljudbuffertstorlek</string>
+    <string name="audioSamplingType_title">Samplingstyp</string>
+    <string name="audioSamplingType_trivial">Trivial</string>
+    <string name="audioSamplingType_soundtouch">SoundTouch</string>
+    <string name="audioFloatingPoint_title">Flyttalssamplingar</string>
+    <string name="audioFloatingPoint_summary">FP-ljud med högre kvalitet. Vissa enheter kanske inte är kompatibla.</string>
+    <string name="localeOverride_entrySystemDefault">System standard</string>
+
+    <!-- Seek Bar Preferences (selected value and units will become the summary -->
+    <string name="touchscreenTransparency_title">Knapp opacitet</string>
+    <string name="touchscreenScale_title">Knapp skala</string>
+    <string name="touchscreenAutoHide_title">Antal sekunder innan pekskärmsknappar döljs</string>
+    <string name="libraryScale_title">Skala för omslagsbilder</string>
+    <string name="libraryCountryFilter_title">Landsfilter för spel</string>
+    <string name="libraryCountryFilterUnknown_title">Okänt</string>
+    <string name="libraryCountryFilterUsa_title">USA</string>
+    <string name="libraryCountryFilterJapan_title">Japan</string>
+    <string name="libraryCountryFilterEurope_title">Europa</string>
+    <string name="libraryCountryFilterAustralia_title">Australien</string>
+    <string name="libraryCountryFilterKorea_title">Korea</string>
+    <string name="libraryCountryFilterGermany_title">Tyskland</string>
+    <string name="libraryCountryFilterFrance_title">Frankrike</string>
+    <string name="libraryCountryFilterItaly_title">Italien</string>
+    <string name="libraryCountryFilterSpain_title">Spanien</string>
+    <string name="displayActionBarTransparency_title">Action bar opacitet</string>
+
+    <!-- Path Preferences (selected path will become the summary) -->
+    <!-- '~' indicates rel path &amp; use storage dir if path doesn't exist -->
+    <!-- '!' indicates rel path &amp; create parent dirs if path doesn't exist -->
+    <string name="support64dd_title">Stöd för 64DD</string>
+    <string name="support64dd_summary">Aktiverar stöd för 64DD</string>
+    <string name="iplRom64ddPath_title">64DD IPL</string>
+    <string name="disk64ddPath_title">64DD-disk (ndd)</string>
+
+    <!-- Player Map Preferences -->
+    <string name="playerMap_title">Multi-player</string>
+    <string name="playerMap_summary">Definera varje spelares kontroll(er)</string>
+    <string name="playerMap_needed">Ange handkontrollsmappningar för flerspelarläge i spelinställningarna</string>
+    <string name="inputShareController_title">Dela controller</string>
+    <string name="inputShareController_summary">Låt en enda inmatningsenhet för att styra flera spelare på gång</string>
+    <string name="inputShareController_entryYes">Ja</string>
+    <string name="inputShareController_entryNo">Nej</string>
+    <string name="relativeAnalog_title">Relativ pekskärmsstyrspak</string>
+    <string name="relativeAnalog_summary">Varje gång den analoga styrspaken på pekskärmen vidrörs centreras den om</string>
+    <string name="playerMap_useDefaultPlayerMap_title">Använd standardmappning för spelare</string>
+    <string name="playerMap_useDefaultPlayerMap_summary">Avmarkera detta för att ange anpassad spelarmappning för det här spelet</string>
+
+    <!-- Profile Preferences -->
+    <string name="emulationProfile_title">Emuleringsprofil</string>
+    <string name="touchscreenProfile_title">Pekskärmsprofil</string>
+    <string name="touchscreenProfileDpad_title">Pekskärmsprofil (styrkors)</string>
+    <string name="controllerProfile1_title">Handkontroll 1-profil</string>
+    <string name="controllerProfile2_title">Handkontroll 2-profil</string>
+    <string name="controllerProfile3_title">Handkontroll 3-profil</string>
+    <string name="controllerProfile4_title">Handkontroll 4-profil</string>
+    <string name="default_profile_title">Global standard</string>
+
+    <!-- Other Preferences -->
+    <string name="gameDataStorageLocation_title">Lagringsplats för speldata</string>
+    <string name="gameDataStorageLocation_entryInternal">Intern</string>
+    <string name="gameDataStorageLocation_entryExternal">Extern</string>
+    <string name="gameDataStorageExternalPath_title">Extern plats för speldata</string>
+    <string name="GameAutoSavesMax_title">Max antal autosparningar per spel</string>
+    <string name="useFlatGameDataPath_title">Använd platt mappstruktur för speldata</string>
+    <string name="useFlatGameDataPath_summary">Spara alla slot-sparningar, skärmbilder och spelsparningar i samma mapp</string>
+    <string name="japanIplRom64ddPath_title">64DD IPL (J)</string>
+    <string name="useUpnpToMapPort_title">Mappa externa portar automatiskt</string>
+    <string name="useUpnpToMapPort_summary">Använd UPnP eller NAT/PMP för att automatiskt mappa externa portar</string>
+    <string name="roomTcpPort_title">TCP-port för rum</string>
+    <string name="serverTcpUdpPort_title">UDP/TCP-port för server</string>
+
+
+
+    <!-- ************************************************************************** -->
+    <!-- Dialogs and Other Feedback -->
+    <!-- Developers: Use formatting arguments rather than string concatenation: -->
+    <!-- http://developer.android.com/guide/topics/resources/string-resource.html -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Confirmation Dialogs -->
+    <string name="confirm_title">Konfirmation</string>
+    <string name="confirmResetGame_message">Återställ spelet? Alla framsteg har sparats kommer att förloras.</string>
+    <string name="confirmExitGame_message">Är du säker på att du vill sluta spela?</string>
+    <string name="confirmOverwriteFile_message">Skriva över %1$s?</string>
+    <string name="confirmUnmapAll_message">Avtilldela alla kommandon för %1$s?</string>
+    <string name="confirmDeleteProfile_message">Ta bort profilen \"%1$s\"?</string>
+    <string name="clearTexturePack_message">Välj ett texturpaket att ta bort</string>
+    <string name="confirmClearData_message">Är du säker på att du vill rensa det valda högupplösta texturpaketet?</string>
+    <string name="confirmRemoveFromLibrary_message">Är du säker på att du vill ta bort det här spelet från biblioteket?</string>
+
+    <!-- Corrupt Installation Warning -->
+    <string name="invalidInstall_message">Mupen64 Plus AE är inte korrekt installerad. Prova att installera om appen.</string>
+
+    <!-- Text Editor Hints (start lower-case) -->
+    <string name="hintFileSave">filnamn</string>
+
+    <!-- Asset Extractor -->
+    <string name="assetExtractor_initializing">Initierar</string>
+    <string name="assetExtractor_progress">%1$.0f%% gjort: %2$s</string>
+    <string name="assetExtractor_finished">Färdig</string>
+    <string name="assetExtractor_failed">Fel vid extrahering av appdata.</string>
+    <string name="assetExtractor_error">Fel</string>
+    <string name="assetExtractor_failed_permissions">Appen kan inte fortsätta utan dessa behörigheter</string>
+    <string name="assetExtractor_permissions_title">Behörigheter</string>
+    <string name="assetExtractor_permissions_rationale">Mupen64Plus AE behöver kunna:\nLäsa från din lagring för att läsa ROM-filer, sparlägen och konfiguration.\nSkriva till din lagring för att skriva konfiguration och spardata.</string>
+    <string name="assetExtractor_permissions_rationale_notifications">Mupen64Plus AE behöver kunna visa aviseringar för att visa status för aktiva förgrundstjänster.</string>
+
+
+    <!-- Cheats Configuration -->
+    <string name="cheats_defaultName">Fusk %1$d</string>
+    <string name="cheats_longPress">(lång-tryck för full text)</string>
+    <string name="cheat_disabled">(inaktiverad)</string>
+    <string name="cheatOption_title">Full text</string>
+    <string name="cheatNotes_title">Anteckningar</string>
+    <string name="cheatNotes_none">(inga anteckningar tillgängliga för detta fusk)</string>
+
+    <!-- Cheat Editor -->
+    <string name="menuItem_cheatEditor">Fuskredigerare</string>
+    <string name="cheatEditor_confirm">Är du säker?</string>
+    <string name="cheatEditor_edit1">Redigera fusk</string>
+    <string name="cheatEditor_edit2">Avancerad fuskredigering</string>
+    <string name="cheatEditor_invalid_value">Ej tillämpligt</string>
+    <string name="cheatEditor_delete">Ta bort fusk</string>
+    <string name="cheatEditor_add">Lägg till fusk</string>
+    <string name="cheatEditor_add_advanced">Lägg till avancerat fusk</string>
+    <string name="cheatEditor_hint_cheatTitle">Fusktitel</string>
+    <string name="cheatEditor_hint_cheatNotes">Fuskanteckningar (valfritt)</string>
+    <string name="cheatEditor_hint_cheatAddress">Adress</string>
+    <string name="cheatEditor_hint_cheatData">Ange fuskdata</string>
+    <string name="cheatEditor_hint_optionData">Ange alternativdata</string>
+    <string name="cheatEditor_hint_value">Värde</string>
+    <string name="cheatEditor_hint_value_description">Beskrivning</string>
+    <string name="cheatEditor_add_option">Lägg till alternativ</string>
+    <string name="cheatEditor_add_cheats">Lägg till fusk</string>
+    <string name="cheatEditor_remove_option">Ta bort alternativ</string>
+
+    <!-- Hi-Res Texture Unpacking -->
+    <string name="pathHiResTexturesTask_select_zip">Välj den ZIP-, 7Zip-, HTS- eller HTC-fil som innehåller det högupplösta texturpaketet</string>
+    <string name="pathHiResTexturesTask_start_file_picker">Välj fil</string>
+    <string name="pathHiResTexturesTask_title">Uppackning texturer</string>
     <string name="pathHiResTexturesTask_errorMessage">Problem med uppackning av texturer!</string>
-  <!--Scan Roms Dialog-->
-  <!--ROM Scanning-->
-  <!--ROM information calculation-->
-  <!--Seek Bar Preference-->
-  <string name="seekBarPreference_summary">%1$d %2$s</string>
-  <!--Path Preference-->
-  <string name="pathPreference_parentFolder">Grund mapp</string>
-  <!--Player Mapping-->
-  <string name="playerMap_deviceWithName">Enhet %1$d (%2$s)</string>
-  <string name="playerMap_deviceWithoutName">Enhet %1$d</string>
-  <string name="playerMapPreference_popupTitle">Spelare %1$d</string>
-  <string name="playerMapPreference_popupUnmap">Unmap</string>
-    <!--Touchscreen Profile Activity-->
-  <!--Controller button names-->
-  <string name="controller_buttonCr">C-pad →</string>
-  <string name="controller_buttonCl">C-pad ←</string>
-  <string name="controller_buttonCd">C-pad ↓</string>
-  <string name="controller_buttonCu">C-pad ↑</string>
-  <!--Input Mapping-->
-  <string name="inputMapActivity_popupUnmap">Unmap</string>
-  <string name="inputMapActivity_btnA">A</string>
-  <string name="inputMapActivity_btnB">B</string>
-  <string name="inputMapActivity_btnC">C</string>
-  <string name="inputMapActivity_btnL">L</string>
-  <string name="inputMapActivity_btnR">R</string>
-  <string name="inputMapActivity_btnZ">Z</string>
-  <string name="inputMapActivity_btnS">S</string>
-  <string name="inputMapActivity_btnCR">C-pad →</string>
-  <string name="inputMapActivity_btnCL">C-pad ←</string>
-  <string name="inputMapActivity_btnCD">C-pad ↓</string>
-  <string name="inputMapActivity_btnCU">C-pad ↑</string>
-  <string name="inputMapActivity_btnDR">D-pad →</string>
-  <string name="inputMapActivity_btnDL">D-pad ←</string>
-  <string name="inputMapActivity_btnDD">D-pad ↓</string>
-  <string name="inputMapActivity_btnDU">D-pad ↑</string>
-  <string name="inputMapActivity_btnAR">Analog →</string>
-  <string name="inputMapActivity_btnAL">Analog ←</string>
-  <string name="inputMapActivity_btnAD">Analog ↓</string>
-  <string name="inputMapActivity_btnAU">Analog ↑</string>
-  <string name="inputMapActivity_incrementSlot">Inkrementera slot</string>
-  <string name="inputMapActivity_reset">Ladda om</string>
-  <string name="inputMapActivity_pause">Paus</string>
-  <string name="inputMapActivity_stop">Stopp</string>
-  <string name="inputMapActivity_frameAdvance">Frame avancering</string>
-  <string name="inputMapActivity_fastForward">Snabbspolning</string>
-  <string name="inputMapActivity_speedDown">Sakta ner</string>
-  <string name="inputMapActivity_speedUp">Snabba up</string>
-  <string name="inputMapActivity_gameshark">Gameshark</string>
-  <string name="inputMapActivity_simulateBack">Tillbaka knappen</string>
-  <string name="inputMapActivity_simulateMenu">Meny knappen</string>
-  <!--Controller Diagnostics-->
-  <string name="diagnosticActivity_textKey_text">Tryck på en knapp…</string>
-  <string name="diagnosticActivity_textMotion_text">Tryck skärmen eller joysticken…</string>
+    <string name="pathHiResTexturesTask_errorMessageInvalidHTC">Fel: HTC-filen måste följa formatet [GAME_HEADER]__HIRESTEXTURES.htc</string>
+
+    <!-- Scan Roms Dialog -->
+    <string name="scanRomsDialog_selectRom">Välj en ROM-fil eller en hel mapp att skanna (zip-/7zip-/n64-/z64-filer stöds)</string>
+    <string name="scanRomsDialog_select_folder">Välj mapp</string>
+    <string name="scanRomsDialog_select_file">Välj fil</string>
+    <string name="scanRomsDialog_no_saf">Ingen systemfilväljare hittades, placera dina ROM-filer i följande mapp: </string>
+    <string name="scanRomsDialog_searchZips">Sök i zip-filer</string>
+    <string name="scanRomsDialog_downloadArt">Ladda ner omslagsbilder</string>
+    <string name="scanRomsDialog_clearGallery">Rensa galleriet innan tillägg</string>
+    <string name="scanRomsDialog_scanSubdirectories">Skanna undermappar</string>
+    <string name="scanRomsDialog_enter_path">Ange sökväg</string>
+    <string name="scanRomsDialog_enter_path_title">Ange mappsökväg</string>
+    <string name="scanRomsDialog_enter_path_hint">/storage/emulated/0/ROMs</string>
+    <string name="scanRomsDialog_path_not_found">Katalogen hittades inte: %s</string>
+    <string name="scanRomsDialog_storage_permission_title">Lagringsbehörighet krävs</string>
+    <string name="scanRomsDialog_storage_permission_message">För att bläddra bland filer utanför appens sandlåda, ge behörigheten \'Åtkomst till alla filer\'.</string>
+
+    <!-- Import/Export Activity -->
+    <string name="importExportActivity_title">Importera/exportera data</string>
+    <string name="importExportActivity_exportDialogTitle">Exporterar data</string>
+    <string name="importExportActivity_exportGameData">Exportera speldata</string>
+    <string name="importExportActivity_exportCheatsAndProfiles">Exportera fusk och profiler</string>
+    <string name="importExportActivity_exportDumpedTextures">Exportera dumpade texturer</string>
+    <string name="importExportActivity_importDialogTitle">Importerar data</string>
+    <string name="importExportActivity_importGameData">Importera speldata</string>
+    <string name="importExportActivity_importCheatsAndProfiles">Importera fusk och profiler</string>
+    <string name="importExportActivity_importTouchscreenGraphics">Importera pekskärmsgrafik</string>
+    <string name="importExportActivity_invalidCustomSkinFile">Ogiltig grafikfil för pekskärmstema</string>
+    <string name="importExportActivity_invalidGameDataFolder">Ogiltig GameData-mapp, mappen måste vara den exporterade GameData-mappen.</string>
+    <string name="importExportActivity_invalidProfilesFolder">Ogiltig Profiles-mapp, mappen måste vara den exporterade Profiles-mappen.</string>
+
+    <!-- ROM preparation -->
+    <string name="extractRomTask_title">Förbereder speldata…</string>
+
+    <!-- Netplay -->
+    <string name="startNetplay_title">Starta</string>
+    <string name="netplay_enterIp">Ange IP</string>
+    <string name="netplayServers_title">Netplay-servrar</string>
+    <string name="netplayServerInfo_title">Serverinfo</string>
+    <string name="netplayPlayers_title">Spelare</string>
+    <string name="netplayWaitingOnServer_title">Väntar på att värden ska starta spelet…</string>
+    <string name="netplay_toastDesyncDetected">Spelarna har tappat synkroniseringen! Avsluta spelet om du märker problem.</string>
+    <string name="netplay_romMd5Mismatch">Serverns spel matchar inte!</string>
+    <string name="netplay_serverVersionMismatch">Serverns netplay-version matchar inte klienten!</string>
+    <string name="netplay_hostAddress">Adress</string>
+    <string name="netplay_hostPort1">Port 1</string>
+    <string name="netplay_hostPort2">Port 2</string>
+    <string name="netplay_connect">Anslut</string>
+    <string name="netplay_getCode">Hämta kod</string>
+    <string name="netplay_enterCode">Ange kod</string>
+    <string name="netplay_code">Kod</string>
+    <string name="netplay_codeNotFound">Koden hittades inte!</string>
+    <string name="netplay_codeRetrieveFailure">Kunde inte hämta kod!</string>
+    <string name="netplay_advanced">Avancerat</string>
+
+    <!-- ROM Scanning -->
+    <string name="scanning_title">Skannar…</string>
+
+    <!-- Deleting Files -->
+    <string name="pathDeletingFilesTask_title">Tar bort filer…</string>
+
+    <!-- Netplay Running-->
+    <string name="netplay_running_title">Netplay körs</string>
+
+    <!-- ROM information calculation -->
+    <string name="cacheRomInfo_searching">Söker…</string>
+    <string name="cacheRomInfo_searchingZip">Söker i zip-fil…</string>
+    <string name="cacheRomInfo_computingMD5">Beräknar MD5…</string>
+    <string name="cacheRomInfo_searchingDB">Söker i ROM-databas…</string>
+    <string name="cacheRomInfo_downloadingArt">Laddar ner omslagsbild…</string>
+    <string name="cacheRomInfo_refreshingUI">Uppdaterar gränssnitt…</string>
+    <string name="cacheRomInfo_extractingZip">Extraherar zip-post…</string>
+
+    <!-- Seek Bar Preference -->
+    <string name="seekBarPreference_summary">%1$d %2$s</string>
+
+    <!-- Path Preference -->
+    <string name="pathPreference_parentFolder">Grund mapp</string>
+
+    <!-- Player Mapping -->
+    <string name="playerMap_deviceWithName">Enhet %1$d (%2$s)</string>
+    <string name="playerMap_deviceWithoutName">Enhet %1$d</string>
+    <string name="playerMap_deviceNotConnected">Inte ansluten</string>
+    <string name="playerMapPreference_popupTitle">Spelare %1$d</string>
+    <string name="playerMapPreference_popupMessage">Spelare %1$d, tryck på en knapp eller styrspak på din handkontroll…\n\nAktuella enheter:\n%2$s</string>
+    <string name="playerMapPreference_popupUnmap">Unmap</string>
+    <string name="playerMapPreference_button">Spelare %1$d\n%2$s</string>
+
+    <!-- Touchscreen Profile Activity -->
+    <string name="touchscreenProfileActivity_menuTitle">Välj ett alternativ</string>
+    <string name="touchscreenProfileActivity_buttons">Knappar</string>
+    <string name="touchscreenProfileActivity_remove">Ta bort</string>
+    <string name="touchscreenProfileActivity_horizontalSlider">Horisontell: %1$d %%</string>
+    <string name="touchscreenProfileActivity_verticalSlider">Vertikal: %1$d %%</string>
+    <string name="touchscreenProfileActivity_ScaleSlider">Skalning: %1$d %%</string>
+    <string name="touchscreenProfileActivity_autoHoldable">Kan hållas inne automatiskt</string>
+
+    <!-- Sensor configuration -->
+    <string name="sensorConfig_hideJoystick">Dölj när sensorn är aktiv</string>
+    <string name="sensorConfig_activateOnStart">Aktivera vid spelstart</string>
+    <string name="sensorConfig_joystickXEmulation">Emulering av styrspakens X-axel</string>
+    <string name="sensorConfig_joystickYEmulation">Emulering av styrspakens Y-axel</string>
+    <string name="sensorConfig_sensorX">Använd accelerometerns X-axel</string>
+    <string name="sensorConfig_sensorY">Använd accelerometerns Y-axel</string>
+    <string name="sensorConfig_angle">Vilovinkel (°)</string>
+    <string name="sensorConfig_invertAxis">Invertera axel</string>
+    <string name="sensorConfig_axisCustom">Anpassad</string>
+    <string name="sensorConfig_axisDisabled">Inaktiverad</string>
+
+    <!-- Buttons configuration -->
+    <string name="buttonsConfig_buttonsAB">A/B-knappar</string>
+    <string name="buttonsConfig_buttonsC">C-knappar</string>
+    <string name="buttonsConfig_separate">Använd separata knappar</string>
+
+    <!-- Controller button names -->
+    <string name="controller_analog">Analog styrspak</string>
+    <string name="controller_dpad">Styrkors</string>
+    <string name="controller_groupAB">A/B-knappar</string>
+    <string name="controller_buttonA">A-knapp</string>
+    <string name="controller_buttonB">B-knapp</string>
+    <string name="controller_groupC">C-knappar</string>
+    <string name="controller_buttonCr">C-pad →</string>
+    <string name="controller_buttonCl">C-pad ←</string>
+    <string name="controller_buttonCd">C-pad ↓</string>
+    <string name="controller_buttonCu">C-pad ↑</string>
+    <string name="controller_buttonL">L-knapp</string>
+    <string name="controller_buttonR">R-knapp</string>
+    <string name="controller_buttonZ">Z-knapp</string>
+    <string name="controller_buttonS">Startknapp</string>
+    <string name="controller_buttonSensor">Knapp för att växla sensor</string>
+
+    <!-- Input Mapping -->
+    <string name="inputMapActivity_popupMessage">Tryck på en knapp, tangent eller styrspak för att mappa…\n\nAktuella mappningar:\n%1$s</string>
+    <string name="inputMapActivity_popupUnmap">Unmap</string>
+    <string name="inputMapActivity_btnA">A</string>
+    <string name="inputMapActivity_btnB">B</string>
+    <string name="inputMapActivity_btnC">C</string>
+    <string name="inputMapActivity_btnL">L</string>
+    <string name="inputMapActivity_btnR">R</string>
+    <string name="inputMapActivity_btnZ">Z</string>
+    <string name="inputMapActivity_btnS">S</string>
+    <string name="inputMapActivity_btnCR">C-pad →</string>
+    <string name="inputMapActivity_btnCL">C-pad ←</string>
+    <string name="inputMapActivity_btnCD">C-pad ↓</string>
+    <string name="inputMapActivity_btnCU">C-pad ↑</string>
+    <string name="inputMapActivity_btnDR">D-pad →</string>
+    <string name="inputMapActivity_btnDL">D-pad ←</string>
+    <string name="inputMapActivity_btnDD">D-pad ↓</string>
+    <string name="inputMapActivity_btnDU">D-pad ↑</string>
+    <string name="inputMapActivity_btnAR">Analog →</string>
+    <string name="inputMapActivity_btnAL">Analog ←</string>
+    <string name="inputMapActivity_btnAD">Analog ↓</string>
+    <string name="inputMapActivity_btnAU">Analog ↑</string>
+    <string name="inputMapActivity_incrementSlot">Inkrementera slot</string>
+    <string name="inputMapActivity_decrementSlot">Föregående slot</string>
+    <string name="inputMapActivity_reset">Ladda om</string>
+    <string name="inputMapActivity_pause">Paus</string>
+    <string name="inputMapActivity_stop">Stopp</string>
+    <string name="inputMapActivity_frameAdvance">Frame avancering</string>
+    <string name="inputMapActivity_fastForward">Snabbspolning</string>
+    <string name="inputMapActivity_speedDown">Sakta ner</string>
+    <string name="inputMapActivity_speedUp">Snabba up</string>
+    <string name="inputMapActivity_gameshark">Gameshark</string>
+    <string name="inputMapActivity_simulateBack">Tillbaka knappen</string>
+    <string name="inputMapActivity_simulateMenu">Meny knappen</string>
+    <string name="inputMapActivity_screenshot">Skärmbild</string>
+    <string name="inputMapActivity_toggle_sensor">Växla sensor</string>
+
+    <!-- Controller Diagnostics -->
+    <string name="diagnosticActivity_textKey_text">Tryck på en knapp…</string>
+    <string name="diagnosticActivity_textMotion_text">Tryck skärmen eller joysticken…</string>
+
+    <!-- Misc -->
+    <string name="coreFragment_sdcard_write_error">Kunde inte skriva konfiguration till SD-kortet</string>
+    <string name="actionOpenMenu">Öppna huvudmenyn</string>
+    <string name="actionSearchRoms">Sök ROM-filer</string>
+
+
 </resources>

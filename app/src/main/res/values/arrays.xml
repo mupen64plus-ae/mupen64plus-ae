@@ -15,6 +15,7 @@
     <!-- Locales -->
     <string-array name="localeOverride_values" translatable="false">
         <item></item>
+        <item>br</item>
         <item>ca</item>
         <item>de</item>
         <item>en</item>
@@ -24,6 +25,7 @@
         <item>gl</item>
         <item>hr</item>
         <item>it</item>
+        <item>lt</item>
         <item>hu</item>
         <item>nl</item>
         <item>pl</item>
@@ -35,6 +37,7 @@
         <item>el</item>
         <item>ru</item>
         <item>ja</item>
+        <item>zh_CN</item>
         <item>ar_SA</item>
     </string-array>
 

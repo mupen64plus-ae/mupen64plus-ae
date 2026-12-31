@@ -188,10 +188,10 @@
     <string name="actionCheatEditor_summary">Add, modify, and delete custom cheats</string>
     <string name="actionShare_title">Share</string>
     <string name="actionSetGameCoverArt_title">Change cover art</string>
-    <string name="actionSetGameCoverArt_summary">Change covert art to a custom image</string>
+    <string name="actionSetGameCoverArt_summary">Change cover art to a custom image</string>
     <string name="actionClearGameCoverArt_title">Clear cover art</string>
     <string name="actionClearGameCoverArt_summary">Clear previously set custom cover art</string>
-    <string name="actionClearGameCoverArt_toast">Covert art has been cleared</string>
+    <string name="actionClearGameCoverArt_toast">Cover art has been cleared</string>
     <string name="actionDeleteGameData_title">Delete data</string>
     <string name="actionDeleteGameData_summary">Delete data for this game, from internal storage. Data in external storage will be left.</string>
     <string name="actionDeleteGameData_confirmation">Are you sure you would like to delete all data for this game from internal storage?</string>
@@ -481,13 +481,13 @@
     <string name="gliden64_enable_fragment_depth_write_title">Fragment based depth</string>
     <string name="gliden64_enable_fragment_depth_write_summary">Enable writing of fragment depth. Some devices are not compatible.</string>
     <string name="gliden64_enable_fast_inaccurate_shaders_title">Use faster shaders</string>
-    <string name="gliden64_enable_fast_inaccurate_shaders_summary">Enabling this will improve performance, specially in 2D rendering, but may have slightly inaccuracies when rendering textures.</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_summary">Enabling this will improve performance, especially in 2D rendering, but may have slight inaccuracies when rendering textures.</string>
     <string name="gliden64_category_2d_title">2D Settings</string>
     <string name="gliden64_correct_texrect_coords_title">Make texrect coordinates continuous</string>
     <string name="gliden64_correct_texrect_coords_off">Off</string>
     <string name="gliden64_correct_texrect_coords_auto">Auto</string>
     <string name="gliden64_correct_texrect_coords_force">Force</string>
-    <string name="gliden64_enable_native_res_texrects_title">Fix texrect image mis-aligment</string>
+    <string name="gliden64_enable_native_res_texrects_title">Fix texrect image misalignment</string>
     <string name="gliden64_enable_native_res_texrects_summary">More correct 2D graphics but much slower and disables texture enhancements.</string>
     <string name="gliden64_render_backgrounds_mode_title">Render backgrounds mode (HLE only)</string>
     <string name="gliden64_render_backgrounds_mode_one_piece">One piece (fast)</string>
@@ -579,7 +579,7 @@
     <string name="angrylion_hide_overscan_title">Hide overscan</string>
     <string name="angrylion_vi_integer_scaling_title">Integer scaling</string>
     <string name="angrylion_vi_vsync_title">VSync</string>
-    <string name="angrylion_compatibility_mode_title">Compatiblity mode</string>
+    <string name="angrylion_compatibility_mode_title">Compatibility mode</string>
     <string name="angrylion_compatibility_mode_fast">Fast</string>
     <string name="angrylion_compatibility_mode_moderate">Moderate</string>
     <string name="angrylion_compatibility_mode_slow">Slow</string>
@@ -632,7 +632,7 @@
     <string name="glide64mk2_fb_smart_title">Smart framebuffer</string>
     <string name="glide64mk2_fb_hires_title">Hardware frame buffer emulation</string>
     <string name="glide64mk2_fb_render_title">Enable software depth render</string>
-    <string name="glide64mk2_fb_crc_mode_title">Set frambuffer CRC mode</string>
+    <string name="glide64mk2_fb_crc_mode_title">Set framebuffer CRC mode</string>
     <string name="glide64mk2_fb_crc_mode_disable">Disable CRC calculation</string>
     <string name="glide64mk2_fb_crc_mode_fast">Fast CRC calculation</string>
     <string name="glide64mk2_fb_crc_mode_safe">Safe CRC calculation</string>
@@ -671,7 +671,7 @@
     <string name="glide64mk2_pal230_title">Set special scale for PAL games</string>
     <string name="glide64mk2_ignore_aux_copy_title">Do not copy auxiliary frame buffers</string>
     <string name="glide64mk2_useless_is_useless_title">Handle unchanged fb</string>
-    <string name="glide64mk2_fb_read_always_title">Read framebuffer every frame (may be slow use only for effects that need it e.g. Banjo Kazooie, DK64 transitions</string>
+    <string name="glide64mk2_fb_read_always_title">Read framebuffer every frame (may be slow, use only for effects that need it e.g. Banjo Kazooie, DK64 transitions)</string>
     <string name="glide64mk2_wrpAnisotropic_title">Anisotropic filtering setting</string>
     <string name="glide64mk2_wrpAnisotropic_1x">1x</string>
     <string name="glide64mk2_wrpAnisotropic_2x">2x</string>
@@ -872,7 +872,7 @@
     <string name="scanRomsDialog_selectRom">Select a ROM file or an entire folder to scan (zip/7zip/n64/z64 files supported)</string>
     <string name="scanRomsDialog_select_folder">Select Folder</string>
     <string name="scanRomsDialog_select_file">Select File</string>
-    <string name="scanRomsDialog_no_saf">No system file picker detected, please place your ROMs in the follow folder: </string>
+    <string name="scanRomsDialog_no_saf">No system file picker detected, please place your ROMs in the following folder: </string>
     <string name="scanRomsDialog_searchZips">Search zip files</string>
     <string name="scanRomsDialog_downloadArt">Download cover art</string>
     <string name="scanRomsDialog_clearGallery">Clear gallery before adding</string>

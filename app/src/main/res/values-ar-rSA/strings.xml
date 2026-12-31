@@ -1,295 +1,1048 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="utf-8"?><!--
+    ***********************************************************************************
+    RECOMMENDED PRACTICES FOR DESIGNERS & DEVELOPERS:
+    
+    All strings visible to the user should be defined in this resource file.  Avoid
+    explicitly defining locale-dependent string values in the java code.
+    
+    Please follow the official Android guidelines for writing style:
+        http://developer.android.com/design/style/writing.html
+        http://developer.android.com/design/patterns/settings.html#writing
+    
+    Please follow the official Android guidelines for localization:
+        http://developer.android.com/guide/topics/resources/localization.html
+    Note that localization is easiest when the number of strings is minimized and the
+    strings themselves are concise.  Avoid strings wherever universally-recognized
+    icons will suffice.  Use Android's built-in string resources (@android:string/...)
+    wherever possible to eliminate translation requirements.
+    ***********************************************************************************
+-->
 <resources>
-  <!--**************************************************************************-->
-  <!--Menu Strings-->
-  <!--**************************************************************************-->
-  <!--In-Game Menu-->
-  <string name="menuItem_toggleSpeed">السرعه %1$d %%</string>
-  <string name="menuItem_slotSave">الحفظ السريع</string>
-  <string name="menuItem_slotLoad">التحميل السريع</string>
-  <string name="menuItem_setSlot">مدخل  الحفظ %1$d</string>
-  <string name="menuItem_fileSave">الحفظ الى ملف</string>
-  <string name="menuItem_fileLoad">التحميل من ملف</string>
-  <string name="menuItem_screenshot">التقاط صوره</string>
-  <string name="menuItem_setSpeed">سرعة العبه</string>
-  <string name="menuItem_enableFramelimiter">ربط مع الصوت</string>
-  <string name="menuItem_disableFramelimiter">فصل الربط مع الصوت</string>
-  <string name="menuItem_paks">مجوعة التحكم بالعبه</string>
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <string name="menuItem_setIme">تعديل IME</string>
-  <string name="menuItem_exit">خروج</string>
-  <!--Input Mapping Activity-->
-  <string name="menuItem_deadzone">نقطة الادخال الميته</string>
-  <string name="menuItem_sensitivity">الحساسات</string>
-  <string name="menuItem_unmapAll">فصل التوصيل الكلي</string>
-  <!--Menu Activity-->
-  <string name="menuItem_play">تشغيل</string>
-  <string name="menuItem_refreshRoms">تحديث الروم</string>
-  <string name="menuItem_settings">الاعدادات</string>
-  <string name="menuItem_globalSettings">الاعدادات العامة</string>
-  <string name="menuItem_emulationProfiles">اعدادات التطبيق العامة</string>
-  <string name="menuItem_touchscreenProfiles">اعدادات شاشة المس</string>
-  <string name="menuItem_controllerProfiles">الادخال الخاص</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Menu Strings -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- In-Game Menu -->
+    <string name="menuItem_toggleSpeed">السرعه %1$d %%</string>
+    <string name="menuItem_slotSave">الحفظ السريع</string>
+    <string name="menuItem_slotLoad">التحميل السريع</string>
+    <string name="menuItem_setSlot">مدخل  الحفظ %1$d</string>
+    <string name="menuItem_selectSlot">تحديد الخانة</string>
+    <string name="menuItem_fileSave">الحفظ الى ملف</string>
+    <string name="menuItem_fileLoad">التحميل من ملف</string>
+    <string name="menuItem_fileLoadAutoSave">التحميل من الحفظ التلقائي…</string>
+    <string name="menuItem_screenshot">التقاط صوره</string>
+    <string name="menuItem_setSpeed">سرعة العبه</string>
+    <string name="menuItem_enableFramelimiter">ربط مع الصوت</string>
+    <string name="menuItem_disableFramelimiter">فصل الربط مع الصوت</string>
+    <string name="menuItem_player_one">اللاعب 1</string>
+    <string name="menuItem_player_two">اللاعب 2</string>
+    <string name="menuItem_player_three">اللاعب 3</string>
+    <string name="menuItem_player_four">اللاعب 4</string>
+    <string name="menuItem_paks">مجوعة التحكم بالعبه</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_empty">فارغ</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_mem">وحدة Memory Pak</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_rumble">وحدة Rumble Pak</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_transfer">وحدة Transfer Pak</string>
+    <string name="menuItem_paks_transfer">وحدات Transfer Pak</string>
+    <string name="menuItem_paks_transfer_player1_rom">ملف Gameboy ROM للاعب 1</string>
+    <string name="menuItem_paks_transfer_player1_ram">ملف Gameboy RAM للاعب 1</string>
+    <string name="menuItem_paks_transfer_player2_rom">ملف Gameboy ROM للاعب 2</string>
+    <string name="menuItem_paks_transfer_player2_ram">ملف Gameboy RAM للاعب 2</string>
+    <string name="menuItem_paks_transfer_player3_rom">ملف Gameboy ROM للاعب 3</string>
+    <string name="menuItem_paks_transfer_player3_ram">ملف Gameboy RAM للاعب 3</string>
+    <string name="menuItem_paks_transfer_player4_rom">ملف Gameboy ROM للاعب 4</string>
+    <string name="menuItem_paks_transfer_player4_ram">ملف Gameboy RAM للاعب 4</string>
+    <string name="menuItem_setIme">تعديل IME</string>
+    <string name="menuItem_exit">خروج</string>
+
+    <!-- Input Mapping Activity -->
+    <string name="menuItem_deadzone">نقطة الادخال الميته</string>
+    <string name="menuItem_auto">تلقائي</string>
+    <string name="menuItem_sensitivity">الحساسات</string>
+    <string name="menuItem_sensitivity_x">حساسية المحور X</string>
+    <string name="menuItem_sensitivity_y">حساسية المحور Y</string>
+    <string name="menuItem_unmapAll">فصل التوصيل الكلي</string>
+
+    <!-- Menu Activity -->
+    <string name="menuItem_search">بحث</string>
+    <string name="menuItem_play">تشغيل</string>
+    <string name="menuItem_refreshRoms">تحديث الروم</string>
+    <string name="menuItem_settings">الاعدادات</string>
+    <string name="menuItem_globalSettings">الاعدادات العامة</string>
+    <string name="menuItem_sensorConfiguration">إعدادات المستشعر</string>
+    <string name="menuItem_buttonsConfiguration">إعدادات الأزرار</string>
+    <string name="menuItem_profiles">الملفات الشخصية</string>
+    <string name="menuItem_emulationProfiles">المحاكاة</string>
+    <string name="menuItem_touchscreenProfiles">شاشة اللمس</string>
+    <string name="menuItem_controllerProfiles">وحدة التحكم</string>
+    <string name="menuItem_select_profiles">تحديد الملفات الشخصية</string>
     <string name="menuItem_help">مساعدة</string>
-  <string name="menuItem_faq">الاسئلة</string>
-  <string name="menuItem_helpForum">المنتدى للمساعده</string>
-  <string name="menuItem_controllerDiagnostics">حالة اداة التحكم</string>
-  <string name="menuItem_reportBug">الابلاغ عن خطا</string>
-  <string name="menuItem_about">حول البرنامج</string>
-  <string name="menuItem_credits">المساهمين</string>
-  <string name="menuItem_appVersion">اصدار البرنامج</string>
-  <string name="menuItem_logcat">للمطورين</string>
-  <string name="menuItem_hardwareInfo">معلومات عن الجهاز</string>
-  <string name="menuItem_localeOverride">الغة</string>
-  <!--ManageProfilesActivity-->
-  <string name="menuItem_new">جديد</string>
-  <string name="menuItem_hideBuiltins">اخفاء  built-ins</string>
-  <string name="menuItem_showBuiltins">اظهار  built-ins</string>
-  <string name="popup_titleBuiltin">%1$s (built-in)</string>
-  <string name="popup_titleCustom">%1$s</string>
-  <string name="profile_name_cannot_be_empty">الاسم لا يجيب ان يكون فارغ</string>
-  <string name="profile_name_cannot_contain_brackets">الاسم لا يجب ان يحتوي على اقواس</string>
-  <string name="profile_name_must_be_unique">يجب ان يكون الاسم مميز</string>
-  <string name="profile_manage_profiles">ادارة الاختيار الخاص</string>
-  <!--Popup Dialogs-->
-  <string name="popup_faq">Mupen64Plus تم تتطويره وصيانته من قبل متطوعين.&lt;small&gt; \n\n من اجل اصلاح اخطاء الفيديو,قم بتعديل&lt;i&gt; خصائص الفيديو &lt;/i&gt;.\n\n لتخلص من التهنيق من قائمة الاعدادات او من &lt;i&gt; مدمجات الفيديو &lt;/i&gt;.\n\n واذا واجهتك مشكله في الروم قم بفك الظغط عنه او تجربة اصدار اخر لروم . \n\n ومن اجل شاشة المسل  قم بتعديل &lt;i&gt; امتداد الازرار &lt;i&gt; او من &lt;i&gt; موقع الازرار &lt;/i&gt;.\n\n ومن اجل المساعده يمكنك الظغط على &lt;i&gt;الاسئلة&lt;/i&gt; بالاسفل ومن اجل ابلاغ عن عطل معين وقم باظغط  &lt;i&gt;تبليغ عن عطل&lt;/i&gt; وسيتم الرد عليك خلال 24 ساعه. .\n\n&lt;/small&gt; واخيرا شكرا لك للمساعده في تطوير هاذا التطبيق.</string>
-  <string name="popup_version">الاصدار: %1$s\n نسخة الكود: %2$d</string>
-  <!--Lists-->
+    <string name="menuItem_faq">الاسئلة</string>
+    <string name="menuItem_helpForum">المنتدى للمساعده</string>
+    <string name="menuItem_controllerDiagnostics">حالة اداة التحكم</string>
+    <string name="menuItem_reportBug">الابلاغ عن خطا</string>
+    <string name="menuItem_about">حول البرنامج</string>
+    <string name="menuItem_credits">المساهمين</string>
+    <string name="menuItem_appVersion">اصدار البرنامج</string>
+    <string name="menuItem_logcat">للمطورين</string>
+    <string name="menuItem_hardwareInfo">معلومات عن الجهاز</string>
+    <string name="menuItem_Tools">الأدوات</string>
+    <string name="menuItem_Extract">إضافة حزمة الخامات</string>
+    <string name="menuItem_Clear">مسح حزم الخامات</string>
+    <string name="menuItem_ClearShaderCache">مسح ذاكرة التخزين المؤقت للمظللات</string>
+    <string name="menuItem_ConfirmationClearShaderCache">هل أنت متأكد أنك تريد مسح ذاكرة التخزين المؤقت للمظللات؟</string>
+    <string name="menuItem_localeOverride">الغة</string>
+
+    <!-- ManageProfilesActivity -->
+    <string name="menuItem_new">جديد</string>
+    <string name="menuItem_hideBuiltins">اخفاء  built-ins</string>
+    <string name="menuItem_showBuiltins">اظهار  built-ins</string>
+    <string name="popup_titleBuiltin">%1$s (built-in)</string>
+    <string name="popup_titleCustom">%1$s</string>
+    <string name="profile_name_cannot_be_empty">الاسم لا يجيب ان يكون فارغ</string>
+    <string name="profile_name_cannot_contain_brackets">الاسم لا يجب ان يحتوي على اقواس</string>
+    <string name="profile_name_must_be_unique">يجب ان يكون الاسم مميز</string>
+    <string name="profile_manage_profiles">ادارة الاختيار الخاص</string>
+
+    <!-- Popup Dialogs -->
+    <string name="popup_faq">تم تطوير Mupen64Plus AE وصيانته بواسطة متطوعين.<small>\n\nلإصلاح الأخطاء الرسومية، جرّب تغيير <i>إضافة الفيديو</i>.\n\nلإصلاح التباطؤ، جرّب تغيير إعداد <i>تخطي إطارات الفيديو</i> أو <i>إضافة الفيديو</i>.\n\nبالنسبة لملفات ROM التي لا تعمل، جرّب فك ضغط ملف ROM أولاً أو تجربة إصدار مختلف منه.\n\nلمشاكل التحكم عبر شاشة اللمس، جرّب تغيير <i>حجم الأزرار</i> أو <i>تخطيط الأزرار</i>.\n\nلمشاكل أخرى، أو إذا كنت لا تزال تواجه صعوبة، يُرجى النقر على زر <i>الأسئلة الشائعة</i> أدناه. وللأخطاء غير الخاصة بلعبة معينة، انقر على زر <i>الإبلاغ عن خطأ</i> أدناه. نرد على الغالبية العظمى من المشاركات خلال 24 ساعة. حقاً.\n\n</small>شكراً لمساعدتنا في تحسين التطبيق!</string>
+    <string name="popup_version">الاصدار: %1$s\n نسخة الكود: %2$d</string>
+
+    <!-- Lists -->
     <string name="listItem_edit">تعديل</string>
-  <string name="listItem_rename">اعادة التسمية</string>
-  <string name="listItem_copy">نسخ</string>
-  <string name="listItem_delete">حذف</string>
-  <string name="listItem_disabled">(تعطيل)</string>
-  <!--ManageProfilesActivity Name/Comment Dialog-->
-  <string name="hint_profileName">اسم الاختيار الخاص</string>
-  <string name="hint_profileComment">الوصف (اختياري)</string>
-  <!--**************************************************************************-->
-  <!--Toast Messages-->
-  <!--Developers: Follow punctuation and grammar as shown below-->
-  <!--**************************************************************************-->
-  <!--Something happening (typically use '-ing' and '…')-->
+    <string name="listItem_rename">اعادة التسمية</string>
+    <string name="listItem_copy">نسخ</string>
+    <string name="listItem_delete">حذف</string>
+    <string name="listItem_disabled">(تعطيل)</string>
+
+    <!-- ManageProfilesActivity Name/Comment Dialog -->
+    <string name="hint_profileName">اسم الاختيار الخاص</string>
+    <string name="hint_profileComment">الوصف (اختياري)</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Toast Messages -->
+    <!-- Developers: Follow punctuation and grammar as shown below -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Something happening (typically use '-ing' and '&#8230;') -->
     <string name="toast_loadingSlot">التحميل السريع %1$d...</string>
-  <string name="toast_savingSlot">الحفظ السريع %1$d...</string>
-  <string name="toast_loadingFile">تحميل %1$s…</string>
-  <string name="toast_savingFile">حفظ %1$s…</string>
-  <string name="toast_overwritingFile">اعادة الكتابه على %1$s…</string>
+    <string name="toast_savingSlot">الحفظ السريع %1$d...</string>
+    <string name="toast_movingSlot">جارٍ الانتقال إلى الخانة %1$d…</string>
+    <string name="toast_loadingFile">تحميل %1$s…</string>
+    <string name="toast_savingFile">حفظ %1$s…</string>
+    <string name="toast_overwritingFile">اعادة الكتابه على %1$s…</string>
     <string name="toast_savingScreenshot">حفظ الصورة...</string>
-  <string name="toast_canceling">الغاء العملية...</string>
-  <string name="toast_pleaseWait">ارجو الانتضار...</string>
-  <!--Something happened (use '.')-->
+    <string name="toast_canceling">الغاء العملية...</string>
+    <string name="toast_pleaseWait">ارجو الانتضار...</string>
+    <string name="toast_paused">متوقف مؤقتاً…</string>
+    <string name="toast_running">قيد التشغيل…</string>
+    <string name="toast_shutting_down">جارٍ حفظ ذاكرة التخزين المؤقت للخامات…</string>
+    <string name="toast_not_done_shutting_down">يُرجى الانتظار، جارٍ حفظ ذاكرة التخزين المؤقت للخامات</string>
+    <string name="dialog_shutting_down_title">جارٍ إيقاف التشغيل…</string>
+    <string name="dialog_shutting_down_message">يرجى الانتظار حتى ينتهي إغلاق اللعبة السابقة.</string>
+    <string name="dialog_force_exit">فرض الخروج</string>
+
+    <!-- Something happened (use '.') -->
     <string name="toast_nativeMainFailure07">فشل في فتح الروم من اجل التشغيل.</string>
-    <string name="toast_sdInaccessible">لا يمكن الوصول لذاكره (قم بفصل كيبل USB واعد المحاوله).</string>
-  <!--**************************************************************************-->
-  <!--Preference Menu Strings-->
-  <!--Developers: Please follow naming conventions described in preferences.xml-->
-  <!--Developers: In general, capitalize first word only and avoid punctuation-->
-  <!--**************************************************************************-->
-  <!--Actions (simply launch an action, aren't related to persistent data)-->
-  <string name="actionResume_title">استكمال</string>
-  <string name="actionResume_summary">اخطاء غير متوقعة عند استخدام الهاك</string>
+    <string name="toast_sdInaccessible">بيانات التطبيق مفقودة، جارٍ محاولة إعادة التحميل.</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Preference Menu Strings -->
+    <!-- Developers: Please follow naming conventions described in preferences.xml -->
+    <!-- Developers: In general, capitalize first word only and avoid punctuation -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Actions (simply launch an action, aren't related to persistent data) -->
+    <string name="actionResume_title">استكمال</string>
+    <string name="actionResume_summary">البدء من آخر حفظ تلقائي</string>
+    <string name="actionStart_title">بدء</string>
+    <string name="actionStart_summary">إعادة تشغيل اللعبة</string>
+    <string name="actionConnectNetplay_title">الاتصال باللعب الشبكي</string>
+    <string name="actionConnectNetplay_summary">الاتصال بخادم اللعب الشبكي بهذه اللعبة.</string>
+    <string name="actionStartNetplay_title">خادم اللعب الشبكي</string>
+    <string name="actionStartNetplay_summary">بدء خادم اللعب الشبكي بهذه اللعبة.</string>
+    <string name="actionRemove_title">إزالة</string>
+    <string name="actionRemove_summary">إزالة من المكتبة</string>
+    <string name="actionCreateShortcut_title">إنشاء اختصار</string>
+    <string name="actionCreateShortcut_summary">إضافة اختصار لملف ROM هذا في مشغّل التطبيقات الافتراضي</string>
     <string name="actionWiki_title">ويكيبيديا</string>
-  <string name="actionWiki_summary">الحصول على المساعدة لهذه الروم</string>
-  <string name="actionReloadAssets_title">اعادة تحميل مصادر التطبيق</string>
-  <string name="actionReloadAssets_summary">الاعدادات الخاصه لا توئثر على الروم او على حفظ او على البيانات الخاصه</string>
-  <string name="actionResetUserPrefs_title">الافتراضي</string>
-  <string name="actionResetUserPrefs_summary">الوضع الافتراضي للعدادات العامة</string>
-  <string name="actionResetUserPrefs_popupMessage">اعادة الاعدادات العامه للوضع الافتراضي؟</string>
-  <string name="actionResetGamePrefs_title">الافتراضي</string>
-  <string name="actionResetGamePrefs_summary">اعادة اعدادات الروم للوضع الافتراضي</string>
-  <string name="actionResetGamePrefs_popupMessage">اعادة جميع  اعدادات الروم الى الوضع الافتراضي؟<small>\n\n اي تعديل يدوي على الروم قد قمت به سيتم اعادة الكتابه عليه.</small></string>
-  <string name="actionCheatEditor_title">اعدادات كود الهاك</string>
-  <string name="actionCheatEditor_summary">اضافة,تعديل و الحذف على الهاك المعدل</string>
-  <string name="actionShare_title">المشاركة</string>
-  <!--Preference Screens-->
+    <string name="actionWiki_summary">الحصول على المساعدة لهذه الروم</string>
+    <string name="actionReloadAssets_title">اعادة تحميل مصادر التطبيق</string>
+    <string name="actionReloadAssets_summary">الاعدادات الخاصه لا توئثر على الروم او على حفظ او على البيانات الخاصه</string>
+    <string name="actionResetUserPrefs_title">الافتراضي</string>
+    <string name="actionResetUserPrefs_summary">الوضع الافتراضي للعدادات العامة</string>
+    <string name="actionResetUserPrefs_popupMessage">اعادة الاعدادات العامه للوضع الافتراضي؟</string>
+    <string name="actionResetGamePrefs_title">الافتراضي</string>
+    <string name="actionResetGamePrefs_summary">اعادة اعدادات الروم للوضع الافتراضي</string>
+    <string name="actionResetGamePrefs_popupMessage">اعادة جميع  اعدادات الروم الى الوضع الافتراضي؟<small>\n\n اي تعديل يدوي على الروم قد قمت به سيتم اعادة الكتابه عليه.</small></string>
+    <string name="actionCheatEditor_title">إدارة رموز الغش</string>
+    <string name="actionCheatEditor_summary">اضافة,تعديل و الحذف على الهاك المعدل</string>
+    <string name="actionShare_title">المشاركة</string>
+    <string name="actionSetGameCoverArt_title">تغيير صورة الغلاف</string>
+    <string name="actionSetGameCoverArt_summary">تغيير صورة الغلاف إلى صورة مخصصة</string>
+    <string name="actionClearGameCoverArt_title">مسح صورة الغلاف</string>
+    <string name="actionClearGameCoverArt_summary">مسح صورة الغلاف المخصصة التي تم تعيينها سابقاً</string>
+    <string name="actionClearGameCoverArt_toast">تم مسح صورة الغلاف</string>
+    <string name="actionDeleteGameData_title">حذف البيانات</string>
+    <string name="actionDeleteGameData_summary">حذف بيانات هذه اللعبة من وحدة التخزين الداخلية. ستبقى البيانات الموجودة في وحدة التخزين الخارجية.</string>
+    <string name="actionDeleteGameData_confirmation">هل أنت متأكد أنك تريد حذف جميع بيانات هذه اللعبة من وحدة التخزين الداخلية؟</string>
+
+    <!-- Preference Screens -->
     <string name="screenCheats_title">الهاك</string>
-  <string name="screenCheats_summaryEnabled">تفعيل</string>
-  <string name="screenCheats_summaryDisabled">الغاء التفعيل</string>
-  <!--Preference Categories-->
-  <string name="categoryCheats_title">خيارات الهاك(ظغطه مطولة للحصول على الارشادات)</string>
-  <string name="categoryGln64_title">اعدادات Gln64</string>
-  <string name="categoryRice_title">اعدادات Rice</string>
-  <string name="categoryGlide64_title">اعدادات Glide64</string>
-  <string name="categoryDisplay_title">الشاشه</string>
-  <string name="categoryAudio_title">الصوت</string>
-  <string name="categoryTouchscreen_title">شاشة المس</string>
-  <string name="categoryInput_title">الادخال</string>
-  <string name="categoryData_title">البيانات</string>
-    <!--Checkbox Preferences-->
-  <string name="playShowCheats_title">تفعيل الهاك</string>
-  <string name="touchscreenFeedback_title">التحريك عند المس</string>
-  <string name="touchscreenFeedback_summary">الارتجاج عند ظغط الازار</string>
-  <string name="inputVolumeMappable_title">استخدام ازرار الصوت في التحكم</string>
-  <string name="inputVolumeMappable_summary">تفعيل استخدام ازرار الصوت في التحكم</string>
-  <string name="inputShareController_title">مشاركة التحكم</string>
-  <string name="displayImmersiveMode_summary">اخفاء ازرار الملاحة و شريط الحاله بشكل كامل</string>
-  <string name="gln64Fog_title">موثرات Fog</string>
-  <string name="gln64Fog_summary">(بحاجة الى عمل)</string>
-  <string name="gln64Sai_title">2xSaI فلتر الفيديو</string>
-  <string name="gln64Sai_summary">التقليل من البكسل في الصور</string>
-  <string name="gln64ScreenClear_title">خيار اجباري لتنقية الشاشه</string>
-  <string name="gln64ScreenClear_summary">الغاء تفعيل السرعه (يمكن ان يسبب مشاكل في الفيديو)</string>
-  <string name="gln64AlphaTest_title">تجربة Alpha</string>
-  <string name="gln64AlphaTest_summary">الغاء تفعيل السرعه(يسبب مشاكل على الفيديو)</string>
-  <string name="gln64HackDepth_title">تعديل مقاسات العمق</string>
-  <string name="gln64HackDepth_summary">هاذا الخيار يمكن ان يصلح بعض مشاكل الفيديو في العبة</string>
-  <string name="riceAutoFrameskip_title">frameskip تلقائي</string>
-  <string name="riceAutoFrameskip_summary">تحسين سرعة العبة من خلال Frame</string>
-  <string name="riceFastTexture_title">تحميل الخامات بشكل سريع</string>
-  <string name="riceFastTexture_summary">اصلاح الاخطاء الحرجة</string>
-  <string name="riceForceTextureFilter_title">فلاتر الخامات</string>
-  <string name="riceForceTextureFilter_summary">اصلاح اخطاء الفيديو وجعلها اكثر تحديدا</string>
-  <string name="riceHiResTextures_title">استعامل الخامات القصوى</string>
-  <string name="riceHiResTextures_summary">استيراد مجموعه من خامات الفيديو</string>
-  <string name="riceFog_title">موثرات Fog</string>
-  <string name="riceFog_summary">روية موثرات Fog</string>
-  <string name="audioSynchronize_title">تزامن الصوت مع الصورة</string>
-  <string name="audioSynchronize_summary">خيار latency ,قدد يسبب مجموعة من المشاكل على بعض الالعاب والاجهزه</string>
-  <string name="audioSwapChannels_title">تبديل الصوت مع الصوره</string>
-  <string name="audioSwapChannels_summary">تبديل قنوات الصوت اليسرى مع اليمنى</string>
-  <!--Gallery sections-->
-  <!--List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue")-->
-  <string name="touchscreenAutoHold_title">زر الظغه المطوله الاوتماتيكي</string>
-  <string name="touchscreenAutoHold_entryDisabled">الغاء التفعيل</string>
-  <string name="touchscreenAutoHold_entryLongPress"> الظعط بشكل مطول</string>
-  <string name="touchscreenStyle_title">اشكال الازرار</string>
-  <string name="touchscreenStyle_entryOutline">الحدود فارغه</string>
-  <string name="touchscreenStyle_entryShaded">الحدود ممتلئة</string>
-  <string name="displayOrientation_title">انماط عرض الشاشة</string>
-  <string name="displayOrientation_entryLandscape">الشاشة بشكل عرضي </string>
-  <string name="displayOrientation_entryReverseLandscape">الشاشه بشكل عرضي مقلوب</string>
-  <string name="displayOrientation_entryPortrait">الشاشة بشكل طولي</string>
-  <string name="displayOrientation_entryReversePortrait">الشاشة بشكل طولي مقلوب</string>
+    <string name="screenCheats_summaryEnabled">تفعيل</string>
+    <string name="screenCheats_summaryDisabled">الغاء التفعيل</string>
+    <string name="screenAdvanced_title">متقدم</string>
+    <string name="screenAdvanced_CountPerOpDefault_title">استخدام العدد الافتراضي لكل عملية</string>
+    <string name="screenAdvanced_CountPerOpDefault_summary">يؤدي تعديل هذا إلى تغيير توقيت اللعبة؛ يمكن للقيم الأقل زيادة سرعة تردد اللعبة ولكنها قد تسبب عدم استقرار.</string>
+    <string name="screenAdvanced_CountPerOp_title">العدد لكل عملية</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_title">استخدام معامل كسر السرعة الافتراضي</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_summary">يؤدي تعديل هذا إلى كسر سرعة معالج R4300 بمقدار الضعف في كل مرة تزيد فيها القيمة، والقيمة 0 تعني بدون كسر سرعة.</string>
+    <string name="screenAdvanced_CountPerOpDen_title">معامل كسر السرعة</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_title">استخدام معدل تحديث VI الافتراضي</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_summary">يؤدي تعديل هذا إلى تغيير توقيت اللعبة، وقد يؤثر على بعض الساعات داخل اللعبة؛ يلزم إعادة تشغيل اللعبة لتفعيل هذا الإعداد.</string>
+    <string name="screenAdvanced_ViRefreshRate_title">معدل تحديث VI</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_title">فرض محاذاة PI DMA</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_summary">مطلوب لبعض تعديلات ROM، اتركه مفعّلاً لاستخدام الإعداد الافتراضي للعبة.</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_title">تجاهل استثناءات TLB</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_summary">مطلوب لبعض تعديلات ROM أو ألعاب Zelda. اتركه معطّلاً في غير ذلك.</string>
+    <string name="screenAdvanced_RandomizeInterrupts_title">عشوائية المقاطعات</string>
+    <string name="screenAdvanced_RandomizeInterrupts_summary">يجعل المقاطعات عشوائية حتى تعمل الألعاب التي تحتوي على عناصر عشوائية بشكل صحيح.</string>
+
+    <!-- Preference Categories -->
+    <string name="categoryCheats_title">خيارات الهاك(ظغطه مطولة للحصول على الارشادات)</string>
+    <string name="categoryGln64_title">اعدادات Gln64</string>
+    <string name="categoryRice_title">اعدادات Rice</string>
+    <string name="categoryGlide64_title">اعدادات Glide64</string>
+    <string name="categoryGlide64Advanced_title">إعدادات Glide64 المتقدمة</string>
+    <string name="categoryAngrylion_title">إعدادات Angrylion RDP Plus</string>
+    <string name="categoryParallel_title">إعدادات Parallel RDP</string>
+    <string name="categoryLibrary_title">المكتبة</string>
+    <string name="categoryDisplay_title">الشاشه</string>
+    <string name="categoryShaders_title">المظللات</string>
+    <string name="categoryAudio_title">الصوت</string>
+    <string name="categoryTouchscreen_title">شاشة المس</string>
+    <string name="categoryInput_title">الادخال</string>
+
+    <string name="categoryData_title">البيانات</string>
+    <string name="categoryNetplay_title">اللعب الشبكي</string>
+    <string name="categoryRetroAchievements_title">RetroAchievements</string>
+
+    <!-- RetroAchievements preferences -->
+    <string name="retroAchievementsEnabled_title">تفعيل RetroAchievements</string>
+    <string name="retroAchievementsEnabled_summary">افتح الإنجازات أثناء لعب ألعاب N64</string>
+    <string name="retroAchievementsStatus_title">الحالة</string>
+    <string name="retroAchievementsStatus_loggedIn">تم تسجيل الدخول باسم %1$s</string>
+    <string name="retroAchievementsStatus_notLoggedIn">غير مسجل الدخول</string>
+    <string name="retroAchievementsUsername_title">اسم المستخدم</string>
+    <string name="retroAchievementsPassword_title">كلمة المرور</string>
+    <string name="retroAchievementsPassword_set">تم حفظ كلمة المرور (انقر على تسجيل الدخول للمصادقة)</string>
+    <string name="retroAchievementsPassword_notset">غير مضبوطة</string>
+    <string name="retroAchievementsLogin_title">تسجيل الدخول</string>
+    <string name="retroAchievementsLogin_summary">الاتصال بموقع retroachievements.org</string>
+    <string name="retroAchievementsLogin_missingFields">أدخل اسم المستخدم وكلمة المرور أولاً</string>
+    <string name="retroAchievementsLogin_loggingIn">جارٍ تسجيل الدخول…</string>
+    <string name="retroAchievementsLogin_success">تم تسجيل الدخول باسم %1$s</string>
+    <string name="retroAchievementsLogin_failed">فشل تسجيل الدخول</string>
+    <string name="retroAchievementsLogin_error">خطأ في تسجيل الدخول: %1$s</string>
+    <string name="retroAchievementsLogout_title">تسجيل الخروج</string>
+    <string name="retroAchievementsLogout_done">تم تسجيل الخروج</string>
+    <string name="retroAchievementsRichPresence_title">الحالة التفصيلية</string>
+    <string name="retroAchievementsRichPresence_summary">إرسال نشاط اللعبة الحالي إلى RetroAchievements (مثل المرحلة التي تلعبها حالياً)</string>
+    <string name="retroAchievementsUnofficialEnabled_title">اختبار الإنجازات غير الرسمية</string>
+    <string name="retroAchievementsUnofficialEnabled_summary">تحميل وتتبع الإنجازات غير الرسمية (للمطورين والمختبرين)</string>
+    <string name="menuItem_achievements">الإنجازات</string>
+    <string name="ra_achievements_title">%1$s — %2$d/%3$d</string>
+    <string name="ra_achievements_not_loaded">لم يتم تحميل أي إنجازات لهذه اللعبة</string>
+    <string name="ra_achievement_entry_unlocked">✔ %1$s  (%2$d نقطة)</string>
+    <string name="ra_achievement_entry_locked">○ %1$s  (%2$d نقطة)</string>
+
+    <!-- Checkbox Preferences -->
+    <string name="playShowCheats_title">تفعيل الهاك</string>
+    <string name="touchscreenFeedback_title">التحريك عند المس</string>
+    <string name="touchscreenFeedback_summary">الارتجاج عند ظغط الازار</string>
+    <string name="touchscreenAutoHideEnabled_title">إخفاء الأزرار عند عدم الاستخدام</string>
+    <string name="touchscreenAutoHideEnabled_summary">إخفاء الأزرار عند عدم استخدامها بعد عدد الثواني المحدد.</string>
+    <string name="useHighPriorityThread_title">استخدام خيط معالجة عالي الأولوية</string>
+    <string name="useHighPriorityThread_summary">سيعمل المحرك باستخدام خيط معالجة عالي الأولوية، مما قد يسبب تقطعاً في بعض الأجهزة</string>
+    <string name="inputVolumeMappable_title">استخدام ازرار الصوت في التحكم</string>
+    <string name="inputVolumeMappable_summary">تفعيل استخدام ازرار الصوت في التحكم</string>
+    <string name="inputBackMappable_title">زر الرجوع قابل للتخصيص</string>
+    <string name="inputBackMappable_summary">السماح بتعيين زر الرجوع لعناصر التحكم، وسيفرض هذا استخدام إيماءة السحب لفتح القائمة داخل اللعبة</string>
+    <string name="inputMenuMappable_title">زر القائمة قابل للتخصيص</string>
+    <string name="inputMenuMappable_summary">السماح بتعيين زر القائمة لعناصر التحكم، وسيفرض هذا استخدام إيماءة السحب لفتح القائمة داخل اللعبة</string>
+    <string name="inputUseRaphnetAdapter_title">استخدام وصول USB المباشر لمحوّل Raphnet</string>
+    <string name="inputUseRaphnetAdapter_summary">في حال العثور على محوّل Raphnet، سيتم استخدامه بدلاً من وحدات التحكم الأخرى في وضع وصول USB المباشر.</string>
+    <string name="inputHoldControllerMenuKey_title">الضغط المطوّل على أزرار وحدة التحكم للوظائف</string>
+    <string name="inputHoldControllerMenuKey_summary">اضغط مطولاً على أزرار وحدة التحكم لمدة 3 ثوانٍ لتفعيل بعض الوظائف، مثل زر القائمة.</string>
+    <string name="displayImmersiveMode_title">الوضع الغامر</string>
+    <string name="displayImmersiveMode_summary">اخفاء ازرار الملاحة و شريط الحاله بشكل كامل</string>
+    <string name="defaultsAutoPlayerMapping_title">تعيين اللاعبين تلقائياً</string>
+    <string name="defaultsAutoPlayerMapping_summary">تعيين وحدة تحكم للاعب N64 المتاح التالي أثناء اللعب عبر الضغط على أي زر</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_title">جميع وحدات التحكم المحاكاة متصلة دائماً</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_summary">عند التفعيل، ستكون جميع وحدات التحكم المحاكاة متصلة بجهاز N64 المحاكى بغض النظر عن عدد وحدات التحكم الحقيقية المتصلة.</string>
+    <string name="gln64Fog_title">موثرات Fog</string>
+    <string name="gln64Fog_summary">(بحاجة الى عمل)</string>
+    <string name="gln64Sai_title">2xSaI فلتر الفيديو</string>
+    <string name="gln64Sai_summary">التقليل من البكسل في الصور</string>
+    <string name="gln64ScreenClear_title">خيار اجباري لتنقية الشاشه</string>
+    <string name="gln64ScreenClear_summary">الغاء تفعيل السرعه (يمكن ان يسبب مشاكل في الفيديو)</string>
+    <string name="gln64AlphaTest_title">تجربة Alpha</string>
+    <string name="gln64AlphaTest_summary">الغاء تفعيل السرعه(يسبب مشاكل على الفيديو)</string>
+    <string name="gln64HackDepth_title">تعديل مقاسات العمق</string>
+    <string name="gln64HackDepth_summary">هاذا الخيار يمكن ان يصلح بعض مشاكل الفيديو في العبة</string>
+    <string name="riceAutoFrameskip_title">frameskip تلقائي</string>
+    <string name="riceAutoFrameskip_summary">تحسين سرعة العبة من خلال Frame</string>
+    <string name="riceFastTexture_title">تحميل الخامات بشكل سريع</string>
+    <string name="riceFastTexture_summary">اصلاح الاخطاء الحرجة</string>
+    <string name="riceForceTextureFilter_title">فلاتر الخامات</string>
+    <string name="riceForceTextureFilter_summary">اصلاح اخطاء الفيديو وجعلها اكثر تحديدا</string>
+    <string name="riceHiResTextures_title">استعامل الخامات القصوى</string>
+    <string name="riceHiResTextures_summary">استيراد مجموعه من خامات الفيديو</string>
+    <string name="riceFog_title">موثرات Fog</string>
+    <string name="riceFog_summary">روية موثرات Fog</string>
+    <string name="audioSynchronize_title">تزامن الصوت مع الصورة</string>
+    <string name="audioSynchronize_summary">خيار latency ,قدد يسبب مجموعة من المشاكل على بعض الالعاب والاجهزه</string>
+    <string name="audioSwapChannels_title">تبديل الصوت مع الصوره</string>
+    <string name="audioSwapChannels_summary">تبديل قنوات الصوت اليسرى مع اليمنى</string>
+    <string name="audioTimeStretch_title">تمديد الصوت زمنياً</string>
+    <string name="audioTimeStretch_summary">تفعيل تمديد الصوت زمنياً لتقليل التشويش والتقطع، ولكنه يسبب تأخيراً في الصوت</string>
+    <string name="audioLowPerformanceMode_title">وضع الأداء المنخفض</string>
+    <string name="audioLowPerformanceMode_summary">أداء أفضل على حساب زمن استجابة الصوت.</string>
+    <string name="showRecentlyPlayed_title">تم لعبها مؤخراً</string>
+    <string name="showRecentlyPlayed_summary">إظهار الألعاب التي تم لعبها خلال الأسبوع الماضي</string>
+    <string name="showFullNames_title">الأسماء الكاملة</string>
+    <string name="showFullNames_summary">إظهار معلومات المنطقة والنسخة لكل لعبة</string>
+
+    <!-- Gallery sections -->
+    <string name="galleryRecentlyPlayed">تم لعبها مؤخراً</string>
+    <string name="galleryLibrary">المكتبة</string>
+
+    <!-- List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue") -->
+    <string name="preferenceAdd_title">إضافة</string>
+    <string name="preferenceRemove_title">إزالة</string>
+    <string name="gallerySortingMethod_title">الترتيب</string>
+    <string name="gallerySortingMethod_entryRomName">اسم ROM</string>
+    <string name="gallerySortingMethod_entryFileName">اسم الملف</string>
+    <string name="touchscreenAutoHold_title">زر الظغه المطوله الاوتماتيكي</string>
+    <string name="touchscreenAutoHold_entryDisabled">الغاء التفعيل</string>
+    <string name="touchscreenAutoHold_entryLongPress"> الظعط بشكل مطول</string>
+    <string name="touchscreenAutoHold_entrySlideOut">عند السحب للخارج</string>
+    <string name="touchscreenAnimation_summary">تحريك عصا التحكم</string>
+    <string name="touchscreenInvertTouchXAxis_summary">عكس المحور X</string>
+    <string name="touchscreenInvertTouchYAxis_summary">عكس المحور Y</string>
+    <string name="touchscreenStyle_title">اشكال الازرار</string>
+    <string name="touchscreenStyle_entryOutline">الحدود فارغه</string>
+    <string name="touchscreenStyle_entryShaded">الحدود ممتلئة</string>
+    <string name="touchscreenStyle_entryJoshaGibs">نمط JoshaGibs</string>
+    <string name="touchscreenStyle_entryFlat">مسطّح</string>
+    <string name="touchscreenStyle_entryHiRes">HiRes</string>
+    <string name="touchscreenStyle_entryNewd">NewD</string>
+    <string name="touchscreenStyle_entry3DSXL">نمط 3DS XL</string>
+    <string name="touchscreenStyle_entryGameCube">نمط Gamecube</string>
+    <string name="touchscreenStyle_entrySwitch">نمط Switch</string>
+    <string name="touchscreenStyle_entryWiiU">نمط WiiU</string>
+    <string name="touchscreenStyle_entryColored">ملوّن</string>
+    <string name="touchscreenStyle_entryBlack">أسود</string>
+    <string name="touchscreenStyle_entryWhite">أبيض</string>
+    <string name="touchscreenStyle_entryCustom">مخصص</string>
+
+    <string name="displayOrientation_title">انماط عرض الشاشة</string>
+    <string name="displayOrientation_entryLandscape">الشاشة بشكل عرضي </string>
+    <string name="displayOrientation_entryReverseLandscape">الشاشه بشكل عرضي مقلوب</string>
+    <string name="displayOrientation_entryPortrait">الشاشة بشكل طولي</string>
+    <string name="displayOrientation_entryReversePortrait">الشاشة بشكل طولي مقلوب</string>
+    <string name="displayOrientation_entryAuto">تلقائي</string>
     <string name="displayResolution_title">مقاسات Rendered</string>
-  <string name="displayResolution_entryNative">مقاسات الشاشه (الطبيعي)</string>
-  <string name="displayResolution_entry960x720">960 في 720</string>
-  <string name="displayResolution_entry800x600">800 في 600</string>
-  <string name="displayResolution_entry640x480">640 في 480</string>
-  <string name="displayResolution_entry480x360">480 في 360</string>
-  <string name="displayResolution_entry320x240">320 في 240</string>
-  <string name="displayResolution_entry160x120">160 في 120 (خيار سريع جدا)</string>
-  <string name="displayScaling_title">انماط عرض الفيديو</string>
-  <string name="videoPlugin_title">اضافات الفيديو</string>
-  <string name="videoPlugin_entryNone">ابدا (الغاء الفيديو)</string>
-  <string name="videoHardwareType_title">تقليل من الارتجاجات</string>
-  <string name="videoHardwareType_entryI">الاختيار I</string>
-  <string name="videoHardwareType_entryO1">الاختيار O-1</string>
-  <string name="videoHardwareType_entryO2">الاختيار O-2</string>
-  <string name="videoHardwareType_entryQ">الاختيار O</string>
-  <string name="videoHardwareType_entryT">الاختيار T</string>
-  <string name="videoHardwareType_entryCustom">الاختيار المعدل</string>
-  <string name="gln64Frameskip_entryUpTo1">ليش اكثر من Frame 1</string>
-  <string name="gln64Frameskip_entryUpTo2">ليس اكثر من Frame 2</string>
-  <string name="gln64Frameskip_entryUpTo3">ليس اكثر من Frame 3</string>
-  <string name="gln64Frameskip_entryUpTo4">ليس اكثر من Frame 4</string>
-  <string name="gln64Frameskip_entryUpTo5">ليس اكثر من Frame 5</string>
-  <string name="gln64Frameskip_entryExactly1">frame 1 تحديدا</string>
-  <string name="gln64Frameskip_entryExactly2">frame 2 تحديدا</string>
-  <string name="gln64Frameskip_entryExactly3">frame 3 تحديدا</string>
-  <string name="gln64Frameskip_entryExactly4">frame 4 تحديدا</string>
-  <string name="gln64Frameskip_entryExactly5">frame 5 تحديدا</string>
-  <string name="riceScreenUpdate_title">تحديث انماط الشاشة</string>
-  <string name="riceScreenUpdate_entryRomDefault">الروم الافتراضية</string>
-  <string name="riceScreenUpdate_entryCIChange">تعديل CI</string>
-  <string name="riceScreenUpdate_entryBeforeScreenClear">قبل تنقية الشاشة</string>
-  <string name="riceScreenUpdate_entryAfterScreenDrawn">بعد تنقية الشاشة</string>
-  <string name="riceTextureEnhancement_entryNone">غير ذلك</string>
-  <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
-  <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
-  <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
-  <string name="riceTextureEnhancement_entrySharpen">محدد</string>
-  <string name="navigationMode_entryStandard">الوضع الاعتيادي</string>
-  <string name="r4300Emulator_title">المحاكي R4300</string>
-  <string name="localeOverride_entrySystemDefault">اعدادات النظام الافتراضية</string>
-  <!--Seek Bar Preferences (selected value and units will become the summary-->
-  <!--Path Preferences (selected path will become the summary)-->
-  <!--'~' indicates rel path & use storage dir if path doesn't exist-->
-  <!--'!' indicates rel path & create parent dirs if path doesn't exist-->
-    <!--Player Map Preferences-->
-  <!--Profile Preferences-->
-  <string name="emulationProfile_title">خيارات المحاكي</string>
-  <string name="touchscreenProfile_title">خيارات شاشة المس</string>
+    <string name="displayResolution_entryNative">مقاسات الشاشه (الطبيعي)</string>
+    <string name="displayResolution_entry5760x4320">5760 x 4320</string>
+    <string name="displayResolution_entry5120x3840">5120 x 3840</string>
+    <string name="displayResolution_entry4320x3240">4320 x 3240</string>
+    <string name="displayResolution_entry3840x2880">3840 x 2880</string>
+    <string name="displayResolution_entry2880x2160">2880 x 2160</string>
+    <string name="displayResolution_entry2160x1620">2160 x 1620</string>
+    <string name="displayResolution_entry1920x1440">1920 x 1440</string>
+    <string name="displayResolution_entry1440x1080">1440 x 1080</string>
+    <string name="displayResolution_entry960x720">960 في 720</string>
+    <string name="displayResolution_entry800x600">800 في 600</string>
+    <string name="displayResolution_entry640x480">640 في 480</string>
+    <string name="displayResolution_entry480x360">480 في 360</string>
+    <string name="displayResolution_entry320x240">320 في 240</string>
+    <string name="displayResolution_entry160x120">160 في 120 (خيار سريع جدا)</string>
+    <string name="displayScaling_title">انماط عرض الفيديو</string>
+    <string name="displayScaling_entryOriginal">أصلي\n<small>ملء الشاشة دون تشويه (يضيف أشرطة سوداء)</small></string>
+    <string name="displayScaling_entryStretch">تمديد\n<small>ملء الشاشة دون أشرطة سوداء (يضيف تشويهاً)</small></string>
+    <string name="displayScaling_entryStretch169">تمديد 16:9\n<small>تغيير نسبة أبعاد الصورة إلى 16:9 (يضيف تشويهاً)</small></string>
+    <string name="displayFps_title">معدل الإطارات</string>
+    <string name="displayFps_entryOff">إيقاف</string>
+    <string name="displayFps_entryTopLeft">أعلى اليسار</string>
+    <string name="displayFps_entryTopCenter">أعلى الوسط</string>
+    <string name="displayFps_entryTopRight">أعلى اليمين</string>
+    <string name="displayFps_entryBottomLeft">أسفل اليسار</string>
+    <string name="displayFps_entryBottomCenter">أسفل الوسط</string>
+    <string name="displayFps_entryBottomRight">أسفل اليمين</string>
+    <string name="fix_GLideN64_title">إصلاح الشاشة المقلوبة</string>
+    <string name="fix_GLideN64_summary">يصلح مشاكل بعض الأجهزة التي تعرض شاشة مقلوبة مع GLideN64</string>
+    <string name="gliden64_hybrid_filter_title">المرشّح الهجين في GLideN64</string>
+    <string name="gliden64_hybrid_filter_summary">يفعّل مرشّح الخامات الهجين بالتحجيم الصحيح في GLideN64. قد يؤثر هذا سلباً على الأداء.</string>
+    <string name="gliden64_threaded_video_title">فيديو متعدد الخيوط في GLideN64</string>
+    <string name="gliden64_threaded_video_summary">تفعيل محرك فيديو OpenGL متعدد الخيوط</string>
+    <string name="gliden64_async_shader_compilation_title">ترجمة المظللات غير المتزامنة في GLideN64</string>
+    <string name="gliden64_async_shader_compilation_summary">ترجمة برامج المظللات الجديدة بشكل غير متزامن لتقليل التقطع عند دعم ذلك من قِبل مشغّل بطاقة الرسوميات</string>
+    <string name="videoPlugin_title">اضافات الفيديو</string>
+    <string name="videoPlugin_entryNone">ابدا (الغاء الفيديو)</string>
+    <string name="videoPlugin_entryGln64">gln64\n<small>(نسخة معدّلة من GLN64 v0.4.1)</small></string>
+    <string name="videoPlugin_entryRice">rice\n<small>(نسخة معدّلة من Rice Video v6.1.0(b))</small></string>
+    <string name="videoPlugin_entryAngrylion">angrylion-rdp-plus\n<small>(مُصيّر برمجي angrylion-rdp-plus)</small></string>
+    <string name="videoPlugin_entryParallel">Parallel\n<small>(مُصيّر Vulkan من Parallel)</small></string>
+    <string name="videoPlugin_entryGlide64">glide64\n<small>(نسخة معدّلة من Glide64 Final (الذكرى العاشرة))</small></string>
+    <string name="videoPlugin_entryGliden64">gliden64\n<small>(GLideN64 تجريبي)</small></string>
+    <string name="videoHardwareType_title">تقليل من الارتجاجات</string>
+    <string name="videoHardwareType_entryDisableHack">تعطيل حل تقليل الوميض</string>
+    <string name="videoHardwareType_entryAuto">كشف تلقائي من طراز الهاتف/الجهاز اللوحي</string>
+    <string name="videoHardwareType_entryStandard">ملف تعريف قياسي</string>
+    <string name="videoHardwareType_entryI">الاختيار I</string>
+    <string name="videoHardwareType_entryO1">الاختيار O-1</string>
+    <string name="videoHardwareType_entryO2">الاختيار O-2</string>
+    <string name="videoHardwareType_entryQ">الاختيار O</string>
+    <string name="videoHardwareType_entryT">الاختيار T</string>
+    <string name="videoHardwareType_entryCustom">الاختيار المعدل</string>
+    <string name="videoPolygonOffset_title">إزاحة المضلعات</string>
+    <string name="videoPolygonOffset_summary">انحياز مخصص لتقليل الوميض</string>
+    <string name="gln64Frameskip_title">تخطي الإطارات</string>
+    <string name="gln64Frameskip_entryNever">عدم تخطي الإطارات أبداً</string>
+    <string name="gln64Frameskip_entryUpTo1">ليش اكثر من Frame 1</string>
+    <string name="gln64Frameskip_entryUpTo2">ليس اكثر من Frame 2</string>
+    <string name="gln64Frameskip_entryUpTo3">ليس اكثر من Frame 3</string>
+    <string name="gln64Frameskip_entryUpTo4">ليس اكثر من Frame 4</string>
+    <string name="gln64Frameskip_entryUpTo5">ليس اكثر من Frame 5</string>
+    <string name="gln64Frameskip_entryExactly1">frame 1 تحديدا</string>
+    <string name="gln64Frameskip_entryExactly2">frame 2 تحديدا</string>
+    <string name="gln64Frameskip_entryExactly3">frame 3 تحديدا</string>
+    <string name="gln64Frameskip_entryExactly4">frame 4 تحديدا</string>
+    <string name="gln64Frameskip_entryExactly5">frame 5 تحديدا</string>
+    <string name="riceScreenUpdate_title">تحديث انماط الشاشة</string>
+    <string name="riceScreenUpdate_entryRomDefault">الروم الافتراضية</string>
+    <string name="riceScreenUpdate_entryVIOriginUpdate">تحديث أصل VI</string>
+    <string name="riceScreenUpdate_entryVIOriginChange">تغيير أصل VI</string>
+    <string name="riceScreenUpdate_entryCIChange">تعديل CI</string>
+    <string name="riceScreenUpdate_entryFirstCIChange">أول تغيير في CI</string>
+    <string name="riceScreenUpdate_entryFirstPrimDraw">أول رسم عنصر أولي</string>
+    <string name="riceScreenUpdate_entryBeforeScreenClear">قبل تنقية الشاشة</string>
+    <string name="riceScreenUpdate_entryAfterScreenDrawn">بعد تنقية الشاشة</string>
+    <string name="riceTextureEnhancement_title">رفع دقة/تحسين الخامات</string>
+    <string name="riceTextureEnhancement_entryNone">غير ذلك</string>
+    <string name="riceTextureEnhancement_entryScale2x">Scale 2x</string>
+    <string name="riceTextureEnhancement_entry2xsai">2x SaI</string>
+    <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
+    <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
+    <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
+    <string name="riceTextureEnhancement_entrySharpen">محدد</string>
+    <string name="riceTextureEnhancement_entrySharpen_more">زيادة الحدة أكثر</string>
+
+    <string name="gliden64_category_texture_title">الخامات</string>
+    <string name="gliden64_fxaa_title">FXAA</string>
+    <string name="gliden64_fxaa_summary">تنعيم الحواف السريع التقريبي FXAA</string>
+    <string name="gliden64_bilinear_mode_title">وضع التصفية ثنائية الخطية</string>
+    <string name="gliden64_bilinear_mode_entry_n64_3point">N64 ثلاثي النقاط</string>
+    <string name="gliden64_bilinear_mode_entry_standard">قياسي</string>
+    <string name="gliden64_enable_halos_removal_title">إزالة الهالات حول الخامات المصفّاة</string>
+    <string name="gliden64_enable_halos_removal_summary">يمكن لهذا تنظيف الألوان الغريبة حول النصوص ولكنه قد يفسد خامات أخرى.</string>
+    <string name="gliden64_max_anisotropic_filtering_title">الحد الأقصى للتصفية متباينة الخواص</string>
+    <string name="gliden64_category_general_title">عام</string>
+    <string name="gliden64_widescreen_hack_title">تعديل الشاشة العريضة</string>
+    <string name="gliden64_dithering_pattern_title">نمط التمويه اللوني</string>
+    <string name="gliden64_dithering_pattern_summary">تفعيل نمط التمويه اللوني على الصورة الناتجة.</string>
+    <string name="gliden64_hires_noise_dithering_title">تمويه ضوضائي عالي الدقة</string>
+    <string name="gliden64_hires_noise_dithering_summary">تفعيل التمويه الضوضائي عالي الدقة.</string>
+    <string name="gliden64_dithering_quantization_title">تكميم التمويه اللوني</string>
+    <string name="gliden64_dithering_quantization_summary">التمويه مع تكميم الألوان.</string>
+    <string name="gliden64_dithering_mode_rdram_title">وضع التمويه اللوني للصورة في RDRAM</string>
+    <string name="gliden64_dithering_mode_rdram_entry_disable">تعطيل</string>
+    <string name="gliden64_dithering_mode_rdram_entry_bayer">Bayer</string>
+    <string name="gliden64_dithering_mode_rdram_entry_magic_square">المربع السحري (Magic Square)</string>
+    <string name="gliden64_dithering_mode_rdram_entry_blue_noise">الضوضاء الزرقاء (Blue Noise)</string>
+    <string name="gliden64_enable_lod_title">محاكاة LOD</string>
+    <string name="gliden64_enable_hw_lighting_title">إضاءة لكل بكسل عبر العتاد</string>
+    <string name="gliden64_enable_coverage_title">محاكاة التغطية</string>
+    <string name="gliden64_enable_coverage_summary">تفعيل حساب تغطية البكسل. يُستخدم لتحسين محاكاة المزج ووضع الإطار السلكي. يتطلب معالج رسوميات سريع.</string>
+    <string name="gliden64_enable_softclip_title">قص الرؤوس برمجياً</string>
+    <string name="gliden64_enable_softclip_summary">ينفّذ قص الرؤوس برمجياً، وهو أكثر دقة بشكل عام؛ عطّله في حال وجود مشاكل.</string>
+    <string name="gliden64_enable_legacy_blending_title">المزج التقليدي</string>
+    <string name="gliden64_enable_legacy_blending_summary">تعطيل هذا ينتج إضاءة وضباباً أكثر دقة، لكنه أبطأ على بعض الأجهزة.</string>
+    <string name="gliden64_enable_fragment_depth_write_title">العمق المعتمد على الأجزاء (Fragment)</string>
+    <string name="gliden64_enable_fragment_depth_write_summary">تفعيل كتابة عمق الأجزاء. بعض الأجهزة غير متوافقة.</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_title">استخدام مظللات أسرع</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_summary">سيؤدي تفعيل هذا إلى تحسين الأداء، خاصة في التصيير ثنائي الأبعاد، ولكن قد تظهر فروقات طفيفة في الدقة عند تصيير الخامات.</string>
+    <string name="gliden64_category_2d_title">إعدادات ثنائية الأبعاد (2D)</string>
+    <string name="gliden64_correct_texrect_coords_title">جعل إحداثيات مستطيلات الخامة متصلة</string>
+    <string name="gliden64_correct_texrect_coords_off">إيقاف</string>
+    <string name="gliden64_correct_texrect_coords_auto">تلقائي</string>
+    <string name="gliden64_correct_texrect_coords_force">فرض</string>
+    <string name="gliden64_enable_native_res_texrects_title">إصلاح عدم محاذاة صور مستطيلات الخامة</string>
+    <string name="gliden64_enable_native_res_texrects_summary">رسوميات ثنائية أبعاد أكثر دقة ولكنها أبطأ بكثير وتعطّل تحسينات الخامات.</string>
+    <string name="gliden64_render_backgrounds_mode_title">وضع تصيير الخلفيات (HLE فقط)</string>
+    <string name="gliden64_render_backgrounds_mode_one_piece">قطعة واحدة (سريع)</string>
+    <string name="gliden64_render_backgrounds_mode_stripped">شرائح مقسّمة (دقيق)</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_title">تقييد إحداثيات مستطيلات الخامة</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_summary">تقييد إحداثيات مستطيلات الخامة بالقيم التي تأخذها في الدقة الأصلية. يمنع التشوهات الناتجة عن القراءة خارج حدود الخامة، لكنه قد يسبب حواف حادة.</string>
+    <string name="gliden64_category_fb_title">محاكاة مخزن الإطارات المؤقت</string>
+    <string name="gliden64_enable_fb_emulation_title">محاكاة مخزن الإطارات و/أو العمق المؤقت</string>
+    <string name="gliden64_swap_frame_buffers_title">تبديل مخازن الإطارات المؤقتة</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_update">عند استدعاء تحديث VI</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_origin_change">عند تغيير أصل VI</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_buffer_update">عند تحديث المخزن المؤقت</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_title">نسخ مخزن الألوان إلى RDRAM</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_off">عدم النسخ</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_sync_mode">النسخ في الوضع المتزامن</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode">النسخ في الوضع غير المتزامن (مخزنان)</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode_3buffers">النسخ في الوضع غير المتزامن (3 مخازن)</string>
+    <string name="gliden64_enable_copy_auxiliary_to_RDRAM_title">نسخ المخازن المساعدة إلى RDRAM</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_title">نسخ مخزن العمق إلى RDRAM</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_off">عدم النسخ</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_hardware">مُصيّر العتاد</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_software">مُصيّر برمجي</string>
+    <string name="gliden64_enable_color_buffer_from_RDRAM_title">نسخ مخزن الألوان من RDRAM</string>
+    <string name="gliden64_enable_n64_depth_compare_title">مقارنة عمق N64</string>
+    <string name="gliden64_enable_force_depth_buffer_clear">فرض مسح مخزن العمق</string>
+    <string name="gliden64_use_native_resolution_factor_title">استخدام معامل الدقة الأصلية</string>
+    <string name="gliden64_use_native_resolution_factor_off">إيقاف</string>
+    <string name="gliden64_use_native_resolution_factor_1x">1x</string>
+    <string name="gliden64_use_native_resolution_factor_2x">2x</string>
+    <string name="gliden64_use_native_resolution_factor_3x">3x</string>
+    <string name="gliden64_use_native_resolution_factor_4x">4x</string>
+    <string name="gliden64_category_texture_filtering_title">تصفية الخامات</string>
+    <string name="gliden64_tx_filter_mode_title">وضع تصفية الخامات</string>
+    <string name="gliden64_tx_filter_mode_entry_none">بدون</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth1">ناعم 1</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth2">ناعم 2</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth3">ناعم 3</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp1">حاد 1</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp2">حاد 2</string>
+    <string name="gliden64_tx_enhancement_title">تحسين الخامات</string>
+    <string name="gliden64_tx_enhancement_entry_none">بدون</string>
+    <string name="gliden64_tx_enhancement_entry_store_as_is">التخزين كما هو</string>
+    <string name="gliden64_tx_enhancement_entry_X2">X2</string>
+    <string name="gliden64_tx_enhancement_entry_X2SAI">X2SAI</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2X">HQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2XS">HQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2X">LQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2XS">LQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_HQ4X">HQ4X</string>
+    <string name="gliden64_tx_enhancement_entry_2xBRZ">2xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_3xBRZ">3xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_4xBRZ">4xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_5xBRZ">5xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_6xBRZ">6xBRZ</string>
+    <string name="gliden64_tx_deposterize_title">إزالة التدرج اللوني للخامة قبل التحسين</string>
+    <string name="gliden64_tx_filter_ignore_BG_title">عدم تصفية خامات الخلفية</string>
+    <string name="gliden64_tx_cache_size_title">حجم ذاكرة التخزين المؤقت للخامات المصفّاة بالميجابايت</string>
+    <string name="gliden64_tx_hi_res_enable_title">استخدام حزم الخامات عالية الدقة إن توفرت</string>
+    <string name="gliden64_tx_hi_res_full_alpha_channel_title">السماح بالاستخدام الكامل لقناة الشفافية (Alpha) للخامات عالية الدقة</string>
+    <string name="gliden64_tx_hi_res_alt_crc_title">استخدام حساب CRC بديل</string>
+    <string name="gliden64_tx_cache_compression_title">ضغط ذاكرة التخزين المؤقت للخامات</string>
+    <string name="gliden64_tx_force_16bpp_title">فرض صيغة 16 بت للخامات عالية الدقة (HD)</string>
+    <string name="gliden64_tx_save_cache_title">حفظ ذاكرة التخزين المؤقت للخامات على القرص</string>
+    <string name="gliden64_tx_save_cache_summary">يحفظ ذاكرة التخزين المؤقت للخامات على القرص عند الخروج، مما يسبب تأخيراً عند الخروج من اللعبة.</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_title">تخزين ملفات الخامات المحسّنة</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_summary">استخدام تخزين الملفات بدلاً من ذاكرة التخزين المؤقت للخامات المحسّنة.</string>
+    <string name="gliden64_tx_hires_texture_file_storage_title">تخزين ملفات الخامات عالية الدقة</string>
+    <string name="gliden64_tx_hires_texture_file_storage_summary">استخدام تخزين الملفات بدلاً من ذاكرة التخزين المؤقت للخامات عالية الدقة.</string>
+    <string name="gliden64_tx_dump_title">استخراج الخامات</string>
+    <string name="gliden64_tx_dump_summary">استخراج خامات اللعبة عند ظهورها أثناء اللعب</string>
+    <string name="gliden64_tx_strong_crc_title">استخدام CRC قوي لاستخراج الخامات</string>
+    <string name="gliden64_tx_strong_crc_summary">استخدام CRC قوي عند استخراج الخامات لتقليل تعارضات التجزئة</string>
+    <string name="gliden64_category_gamma_title">تصحيح جاما</string>
+    <string name="gliden64_force_gamma_correction_title">فرض تصحيح جاما</string>
+    <string name="gliden64_gamma_correction_level">قيمة تصحيح جاما</string>
+
+    <string name="angrylion_parallel_mode_title">الوضع متعدد الخيوط</string>
+    <string name="angrylion_num_workers_title">عدد خيوط المعالجة العاملة</string>
+    <string name="angrylion_busyloop_title">حلقة انتظار نشطة أثناء انتظار المهام</string>
+    <string name="angrylion_vi_mode_title">وضع VI</string>
+    <string name="angrylion_vi_mode_entry_filtered">مُصفّى</string>
+    <string name="angrylion_vi_mode_entry_unfiltered">غير مُصفّى</string>
+    <string name="angrylion_vi_mode_entry_depth">العمق</string>
+    <string name="angrylion_vi_mode_entry_coverage">التغطية</string>
+    <string name="angrylion_vi_interpolation_title">استيفاء VI</string>
+    <string name="angrylion_vi_interpolation_entry_nearest_neighbor">أقرب جار</string>
+    <string name="angrylion_vi_interpolation_entry_linear">خطي</string>
+    <string name="angrylion_vi_interpolation_entry_soft">ناعم</string>
+    <string name="angrylion_hide_overscan_title">إخفاء تجاوز الحواف (Overscan)</string>
+    <string name="angrylion_vi_integer_scaling_title">التحجيم بالأعداد الصحيحة</string>
+    <string name="angrylion_vi_vsync_title">VSync</string>
+    <string name="angrylion_compatibility_mode_title">وضع التوافق</string>
+    <string name="angrylion_compatibility_mode_fast">سريع</string>
+    <string name="angrylion_compatibility_mode_moderate">متوسط</string>
+    <string name="angrylion_compatibility_mode_slow">بطيء</string>
+
+    <string name="parallel_upscaling_title">رفع الدقة</string>
+    <string name="parallel_upscaling_entry_None">بدون</string>
+    <string name="parallel_upscaling_entry_2x">2x</string>
+    <string name="parallel_upscaling_entry_4x">4x</string>
+    <string name="parallel_upscaling_entry_8x">8x</string>
+    <string name="parallel_superscaling_readbacks_title">تحجيم فائق لعمليات القراءة العكسية عند رفع الدقة</string>
+    <string name="parallel_superscaling_dithering_title">تحجيم فائق للتمويه اللوني عند رفع الدقة</string>
+    <string name="parallel_synchronous_title">مزامنة RDP و CPU (بطيء)</string>
+    <string name="parallel_deinterlacing_title">طريقة إزالة التشابك</string>
+    <string name="parallel_deinterlacing_entry_bob">Bob</string>
+    <string name="parallel_deinterlacing_entry_weave">Weave</string>
+    <string name="parallel_overscan_crop_title">مقدار وحدات البكسل المقتطعة من تجاوز الحواف</string>
+    <string name="parallel_vi_antialiasing_title">تنعيم حواف VI</string>
+    <string name="parallel_vi_antialiasing_summary">ينعّم حواف المضلعات</string>
+    <string name="parallel_vi_divot_filter_title">مرشّح الشوائب في VI</string>
+    <string name="parallel_vi_divot_filter_summary">ينظّف وحدات البكسل السوداء الشاردة</string>
+    <string name="parallel_vi_gamma_dither_title">تمويه جاما في VI</string>
+    <string name="parallel_vi_bilinear_scaling_title">التحجيم ثنائي الخطية في VI</string>
+    <string name="parallel_vi_dedither_title">إزالة التمويه اللوني في VI</string>
+    <string name="parallel_downscale_title">معامل تقليل الدقة؛ يقلل دقة الإخراج بعد VI، وهو مكافئ لـ SSAA</string>
+    <string name="parallel_downscale_entry_disabled">معطّل</string>
+    <string name="parallel_downscale_entry_half">1/2</string>
+    <string name="parallel_downscale_entry_fourth">1/4</string>
+    <string name="parallel_downscale_entry_eight">1/8</string>
+    <string name="parallel_native_texture_lod_title">LOD الأصلي للخامات</string>
+    <string name="parallel_native_texture_lod_summary">استخدام حساب LOD الأصلي للخامات عند رفع الدقة، وهو يعمل عملياً كانحياز LOD</string>
+    <string name="parallel_native_res_text_rect_title">الدقة الأصلية لـ TEX_RECT</string>
+    <string name="parallel_native_res_text_rect_summary">يجب تصيير عناصر TEX_RECT الأولية عادةً بالدقة الأصلية لتجنب الخطوط الفاصلة</string>
+
+    <string name="glide64mk2_game_default">افتراضي اللعبة</string>
+    <string name="glide64mk2_disable">تعطيل</string>
+    <string name="glide64mk2_enable">تفعيل</string>
+    <string name="glide64mk2_filtering_title">وضع التصفية</string>
+    <string name="glide64mk2_filtering_automatic">تلقائي</string>
+    <string name="glide64mk2_filtering_force_bilinear">فرض التصفية ثنائية الخطية</string>
+    <string name="glide64mk2_filtering_force_point_samples">فرض العينات النقطية</string>
+    <string name="glide64mk2_fog_title">الضباب</string>
+    <string name="glide64mk2_buff_clear_title">مسح المخزن المؤقت في كل إطار</string>
+    <string name="glide64mk2_swapmode_title">طريقة تبديل المخازن المؤقتة</string>
+    <string name="glide64mk2_swapmode_vi_ocurred">تبديل المخازن المؤقتة عند حدوث المقاطعة العمودية</string>
+    <string name="glide64mk2_swapmode_conditional">تبديل المخازن المؤقتة عند تحقق مجموعة من الشروط. يمنع الوميض في بعض الألعاب</string>
+    <string name="glide64mk2_swapmode_mix">مزيج من الطريقتين الأوليين</string>
+    <string name="glide64mk2_lodmode_title">حساب LOD</string>
+    <string name="glide64mk2_lodmode_fast">سريع</string>
+    <string name="glide64mk2_lodmode_precise">دقيق</string>
+    <string name="glide64mk2_fb_smart_title">مخزن الإطارات الذكي</string>
+    <string name="glide64mk2_fb_hires_title">محاكاة مخزن الإطارات عبر العتاد</string>
+    <string name="glide64mk2_fb_render_title">تفعيل تصيير العمق البرمجي</string>
+    <string name="glide64mk2_fb_crc_mode_title">تعيين وضع CRC لمخزن الإطارات</string>
+    <string name="glide64mk2_fb_crc_mode_disable">تعطيل حساب CRC</string>
+    <string name="glide64mk2_fb_crc_mode_fast">حساب CRC السريع</string>
+    <string name="glide64mk2_fb_crc_mode_safe">حساب CRC الآمن</string>
+    <string name="glide64mk2_read_back_to_screen_title">تصيير مخزن إطارات N64 كخامة</string>
+    <string name="glide64mk2_read_back_to_screen_mode1">الوضع 1</string>
+    <string name="glide64mk2_read_back_to_screen_mode2">الوضع 2</string>
+    <string name="glide64mk2_detect_cpu_write_title">إظهار الصور المكتوبة مباشرة بواسطة CPU</string>
+    <string name="glide64mk2_alt_tex_size_title">طريقة بديلة لحجم الخامة</string>
+    <string name="glide64mk2_use_sts1_only_title">استخدام أول SETTILESIZE فقط</string>
+    <string name="glide64mk2_fast_crc_title">استخدام خوارزمية CRC السريعة</string>
+    <string name="glide64mk2_force_microcheck_title">فحص الميكروكود في كل إطار</string>
+    <string name="glide64mk2_force_quad3d_title">فرض الأمر 0xb5 ليكون رباعياً وليس خطاً ثلاثي الأبعاد</string>
+    <string name="glide64mk2_optimize_texrect_title">تصيير سريع لمستطيلات الخامة مع hwfbe</string>
+    <string name="glide64mk2_hires_buf_clear_title">مسح مخازن إطارات الخامات المساعدة</string>
+    <string name="glide64mk2_fb_read_alpha_title">قراءة الشفافية (Alpha) من مخزن الإطارات</string>
+    <string name="glide64mk2_force_calc_sphere_title">استخدام الإكساء الكروي فقط</string>
+    <string name="glide64mk2_texture_correction_title">تفعيل محاكاة تصحيح منظور الخامات</string>
+    <string name="glide64mk2_increase_texrect_edge_title">فرض حجم مستطيل الخامة كقيمة عددية صحيحة</string>
+    <string name="glide64mk2_decrease_fillrect_edge_title">تقليل حجم مستطيل التعبئة بمقدار 1</string>
+    <string name="glide64mk2_stipple_mode_title">وضع محاكاة شفافية التمويه 3DFX</string>
+    <string name="glide64mk2_stipple_mode_disable">تعطيل</string>
+    <string name="glide64mk2_stipple_mode_pattern">نمط</string>
+    <string name="glide64mk2_stipple_mode_rotate">تدوير</string>
+    <string name="glide64mk2_clip_zmax_title">تفعيل قص المستوى البعيد</string>
+    <string name="glide64mk2_clip_zmin_title">تفعيل قص Z القريب</string>
+    <string name="glide64mk2_adjust_aspect_title">ضبط نسبة أبعاد الشاشة لوضع الشاشة العريضة</string>
+    <string name="glide64mk2_correct_viewport_title">فرض منفذ عرض موجب</string>
+    <string name="glide64mk2_aspect_title">نسبة الأبعاد</string>
+    <string name="glide64mk2_aspect_force_4_3">فرض 4:3</string>
+    <string name="glide64mk2_aspect_force_16_9">فرض 16:9</string>
+    <string name="glide64mk2_aspect_stretch">تمديد</string>
+    <string name="glide64mk2_aspect_original">أصلي</string>
+    <string name="glide64mk2_zmode_compare_less_title">فرض فحص صارم في اختبار مخزن العمق</string>
+    <string name="glide64mk2_old_style_adither_title">تطبيق تمويه الشفافية بغض النظر عن alpha_dither_mode</string>
+    <string name="glide64mk2_n64_z_scale_title">تحجيم قيمة Z للرؤوس قبل الكتابة إلى مخزن العمق</string>
+    <string name="glide64mk2_pal230_title">تعيين تحجيم خاص لألعاب PAL</string>
+    <string name="glide64mk2_ignore_aux_copy_title">عدم نسخ مخازن الإطارات المساعدة</string>
+    <string name="glide64mk2_useless_is_useless_title">التعامل مع مخزن الإطارات غير المتغير</string>
+    <string name="glide64mk2_fb_read_always_title">قراءة مخزن الإطارات في كل إطار (قد يكون بطيئاً، استخدمه فقط للتأثيرات التي تحتاجه مثل انتقالات Banjo Kazooie و DK64)</string>
+    <string name="glide64mk2_wrpAnisotropic_title">إعداد التصفية متباينة الخواص</string>
+    <string name="glide64mk2_wrpAnisotropic_1x">1x</string>
+    <string name="glide64mk2_wrpAnisotropic_2x">2x</string>
+    <string name="glide64mk2_wrpAnisotropic_4x">4x</string>
+    <string name="glide64mk2_wrpAnisotropic_8x">8x</string>
+    <string name="glide64mk2_wrpAnisotropic_16x">16x</string>
+
+    <string name="navigationMode_title">إمكانية الوصول</string>
+    <string name="navigationMode_summary">وضع التنقل في القائمة: %1$s</string>
+    <string name="navigationMode_entryAuto">اختيار تلقائي حسب إعدادات الجهاز</string>
+    <string name="navigationMode_entryStandard">الوضع الاعتيادي</string>
+    <string name="navigationMode_entryBigScreen">وضع الشاشة الكبيرة (بدون شاشة لمس؛ إدخال بذراع التحكم/لوحة المفاتيح فقط)</string>
+    <string name="inGameMenuSetting_title">إظهار القائمة داخل اللعبة</string>
+    <string name="inGameMenuSetting_entryBackKey">عند الضغط على زر الرجوع</string>
+    <string name="inGameMenuSetting_entrySwipe">عند استخدام إيماءة السحب</string>
+
+    <string name="r4300Emulator_title">المحاكي R4300</string>
+    <string name="r4300Emulator_entryPureInterpreter">مُفسّر خالص</string>
+    <string name="r4300Emulator_entryCachedInterpreter">مُفسّر مع ذاكرة تخزين مؤقت</string>
+    <string name="r4300Emulator_entryDynarec">مُعيد ترجمة ديناميكي (dynarec)</string>
+    <string name="disableExtraMem_title">تعطيل وحدة التوسعة (Expansion Pak)</string>
+    <string name="rsp_title">RSP</string>
+    <string name="rsp_hle">HLE</string>
+    <string name="rsp_cxd4_hle">فيديو CXD4 HLE</string>
+    <string name="rsp_cxd4_lle">فيديو CXD4 LLE</string>
+    <string name="rsp_parallel">Parallel</string>
+
+    <string name="displayZoom_title">التكبير</string>
+    <string name="displayZoomDefault_title">استخدام التكبير الافتراضي</string>
+    <string name="displayZoomDefault_summary">ألغِ التحديد لتعيين قيمة تكبير مخصصة لهذه اللعبة</string>
+
+    <string name="shadersScale_title">معامل تحجيم المظلّل</string>
+    <string name="shadersPasses_title">مراحل المظلّل</string>
+    <string name="shadersPass_title">المرحلة</string>
+    <string name="shadersNone_title">بدون</string>
+    <string name="shadersNone_summary">دون تغيير على إخراج اللعبة</string>
+    <string name="shadersScanlines_title">خطوط المسح</string>
+    <string name="shadersScanlines_summary">خطوط مسح بسيطة ذات تأثير منخفض على الأداء.</string>
+    <string name="shadersTestPattern_title">نمط الاختبار</string>
+    <string name="shadersTestPattern_summary">نمط اختبار لمعاينة تأثير المظلّل، ولن يتم عرض إخراج اللعبة.</string>
+    <string name="shadersBlur9x9_title">تمويه ضبابي</string>
+    <string name="shadersBlur9x9_summary">تأثير التمويه الضبابي، قد يستهلك قدراً كبيراً من الأداء.</string>
+    <string name="shadersN64Dither_title">تمويه N64</string>
+    <string name="shadersN64Dither_summary">تقريب مرشّح N64 VI، تأثير متوسط على الأداء.</string>
+    <string name="shadersFxaa_title">FXAA</string>
+    <string name="shadersFxaa_summary">تنعيم الحواف السريع التقريبي، تأثير متوسط على الأداء.</string>
+    <string name="shadersCrtGeom_title">هندسة CRT</string>
+    <string name="shadersCrtGeom_summary">يحاكي مظهر شاشات CRT، وقد يستهلك قدراً كبيراً من الأداء.</string>
+    <string name="shadersScaleFx_title">ScaleFX</string>
+    <string name="shadersScaleFx_summary">ScaleFX هي خوارزمية استيفاء للحواف متخصصة في فن البكسل.</string>
+
+    <string name="audioVolume_title">مستوى الصوت</string>
+    <string name="audioBufferSize_title">حجم المخزن المؤقت للصوت</string>
+    <string name="audioSamplingType_title">نوع أخذ العينات</string>
+    <string name="audioSamplingType_trivial">بسيط (Trivial)</string>
+    <string name="audioSamplingType_soundtouch">SoundTouch</string>
+    <string name="audioFloatingPoint_title">عينات الفاصلة العائمة</string>
+    <string name="audioFloatingPoint_summary">صوت FP بجودة أعلى. قد لا تكون بعض الأجهزة متوافقة.</string>
+    <string name="localeOverride_entrySystemDefault">اعدادات النظام الافتراضية</string>
+
+    <!-- Seek Bar Preferences (selected value and units will become the summary -->
+    <string name="touchscreenTransparency_title">عتامة الأزرار</string>
+    <string name="touchscreenScale_title">حجم الأزرار</string>
+    <string name="touchscreenAutoHide_title">عدد الثواني قبل إخفاء أزرار شاشة اللمس</string>
+    <string name="libraryScale_title">حجم صور الأغلفة</string>
+    <string name="libraryCountryFilter_title">تصفية الألعاب حسب الدولة</string>
+    <string name="libraryCountryFilterUnknown_title">غير معروف</string>
+    <string name="libraryCountryFilterUsa_title">الولايات المتحدة</string>
+    <string name="libraryCountryFilterJapan_title">اليابان</string>
+    <string name="libraryCountryFilterEurope_title">أوروبا</string>
+    <string name="libraryCountryFilterAustralia_title">أستراليا</string>
+    <string name="libraryCountryFilterKorea_title">كوريا</string>
+    <string name="libraryCountryFilterGermany_title">ألمانيا</string>
+    <string name="libraryCountryFilterFrance_title">فرنسا</string>
+    <string name="libraryCountryFilterItaly_title">إيطاليا</string>
+    <string name="libraryCountryFilterSpain_title">إسبانيا</string>
+    <string name="displayActionBarTransparency_title">عتامة شريط الإجراءات</string>
+
+    <!-- Path Preferences (selected path will become the summary) -->
+    <!-- '~' indicates rel path &amp; use storage dir if path doesn't exist -->
+    <!-- '!' indicates rel path &amp; create parent dirs if path doesn't exist -->
+    <string name="support64dd_title">دعم 64DD</string>
+    <string name="support64dd_summary">يفعّل الدعم لجهاز 64DD</string>
+    <string name="iplRom64ddPath_title">64DD IPL</string>
+    <string name="disk64ddPath_title">قرص 64DD (ndd)</string>
+
+    <!-- Player Map Preferences -->
+    <string name="playerMap_title">تعدد اللاعبين</string>
+    <string name="playerMap_summary">تحديد وحدة (أو وحدات) التحكم لكل لاعب</string>
+    <string name="playerMap_needed">يُرجى تحديد تعيينات وحدات التحكم لتعدد اللاعبين في إعدادات اللعبة</string>
+    <string name="inputShareController_title">مشاركة التحكم</string>
+    <string name="inputShareController_summary">السماح لجهاز إدخال واحد بالتحكم في عدة لاعبين في وقت واحد</string>
+    <string name="inputShareController_entryYes">نعم</string>
+    <string name="inputShareController_entryNo">لا</string>
+    <string name="relativeAnalog_title">عصا تحكم نسبية لشاشة اللمس</string>
+    <string name="relativeAnalog_summary">في كل مرة تُلمس فيها عصا التحكم التناظرية على شاشة اللمس، يُعاد توسيطها في موضع اللمس</string>
+    <string name="playerMap_useDefaultPlayerMap_title">استخدام تعيين اللاعبين الافتراضي</string>
+    <string name="playerMap_useDefaultPlayerMap_summary">ألغِ التحديد لتعيين تخطيط لاعبين مخصص لهذه اللعبة</string>
+
+    <!-- Profile Preferences -->
+    <string name="emulationProfile_title">خيارات المحاكي</string>
+    <string name="touchscreenProfile_title">خيارات شاشة المس</string>
+    <string name="touchscreenProfileDpad_title">ملف تعريف شاشة اللمس (D-pad)</string>
     <string name="controllerProfile1_title">خيارات التحكم 1</string>
-  <string name="controllerProfile2_title">خيارات التحكم 2</string>
-  <string name="controllerProfile3_title">خيارات التحكم 3</string>
-  <string name="controllerProfile4_title">خيارات التحكم 4</string>
-  <!--**************************************************************************-->
-  <!--Dialogs and Other Feedback-->
-  <!--Developers: Use formatting arguments rather than string concatenation:-->
-  <!--http://developer.android.com/guide/topics/resources/string-resource.html-->
-  <!--**************************************************************************-->
-  <!--Confirmation Dialogs-->
-  <string name="confirm_title">التاكيد</string>
-  <string name="confirmResetGame_message">اعدة التشغيل؟ جميع مناطق الحفظ سوف تحذف.</string>
-  <!--Change Log-->
-  <!--Corrupt Installation Warning-->
-    <!--Text Editor Hints (start lower-case)-->
-  <string name="hintFileSave">اسم الملف</string>
-  <!--Asset Extractor-->
-  <string name="assetExtractor_initializing">تهية...</string>
-  <!--Cheats Configuration-->
-  <string name="cheats_defaultName">هاك %1$d</string>
-  <string name="cheats_longPress">(ظفطة مطول لمشاهدة النص كامل)</string>
-  <string name="cheat_disabled">(الغاء التفعيل)</string>
-  <string name="cheatOption_title">النص كامل</string>
-  <string name="cheatNotes_title">ملاحظات</string>
-  <string name="cheatNotes_none">(لا يوجد ملاحظات على هاذا الهاك)</string>
-  <!--Cheat Editor-->
-  <string name="menuItem_cheatEditor">محرر الهاك</string>cheatEditor_empty
+    <string name="controllerProfile2_title">خيارات التحكم 2</string>
+    <string name="controllerProfile3_title">خيارات التحكم 3</string>
+    <string name="controllerProfile4_title">خيارات التحكم 4</string>
+    <string name="default_profile_title">الافتراضي العام</string>
+
+    <!-- Other Preferences -->
+    <string name="gameDataStorageLocation_title">موقع تخزين بيانات الألعاب</string>
+    <string name="gameDataStorageLocation_entryInternal">داخلي</string>
+    <string name="gameDataStorageLocation_entryExternal">خارجي</string>
+    <string name="gameDataStorageExternalPath_title">الموقع الخارجي لبيانات الألعاب</string>
+    <string name="GameAutoSavesMax_title">الحد الأقصى للحفظ التلقائي لكل لعبة</string>
+    <string name="useFlatGameDataPath_title">استخدام بنية مجلد مسطّحة لبيانات الألعاب</string>
+    <string name="useFlatGameDataPath_summary">حفظ جميع خانات الحفظ ولقطات الشاشة وحفظ اللعبة الداخلي في نفس المجلد</string>
+    <string name="japanIplRom64ddPath_title">64DD IPL (J)</string>
+    <string name="useUpnpToMapPort_title">تعيين المنافذ الخارجية تلقائياً</string>
+    <string name="useUpnpToMapPort_summary">استخدام UPnP أو NAT/PMP لتعيين المنافذ الخارجية تلقائياً</string>
+    <string name="roomTcpPort_title">منفذ TCP للغرفة</string>
+    <string name="serverTcpUdpPort_title">منفذ UDP/TCP للخادم</string>
+
+
+
+    <!-- ************************************************************************** -->
+    <!-- Dialogs and Other Feedback -->
+    <!-- Developers: Use formatting arguments rather than string concatenation: -->
+    <!-- http://developer.android.com/guide/topics/resources/string-resource.html -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Confirmation Dialogs -->
+    <string name="confirm_title">التاكيد</string>
+    <string name="confirmResetGame_message">اعدة التشغيل؟ جميع مناطق الحفظ سوف تحذف.</string>
+    <string name="confirmExitGame_message">هل أنت متأكد أنك تريد إيقاف اللعب؟</string>
+    <string name="confirmOverwriteFile_message">هل تريد استبدال %1$s؟</string>
+    <string name="confirmUnmapAll_message">هل تريد إلغاء تعيين جميع المدخلات لـ %1$s؟</string>
+    <string name="confirmDeleteProfile_message">هل تريد حذف الملف الشخصي \"%1$s\"؟</string>
+    <string name="clearTexturePack_message">اختر حزمة خامات لحذفها</string>
+    <string name="confirmClearData_message">هل أنت متأكد أنك تريد مسح حزمة الخامات عالية الدقة المحددة؟</string>
+    <string name="confirmRemoveFromLibrary_message">هل أنت متأكد أنك تريد إزالة هذه اللعبة من المكتبة؟</string>
+
+    <!-- Corrupt Installation Warning -->
+    <string name="invalidInstall_message">لم يتم تثبيت Mupen64 Plus AE بشكل صحيح. يُرجى محاولة إعادة تثبيت التطبيق.</string>
+
+    <!-- Text Editor Hints (start lower-case) -->
+    <string name="hintFileSave">اسم الملف</string>
+
+    <!-- Asset Extractor -->
+    <string name="assetExtractor_initializing">تهية...</string>
+    <string name="assetExtractor_progress">اكتمل %1$.0f%%: %2$s</string>
+    <string name="assetExtractor_finished">انتهى</string>
+    <string name="assetExtractor_failed">حدث خطأ أثناء استخراج بيانات التطبيق.</string>
+    <string name="assetExtractor_error">خطأ</string>
+    <string name="assetExtractor_failed_permissions">لا يمكن لهذا التطبيق المتابعة دون هذه الأذونات</string>
+    <string name="assetExtractor_permissions_title">الأذونات</string>
+    <string name="assetExtractor_permissions_rationale">يحتاج Mupen64Plus AE إلى القدرة على: \nقراءة وحدة التخزين لديك لقراءة ملفات ROM وحالات الحفظ والإعدادات.\nالكتابة إلى وحدة التخزين لديك لحفظ الإعدادات وبيانات الحفظ.</string>
+    <string name="assetExtractor_permissions_rationale_notifications">يحتاج Mupen64Plus AE إلى إظهار الإشعارات لعرض حالة الخدمات الحالية التي تعمل في المقدمة.</string>
+
+
+    <!-- Cheats Configuration -->
+    <string name="cheats_defaultName">هاك %1$d</string>
+    <string name="cheats_longPress">(ظفطة مطول لمشاهدة النص كامل)</string>
+    <string name="cheat_disabled">(الغاء التفعيل)</string>
+    <string name="cheatOption_title">النص كامل</string>
+    <string name="cheatNotes_title">ملاحظات</string>
+    <string name="cheatNotes_none">(لا يوجد ملاحظات على هاذا الهاك)</string>
+
+    <!-- Cheat Editor -->
+    <string name="menuItem_cheatEditor">محرر الهاك</string>
+    <string name="cheatEditor_confirm">هل انت متاكد؟</string>
+    <string name="cheatEditor_edit1">تعديل رمز الغش</string>
+    <string name="cheatEditor_edit2">تعديل متقدم لرمز الغش</string>
+    <string name="cheatEditor_invalid_value">غير متوفر</string>
     <string name="cheatEditor_delete">حذف الهاك</string>
-  <string name="cheatEditor_confirm">هل انت متاكد؟</string>
-    <!--Hi-Res Texture Unpacking-->
-  <string name="pathHiResTexturesTask_title">فك الظغط عن الخامات</string>
-  <!--Scan Roms Dialog-->
-  <!--ROM Scanning-->
-  <string name="scanning_title">جاري البحث...</string>
-  <!--ROM information calculation-->
-  <!--Seek Bar Preference-->
-  <string name="seekBarPreference_summary">%1$d %2$s</string>
-  <!--Path Preference-->
-  <string name="pathPreference_parentFolder">المجلد الاول</string>j
-  <!--Player Mapping-->
-  <string name="playerMap_deviceWithoutName">الجهاز %1$d</string>
-  <string name="playerMapPreference_popupTitle">الاعب %1$d</string>
-  <!--Touchscreen Profile Activity-->
-  <string name="touchscreenProfileActivity_remove">حذف</string>
-  <!--Controller button names-->
-  <string name="controller_groupAB">زر A/B</string>
-  <string name="controller_buttonA">زر A</string>
-  <string name="controller_buttonB">زر B</string>
-  <string name="controller_groupC">زر C</string>
-  <string name="controller_buttonCr">C-pad →</string>
-  <string name="controller_buttonL">زر L</string>
-  <string name="controller_buttonR">زر R</string>
-  <string name="controller_buttonZ">زر Z</string>
-  <string name="controller_buttonS">زر البدء</string>
-  <!--Input Mapping-->
-  <string name="inputMapActivity_btnA">ِِA</string>
-  <string name="inputMapActivity_btnB">B</string>
-  <string name="inputMapActivity_btnC">C</string>
-  <string name="inputMapActivity_btnL">L</string>
-  <string name="inputMapActivity_btnR">R</string>
-  <string name="inputMapActivity_btnZ">Z</string>
-  <string name="inputMapActivity_btnS">S</string>
-  <string name="inputMapActivity_btnCR">C-pad →</string>
-  <string name="inputMapActivity_btnAR">زر →</string>
-  <string name="inputMapActivity_btnAL">زر ←</string>
-  <string name="inputMapActivity_btnAD">زر ↓</string>
-  <string name="inputMapActivity_btnAU">زر ↑</string>
-  <string name="inputMapActivity_reset">اعادة التشغيل</string>
-  <string name="inputMapActivity_pause">ايقاف مؤقت</string>
-  <string name="inputMapActivity_stop">ْايقاف</string>
-  <string name="inputMapActivity_speedDown">انزال السرعة</string>
-  <string name="inputMapActivity_speedUp">زيادة السرعه</string>
-  <string name="inputMapActivity_simulateMenu">أزرار القائمة</string>
-  <string name="inputMapActivity_screenshot">التقاط صورة</string>
-  <!--Controller Diagnostics-->
-  <string name="diagnosticActivity_textKey_text">اظغط على اي زر...</string>
+    <string name="cheatEditor_add">إضافة رمز غش</string>
+    <string name="cheatEditor_add_advanced">إضافة رمز غش متقدم</string>
+    <string name="cheatEditor_hint_cheatTitle">عنوان رمز الغش</string>
+    <string name="cheatEditor_hint_cheatNotes">ملاحظات رمز الغش (اختياري)</string>
+    <string name="cheatEditor_hint_cheatAddress">العنوان</string>
+    <string name="cheatEditor_hint_cheatData">أدخل بيانات رمز الغش</string>
+    <string name="cheatEditor_hint_optionData">أدخل بيانات الخيار</string>
+    <string name="cheatEditor_hint_value">القيمة</string>
+    <string name="cheatEditor_hint_value_description">الوصف</string>
+    <string name="cheatEditor_add_option">إضافة خيار</string>
+    <string name="cheatEditor_add_cheats">إضافة رمز غش</string>
+    <string name="cheatEditor_remove_option">إزالة الخيار</string>
+
+    <!-- Hi-Res Texture Unpacking -->
+    <string name="pathHiResTexturesTask_select_zip">حدد ملف ZIP أو 7Zip أو HTS أو HTC الذي يحتوي على حزمة الخامات عالية الدقة</string>
+    <string name="pathHiResTexturesTask_start_file_picker">تحديد ملف</string>
+    <string name="pathHiResTexturesTask_title">فك الظغط عن الخامات</string>
+    <string name="pathHiResTexturesTask_errorMessage">حدثت مشكلة أثناء فك حزم الخامات!</string>
+    <string name="pathHiResTexturesTask_errorMessageInvalidHTC">خطأ: يجب أن يطابق ملف HTC هذه الصيغة [GAME_HEADER]__HIRESTEXTURES.htc</string>
+
+    <!-- Scan Roms Dialog -->
+    <string name="scanRomsDialog_selectRom">حدد ملف ROM أو مجلداً كاملاً للفحص (الملفات المدعومة: zip/7zip/n64/z64)</string>
+    <string name="scanRomsDialog_select_folder">تحديد مجلد</string>
+    <string name="scanRomsDialog_select_file">تحديد ملف</string>
+    <string name="scanRomsDialog_no_saf">لم يتم اكتشاف منتقي ملفات النظام، يُرجى وضع ملفات ROM في المجلد التالي: </string>
+    <string name="scanRomsDialog_searchZips">البحث في ملفات zip</string>
+    <string name="scanRomsDialog_downloadArt">تنزيل صور الأغلفة</string>
+    <string name="scanRomsDialog_clearGallery">مسح المعرض قبل الإضافة</string>
+    <string name="scanRomsDialog_scanSubdirectories">فحص المجلدات الفرعية</string>
+    <string name="scanRomsDialog_enter_path">إدخال المسار</string>
+    <string name="scanRomsDialog_enter_path_title">أدخل مسار المجلد</string>
+    <string name="scanRomsDialog_enter_path_hint">/storage/emulated/0/ROMs</string>
+    <string name="scanRomsDialog_path_not_found">لم يتم العثور على المجلد: %s</string>
+    <string name="scanRomsDialog_storage_permission_title">إذن التخزين مطلوب</string>
+    <string name="scanRomsDialog_storage_permission_message">لتصفح الملفات خارج بيئة التطبيق المعزولة، امنح إذن \'الوصول إلى جميع الملفات\'.</string>
+
+    <!-- Import/Export Activity -->
+    <string name="importExportActivity_title">استيراد/تصدير البيانات</string>
+    <string name="importExportActivity_exportDialogTitle">جارٍ تصدير البيانات</string>
+    <string name="importExportActivity_exportGameData">تصدير بيانات الألعاب</string>
+    <string name="importExportActivity_exportCheatsAndProfiles">تصدير رموز الغش والملفات الشخصية</string>
+    <string name="importExportActivity_exportDumpedTextures">تصدير الخامات المستخرجة</string>
+    <string name="importExportActivity_importDialogTitle">جارٍ استيراد البيانات</string>
+    <string name="importExportActivity_importGameData">استيراد بيانات الألعاب</string>
+    <string name="importExportActivity_importCheatsAndProfiles">استيراد رموز الغش والملفات الشخصية</string>
+    <string name="importExportActivity_importTouchscreenGraphics">استيراد رسوميات شاشة اللمس</string>
+    <string name="importExportActivity_invalidCustomSkinFile">ملف مظهر رسوميات شاشة اللمس غير صالح</string>
+    <string name="importExportActivity_invalidGameDataFolder">مجلد GameData غير صالح؛ يجب أن يكون مجلد GameData الذي تم تصديره.</string>
+    <string name="importExportActivity_invalidProfilesFolder">مجلد Profiles غير صالح؛ يجب أن يكون مجلد Profiles الذي تم تصديره.</string>
+
+    <!-- ROM preparation -->
+    <string name="extractRomTask_title">جارٍ تحضير بيانات اللعبة…</string>
+
+    <!-- Netplay -->
+    <string name="startNetplay_title">بدء</string>
+    <string name="netplay_enterIp">إدخال عنوان IP</string>
+    <string name="netplayServers_title">خوادم اللعب الشبكي</string>
+    <string name="netplayServerInfo_title">معلومات الخادم</string>
+    <string name="netplayPlayers_title">اللاعبون</string>
+    <string name="netplayWaitingOnServer_title">في انتظار المضيف لبدء اللعبة…</string>
+    <string name="netplay_toastDesyncDetected">فُقدت المزامنة بين اللاعبين! يُرجى الخروج من اللعبة إذا لاحظت مشاكل.</string>
+    <string name="netplay_romMd5Mismatch">لعبة الخادم غير مطابقة!</string>
+    <string name="netplay_serverVersionMismatch">إصدار اللعب الشبكي في الخادم لا يطابق العميل!</string>
+    <string name="netplay_hostAddress">العنوان</string>
+    <string name="netplay_hostPort1">المنفذ 1</string>
+    <string name="netplay_hostPort2">المنفذ 2</string>
+    <string name="netplay_connect">اتصال</string>
+    <string name="netplay_getCode">الحصول على الرمز</string>
+    <string name="netplay_enterCode">إدخال الرمز</string>
+    <string name="netplay_code">الرمز</string>
+    <string name="netplay_codeNotFound">لم يتم العثور على الرمز!</string>
+    <string name="netplay_codeRetrieveFailure">تعذر الحصول على الرمز!</string>
+    <string name="netplay_advanced">متقدم</string>
+
+    <!-- ROM Scanning -->
+    <string name="scanning_title">جاري البحث...</string>
+
+    <!-- Deleting Files -->
+    <string name="pathDeletingFilesTask_title">جارٍ حذف الملفات…</string>
+
+    <!-- Netplay Running-->
+    <string name="netplay_running_title">اللعب الشبكي قيد التشغيل</string>
+
+    <!-- ROM information calculation -->
+    <string name="cacheRomInfo_searching">جارٍ البحث…</string>
+    <string name="cacheRomInfo_searchingZip">جارٍ البحث في ملف zip…</string>
+    <string name="cacheRomInfo_computingMD5">جارٍ حساب MD5…</string>
+    <string name="cacheRomInfo_searchingDB">جارٍ البحث في قاعدة بيانات ROM…</string>
+    <string name="cacheRomInfo_downloadingArt">جارٍ تنزيل صور الأغلفة…</string>
+    <string name="cacheRomInfo_refreshingUI">جارٍ تحديث الواجهة…</string>
+    <string name="cacheRomInfo_extractingZip">جارٍ استخراج عنصر zip…</string>
+
+    <!-- Seek Bar Preference -->
+    <string name="seekBarPreference_summary">%1$d %2$s</string>
+
+    <!-- Path Preference -->
+    <string name="pathPreference_parentFolder">المجلد الاول</string>
+
+    <!-- Player Mapping -->
+    <string name="playerMap_deviceWithName">الجهاز %1$d (%2$s)</string>
+    <string name="playerMap_deviceWithoutName">الجهاز %1$d</string>
+    <string name="playerMap_deviceNotConnected">غير متصل</string>
+    <string name="playerMapPreference_popupTitle">الاعب %1$d</string>
+    <string name="playerMapPreference_popupMessage">اللاعب %1$d، اضغط على زر أو حرّك عصا التحكم في وحدة التحكم الخاصة بك…\n\nالأجهزة الحالية:\n%2$s</string>
+    <string name="playerMapPreference_popupUnmap">إلغاء التعيين</string>
+    <string name="playerMapPreference_button">اللاعب %1$d\n%2$s</string>
+
+    <!-- Touchscreen Profile Activity -->
+    <string name="touchscreenProfileActivity_menuTitle">اختر خياراً</string>
+    <string name="touchscreenProfileActivity_buttons">الأزرار</string>
+    <string name="touchscreenProfileActivity_remove">حذف</string>
+    <string name="touchscreenProfileActivity_horizontalSlider">أفقي: %1$d %%</string>
+    <string name="touchscreenProfileActivity_verticalSlider">عمودي: %1$d %%</string>
+    <string name="touchscreenProfileActivity_ScaleSlider">التحجيم: %1$d %%</string>
+    <string name="touchscreenProfileActivity_autoHoldable">قابل للضغط التلقائي المستمر</string>
+
+    <!-- Sensor configuration -->
+    <string name="sensorConfig_hideJoystick">إخفاء عند تنشيط المستشعر</string>
+    <string name="sensorConfig_activateOnStart">تفعيل عند بدء اللعبة</string>
+    <string name="sensorConfig_joystickXEmulation">محاكاة المحور X لعصا التحكم</string>
+    <string name="sensorConfig_joystickYEmulation">محاكاة المحور Y لعصا التحكم</string>
+    <string name="sensorConfig_sensorX">استخدام المحور X لمقياس التسارع</string>
+    <string name="sensorConfig_sensorY">استخدام المحور Y لمقياس التسارع</string>
+    <string name="sensorConfig_angle">زاوية السكون (°)</string>
+    <string name="sensorConfig_invertAxis">عكس المحور</string>
+    <string name="sensorConfig_axisCustom">مخصص</string>
+    <string name="sensorConfig_axisDisabled">معطّل</string>
+
+    <!-- Buttons configuration -->
+    <string name="buttonsConfig_buttonsAB">أزرار A/B</string>
+    <string name="buttonsConfig_buttonsC">أزرار C</string>
+    <string name="buttonsConfig_separate">استخدام أزرار منفصلة</string>
+
+    <!-- Controller button names -->
+    <string name="controller_analog">العصا التناظرية</string>
+    <string name="controller_dpad">لوحة الاتجاهات (D-pad)</string>
+    <string name="controller_groupAB">زر A/B</string>
+    <string name="controller_buttonA">زر A</string>
+    <string name="controller_buttonB">زر B</string>
+    <string name="controller_groupC">زر C</string>
+    <string name="controller_buttonCr">C-pad →</string>
+    <string name="controller_buttonCl">لوحة C ←</string>
+    <string name="controller_buttonCd">لوحة C ↓</string>
+    <string name="controller_buttonCu">لوحة C ↑</string>
+    <string name="controller_buttonL">زر L</string>
+    <string name="controller_buttonR">زر R</string>
+    <string name="controller_buttonZ">زر Z</string>
+    <string name="controller_buttonS">زر البدء</string>
+    <string name="controller_buttonSensor">زر تبديل المستشعر</string>
+
+    <!-- Input Mapping -->
+    <string name="inputMapActivity_popupMessage">اضغط على زر أو مفتاح أو عصا تحكم للتعيين…\n\nالتعيينات الحالية:\n%1$s</string>
+    <string name="inputMapActivity_popupUnmap">إلغاء التعيين</string>
+    <string name="inputMapActivity_btnA">ِِA</string>
+    <string name="inputMapActivity_btnB">B</string>
+    <string name="inputMapActivity_btnC">C</string>
+    <string name="inputMapActivity_btnL">L</string>
+    <string name="inputMapActivity_btnR">R</string>
+    <string name="inputMapActivity_btnZ">Z</string>
+    <string name="inputMapActivity_btnS">S</string>
+    <string name="inputMapActivity_btnCR">C-pad →</string>
+    <string name="inputMapActivity_btnCL">لوحة C ←</string>
+    <string name="inputMapActivity_btnCD">لوحة C ↓</string>
+    <string name="inputMapActivity_btnCU">لوحة C ↑</string>
+    <string name="inputMapActivity_btnDR">D-pad →</string>
+    <string name="inputMapActivity_btnDL">D-pad ←</string>
+    <string name="inputMapActivity_btnDD">D-pad ↓</string>
+    <string name="inputMapActivity_btnDU">D-pad ↑</string>
+    <string name="inputMapActivity_btnAR">زر →</string>
+    <string name="inputMapActivity_btnAL">زر ←</string>
+    <string name="inputMapActivity_btnAD">زر ↓</string>
+    <string name="inputMapActivity_btnAU">زر ↑</string>
+    <string name="inputMapActivity_incrementSlot">الخانة التالية</string>
+    <string name="inputMapActivity_decrementSlot">الخانة السابقة</string>
+    <string name="inputMapActivity_reset">اعادة التشغيل</string>
+    <string name="inputMapActivity_pause">ايقاف مؤقت</string>
+    <string name="inputMapActivity_stop">ْايقاف</string>
+    <string name="inputMapActivity_frameAdvance">تقديم إطار</string>
+    <string name="inputMapActivity_fastForward">تقديم سريع</string>
+    <string name="inputMapActivity_speedDown">انزال السرعة</string>
+    <string name="inputMapActivity_speedUp">زيادة السرعه</string>
+    <string name="inputMapActivity_gameshark">Gameshark</string>
+    <string name="inputMapActivity_simulateBack">زر الرجوع</string>
+    <string name="inputMapActivity_simulateMenu">أزرار القائمة</string>
+    <string name="inputMapActivity_screenshot">التقاط صورة</string>
+    <string name="inputMapActivity_toggle_sensor">تبديل المستشعر</string>
+
+    <!-- Controller Diagnostics -->
+    <string name="diagnosticActivity_textKey_text">اظغط على اي زر...</string>
+    <string name="diagnosticActivity_textMotion_text">المس الشاشة أو حرّك عصا التحكم…</string>
+
+    <!-- Misc -->
+    <string name="coreFragment_sdcard_write_error">تعذر كتابة الإعدادات على بطاقة SD</string>
+    <string name="actionOpenMenu">فتح القائمة الرئيسية</string>
+    <string name="actionSearchRoms">البحث عن ملفات ROM</string>
+
+
 </resources>

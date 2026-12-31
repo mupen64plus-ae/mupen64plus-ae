@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?><!--
     ***********************************************************************************
     RECOMMENDED PRACTICES FOR DESIGNERS & DEVELOPERS:
-
+    
     All strings visible to the user should be defined in this resource file.  Avoid
     explicitly defining locale-dependent string values in the java code.
-
+    
     Please follow the official Android guidelines for writing style:
         http://developer.android.com/design/style/writing.html
         http://developer.android.com/design/patterns/settings.html#writing
-
+    
     Please follow the official Android guidelines for localization:
         http://developer.android.com/guide/topics/resources/localization.html
     Note that localization is easiest when the number of strings is minimized and the
@@ -64,6 +64,7 @@
 
     <!-- Input Mapping Activity -->
     <string name="menuItem_deadzone">Zonenn-varv</string>
+    <string name="menuItem_auto">Emgefre</string>
     <string name="menuItem_sensitivity">Kizidigezh</string>
     <string name="menuItem_sensitivity_x">Ahel-X Kizidigezh</string>
     <string name="menuItem_sensitivity_y">Ahel-Y Kizidigezh</string>
@@ -76,6 +77,7 @@
     <string name="menuItem_settings">Arventennoù</string>
     <string name="menuItem_globalSettings">Arvenntennoù hollek</string>
     <string name="menuItem_sensorConfiguration">Kefluniadur ar c\'haptor</string>
+    <string name="menuItem_buttonsConfiguration">Kefluniadur ar boutonioù</string>
     <string name="menuItem_profiles">Profiloù</string>
     <string name="menuItem_emulationProfiles">Emuladur</string>
     <string name="menuItem_touchscreenProfiles">Touchskramm</string>
@@ -94,6 +96,8 @@
     <string name="menuItem_Tools">Ostilhoù</string>
     <string name="menuItem_Extract">Ouzhpennañ ar pak gwiadezh</string>
     <string name="menuItem_Clear">Skarzhañ ar pakoù gwiadezh</string>
+    <string name="menuItem_ClearShaderCache">Skarzhañ krubuilh ar shaderioù</string>
+    <string name="menuItem_ConfirmationClearShaderCache">Ha sur oc\'h ho peus c\'hoant da skarzhañ krubuilh ar shaderioù?</string>
     <string name="menuItem_localeOverride">Yezh</string>
 
     <!-- ManageProfilesActivity -->
@@ -108,7 +112,7 @@
     <string name="profile_manage_profiles">Merañ ar profiloù</string>
 
     <!-- Popup Dialogs -->
-    <string name="popup_faq">Mupen64Plus a zo diorroet ha derc\'helaet gant tud a-youl vat.<small>\n\nEvit stabilaat ar c\'hlitchoù grafikel, klaskit cheñch al <i>lugant video</i>.\n\nEvit stabilaat al lag, klaskit cheñch ar <i>video frameskip</i> arventennoù pe al <i>lugant video</i>.\n\nEvit ar ROMoù dic\'hoarius, klask dizipañ ar ROM da gentañ pe ur stumm disheñvel eus ar ROM.\n\nEvit an touchskramm kontroll kudennoù, klaskit cheñch ar <i>skeul bouton</i> pe <i>bouton fichañ</i>.\n\nEvit kudennoù all, pe ma \'z oc\'h stanket c\'hoazh, klikit c\'hoazh ar <i>FAG</i> bouton dindan. Evit ar beugoù nan-c\'hoari-spis, klikit an <i>Daneveller beugoù</i> bouton dindan. Respont a reomp d\'ar postoù brasañ e-barzh 24 eurvezh. Onest.\n\n</small>Trugarez vras da sikour ac\'hanomp da wellaat an arload!</string>
+    <string name="popup_faq">Mupen64Plus AE a vez diorroet ha dalc\'het e ratre gant tud a-youl vat.<small>\n\nEvit reizhañ ar kudennoù grafikel, klaskit cheñch al <i>lugant video</i>.\n\nEvit reizhañ al lag, klaskit cheñch an arventenn <i>lamm skeudennoù video</i> pe al <i>lugant video</i>.\n\nEvit ar ROMoù dic\'hoarius, klaskit dizipañ ar ROM da gentañ pe klaskit ur stumm disheñvel eus ar ROM.\n\nEvit kudennoù kontrolloù an touchskramm, klaskit cheñch <i>skeul ar boutonioù</i> pe <i>aozadur ar boutonioù</i>.\n\nEvit kudennoù all, pe ma \'z oc\'h stanket c\'hoazh, klikit war ar bouton <i>FAG</i> dindan. Evit ar beugoù n\'int ket stag ouzh ur c\'hoari resis, klikit war ar bouton <i>Danevelliñ ur beug</i> dindan. Respont a reomp d\'ar braz eus ar kemennadennoù dindan 24 eurvezh. Gwir eo.\n\n</small>Trugarez da sikour ac\'hanomp da wellaat an arload!</string>
     <string name="popup_version">Stumm: %1$s\nStumm kod: %2$d</string>
 
     <!-- Lists -->
@@ -128,9 +132,10 @@
     <!-- ************************************************************************** -->
 
 
-    <!-- Something happening (typically use '-ing' and '…') -->
+    <!-- Something happening (typically use '-ing' and '&#8230;') -->
     <string name="toast_loadingSlot">Kargañ ar faout %1$d…</string>
     <string name="toast_savingSlot">Enrollañ ar faout %1$d…</string>
+    <string name="toast_movingSlot">O tilec\'hiañ d\'ar faout %1$d…</string>
     <string name="toast_loadingFile">Kargañ %1$s…</string>
     <string name="toast_savingFile">Oc\'h enrollañ %1$s…</string>
     <string name="toast_overwritingFile">O dreistskrivañ %1$s…</string>
@@ -141,10 +146,13 @@
     <string name="toast_running">O vont en-dro…</string>
     <string name="toast_shutting_down">Enrollañ krubuilh gwiadezh…</string>
     <string name="toast_not_done_shutting_down">Gortozit mar plij, enrollit krubuilh ar wiadezh</string>
+    <string name="dialog_shutting_down_title">O lazhañ…</string>
+    <string name="dialog_shutting_down_message">Gortozit mar plij keit ha ma echu ar c\'hoari kent da lazhañ.</string>
+    <string name="dialog_force_exit">Rediañ da guitaat</string>
 
     <!-- Something happened (use '.') -->
     <string name="toast_nativeMainFailure07">Dibosupl digeriñ ar restr ROM evit al lenn.</string>
-    <string name="toast_sdInaccessible">Roadennoù arloañ a vank, klaskadenn freskadur.</string>
+    <string name="toast_sdInaccessible">Roadennoù an arload a vank, o klask adkargañ.</string>
 
     <!-- ************************************************************************** -->
     <!-- Preference Menu Strings -->
@@ -155,9 +163,13 @@
 
     <!-- Actions (simply launch an action, aren't related to persistent data) -->
     <string name="actionResume_title">Paouez</string>
-    <string name="actionResume_summary">Dic\'hortoz ma vez implijet truchadurioù</string>
+    <string name="actionResume_summary">Loc\'hañ adalek an enrolladenn emgefre diwezhañ</string>
     <string name="actionStart_title">Stagañ ganti</string>
     <string name="actionStart_summary">Adderaouekaat ar c\'hoari</string>
+    <string name="actionConnectNetplay_title">Kennaskañ ouzh Netplay</string>
+    <string name="actionConnectNetplay_summary">Kennaskañ ouzh ur servijer Netplay gant ar c\'hoari-mañ.</string>
+    <string name="actionStartNetplay_title">Servijer Netplay</string>
+    <string name="actionStartNetplay_summary">Loc\'hañ ur servijer Netplay gant ar c\'hoari-mañ.</string>
     <string name="actionRemove_title">Dilemel</string>
     <string name="actionRemove_summary">Dilemel diwar al levraoueg</string>
     <string name="actionCreateShortcut_title">Krouiñ ar verradenn</string>
@@ -175,12 +187,35 @@
     <string name="actionCheatEditor_title">Merañ kodoù an truchadurioù</string>
     <string name="actionCheatEditor_summary">Ouzhpennañ, kemmañ, ha dilemel an truchadurioù personelaet</string>
     <string name="actionShare_title">Rannañ</string>
+    <string name="actionSetGameCoverArt_title">Cheñch ar skeudenn golo</string>
+    <string name="actionSetGameCoverArt_summary">Cheñch ar skeudenn golo evit ur skeudenn personelaet</string>
+    <string name="actionClearGameCoverArt_title">Skarzhañ ar skeudenn golo</string>
+    <string name="actionClearGameCoverArt_summary">Skarzhañ ar skeudenn golo personelaet bet lakaet a-raok</string>
+    <string name="actionClearGameCoverArt_toast">Skarzhet eo bet ar skeudenn golo</string>
+    <string name="actionDeleteGameData_title">Dilemel ar roadennoù</string>
+    <string name="actionDeleteGameData_summary">Dilemel roadennoù ar c\'hoari-mañ diouzh ar c\'hadaviñ diabarzh. Miret e vo ar roadennoù er c\'hadaviñ diavaez.</string>
+    <string name="actionDeleteGameData_confirmation">Ha sur oc\'h ho peus c\'hoant da zilemel holl roadennoù ar c\'hoari-mañ diouzh ar c\'hadaviñ diabarzh?</string>
+
     <!-- Preference Screens -->
     <string name="screenCheats_title">Truchadurioù</string>
     <string name="screenCheats_summaryEnabled">Enaouet</string>
     <string name="screenCheats_summaryDisabled">Lazhet</string>
     <string name="screenAdvanced_title">Araokaet</string>
+    <string name="screenAdvanced_CountPerOpDefault_title">Ober gant an niver dre oberiadenn dre ziouer</string>
+    <string name="screenAdvanced_CountPerOpDefault_summary">Kemmañ an dra-se a cheñch ritm ar c\'hoari; talvoudegezhioù izeloc\'h a c\'hall overclockañ ar c\'hoari met degas distabilded.</string>
     <string name="screenAdvanced_CountPerOp_title">Kont dre oberiadenn</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_title">Ober gant ar feur overclockañ dre ziouer</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_summary">Kemmañ an dra-se a overclock ar c\'hewerier R4300 dre ur feur a 2 bep tro ma vez kresket an dalvoudegezh; 0 a dalv hep overclock.</string>
+    <string name="screenAdvanced_CountPerOpDen_title">Feur overclockañ</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_title">Ober gant feur freskaat VI dre ziouer</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_summary">Kemmañ an dra-se a cheñch ritm ar c\'hoari ha gallout a ra kaout efed war horolajoù zo er c\'hoari; ret eo adloc\'hañ ar c\'hoari evit ma vefe efedus.</string>
+    <string name="screenAdvanced_ViRefreshRate_title">Feur freskaat VI</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_title">Rediañ steudadur PI DMA</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_summary">Rekis evit ROM hacks zo; lezel gweredekaet evit ober gant arventenn dre ziouer ar c\'hoari.</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_title">Lezel nemedennoù TLB a-gostez</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_summary">Rekis evit ROM hacks zo pe c\'hoarioù Zelda. Lezel diweredekaet a-hend-all.</string>
+    <string name="screenAdvanced_RandomizeInterrupts_title">Dargouezhekaat an harzadennoù</string>
+    <string name="screenAdvanced_RandomizeInterrupts_summary">Dargouezhekaat a ra an harzadennoù evit ma\'z afe en-dro mat ar c\'hoarioù gant elfennoù dargouezhek.</string>
 
     <!-- Preference Categories -->
     <string name="categoryCheats_title">Dibarzhioù an truchadurioù (hirbouezit evit an notennoù)</string>
@@ -189,13 +224,46 @@
     <string name="categoryGlide64_title">Glide64 arventennoù</string>
     <string name="categoryGlide64Advanced_title">Glide64 arventennoù araokaet</string>
     <string name="categoryAngrylion_title">Arventennoù Angrylion RDP Plus</string>
+    <string name="categoryParallel_title">Arventennoù Parallel RDP</string>
     <string name="categoryLibrary_title">Levraoueg</string>
     <string name="categoryDisplay_title">Diskouez</string>
+    <string name="categoryShaders_title">Shaderioù</string>
     <string name="categoryAudio_title">Aodio</string>
     <string name="categoryTouchscreen_title">Touchskramm</string>
     <string name="categoryInput_title">Enmont</string>
 
     <string name="categoryData_title">Roadenn</string>
+    <string name="categoryNetplay_title">Netplay</string>
+    <string name="categoryRetroAchievements_title">RetroAchievements</string>
+
+    <!-- RetroAchievements preferences -->
+    <string name="retroAchievementsEnabled_title">Gweredekaat RetroAchievements</string>
+    <string name="retroAchievementsEnabled_summary">Dibrennañ berzhioù en ur c\'hoari d\'ar c\'hoarioù N64</string>
+    <string name="retroAchievementsStatus_title">Stad</string>
+    <string name="retroAchievementsStatus_loggedIn">Kennasket evel %1$s</string>
+    <string name="retroAchievementsStatus_notLoggedIn">N\'eo ket kennasket</string>
+    <string name="retroAchievementsUsername_title">Anv arveriad</string>
+    <string name="retroAchievementsPassword_title">Ger-tremen</string>
+    <string name="retroAchievementsPassword_set">Ger-tremen enrollet (stokit war Kennaskañ evit dilesañ)</string>
+    <string name="retroAchievementsPassword_notset">N\'eo ket termenet</string>
+    <string name="retroAchievementsLogin_title">Kennaskañ</string>
+    <string name="retroAchievementsLogin_summary">Kennaskañ ouzh retroachievements.org</string>
+    <string name="retroAchievementsLogin_missingFields">Enankit an anv arveriad hag ar ger-tremen da gentañ</string>
+    <string name="retroAchievementsLogin_loggingIn">O kennaskañ…</string>
+    <string name="retroAchievementsLogin_success">Kennasket evel %1$s</string>
+    <string name="retroAchievementsLogin_failed">C\'hwitet ar c\'hennaskañ</string>
+    <string name="retroAchievementsLogin_error">Fazi kennaskañ: %1$s</string>
+    <string name="retroAchievementsLogout_title">Digennaskañ</string>
+    <string name="retroAchievementsLogout_done">Digennasket</string>
+    <string name="retroAchievementsRichPresence_title">Bezañs pinvidik</string>
+    <string name="retroAchievementsRichPresence_summary">Kas obererezh ar c\'hoari red da RetroAchievements (d.s. e peseurt live emaoc\'h)</string>
+    <string name="retroAchievementsUnofficialEnabled_title">Testiñ ar berzhioù diofisiel</string>
+    <string name="retroAchievementsUnofficialEnabled_summary">Kargañ ha heuliañ ar berzhioù diofisiel (evit an diorroerien hag an testerien)</string>
+    <string name="menuItem_achievements">Berzhioù</string>
+    <string name="ra_achievements_title">%1$s — %2$d/%3$d</string>
+    <string name="ra_achievements_not_loaded">Berzh ebet karget evit ar c\'hoari-mañ</string>
+    <string name="ra_achievement_entry_unlocked">✔ %1$s  (%2$d pt)</string>
+    <string name="ra_achievement_entry_locked">○ %1$s  (%2$d pt)</string>
 
     <!-- Checkbox Preferences -->
     <string name="playShowCheats_title">Enaouiñ an truchadurioù</string>
@@ -213,6 +281,8 @@
     <string name="inputMenuMappable_summary">Reiñ a ra an tu da vapiñ an douchenn lañser d\'ar c\'hontroloù, an dra-se a redio implij ar jestr rinklañ e lañser ar c\'hoari</string>
     <string name="inputUseRaphnetAdapter_title">Implijit ur moned USB kriz gant un azasaer Raphnet</string>
     <string name="inputUseRaphnetAdapter_summary">Ma vez kavet un azasaer Raphnet, bez e vo graet gantañ e-plas kontrollerioù all e mod moned USB kriz.</string>
+    <string name="inputHoldControllerMenuKey_title">Derc\'hel boutonioù ar c\'hoñtroller evit an arc\'hwelioù</string>
+    <string name="inputHoldControllerMenuKey_summary">Dalc\'hit boutonioù ar c\'hoñtroller e-pad 3 eilenn evit ma vefe efedus arc\'hwelioù zo, evel bouton al lañser.</string>
     <string name="displayImmersiveMode_title">Mod soubiñ</string>
     <string name="displayImmersiveMode_summary">Kuzhat penn-da-benn ar barrennoù merdeiñ ha statudoù</string>
     <string name="defaultsAutoPlayerMapping_title">Em-vapadur ar c\'hoarierien</string>
@@ -245,6 +315,8 @@
     <string name="audioSwapChannels_summary">Eskemm plas d\'ar chadennoù aodio kleiz ha dehou</string>
     <string name="audioTimeStretch_title">Aodio amzeret</string>
     <string name="audioTimeStretch_summary">Enaouiñ an aodio amzerel evit bihanaat ar strakadennoù, met e sanker ul linkad aodio</string>
+    <string name="audioLowPerformanceMode_title">Mod performañs izel</string>
+    <string name="audioLowPerformanceMode_summary">Performañs welloc\'h diwar-goust an dale aodio.</string>
     <string name="showRecentlyPlayed_title">C\'hoariet nevez \'zo</string>
     <string name="showRecentlyPlayed_summary">Diskouez ar c\'hoarioù c\'hoariet outo ar sizhun dremenet</string>
     <string name="showFullNames_title">Anvioù klok</string>
@@ -254,6 +326,9 @@
     <string name="galleryRecentlyPlayed">C\'hoariet nevez \'zo</string>
     <string name="galleryLibrary">Levraoueg</string>
 
+    <!-- List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue") -->
+    <string name="preferenceAdd_title">Ouzhpennañ</string>
+    <string name="preferenceRemove_title">Dilemel</string>
     <string name="gallerySortingMethod_title">Rummañ</string>
     <string name="gallerySortingMethod_entryRomName">Anv ROM</string>
     <string name="gallerySortingMethod_entryFileName">Restr anv</string>
@@ -268,6 +343,16 @@
     <string name="touchscreenStyle_entryOutline">Ezlinennoù</string>
     <string name="touchscreenStyle_entryShaded">Skeuded</string>
     <string name="touchscreenStyle_entryJoshaGibs"> Stil JoshaGibs</string>
+    <string name="touchscreenStyle_entryFlat">Plat</string>
+    <string name="touchscreenStyle_entryHiRes">HiRes</string>
+    <string name="touchscreenStyle_entryNewd">NewD</string>
+    <string name="touchscreenStyle_entry3DSXL">Stil 3DS XL</string>
+    <string name="touchscreenStyle_entryGameCube">Stil Gamecube</string>
+    <string name="touchscreenStyle_entrySwitch">Stil Switch</string>
+    <string name="touchscreenStyle_entryWiiU">Stil WiiU</string>
+    <string name="touchscreenStyle_entryColored">Livet</string>
+    <string name="touchscreenStyle_entryBlack">Du</string>
+    <string name="touchscreenStyle_entryWhite">Gwenn</string>
     <string name="touchscreenStyle_entryCustom">Personelaet</string>
 
     <string name="displayOrientation_title">Tuadur skramm</string>
@@ -295,6 +380,7 @@
     <string name="displayScaling_title">Skaliadur skramm</string>
     <string name="displayScaling_entryOriginal">Orin\n<small>Leuniañ ar skramm, distreserez ebet (ouzhpennañ a raio barennoù du)</small></string>
     <string name="displayScaling_entryStretch">Astennet\n<small>Leuniañ ar skramm, barrenn du ebet (ouzhpennañ a ra distreserez)</small></string>
+    <string name="displayScaling_entryStretch169">Astenn 16:9\n<small>Cheñch a ra kenfeur ar skeudenn da 16:9 (ouzhpennañ a ra dizoareadur)</small></string>
     <string name="displayFps_title">Feurstern</string>
     <string name="displayFps_entryOff">Off</string>
     <string name="displayFps_entryTopLeft">Laez kleiz</string>
@@ -305,11 +391,18 @@
     <string name="displayFps_entryBottomRight">Traoñ dehou</string>
     <string name="fix_GLideN64_title">Keidañ ar skramm gin</string>
     <string name="fix_GLideN64_summary">Renkañ a ra kudennoù gant trevnadoù \'zo a ziskouez ur skramm gin gant GLideN64</string>
+    <string name="gliden64_hybrid_filter_title">Sil hiron GLideN64</string>
+    <string name="gliden64_hybrid_filter_summary">Gweredekaat a ra sil gwiadezh skaliadur niver anterin hiron GLideN64. Gallout a ra digreskiñ ar performañs.</string>
+    <string name="gliden64_threaded_video_title">Video liesneud GLideN64</string>
+    <string name="gliden64_threaded_video_summary">Gweredekaat ar c\'heflusker video OpenGL liesneud</string>
+    <string name="gliden64_async_shader_compilation_title">Kempunadur shader amsinkr GLideN64</string>
+    <string name="gliden64_async_shader_compilation_summary">Kempunañ ar programmoù shader nevez en un doare amsinkr evit digreskiñ ar sac\'hadennoù pa vez skoret gant sturier ar GPU</string>
     <string name="videoPlugin_title">Lugant video</string>
     <string name="videoPlugin_entryNone">Hini ebet (video lazhet)</string>
     <string name="videoPlugin_entryGln64">gln64\n<small>(azasadur GLN64 v0.4.1)</small></string>
     <string name="videoPlugin_entryRice">rice\n<small>(azasadur Video Rice v6.1.0(b))</small></string>
-    <string name="videoPlugin_entryAngrylion">angrylion-rdp-plus\n<small>(angrylion-rdp-plus meziant rentiñ)</small></string>
+    <string name="videoPlugin_entryAngrylion">angrylion-rdp-plus\n<small>(keflusker rentiñ meziantel angrylion-rdp-plus)</small></string>
+    <string name="videoPlugin_entryParallel">Parallel\n<small>(keflusker rentiñ Vulkan Parallel)</small></string>
     <string name="videoPlugin_entryGlide64">glide64\n<small>(azasadur Glide64 Fin (10vet bloavezh))</small></string>
     <string name="videoPlugin_entryGliden64">gliden64\n<small>(GLideN64 beta)</small></string>
     <string name="videoHardwareType_title">Izelaat ar sked</string>
@@ -357,18 +450,38 @@
 
     <string name="gliden64_category_texture_title">Gwiadezh</string>
     <string name="gliden64_fxaa_title">FXAA</string>
+    <string name="gliden64_fxaa_summary">Enep-kranellañ buan damdost FXAA</string>
     <string name="gliden64_bilinear_mode_title">Mod silañ eilinennel</string>
     <string name="gliden64_bilinear_mode_entry_n64_3point">N64 3-point</string>
     <string name="gliden64_bilinear_mode_entry_standard">Standard</string>
+    <string name="gliden64_enable_halos_removal_title">Dilemel an haloù tro-dro d\'ar gwiadezhoù silet</string>
+    <string name="gliden64_enable_halos_removal_summary">Gallout a ra skarzhañ al livioù iskis tro-dro d\'an destenn met gallout a ra distrujañ gwiadezhoù all.</string>
     <string name="gliden64_max_anisotropic_filtering_title">Live maksimom silañ anisotropiezh</string>
     <string name="gliden64_category_general_title">Hollek</string>
     <string name="gliden64_widescreen_hack_title">Skramm ledan morlaeret</string>
+    <string name="gliden64_dithering_pattern_title">Patrom tramadur</string>
+    <string name="gliden64_dithering_pattern_summary">Gweredekaat ar patrom tramadur war ar skeudenn ec\'hanket.</string>
+    <string name="gliden64_hires_noise_dithering_title">Tramadur trouz spisder uhel</string>
+    <string name="gliden64_hires_noise_dithering_summary">Gweredekaat an tramadur trouz spisder uhel.</string>
+    <string name="gliden64_dithering_quantization_title">Kementadur an tramadur</string>
+    <string name="gliden64_dithering_quantization_summary">Trammañ gant kementadur al livioù.</string>
+    <string name="gliden64_dithering_mode_rdram_title">Mod tramadur evit ar skeudenn en RDRAM</string>
+    <string name="gliden64_dithering_mode_rdram_entry_disable">Diweredekaat</string>
+    <string name="gliden64_dithering_mode_rdram_entry_bayer">Bayer</string>
+    <string name="gliden64_dithering_mode_rdram_entry_magic_square">Karrez hud</string>
+    <string name="gliden64_dithering_mode_rdram_entry_blue_noise">Trouz glas</string>
     <string name="gliden64_enable_lod_title">Enaouiñ an emuladur LOD</string>
     <string name="gliden64_enable_hw_lighting_title">Enaouiñ ar sklaerijennañ periantel dre biksel</string>
+    <string name="gliden64_enable_coverage_title">Emuladur ar goloerezh</string>
+    <string name="gliden64_enable_coverage_summary">Gweredekaat jedadur golo ar pikseloù. Implijet evit ur gwelloc\'h emuladur meskañ hag ar mod neudenn-houarn. Ezhomm en deus eus ur GPU buan.</string>
+    <string name="gliden64_enable_softclip_title">Troc\'hañ begoù meziantel</string>
+    <string name="gliden64_enable_softclip_summary">Kas a ra da benn troc\'hañ ar begoù dre veziant; resisoc\'h dre vras, diweredekaat ma vez kudennoù.</string>
     <string name="gliden64_enable_legacy_blending_title">Enaouiñ ar meskaj heritet</string>
     <string name="gliden64_enable_legacy_blending_summary">Lazhañ an dra-mañ a zegas d\'ur sklaerijennadur hag ul latar reishoc\'h, gorrekoc\'h e vez, avat, war trobarzhelloù \'zo.</string>
     <string name="gliden64_enable_fragment_depth_write_title">Enaouiñ an donded diazezet war ur pezh</string>
     <string name="gliden64_enable_fragment_depth_write_summary">Enaouiñ skrivadur donder ar pezh. Trobarzhelloù na vezont ket kenglotus.</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_title">Ober gant shaderioù buanoc\'h</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_summary">Gweredekaat an dra-se a wellaio ar performañs, dreist-holl evit ar rentiñ 2D, met gallout a ra degas direizhderioù bihan pa vez rentet gwiadezhoù.</string>
     <string name="gliden64_category_2d_title">Arventennoù 2D</string>
     <string name="gliden64_correct_texrect_coords_title">Ober diouzh an daveennoù texrect dalc\'hus</string>
     <string name="gliden64_correct_texrect_coords_off">Off</string>
@@ -376,8 +489,11 @@
     <string name="gliden64_correct_texrect_coords_force">Forsiñ</string>
     <string name="gliden64_enable_native_res_texrects_title">Reizhañ am-linennadur ar skeudenn</string>
     <string name="gliden64_enable_native_res_texrects_summary">Grafikoù 2D reizhoc\'h met kalz gorrekoc\'h hag a lazh ar gwellaennoù gwiadezh.</string>
+    <string name="gliden64_render_backgrounds_mode_title">Mod rentiñ an drekleurioù (HLE hepken)</string>
     <string name="gliden64_render_backgrounds_mode_one_piece">Ur pezh (buan)</string>
     <string name="gliden64_render_backgrounds_mode_stripped">Diglinket (resis)</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_title">Bevennañ daveennoù ar skouergornegoù gwiadet</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_summary">Bevennañ daveennoù ar skouergornegoù gwiadet d\'an talvoudegezhioù a gemeront er spisderioù orin. Miret a ra ouzh an arouezioù fall abalamour d\'an adtapout er-maez eus bevennoù ar wiadezh, met gallout a ra krouiñ bordoù garv.</string>
     <string name="gliden64_category_fb_title">Emuladur ar skurzer framm</string>
     <string name="gliden64_enable_fb_emulation_title">Enaouiñ ar framm hag/pe emuladur ar skurzer donder</string>
     <string name="gliden64_swap_frame_buffers_title">Eskemm ar framm skurzerioù</string>
@@ -395,7 +511,7 @@
     <string name="gliden64_enable_copy_depth_to_RDRAM_entry_hardware">Keflusker renter periant</string>
     <string name="gliden64_enable_copy_depth_to_RDRAM_entry_software">Meziant rentañ</string>
     <string name="gliden64_enable_color_buffer_from_RDRAM_title">Enaouiñ an eilañ skurzer liv adalek RDRAM</string>
-    <string name="gliden64_enable_n64_depth_compare_title">Enaouiñ ar c\'heñveriañ donded N64</string>
+    <string name="gliden64_enable_n64_depth_compare_title">Keñveriañ donder N64</string>
     <string name="gliden64_enable_force_depth_buffer_clear">Rediañ ar skurzer donded sklaer</string>
     <string name="gliden64_use_native_resolution_factor_title">Implijout ur faktor spister genidik</string>
     <string name="gliden64_use_native_resolution_factor_off">Off</string>
@@ -436,12 +552,21 @@
     <string name="gliden64_tx_force_16bpp_title">Rediañ ar furmad gwiadezh 16bit evit ar gwiadezhioù HD</string>
     <string name="gliden64_tx_save_cache_title">Enrollañ krubuilh ar wiadezh war ar bladenn</string>
     <string name="gliden64_tx_save_cache_summary">Enrollañ krubuilh ar wiadezh war ar bladenn en ur guitaat, o vezañ kaoz eus un dale pa \'z eus ur c\'hoari.</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_title">Kadaviñ restroù gwiadezhoù gwellaet</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_summary">Ober gant ar c\'hadaviñ restroù e-lec\'h ar c\'hrubuilh memor evit ar gwiadezhoù gwellaet.</string>
+    <string name="gliden64_tx_hires_texture_file_storage_title">Kadaviñ restroù gwiadezhoù spisder uhel</string>
+    <string name="gliden64_tx_hires_texture_file_storage_summary">Ober gant ar c\'hadaviñ restroù e-lec\'h ar c\'hrubuilh memor evit ar gwiadezhoù spisder uhel.</string>
+    <string name="gliden64_tx_dump_title">Ezporzhiañ ar gwiadezhoù</string>
+    <string name="gliden64_tx_dump_summary">Ezporzhiañ gwiadezhoù ar c\'hoari diouzh ma vezont kejet</string>
+    <string name="gliden64_tx_strong_crc_title">Ober gant ur CRC kreñv evit ezporzhiañ ar gwiadezhoù</string>
+    <string name="gliden64_tx_strong_crc_summary">Ober gant ur CRC kreñv pa vez ezporzhiet gwiadezhoù evit digreskiñ ar stokadennoù hachañ</string>
     <string name="gliden64_category_gamma_title">Reizhadur Gamma</string>
     <string name="gliden64_force_gamma_correction_title">Rediañ ar reizhadur Gamma</string>
     <string name="gliden64_gamma_correction_level">Talvoudegezh ar reizhadur Gamma</string>
 
     <string name="angrylion_parallel_mode_title">Enaouiñ ar mod sazilet</string>
     <string name="angrylion_num_workers_title">Niver a durgnoù salizañ labour</string>
+    <string name="angrylion_busyloop_title">Boukl oberiant en ur c\'hortoz labour</string>
     <string name="angrylion_vi_mode_title">Mod VI</string>
     <string name="angrylion_vi_mode_entry_filtered">Silet</string>
     <string name="angrylion_vi_mode_entry_unfiltered">Disilet</string>
@@ -450,7 +575,44 @@
     <string name="angrylion_vi_interpolation_title">Etrebolasion VI</string>
     <string name="angrylion_vi_interpolation_entry_nearest_neighbor">Amezeg tostañ</string>
     <string name="angrylion_vi_interpolation_entry_linear">Linennel</string>
+    <string name="angrylion_vi_interpolation_entry_soft">Dous</string>
     <string name="angrylion_hide_overscan_title">Kuzhat an dreist-skan</string>
+    <string name="angrylion_vi_integer_scaling_title">Skaliadur niver anterin</string>
+    <string name="angrylion_vi_vsync_title">VSync</string>
+    <string name="angrylion_compatibility_mode_title">Mod kenglotusted</string>
+    <string name="angrylion_compatibility_mode_fast">Buan</string>
+    <string name="angrylion_compatibility_mode_moderate">Etre</string>
+    <string name="angrylion_compatibility_mode_slow">Goustad</string>
+
+    <string name="parallel_upscaling_title">Uhelskaliadur</string>
+    <string name="parallel_upscaling_entry_None">Hini ebet</string>
+    <string name="parallel_upscaling_entry_2x">2x</string>
+    <string name="parallel_upscaling_entry_4x">4x</string>
+    <string name="parallel_upscaling_entry_8x">8x</string>
+    <string name="parallel_superscaling_readbacks_title">Gourskaliadur an adlennadennoù pa vez uhelstandilhet</string>
+    <string name="parallel_superscaling_dithering_title">Gourskaliadur an tramadur pa vez uhelstandilhet</string>
+    <string name="parallel_synchronous_title">Goubredañ an RDP hag ar CPU (goustad)</string>
+    <string name="parallel_deinterlacing_title">Hentenn didreuzgennañ</string>
+    <string name="parallel_deinterlacing_entry_bob">Bob</string>
+    <string name="parallel_deinterlacing_entry_weave">Weave</string>
+    <string name="parallel_overscan_crop_title">Niver a bikseloù overscan da droc\'hañ</string>
+    <string name="parallel_vi_antialiasing_title">Enep-kranellañ VI</string>
+    <string name="parallel_vi_antialiasing_summary">Kompezañ a ra bordoù al lieskornegoù</string>
+    <string name="parallel_vi_divot_filter_title">Sil divot VI</string>
+    <string name="parallel_vi_divot_filter_summary">Skarzhañ a ra ar pikseloù du dianket</string>
+    <string name="parallel_vi_gamma_dither_title">Tramadur gamma VI</string>
+    <string name="parallel_vi_bilinear_scaling_title">Skaliadur daoulinennek VI</string>
+    <string name="parallel_vi_dedither_title">Distramadur VI</string>
+    <string name="parallel_downscale_title">Feur izelstandilhañ, izelskaliñ a ra an ec\'hank goude VI, par da SSAA</string>
+    <string name="parallel_downscale_entry_disabled">Diweredekaet</string>
+    <string name="parallel_downscale_entry_half">1/2</string>
+    <string name="parallel_downscale_entry_fourth">1/4</string>
+    <string name="parallel_downscale_entry_eight">1/8</string>
+    <string name="parallel_native_texture_lod_title">LOD gwiadezh orin</string>
+    <string name="parallel_native_texture_lod_summary">Ober gant jedadur LOD ar wiadezh orin pa vez uhelskaliet, ar pezh a ya en-dro evel un diheñchadur LOD</string>
+    <string name="parallel_native_res_text_rect_title">TEX_RECT er spisder orin</string>
+    <string name="parallel_native_res_text_rect_summary">Ar gentelfennoù TEX_RECT a zlefe bezañ rentet er spisder orin dre vras evit mirout ouzh ar gwriadennoù</string>
+
     <string name="glide64mk2_game_default">C\'hoari dre-ziouer</string>
     <string name="glide64mk2_disable">Lazhañ</string>
     <string name="glide64mk2_enable">Enaouiñ</string>
@@ -535,10 +697,37 @@
     <string name="rsp_hle">HLE</string>
     <string name="rsp_cxd4_hle">CXD4 HLE Video</string>
     <string name="rsp_cxd4_lle">CXD4 LLE Video</string>
+    <string name="rsp_parallel">Parallel</string>
+
     <string name="displayZoom_title">Zoum</string>
     <string name="displayZoomDefault_title">Implijit ar zoum dre ziouer</string>
     <string name="displayZoomDefault_summary">Digochit ar c\'hombod-mañ evit spisaat un dalvoudegezh zoum personelaet evit ar c\'hoari-mañ</string>
 
+    <string name="shadersScale_title">Feur skeul ar shader</string>
+    <string name="shadersPasses_title">Tremenoù shader</string>
+    <string name="shadersPass_title">Tremen</string>
+    <string name="shadersNone_title">Hini ebet</string>
+    <string name="shadersNone_summary">Kemm ebet en ec\'hank ar c\'hoari</string>
+    <string name="shadersScanlines_title">Linennoù skanañ</string>
+    <string name="shadersScanlines_summary">Linennoù skanañ eeun gant nebeut a efed war ar performañs.</string>
+    <string name="shadersTestPattern_title">Patrom testiñ</string>
+    <string name="shadersTestPattern_summary">Patrom testiñ evit gwelet efed ar shader; ne vo diskouezet ec\'hank c\'hoari ebet.</string>
+    <string name="shadersBlur9x9_title">Dispis</string>
+    <string name="shadersBlur9x9_summary">Efed dispis; gallout a ra koustañ ker e performañs.</string>
+    <string name="shadersN64Dither_title">Tramadur N64</string>
+    <string name="shadersN64Dither_summary">Damdostadur sil VI an N64, efed etre war ar performañs.</string>
+    <string name="shadersFxaa_title">FXAA</string>
+    <string name="shadersFxaa_summary">Enep-kranellañ buan damdost, efed etre war ar performañs.</string>
+    <string name="shadersCrtGeom_title">Mentoniezh CRT</string>
+    <string name="shadersCrtGeom_summary">Damdostaat a ra ouzh neuz ur skramm CRT; gallout a ra koustañ ker e performañs.</string>
+    <string name="shadersScaleFx_title">ScaleFX</string>
+    <string name="shadersScaleFx_summary">ScaleFX a zo un algoritm etrelakaat bordoù arbennikaet war ar pixel art.</string>
+
+    <string name="audioVolume_title">Nerzh ar son</string>
+    <string name="audioBufferSize_title">Ment ar skurzer aodio</string>
+    <string name="audioSamplingType_title">Doare standilhañ</string>
+    <string name="audioSamplingType_trivial">Eeun</string>
+    <string name="audioSamplingType_soundtouch">SoundTouch</string>
     <string name="audioFloatingPoint_title">Standilhonoù gant ur poent nijus</string>
     <string name="audioFloatingPoint_summary">Kalite aodio FP uheloc\'h. Trevnadoù \'zo n\'hallont ket bezañ kenglotus.</string>
     <string name="localeOverride_entrySystemDefault">Sistem dre ziouer</string>
@@ -561,6 +750,14 @@
     <string name="libraryCountryFilterSpain_title">Bro-Spagn</string>
     <string name="displayActionBarTransparency_title">Dallijenn barrenn an oberoù</string>
 
+    <!-- Path Preferences (selected path will become the summary) -->
+    <!-- '~' indicates rel path &amp; use storage dir if path doesn't exist -->
+    <!-- '!' indicates rel path &amp; create parent dirs if path doesn't exist -->
+    <string name="support64dd_title">Skor 64DD</string>
+    <string name="support64dd_summary">Gweredekaat a ra ar skor evit 64DD</string>
+    <string name="iplRom64ddPath_title">64DD IPL</string>
+    <string name="disk64ddPath_title">Pladenn 64DD (ndd)</string>
+
     <!-- Player Map Preferences -->
     <string name="playerMap_title">Lies-c\'hoarier</string>
     <string name="playerMap_summary">Termeniñ kontroller(ioù) pep c\'hoarier</string>
@@ -569,6 +766,8 @@
     <string name="inputShareController_summary">Aotren un drobarzhell enmont da gontrolliñ meur a lenner war ar memes tro</string>
     <string name="inputShareController_entryYes">Ya</string>
     <string name="inputShareController_entryNo">Ket</string>
+    <string name="relativeAnalog_title">Stick analogel daveel war an touchskramm</string>
+    <string name="relativeAnalog_summary">Bep tro ma vez stoket ouzh stick analogel an touchskramm e vez adkreizennet ar stick</string>
     <string name="playerMap_useDefaultPlayerMap_title">Implijout ar kartennadur al lenner dre-ziouer</string>
     <string name="playerMap_useDefaultPlayerMap_summary">Digochit ar c\'hombod-mañ evit spisaat kartennadur personelaet ar c\'hoari-mañ.</string>
 
@@ -582,9 +781,22 @@
     <string name="controllerProfile4_title">Kontroller ar profil 4</string>
     <string name="default_profile_title">Talvoudegezh dre-ziouer hollek</string>
 
+    <!-- Other Preferences -->
+    <string name="gameDataStorageLocation_title">Lec\'h kadaviñ roadennoù ar c\'hoarioù</string>
+    <string name="gameDataStorageLocation_entryInternal">Diabarzh</string>
+    <string name="gameDataStorageLocation_entryExternal">Diavaez</string>
+    <string name="gameDataStorageExternalPath_title">Lec\'h diavaez roadennoù ar c\'hoarioù</string>
     <string name="GameAutoSavesMax_title">Em-enrolladurioù maks. dre c\'hoari</string>
     <string name="useFlatGameDataPath_title">Implijit raklun an teuliadoù roadennoù c\'hoarioù plad</string>
     <string name="useFlatGameDataPath_summary">Mirit an holl enrolladennoù faout, tapadennoù-skramm, hag an enrolladennoù diabarzh-c\'hoari er memes teuliad</string>
+    <string name="japanIplRom64ddPath_title">64DD IPL (J)</string>
+    <string name="useUpnpToMapPort_title">Kartenniñ ar porzhioù diavaez ent emgefre</string>
+    <string name="useUpnpToMapPort_summary">Ober gant UPnP pe NAT/PMP evit kartenniñ ar porzhioù diavaez ent emgefre</string>
+    <string name="roomTcpPort_title">Porzh TCP ar sal</string>
+    <string name="serverTcpUdpPort_title">Porzh UDP/TCP ar servijer</string>
+
+
+
     <!-- ************************************************************************** -->
     <!-- Dialogs and Other Feedback -->
     <!-- Developers: Use formatting arguments rather than string concatenation: -->
@@ -600,8 +812,11 @@
     <string name="confirmUnmapAll_message">Digartenniñ an holl enmontoù evit %1$s?</string>
     <string name="confirmDeleteProfile_message">Dilemel ar profil \"%1$s\"?</string>
     <string name="clearTexturePack_message">Diuzit ur pakad gwiadezh da zilemel</string>
-    <string name="confirmClearData_message">Ha sur oc\'h ho peus c\'hoant da zilemel ar pakad gwiadezh uhel diuzet anezhañ?</string>
+    <string name="confirmClearData_message">Ha sur oc\'h ho peus c\'hoant da skarzhañ ar pakad gwiadezh spisder uhel diuzet?</string>
     <string name="confirmRemoveFromLibrary_message">Ha sur ho peus c\'hoant da zilemel ar c\'hoari-mañ diwar al levraoueg?</string>
+
+    <!-- Corrupt Installation Warning -->
+    <string name="invalidInstall_message">N\'eo ket staliet mat Mupen64Plus AE. Klaskit adstaliañ an arload, mar plij.</string>
 
     <!-- Text Editor Hints (start lower-case) -->
     <string name="hintFileSave">anv-restr</string>
@@ -610,11 +825,13 @@
     <string name="assetExtractor_initializing">O teraouekaat</string>
     <string name="assetExtractor_progress">%1$.0f%% graet: %2$s</string>
     <string name="assetExtractor_finished">Echuet</string>
-    <string name="assetExtractor_failed">Fazi da vare eztennadur roadennoù an arload.\nDilugit ar fun USB, mar plij, adloc\'hit an drobarzhell, hag adloc\'hit an arload.\NEvit kaout sikour, sellit ouzh ar bajenn %1$s.</string>
+    <string name="assetExtractor_failed">Fazi en ur eztennañ roadennoù an arload.</string>
     <string name="assetExtractor_error">Fazi</string>
     <string name="assetExtractor_failed_permissions">An arload-mañ n\'hall ket kenderc\'hel hep an aotreadurioù-se</string>
     <string name="assetExtractor_permissions_title">Aotreadurioù</string>
     <string name="assetExtractor_permissions_rationale">Mupen64Plus AE a rank bezañ gouest da: \nLenn ar stokadur evit lenn ar restroù ROM, enrollit ar stadoù, hag ar c\'hefluniadurioù.\nSkrivit ho stokadur evit skrivañ ar c\'hefluniadur hag enrollañ ar roadennoù.</string>
+    <string name="assetExtractor_permissions_rationale_notifications">Mupen64Plus AE en deus ezhomm da c\'hallout diskouez kemennadennoù evit skrammañ stad ar gwazerezhioù red er rakleur.</string>
+
 
     <!-- Cheats Configuration -->
     <string name="cheats_defaultName">Truchadur %1$d</string>
@@ -644,25 +861,75 @@
     <string name="cheatEditor_add_cheats">Ouzhpennañ un truchadur</string>
     <string name="cheatEditor_remove_option">Dilemel an dibarzhioù</string>
 
+    <!-- Hi-Res Texture Unpacking -->
+    <string name="pathHiResTexturesTask_select_zip">Diuzit ar restr ZIP, 7Zip, HTS, pe HTC m\'emañ ar pakad gwiadezh spisder uhel enni</string>
+    <string name="pathHiResTexturesTask_start_file_picker">Diuzañ ur restr</string>
     <string name="pathHiResTexturesTask_title">O tispakañ ar gwiadezhioù...</string>
     <string name="pathHiResTexturesTask_errorMessage">Fazi en ur zispakañ ar gwiadezhioù!</string>
     <string name="pathHiResTexturesTask_errorMessageInvalidHTC">Fazi: ar restr HTC a rank kenglotañ gant ar furmad [GAME_HEADER] __ HIRESTEXTURES.htc</string>
 
     <!-- Scan Roms Dialog -->
-    <string name="scanRomsDialog_selectRom">Diuzit ur restr ROM pe un teuliad anterin da analizañ (restroù zip / 7zip / n64 / z64 a vez kemeret e kont)</string>
+    <string name="scanRomsDialog_selectRom">Diuzit ur restr ROM pe un teuliad anterin da analizañ (restroù zip/7zip/n64/z64 skoret)</string>
+    <string name="scanRomsDialog_select_folder">Diuzañ un teuliad</string>
+    <string name="scanRomsDialog_select_file">Diuzañ ur restr</string>
+    <string name="scanRomsDialog_no_saf">Diuzer restroù reizhiad ebet dinoet, lakait ho ROMoù en teuliad da-heul, mar plij: </string>
     <string name="scanRomsDialog_searchZips">O klask ar restroù zip</string>
     <string name="scanRomsDialog_downloadArt">Pellgargañ ar gollo</string>
     <string name="scanRomsDialog_clearGallery">Skarzhañ ar gallerie a-raok ouzhpennañ</string>
     <string name="scanRomsDialog_scanSubdirectories">Analizañ an is-teuliadoù</string>
+    <string name="scanRomsDialog_enter_path">Enankañ an treug</string>
+    <string name="scanRomsDialog_enter_path_title">Enankañ treug an teuliad</string>
+    <string name="scanRomsDialog_enter_path_hint">/storage/emulated/0/ROMs</string>
+    <string name="scanRomsDialog_path_not_found">N\'eo ket bet kavet ar c\'havlec\'h: %s</string>
+    <string name="scanRomsDialog_storage_permission_title">Aotre kadaviñ rekis</string>
+    <string name="scanRomsDialog_storage_permission_message">Evit merdeiñ er restroù er-maez eus boest-traezh an arload, roit an aotre \'Haeziñ an holl restroù\'.</string>
 
-    <!-- ROM unzipping -->
+    <!-- Import/Export Activity -->
+    <string name="importExportActivity_title">Enporzhiañ/Ezporzhiañ roadennoù</string>
+    <string name="importExportActivity_exportDialogTitle">Oc\'h ezporzhiañ roadennoù</string>
+    <string name="importExportActivity_exportGameData">Ezporzhiañ roadennoù ar c\'hoarioù</string>
+    <string name="importExportActivity_exportCheatsAndProfiles">Ezporzhiañ an truchadurioù hag ar profiloù</string>
+    <string name="importExportActivity_exportDumpedTextures">Ezporzhiañ ar gwiadezhoù tennet</string>
+    <string name="importExportActivity_importDialogTitle">Oc\'h enporzhiañ roadennoù</string>
+    <string name="importExportActivity_importGameData">Enporzhiañ roadennoù ar c\'hoarioù</string>
+    <string name="importExportActivity_importCheatsAndProfiles">Enporzhiañ an truchadurioù hag ar profiloù</string>
+    <string name="importExportActivity_importTouchscreenGraphics">Enporzhiañ grafikoù an touchskramm</string>
+    <string name="importExportActivity_invalidCustomSkinFile">Restr neuz grafikel an touchskramm didalvoudek</string>
+    <string name="importExportActivity_invalidGameDataFolder">Teuliad GameData didalvoudek; ret eo d\'an teuliad bezañ an teuliad GameData ezporzhiet.</string>
+    <string name="importExportActivity_invalidProfilesFolder">Teuliad Profiles didalvoudek; ret eo d\'an teuliad bezañ an teuliad Profiles ezporzhiet.</string>
+
+    <!-- ROM preparation -->
     <string name="extractRomTask_title">Eztennañ ar ROM…</string>
+
+    <!-- Netplay -->
+    <string name="startNetplay_title">Loc\'hañ</string>
+    <string name="netplay_enterIp">Enankañ an IP</string>
+    <string name="netplayServers_title">Servijerioù Netplay</string>
+    <string name="netplayServerInfo_title">Titouroù ar servijer</string>
+    <string name="netplayPlayers_title">C\'hoarierien</string>
+    <string name="netplayWaitingOnServer_title">O c\'hortoz ma loc\'hfe an ostiz ar c\'hoari…</string>
+    <string name="netplay_toastDesyncDetected">Digoubredet eo bet ar c\'hoarierien! Kuitaait ar c\'hoari mar plij ma welit kudennoù.</string>
+    <string name="netplay_romMd5Mismatch">Ne glot ket c\'hoari ar servijer!</string>
+    <string name="netplay_serverVersionMismatch">Ne glot ket stumm Netplay ar servijer gant an arval!</string>
+    <string name="netplay_hostAddress">Chomlec\'h</string>
+    <string name="netplay_hostPort1">Porzh 1</string>
+    <string name="netplay_hostPort2">Porzh 2</string>
+    <string name="netplay_connect">Kennaskañ</string>
+    <string name="netplay_getCode">Kaout ar c\'hod</string>
+    <string name="netplay_enterCode">Enankañ ar c\'hod</string>
+    <string name="netplay_code">Kod</string>
+    <string name="netplay_codeNotFound">N\'eo ket bet kavet ar c\'hod!</string>
+    <string name="netplay_codeRetrieveFailure">N\'haller ket kaout ar c\'hod!</string>
+    <string name="netplay_advanced">Kempleshoc\'h</string>
 
     <!-- ROM Scanning -->
     <string name="scanning_title">O skanniñ…</string>
 
     <!-- Deleting Files -->
     <string name="pathDeletingFilesTask_title">O tilemel ar restroù…</string>
+
+    <!-- Netplay Running-->
+    <string name="netplay_running_title">Netplay a ya en-dro</string>
 
     <!-- ROM information calculation -->
     <string name="cacheRomInfo_searching">O klask…</string>
@@ -709,6 +976,11 @@
     <string name="sensorConfig_axisCustom">Personelaet</string>
     <string name="sensorConfig_axisDisabled">Lazhet</string>
 
+    <!-- Buttons configuration -->
+    <string name="buttonsConfig_buttonsAB">Boutonioù A/B</string>
+    <string name="buttonsConfig_buttonsC">Boutonioù C</string>
+    <string name="buttonsConfig_separate">Ober gant boutonioù distag</string>
+
     <!-- Controller button names -->
     <string name="controller_analog">Stick analogel</string>
     <string name="controller_dpad">D-pad</string>
@@ -749,6 +1021,7 @@
     <string name="inputMapActivity_btnAD">Analog ↓</string>
     <string name="inputMapActivity_btnAU">Analog ↑</string>
     <string name="inputMapActivity_incrementSlot"> Inkremantiñ ar faout</string>
+    <string name="inputMapActivity_decrementSlot">Digreskiñ ar faout</string>
     <string name="inputMapActivity_reset">Adderaouekaat</string>
     <string name="inputMapActivity_pause">Paouez</string>
     <string name="inputMapActivity_stop">Tardañ</string>
@@ -768,6 +1041,8 @@
 
     <!-- Misc -->
     <string name="coreFragment_sdcard_write_error">Dibosupl eo skrivañ ar c\'hefluniadur war ar gartenn SD</string>
+    <string name="actionOpenMenu">Digeriñ al lañser pennañ</string>
+    <string name="actionSearchRoms">Klask ROMoù</string>
 
 
 </resources>

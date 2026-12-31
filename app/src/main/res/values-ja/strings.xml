@@ -1,313 +1,1048 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="utf-8"?><!--
+    ***********************************************************************************
+    RECOMMENDED PRACTICES FOR DESIGNERS & DEVELOPERS:
+    
+    All strings visible to the user should be defined in this resource file.  Avoid
+    explicitly defining locale-dependent string values in the java code.
+    
+    Please follow the official Android guidelines for writing style:
+        http://developer.android.com/design/style/writing.html
+        http://developer.android.com/design/patterns/settings.html#writing
+    
+    Please follow the official Android guidelines for localization:
+        http://developer.android.com/guide/topics/resources/localization.html
+    Note that localization is easiest when the number of strings is minimized and the
+    strings themselves are concise.  Avoid strings wherever universally-recognized
+    icons will suffice.  Use Android's built-in string resources (@android:string/...)
+    wherever possible to eliminate translation requirements.
+    ***********************************************************************************
+-->
 <resources>
-  <!--**************************************************************************-->
-  <!--Menu Strings-->
-  <!--**************************************************************************-->
-  <!--In-Game Menu-->
-  <string name="menuItem_toggleSpeed">%1$d%% スピード</string>
-  <string name="menuItem_slotSave">保存</string>
-  <string name="menuItem_slotLoad">ロード</string>
-  <string name="menuItem_setSlot">%1$dスロット</string>
-  <string name="menuItem_fileSave">ファイルに保存…</string>
-  <string name="menuItem_fileLoad">ファイルからのロード…</string>
-  <string name="menuItem_setSpeed">ゲームの速度</string>
-  <string name="menuItem_paks">コントローラパック</string>
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <string name="menuItem_setIme">IMEを変更</string>
-  <string name="menuItem_exit">終了</string>
-  <!--Input Mapping Activity-->
-  <string name="menuItem_deadzone">デッドゾーン</string>
-  <string name="menuItem_sensitivity">感度</string>
-  <string name="menuItem_unmapAll">すべて割り当て解除</string>
-  <!--Menu Activity-->
-  <string name="menuItem_play">プレー</string>
-  <string name="menuItem_settings">設定</string>
-  <string name="menuItem_globalSettings">標準設定</string>
-  <string name="menuItem_emulationProfiles">エミュレーションプロファイル</string>
-  <string name="menuItem_touchscreenProfiles">タッチスクリーンプロファイル</string>
-  <string name="menuItem_controllerProfiles">コントローラープロファイル</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Menu Strings -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- In-Game Menu -->
+    <string name="menuItem_toggleSpeed">%1$d%% スピード</string>
+    <string name="menuItem_slotSave">保存</string>
+    <string name="menuItem_slotLoad">ロード</string>
+    <string name="menuItem_setSlot">%1$dスロット</string>
+    <string name="menuItem_selectSlot">スロットを選択</string>
+    <string name="menuItem_fileSave">ファイルに保存…</string>
+    <string name="menuItem_fileLoad">ファイルからのロード…</string>
+    <string name="menuItem_fileLoadAutoSave">自動保存からロード…</string>
+    <string name="menuItem_screenshot">スクリーンショット</string>
+    <string name="menuItem_setSpeed">ゲームの速度</string>
+    <string name="menuItem_enableFramelimiter">オーディオを同期</string>
+    <string name="menuItem_disableFramelimiter">オーディオの同期を解除</string>
+    <string name="menuItem_player_one">プレイヤー 1</string>
+    <string name="menuItem_player_two">プレイヤー 2</string>
+    <string name="menuItem_player_three">プレイヤー 3</string>
+    <string name="menuItem_player_four">プレイヤー 4</string>
+    <string name="menuItem_paks">コントローラパック</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_empty">なし</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_mem">メモリパック</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_rumble">振動パック</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_transfer">64GBパック</string>
+    <string name="menuItem_paks_transfer">64GBパック</string>
+    <string name="menuItem_paks_transfer_player1_rom">プレイヤー 1 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player1_ram">プレイヤー 1 Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player2_rom">プレイヤー 2 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player2_ram">プレイヤー 2 Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player3_rom">プレイヤー 3 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player3_ram">プレイヤー 3 Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player4_rom">プレイヤー 4 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player4_ram">プレイヤー 4 Gameboy RAM</string>
+    <string name="menuItem_setIme">IMEを変更</string>
+    <string name="menuItem_exit">終了</string>
+
+    <!-- Input Mapping Activity -->
+    <string name="menuItem_deadzone">デッドゾーン</string>
+    <string name="menuItem_auto">自動</string>
+    <string name="menuItem_sensitivity">感度</string>
+    <string name="menuItem_sensitivity_x">X軸の感度</string>
+    <string name="menuItem_sensitivity_y">Y軸の感度</string>
+    <string name="menuItem_unmapAll">すべて割り当て解除</string>
+
+    <!-- Menu Activity -->
+    <string name="menuItem_search">検索</string>
+    <string name="menuItem_play">プレー</string>
+    <string name="menuItem_refreshRoms">ROMを更新</string>
+    <string name="menuItem_settings">設定</string>
+    <string name="menuItem_globalSettings">標準設定</string>
+    <string name="menuItem_sensorConfiguration">センサー設定</string>
+    <string name="menuItem_buttonsConfiguration">ボタン設定</string>
+    <string name="menuItem_profiles">プロファイル</string>
+    <string name="menuItem_emulationProfiles">エミュレーション</string>
+    <string name="menuItem_touchscreenProfiles">タッチスクリーン</string>
+    <string name="menuItem_controllerProfiles">コントローラー</string>
+    <string name="menuItem_select_profiles">プロファイルを選択</string>
     <string name="menuItem_help">ヘルプ</string>
-  <string name="menuItem_faq">よくある質問</string>
-  <string name="menuItem_helpForum">ヘルプフォーラム</string>
-  <string name="menuItem_controllerDiagnostics">コントローラ診断</string>
-  <string name="menuItem_reportBug">バグレポート</string>
-  <string name="menuItem_about">Mupen64Plus AEについて</string>
-  <string name="menuItem_credits">クレジット</string>
-  <string name="menuItem_appVersion">アプリバージョン</string>
-  <string name="menuItem_hardwareInfo">ハードウェア情報</string>
-  <string name="menuItem_localeOverride">言語</string>
-  <!--ManageProfilesActivity-->
-  <string name="menuItem_new">新規</string>
-  <string name="popup_titleCustom">%1$s</string>
-  <string name="profile_name_cannot_be_empty">名前が空欄です</string>
-  <string name="profile_name_cannot_contain_brackets">名前に括弧を使用することはできません</string>
-  <string name="profile_name_must_be_unique">同じ名前がすでに存在します</string>
-  <string name="profile_manage_profiles">プロファイルの管理</string>
-  <!--Popup Dialogs-->
-  <!--Lists-->
-  <string name="listItem_edit">編集</string>
-  <string name="listItem_rename">名前の変更</string>
-  <string name="listItem_copy">コピー</string>
-  <string name="listItem_delete">削除</string>
-  <string name="listItem_disabled">(無効)</string>
-  <!--ManageProfilesActivity Name/Comment Dialog-->
-  <string name="hint_profileName">プロファイル名</string>
-  <string name="hint_profileComment">説明(オプション)</string>
-  <!--**************************************************************************-->
-  <!--Toast Messages-->
-  <!--Developers: Follow punctuation and grammar as shown below-->
-  <!--**************************************************************************-->
-  <!--Something happening (typically use '-ing' and '…')-->
+    <string name="menuItem_faq">よくある質問</string>
+    <string name="menuItem_helpForum">ヘルプフォーラム</string>
+    <string name="menuItem_controllerDiagnostics">コントローラ診断</string>
+    <string name="menuItem_reportBug">バグレポート</string>
+    <string name="menuItem_about">Mupen64Plus AEについて</string>
+    <string name="menuItem_credits">クレジット</string>
+    <string name="menuItem_appVersion">アプリバージョン</string>
+    <string name="menuItem_logcat">Logcat</string>
+    <string name="menuItem_hardwareInfo">ハードウェア情報</string>
+    <string name="menuItem_Tools">ツール</string>
+    <string name="menuItem_Extract">テクスチャパックを追加</string>
+    <string name="menuItem_Clear">テクスチャパックを消去</string>
+    <string name="menuItem_ClearShaderCache">シェーダーキャッシュを消去</string>
+    <string name="menuItem_ConfirmationClearShaderCache">シェーダーキャッシュを消去してもよろしいですか？</string>
+    <string name="menuItem_localeOverride">言語</string>
+
+    <!-- ManageProfilesActivity -->
+    <string name="menuItem_new">新規</string>
+    <string name="menuItem_hideBuiltins">内蔵を非表示</string>
+    <string name="menuItem_showBuiltins">内蔵を表示</string>
+    <string name="popup_titleBuiltin">%1$s（内蔵）</string>
+    <string name="popup_titleCustom">%1$s</string>
+    <string name="profile_name_cannot_be_empty">名前が空欄です</string>
+    <string name="profile_name_cannot_contain_brackets">名前に括弧を使用することはできません</string>
+    <string name="profile_name_must_be_unique">同じ名前がすでに存在します</string>
+    <string name="profile_manage_profiles">プロファイルの管理</string>
+
+    <!-- Popup Dialogs -->
+    <string name="popup_faq">Mupen64Plus AEはボランティアによって開発・維持されています。<small>\n\nグラフィックの不具合を修正するには、<i>ビデオプラグイン</i>の変更をお試しください。\n\n遅延を改善するには、<i>ビデオフレームスキップ</i>設定または<i>ビデオプラグイン</i>の変更をお試しください。\n\nプレイできないROMについては、先にROMを解凍するか、別バージョンのROMをお試しください。\n\nタッチスクリーン操作の問題については、<i>ボタンの拡大率</i>や<i>ボタンレイアウト</i>の変更をお試しください。\n\nその他の問題や解決しない場合は、下の<i>FAQ</i>ボタンをタップしてください。ゲーム固有ではないバグについては、下の<i>バグを報告</i>ボタンをタップしてください。ほとんどの投稿には24時間以内に返信しています。本当です。\n\n</small>アプリの改善にご協力いただきありがとうございます！</string>
+    <string name="popup_version">バージョン: %1$s\nバージョンコード: %2$d</string>
+
+    <!-- Lists -->
+    <string name="listItem_edit">編集</string>
+    <string name="listItem_rename">名前の変更</string>
+    <string name="listItem_copy">コピー</string>
+    <string name="listItem_delete">削除</string>
+    <string name="listItem_disabled">(無効)</string>
+
+    <!-- ManageProfilesActivity Name/Comment Dialog -->
+    <string name="hint_profileName">プロファイル名</string>
+    <string name="hint_profileComment">説明(オプション)</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Toast Messages -->
+    <!-- Developers: Follow punctuation and grammar as shown below -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Something happening (typically use '-ing' and '&#8230;') -->
     <string name="toast_loadingSlot">スロット%1$dの読み込み中...</string>
-  <string name="toast_savingSlot">スロット%1$dへ保存中...</string>
-  <string name="toast_loadingFile">%1$s 読み込こみ中</string>
-  <string name="toast_savingFile">%1$s 保存中…</string>
-  <string name="toast_overwritingFile">%1$sへ上書き中...</string>
-    <!--Something happened (use '.')-->
-    <string name="toast_sdInaccessible">SDカードににアクセスできません。 （USBケーブルを外してください）</string>
-  <!--**************************************************************************-->
-  <!--Preference Menu Strings-->
-  <!--Developers: Please follow naming conventions described in preferences.xml-->
-  <!--Developers: In general, capitalize first word only and avoid punctuation-->
-  <!--**************************************************************************-->
-  <!--Actions (simply launch an action, aren't related to persistent data)-->
-  <string name="actionResume_title">再開</string>
-  <string name="actionResume_summary">チートを使用している場合は動作しない場合があります。</string>
+    <string name="toast_savingSlot">スロット%1$dへ保存中...</string>
+    <string name="toast_movingSlot">スロット%1$dへ移動中…</string>
+    <string name="toast_loadingFile">%1$s 読み込こみ中</string>
+    <string name="toast_savingFile">%1$s 保存中…</string>
+    <string name="toast_overwritingFile">%1$sへ上書き中...</string>
+    <string name="toast_savingScreenshot">スクリーンショットを保存中…</string>
+    <string name="toast_canceling">キャンセル中…</string>
+    <string name="toast_pleaseWait">お待ちください…</string>
+    <string name="toast_paused">一時停止中…</string>
+    <string name="toast_running">実行中…</string>
+    <string name="toast_shutting_down">テクスチャキャッシュを保存中…</string>
+    <string name="toast_not_done_shutting_down">お待ちください、テクスチャキャッシュを保存中です</string>
+    <string name="dialog_shutting_down_title">終了しています…</string>
+    <string name="dialog_shutting_down_message">前のゲームの終了処理が完了するまでお待ちください。</string>
+    <string name="dialog_force_exit">強制終了</string>
+
+    <!-- Something happened (use '.') -->
+    <string name="toast_nativeMainFailure07">ROMファイルを読み込み用に開けませんでした。</string>
+    <string name="toast_sdInaccessible">アプリデータが見つかりません。再読み込みを試みています。</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Preference Menu Strings -->
+    <!-- Developers: Please follow naming conventions described in preferences.xml -->
+    <!-- Developers: In general, capitalize first word only and avoid punctuation -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Actions (simply launch an action, aren't related to persistent data) -->
+    <string name="actionResume_title">再開</string>
+    <string name="actionResume_summary">前回の自動保存から再開</string>
+    <string name="actionStart_title">開始</string>
+    <string name="actionStart_summary">ゲームをリセット</string>
+    <string name="actionConnectNetplay_title">ネットプレイに接続</string>
+    <string name="actionConnectNetplay_summary">このゲームでネットプレイサーバーに接続します。</string>
+    <string name="actionStartNetplay_title">ネットプレイサーバー</string>
+    <string name="actionStartNetplay_summary">このゲームでネットプレイサーバーを開始します。</string>
+    <string name="actionRemove_title">削除</string>
+    <string name="actionRemove_summary">ライブラリから削除</string>
+    <string name="actionCreateShortcut_title">ショートカットを作成</string>
+    <string name="actionCreateShortcut_summary">デフォルトのアプリランチャーにこのROMのショートカットを追加します</string>
+    <string name="actionWiki_title">Wiki</string>
+    <string name="actionWiki_summary">このゲームのコミュニティヘルプ</string>
     <string name="actionReloadAssets_title">アプリデータを再読み込み</string>
-  <string name="actionReloadAssets_summary">ユーザー設定、ロム、セーブデーターやその他のデータには影響がありません。</string>
-  <string name="actionCheatEditor_title">チートコードの管理</string>
-  <string name="actionCheatEditor_summary">チートコードの追加、編集、削除</string>
-  <string name="actionShare_title">共有</string>
-  <!--Preference Screens-->
+    <string name="actionReloadAssets_summary">ユーザー設定、ロム、セーブデーターやその他のデータには影響がありません。</string>
+    <string name="actionResetUserPrefs_title">デフォルト</string>
+    <string name="actionResetUserPrefs_summary">デフォルトのグローバル設定を復元</string>
+    <string name="actionResetUserPrefs_popupMessage">すべてのグローバル設定をデフォルトにリセットしますか？</string>
+    <string name="actionResetGamePrefs_title">デフォルト</string>
+    <string name="actionResetGamePrefs_summary">デフォルトのゲーム設定を復元</string>
+    <string name="actionResetGamePrefs_popupMessage">ゲームのすべての設定をデフォルトにリセットしますか？<small>\n\n設定ファイルに加えた手動の変更はすべて上書きされます。</small></string>
+    <string name="actionCheatEditor_title">チートコードの管理</string>
+    <string name="actionCheatEditor_summary">チートコードの追加、編集、削除</string>
+    <string name="actionShare_title">共有</string>
+    <string name="actionSetGameCoverArt_title">カバーアートを変更</string>
+    <string name="actionSetGameCoverArt_summary">カバーアートをカスタム画像に変更します</string>
+    <string name="actionClearGameCoverArt_title">カバーアートを消去</string>
+    <string name="actionClearGameCoverArt_summary">設定済みのカスタムカバーアートを消去します</string>
+    <string name="actionClearGameCoverArt_toast">カバーアートを消去しました</string>
+    <string name="actionDeleteGameData_title">データを削除</string>
+    <string name="actionDeleteGameData_summary">内部ストレージからこのゲームのデータを削除します。外部ストレージのデータは残ります。</string>
+    <string name="actionDeleteGameData_confirmation">内部ストレージからこのゲームのデータをすべて削除してもよろしいですか？</string>
+
+    <!-- Preference Screens -->
     <string name="screenCheats_title">チート</string>
-  <string name="screenCheats_summaryEnabled">有効</string>
-  <string name="screenCheats_summaryDisabled">使用禁止</string>
-  <!--Preference Categories-->
-  <string name="categoryCheats_title">チートの設定 (長押しで詳細を表示)</string>
-  <string name="categoryGln64_title">Gln64の設定</string>
-  <string name="categoryRice_title">Riceの設定</string>
-  <string name="categoryGlide64_title">Glide64設定</string>
-  <string name="categoryDisplay_title">表示</string>
-  <string name="categoryAudio_title">オーディオ</string>
-  <string name="categoryTouchscreen_title">タッチスクリーン</string>
-  <string name="categoryInput_title">入力</string>
-  <string name="categoryData_title">データ</string>
-    <!--Checkbox Preferences-->
-  <string name="playShowCheats_title">チートを有効化</string>
-  <string name="touchscreenFeedback_title">触覚フィードバック</string>
-  <string name="touchscreenFeedback_summary">ボタンを押した際に振動</string>
-  <string name="inputVolumeMappable_title">ボリュームキーを有効</string>
-  <string name="inputVolumeMappable_summary">コントローラのボタンとしてボリュームキーを使用</string>
-  <string name="inputShareController_title">共有コントローラ</string>
-  <string name="inputShareController_summary">入力デバイスは、一度に複数のプレーヤーを制御することができます。</string>
-  <string name="displayImmersiveMode_title">Immersiveモード</string>
-  <string name="displayImmersiveMode_summary">通知バーを隠す</string>
-  <string name="gln64Fog_title">霧</string>
-  <string name="gln64Fog_summary">(WIP)</string>
-  <string name="gln64Sai_title">2xSaiテクスチャフィルタ</string>
-  <string name="gln64Sai_summary">テクスチャピクセレーションを低減</string>
-  <string name="gln64ScreenClear_title">強制スクリーンクリア</string>
-  <string name="gln64ScreenClear_summary">無効にすると、正しく描写されなくなる可能性があります。</string>
-  <string name="gln64AlphaTest_title">アルファテスト</string>
-  <string name="gln64AlphaTest_summary">無効にすると、黒いテクスチャが発生することがあります</string>
-  <string name="riceAutoFrameskip_title">自動フレームスキップ</string>
-  <string name="riceAutoFrameskip_summary">フレームレートを犠牲にしてスピードを向上させます</string>
-  <string name="riceFastTexture_title">高速テクスチャ読み込み</string>
-  <string name="riceFastTexture_summary">サークルトランジションの修正</string>
-  <string name="riceForceTextureFilter_title">テクスチャフィルタリング</string>
-  <string name="riceForceTextureFilter_summary">遠くの物体のテクスチャの陽炎やブラー効果を修正</string>
-  <string name="riceHiResTextures_title">高解像度テクスチャ</string>
-  <string name="riceHiResTextures_summary">インポートしたテクスチャパックを使用する</string>
-  <string name="riceFog_title">霧</string>
-  <string name="riceFog_summary">霧エフェクトを表示します</string>
-  <string name="audioSwapChannels_title">オーディオチャンネルを入替える</string>
-  <string name="audioSwapChannels_summary">オーディオチャンネルの左右を入替える</string>
-  <!--Gallery sections-->
-  <!--List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue")-->
-  <string name="touchscreenAutoHold_title">ボタンオートホールド</string>
-  <string name="touchscreenAutoHold_entryDisabled">使用禁止</string>
-  <string name="touchscreenAutoHold_entryLongPress">長押し</string>
-  <string name="touchscreenAutoHold_entrySlideOut">スライドオフ</string>
-  <string name="touchscreenStyle_title">ボタンスタイル</string>
-  <string name="touchscreenStyle_entryOutline">輪郭</string>
-  <string name="touchscreenStyle_entryShaded">影付きの</string>
-  <string name="displayOrientation_title">画面の向き</string>
-  <string name="displayOrientation_entryLandscape">横方向</string>
-  <string name="displayOrientation_entryReverseLandscape">反転横向き</string>
-  <string name="displayOrientation_entryPortrait">縦向き</string>
-  <string name="displayOrientation_entryReversePortrait">反転縦向き</string>
+    <string name="screenCheats_summaryEnabled">有効</string>
+    <string name="screenCheats_summaryDisabled">使用禁止</string>
+    <string name="screenAdvanced_title">詳細設定</string>
+    <string name="screenAdvanced_CountPerOpDefault_title">デフォルトの命令あたりカウントを使用</string>
+    <string name="screenAdvanced_CountPerOpDefault_summary">これを変更するとゲームのタイミングが変わります。値を低くするとオーバークロックできますが、不安定になる場合があります。</string>
+    <string name="screenAdvanced_CountPerOp_title">命令あたりカウント</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_title">デフォルトのオーバークロック係数を使用</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_summary">これを変更すると値が1増えるごとにR4300プロセッサを2倍にオーバークロックします。0はオーバークロックなしです。</string>
+    <string name="screenAdvanced_CountPerOpDen_title">オーバークロック係数</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_title">デフォルトのVIリフレッシュレートを使用</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_summary">これを変更するとゲームのタイミングが変わり、一部のゲーム内時計に影響する場合があります。反映にはゲームの再起動が必要です。</string>
+    <string name="screenAdvanced_ViRefreshRate_title">VIリフレッシュレート</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_title">PI DMAのアライメントを強制</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_summary">一部のROMハックで必要です。ゲームのデフォルトを使用する場合は有効のままにしてください。</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_title">TLB例外を無視</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_summary">一部のROMハックやゼルダシリーズで必要です。それ以外は無効のままにしてください。</string>
+    <string name="screenAdvanced_RandomizeInterrupts_title">割り込みをランダム化</string>
+    <string name="screenAdvanced_RandomizeInterrupts_summary">ランダム要素のあるゲームが正しく動作するように割り込みをランダム化します。</string>
+
+    <!-- Preference Categories -->
+    <string name="categoryCheats_title">チートの設定 (長押しで詳細を表示)</string>
+    <string name="categoryGln64_title">Gln64の設定</string>
+    <string name="categoryRice_title">Riceの設定</string>
+    <string name="categoryGlide64_title">Glide64設定</string>
+    <string name="categoryGlide64Advanced_title">Glide64 詳細設定</string>
+    <string name="categoryAngrylion_title">Angrylion RDP Plus 設定</string>
+    <string name="categoryParallel_title">Parallel RDP 設定</string>
+    <string name="categoryLibrary_title">ライブラリ</string>
+    <string name="categoryDisplay_title">表示</string>
+    <string name="categoryShaders_title">シェーダー</string>
+    <string name="categoryAudio_title">オーディオ</string>
+    <string name="categoryTouchscreen_title">タッチスクリーン</string>
+    <string name="categoryInput_title">入力</string>
+
+    <string name="categoryData_title">データ</string>
+    <string name="categoryNetplay_title">ネットプレイ</string>
+    <string name="categoryRetroAchievements_title">RetroAchievements</string>
+
+    <!-- RetroAchievements preferences -->
+    <string name="retroAchievementsEnabled_title">RetroAchievementsを有効にする</string>
+    <string name="retroAchievementsEnabled_summary">N64ゲームのプレイ中に実績を解除します</string>
+    <string name="retroAchievementsStatus_title">ステータス</string>
+    <string name="retroAchievementsStatus_loggedIn">%1$sとしてログイン中</string>
+    <string name="retroAchievementsStatus_notLoggedIn">未ログイン</string>
+    <string name="retroAchievementsUsername_title">ユーザー名</string>
+    <string name="retroAchievementsPassword_title">パスワード</string>
+    <string name="retroAchievementsPassword_set">パスワード保存済み（「ログイン」をタップして認証）</string>
+    <string name="retroAchievementsPassword_notset">未設定</string>
+    <string name="retroAchievementsLogin_title">ログイン</string>
+    <string name="retroAchievementsLogin_summary">retroachievements.orgに接続</string>
+    <string name="retroAchievementsLogin_missingFields">先にユーザー名とパスワードを入力してください</string>
+    <string name="retroAchievementsLogin_loggingIn">ログイン中…</string>
+    <string name="retroAchievementsLogin_success">%1$sとしてログインしました</string>
+    <string name="retroAchievementsLogin_failed">ログインに失敗しました</string>
+    <string name="retroAchievementsLogin_error">ログインエラー: %1$s</string>
+    <string name="retroAchievementsLogout_title">ログアウト</string>
+    <string name="retroAchievementsLogout_done">ログアウトしました</string>
+    <string name="retroAchievementsRichPresence_title">リッチプレゼンス</string>
+    <string name="retroAchievementsRichPresence_summary">現在のゲーム状況（プレイ中のステージなど）をRetroAchievementsに送信します</string>
+    <string name="retroAchievementsUnofficialEnabled_title">非公式実績をテスト</string>
+    <string name="retroAchievementsUnofficialEnabled_summary">非公式実績を読み込んで追跡します（開発者・テスター向け）</string>
+    <string name="menuItem_achievements">実績</string>
+    <string name="ra_achievements_title">%1$s — %2$d/%3$d</string>
+    <string name="ra_achievements_not_loaded">このゲームの実績は読み込まれていません</string>
+    <string name="ra_achievement_entry_unlocked">✔ %1$s  (%2$d pt)</string>
+    <string name="ra_achievement_entry_locked">○ %1$s  (%2$d pt)</string>
+
+    <!-- Checkbox Preferences -->
+    <string name="playShowCheats_title">チートを有効化</string>
+    <string name="touchscreenFeedback_title">触覚フィードバック</string>
+    <string name="touchscreenFeedback_summary">ボタンを押した際に振動</string>
+    <string name="touchscreenAutoHideEnabled_title">未使用時にボタンを非表示</string>
+    <string name="touchscreenAutoHideEnabled_summary">指定した秒数操作がないときにボタンを非表示にします。</string>
+    <string name="useHighPriorityThread_title">高優先度スレッドを使用</string>
+    <string name="useHighPriorityThread_summary">コアを高優先度スレッドで実行します。一部端末ではカクつきが発生する場合があります</string>
+    <string name="inputVolumeMappable_title">ボリュームキーを有効</string>
+    <string name="inputVolumeMappable_summary">コントローラのボタンとしてボリュームキーを使用</string>
+    <string name="inputBackMappable_title">戻るキーを割り当て可能にする</string>
+    <string name="inputBackMappable_summary">戻るキーを操作に割り当てられるようにします。ゲーム内メニューにはスワイプジェスチャーが使用されます</string>
+    <string name="inputMenuMappable_title">メニューキーを割り当て可能にする</string>
+    <string name="inputMenuMappable_summary">メニューキーを操作に割り当てられるようにします。ゲーム内メニューにはスワイプジェスチャーが使用されます</string>
+    <string name="inputUseRaphnetAdapter_title">RaphnetアダプターのUSB直接アクセスを使用</string>
+    <string name="inputUseRaphnetAdapter_summary">Raphnetアダプターが検出された場合、他のコントローラーより優先してUSB直接アクセスモードで使用します。</string>
+    <string name="inputHoldControllerMenuKey_title">コントローラーボタン長押しで機能を実行</string>
+    <string name="inputHoldControllerMenuKey_summary">メニューボタンなどの一部機能を有効にするために、コントローラーボタンを3秒間長押しします。</string>
+    <string name="displayImmersiveMode_title">Immersiveモード</string>
+    <string name="displayImmersiveMode_summary">通知バーを隠す</string>
+    <string name="defaultsAutoPlayerMapping_title">自動プレイヤー割り当て</string>
+    <string name="defaultsAutoPlayerMapping_summary">ゲーム中にボタンを押すことで、コントローラーを次の空きN64プレイヤーに割り当てます</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_title">すべての仮想コントローラーを常に接続</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_summary">有効にすると、実際のコントローラー数にかかわらず、すべての仮想コントローラーがエミュレートされたN64に接続されます。</string>
+    <string name="gln64Fog_title">霧</string>
+    <string name="gln64Fog_summary">(WIP)</string>
+    <string name="gln64Sai_title">2xSaiテクスチャフィルタ</string>
+    <string name="gln64Sai_summary">テクスチャピクセレーションを低減</string>
+    <string name="gln64ScreenClear_title">強制スクリーンクリア</string>
+    <string name="gln64ScreenClear_summary">無効にすると、正しく描写されなくなる可能性があります。</string>
+    <string name="gln64AlphaTest_title">アルファテスト</string>
+    <string name="gln64AlphaTest_summary">無効にすると、黒いテクスチャが発生することがあります</string>
+    <string name="gln64HackDepth_title">深度座標ハック</string>
+    <string name="gln64HackDepth_summary">一部のゲームでテクスチャのちらつきを修正できる場合があります</string>
+    <string name="riceAutoFrameskip_title">自動フレームスキップ</string>
+    <string name="riceAutoFrameskip_summary">フレームレートを犠牲にしてスピードを向上させます</string>
+    <string name="riceFastTexture_title">高速テクスチャ読み込み</string>
+    <string name="riceFastTexture_summary">サークルトランジションの修正</string>
+    <string name="riceForceTextureFilter_title">テクスチャフィルタリング</string>
+    <string name="riceForceTextureFilter_summary">遠くの物体のテクスチャの陽炎やブラー効果を修正</string>
+    <string name="riceHiResTextures_title">高解像度テクスチャ</string>
+    <string name="riceHiResTextures_summary">インポートしたテクスチャパックを使用する</string>
+    <string name="riceFog_title">霧</string>
+    <string name="riceFog_summary">霧エフェクトを表示します</string>
+    <string name="audioSynchronize_title">オーディオとビデオを同期</string>
+    <string name="audioSynchronize_summary">遅延を最小化しますが、一部のゲームや端末で音割れが発生する場合があります</string>
+    <string name="audioSwapChannels_title">オーディオチャンネルを入替える</string>
+    <string name="audioSwapChannels_summary">オーディオチャンネルの左右を入替える</string>
+    <string name="audioTimeStretch_title">オーディオのタイムストレッチ</string>
+    <string name="audioTimeStretch_summary">タイムストレッチを有効にして音割れを軽減しますが、音声遅延が発生します</string>
+    <string name="audioLowPerformanceMode_title">低パフォーマンスモード</string>
+    <string name="audioLowPerformanceMode_summary">音声遅延が増える代わりにパフォーマンスが向上します。</string>
+    <string name="showRecentlyPlayed_title">最近プレイしたゲーム</string>
+    <string name="showRecentlyPlayed_summary">過去1週間以内にプレイしたゲームを表示します</string>
+    <string name="showFullNames_title">フルネーム表示</string>
+    <string name="showFullNames_summary">各ゲームのリージョンおよびダンプ情報を表示します</string>
+
+    <!-- Gallery sections -->
+    <string name="galleryRecentlyPlayed">最近プレイしたゲーム</string>
+    <string name="galleryLibrary">ライブラリ</string>
+
+    <!-- List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue") -->
+    <string name="preferenceAdd_title">追加</string>
+    <string name="preferenceRemove_title">削除</string>
+    <string name="gallerySortingMethod_title">並び替え</string>
+    <string name="gallerySortingMethod_entryRomName">ROM名</string>
+    <string name="gallerySortingMethod_entryFileName">ファイル名</string>
+    <string name="touchscreenAutoHold_title">ボタンオートホールド</string>
+    <string name="touchscreenAutoHold_entryDisabled">使用禁止</string>
+    <string name="touchscreenAutoHold_entryLongPress">長押し</string>
+    <string name="touchscreenAutoHold_entrySlideOut">スライドオフ</string>
+    <string name="touchscreenAnimation_summary">ジョイスティックをアニメーション表示</string>
+    <string name="touchscreenInvertTouchXAxis_summary">X軸を反転</string>
+    <string name="touchscreenInvertTouchYAxis_summary">Y軸を反転</string>
+    <string name="touchscreenStyle_title">ボタンスタイル</string>
+    <string name="touchscreenStyle_entryOutline">輪郭</string>
+    <string name="touchscreenStyle_entryShaded">影付きの</string>
+    <string name="touchscreenStyle_entryJoshaGibs">JoshaGibsスタイル</string>
+    <string name="touchscreenStyle_entryFlat">フラット</string>
+    <string name="touchscreenStyle_entryHiRes">HiRes</string>
+    <string name="touchscreenStyle_entryNewd">NewD</string>
+    <string name="touchscreenStyle_entry3DSXL">3DS XLスタイル</string>
+    <string name="touchscreenStyle_entryGameCube">GameCubeスタイル</string>
+    <string name="touchscreenStyle_entrySwitch">Switchスタイル</string>
+    <string name="touchscreenStyle_entryWiiU">WiiUスタイル</string>
+    <string name="touchscreenStyle_entryColored">カラー</string>
+    <string name="touchscreenStyle_entryBlack">ブラック</string>
+    <string name="touchscreenStyle_entryWhite">ホワイト</string>
+    <string name="touchscreenStyle_entryCustom">カスタム</string>
+
+    <string name="displayOrientation_title">画面の向き</string>
+    <string name="displayOrientation_entryLandscape">横方向</string>
+    <string name="displayOrientation_entryReverseLandscape">反転横向き</string>
+    <string name="displayOrientation_entryPortrait">縦向き</string>
+    <string name="displayOrientation_entryReversePortrait">反転縦向き</string>
+    <string name="displayOrientation_entryAuto">自動</string>
     <string name="displayResolution_title">表示する解像度</string>
-  <string name="displayResolution_entryNative">ネイティブ (最高画質)</string>
-  <string name="displayResolution_entry960x720">960 x 720</string>
-  <string name="displayResolution_entry800x600">800 x 600</string>
-  <string name="displayResolution_entry640x480">640 x 480</string>
-  <string name="displayResolution_entry480x360">480 x 360</string>
-  <string name="displayResolution_entry320x240">320 x 240</string>
-  <string name="displayResolution_entry160x120">160 x 120 (最高フレームレート)</string>
-  <string name="displayScaling_title">スクリーンスケーリング</string>
-  <string name="videoPlugin_title">ビデオプラグイン</string>
-  <string name="videoPlugin_entryNone">なし（ビデオ無効）</string>
-  <string name="videoHardwareType_title">フリッカー低減</string>
-  <string name="videoHardwareType_entryAuto">携帯電話/タブレットの自動検出</string>
-  <string name="videoHardwareType_entryStandard">標準プロファイル</string>
-  <string name="videoHardwareType_entryI">Iプロフィール</string>
-  <string name="videoHardwareType_entryO1">O-1プロフィール</string>
-  <string name="videoHardwareType_entryO2">O-2プロフィール</string>
-  <string name="videoHardwareType_entryQ">Qプロフィール</string>
-  <string name="videoHardwareType_entryT">Tプロフィール</string>
-  <string name="videoHardwareType_entryCustom">カスタムプロファイル</string>
-  <string name="videoPolygonOffset_title">ポリゴンオフセット</string>
-  <string name="videoPolygonOffset_summary">フリッカー低減の手動設定</string>
-  <string name="gln64Frameskip_title">フレームスキップ</string>
-  <string name="gln64Frameskip_entryNever">フレームをスキップしない</string>
-  <string name="gln64Frameskip_entryUpTo1">最大1フレームをスキップ</string>
-  <string name="gln64Frameskip_entryUpTo2">最大2フレームをスキップ</string>
-  <string name="gln64Frameskip_entryUpTo3">最大3フレームをスキップ</string>
-  <string name="gln64Frameskip_entryUpTo4">最大4フレームをスキップ</string>
-  <string name="gln64Frameskip_entryUpTo5">最大5フレームをスキップ</string>
-  <string name="gln64Frameskip_entryExactly1">必ず1フレームをスキップ</string>
-  <string name="gln64Frameskip_entryExactly2">必ず2フレームをスキップ</string>
-  <string name="gln64Frameskip_entryExactly3">必ず3フレームをスキップ</string>
-  <string name="gln64Frameskip_entryExactly4">必ず4フレームをスキップ</string>
-  <string name="gln64Frameskip_entryExactly5">必ず5フレームをスキップ</string>
-  <string name="riceScreenUpdate_title">画面の更新方法</string>
-  <string name="riceScreenUpdate_entryRomDefault">ROMのデフォルト</string>
-  <string name="riceScreenUpdate_entryVIOriginUpdate">VI原点アップデート</string>
-  <string name="riceScreenUpdate_entryVIOriginChange">VIの原点の変更</string>
-  <string name="riceScreenUpdate_entryCIChange">CIの変更</string>
-  <string name="riceScreenUpdate_entryFirstCIChange">最初のCI変更</string>
-  <string name="riceScreenUpdate_entryFirstPrimDraw">最初の原始的な描画</string>
-  <string name="riceScreenUpdate_entryBeforeScreenClear">画面がクリアする前に</string>
-  <string name="riceScreenUpdate_entryAfterScreenDrawn">画面に描画した後</string>
-  <string name="riceTextureEnhancement_title">テクスチャアップスケーリング/強化</string>
-  <string name="riceTextureEnhancement_entryNone">なし</string>
-  <string name="riceTextureEnhancement_entryScale2x">スケール2倍</string>
-  <string name="riceTextureEnhancement_entry2xsai">2x SaI</string>
-  <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
-  <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
-  <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
-  <string name="riceTextureEnhancement_entrySharpen">研ぐ</string>
-  <string name="riceTextureEnhancement_entrySharpen_more">続き研ぐ</string>
-  <string name="navigationMode_title">アクセシビリティ</string>
-  <string name="navigationMode_summary">メニューナビゲーションモード：%1$s</string>
-  <string name="navigationMode_entryAuto">デバイス構成から自動選択</string>
-  <string name="navigationMode_entryStandard">スタンダードモード</string>
-  <string name="navigationMode_entryBigScreen">ビッグスクリーンモード (無タッチスクリーン入力;のみゲームパッド/キーボード入力)</string>
-  <string name="r4300Emulator_title">R4300エミュレータ</string>
-  <string name="r4300Emulator_entryPureInterpreter">純粋なインタプリタ</string>
-  <string name="r4300Emulator_entryCachedInterpreter">キャッシュインタプリタ</string>
-  <string name="r4300Emulator_entryDynarec">動的リコンパイラ (DynaRec)</string>
-  <string name="localeOverride_entrySystemDefault">システムのデフォルト</string>
-  <!--Seek Bar Preferences (selected value and units will become the summary-->
-  <string name="touchscreenTransparency_title">タッチスクリーンの透明度</string>
-  <string name="touchscreenScale_title">ボタンのスケール</string>
-  <string name="displayActionBarTransparency_title">アクションバーの不透明度</string>
-  <!--Path Preferences (selected path will become the summary)-->
-  <!--'~' indicates rel path & use storage dir if path doesn't exist-->
-  <!--'!' indicates rel path & create parent dirs if path doesn't exist-->
-    <!--Player Map Preferences-->
-  <string name="playerMap_title">マルチプレイ</string>
-  <string name="playerMap_summary">各プレイヤーのコントローラーを定義</string>
-  <!--Profile Preferences-->
-  <string name="emulationProfile_title">エミュレーションプロファイル</string>
-  <string name="touchscreenProfile_title">タッチスクリーンプロファイル</string>
+    <string name="displayResolution_entryNative">ネイティブ (最高画質)</string>
+    <string name="displayResolution_entry5760x4320">5760 x 4320</string>
+    <string name="displayResolution_entry5120x3840">5120 x 3840</string>
+    <string name="displayResolution_entry4320x3240">4320 x 3240</string>
+    <string name="displayResolution_entry3840x2880">3840 x 2880</string>
+    <string name="displayResolution_entry2880x2160">2880 x 2160</string>
+    <string name="displayResolution_entry2160x1620">2160 x 1620</string>
+    <string name="displayResolution_entry1920x1440">1920 x 1440</string>
+    <string name="displayResolution_entry1440x1080">1440 x 1080</string>
+    <string name="displayResolution_entry960x720">960 x 720</string>
+    <string name="displayResolution_entry800x600">800 x 600</string>
+    <string name="displayResolution_entry640x480">640 x 480</string>
+    <string name="displayResolution_entry480x360">480 x 360</string>
+    <string name="displayResolution_entry320x240">320 x 240</string>
+    <string name="displayResolution_entry160x120">160 x 120 (最高フレームレート)</string>
+    <string name="displayScaling_title">スクリーンスケーリング</string>
+    <string name="displayScaling_entryOriginal">オリジナル\n<small>歪みなく画面に合わせる（黒帯が追加されます）</small></string>
+    <string name="displayScaling_entryStretch">引き伸ばし\n<small>黒帯なしで画面いっぱいに表示（歪みが生じます）</small></string>
+    <string name="displayScaling_entryStretch169">16:9に引き伸ばし\n<small>映像のアスペクト比を16:9に変更（歪みが生じます）</small></string>
+    <string name="displayFps_title">フレームレート</string>
+    <string name="displayFps_entryOff">オフ</string>
+    <string name="displayFps_entryTopLeft">左上</string>
+    <string name="displayFps_entryTopCenter">上中央</string>
+    <string name="displayFps_entryTopRight">右上</string>
+    <string name="displayFps_entryBottomLeft">左下</string>
+    <string name="displayFps_entryBottomCenter">下中央</string>
+    <string name="displayFps_entryBottomRight">右下</string>
+    <string name="fix_GLideN64_title">上下反転画面を修正</string>
+    <string name="fix_GLideN64_summary">GLideN64で画面が上下反転して表示される一部端末の問題を修正します</string>
+    <string name="gliden64_hybrid_filter_title">GLideN64 ハイブリッドフィルター</string>
+    <string name="gliden64_hybrid_filter_summary">GLideN64のハイブリッド整数スケーリングテクスチャフィルターを有効にします。パフォーマンスが低下する場合があります。</string>
+    <string name="gliden64_threaded_video_title">GLideN64 スレッドビデオ</string>
+    <string name="gliden64_threaded_video_summary">スレッド化されたOpenGLビデオバックエンドを有効にします</string>
+    <string name="gliden64_async_shader_compilation_title">GLideN64 非同期シェーダーコンパイル</string>
+    <string name="gliden64_async_shader_compilation_summary">GPUドライバーが対応している場合、新しいシェーダープログラムを非同期でコンパイルしてカクつきを軽減します</string>
+    <string name="videoPlugin_title">ビデオプラグイン</string>
+    <string name="videoPlugin_entryNone">なし（ビデオ無効）</string>
+    <string name="videoPlugin_entryGln64">gln64\n<small>（GLN64 v0.4.1の移植版）</small></string>
+    <string name="videoPlugin_entryRice">rice\n<small>（Rice Video v6.1.0(b)の移植版）</small></string>
+    <string name="videoPlugin_entryAngrylion">angrylion-rdp-plus\n<small>（angrylion-rdp-plus ソフトウェアレンダラー）</small></string>
+    <string name="videoPlugin_entryParallel">Parallel\n<small>（Parallel Vulkanレンダラー）</small></string>
+    <string name="videoPlugin_entryGlide64">glide64\n<small>（Glide64 Final (10th Anniversary)の移植版）</small></string>
+    <string name="videoPlugin_entryGliden64">gliden64\n<small>（GLideN64 ベータ）</small></string>
+    <string name="videoHardwareType_title">フリッカー低減</string>
+    <string name="videoHardwareType_entryDisableHack">ちらつき軽減ハックを無効化</string>
+    <string name="videoHardwareType_entryAuto">携帯電話/タブレットの自動検出</string>
+    <string name="videoHardwareType_entryStandard">標準プロファイル</string>
+    <string name="videoHardwareType_entryI">Iプロフィール</string>
+    <string name="videoHardwareType_entryO1">O-1プロフィール</string>
+    <string name="videoHardwareType_entryO2">O-2プロフィール</string>
+    <string name="videoHardwareType_entryQ">Qプロフィール</string>
+    <string name="videoHardwareType_entryT">Tプロフィール</string>
+    <string name="videoHardwareType_entryCustom">カスタムプロファイル</string>
+    <string name="videoPolygonOffset_title">ポリゴンオフセット</string>
+    <string name="videoPolygonOffset_summary">フリッカー低減の手動設定</string>
+    <string name="gln64Frameskip_title">フレームスキップ</string>
+    <string name="gln64Frameskip_entryNever">フレームをスキップしない</string>
+    <string name="gln64Frameskip_entryUpTo1">最大1フレームをスキップ</string>
+    <string name="gln64Frameskip_entryUpTo2">最大2フレームをスキップ</string>
+    <string name="gln64Frameskip_entryUpTo3">最大3フレームをスキップ</string>
+    <string name="gln64Frameskip_entryUpTo4">最大4フレームをスキップ</string>
+    <string name="gln64Frameskip_entryUpTo5">最大5フレームをスキップ</string>
+    <string name="gln64Frameskip_entryExactly1">必ず1フレームをスキップ</string>
+    <string name="gln64Frameskip_entryExactly2">必ず2フレームをスキップ</string>
+    <string name="gln64Frameskip_entryExactly3">必ず3フレームをスキップ</string>
+    <string name="gln64Frameskip_entryExactly4">必ず4フレームをスキップ</string>
+    <string name="gln64Frameskip_entryExactly5">必ず5フレームをスキップ</string>
+    <string name="riceScreenUpdate_title">画面の更新方法</string>
+    <string name="riceScreenUpdate_entryRomDefault">ROMのデフォルト</string>
+    <string name="riceScreenUpdate_entryVIOriginUpdate">VI原点アップデート</string>
+    <string name="riceScreenUpdate_entryVIOriginChange">VIの原点の変更</string>
+    <string name="riceScreenUpdate_entryCIChange">CIの変更</string>
+    <string name="riceScreenUpdate_entryFirstCIChange">最初のCI変更</string>
+    <string name="riceScreenUpdate_entryFirstPrimDraw">最初の原始的な描画</string>
+    <string name="riceScreenUpdate_entryBeforeScreenClear">画面がクリアする前に</string>
+    <string name="riceScreenUpdate_entryAfterScreenDrawn">画面に描画した後</string>
+    <string name="riceTextureEnhancement_title">テクスチャアップスケーリング/強化</string>
+    <string name="riceTextureEnhancement_entryNone">なし</string>
+    <string name="riceTextureEnhancement_entryScale2x">スケール2倍</string>
+    <string name="riceTextureEnhancement_entry2xsai">2x SaI</string>
+    <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
+    <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
+    <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
+    <string name="riceTextureEnhancement_entrySharpen">研ぐ</string>
+    <string name="riceTextureEnhancement_entrySharpen_more">続き研ぐ</string>
+
+    <string name="gliden64_category_texture_title">テクスチャ</string>
+    <string name="gliden64_fxaa_title">FXAA</string>
+    <string name="gliden64_fxaa_summary">高速近似アンチエイリアシング（FXAA）</string>
+    <string name="gliden64_bilinear_mode_title">バイリニアフィルタリングモード</string>
+    <string name="gliden64_bilinear_mode_entry_n64_3point">N64 3ポイント</string>
+    <string name="gliden64_bilinear_mode_entry_standard">標準</string>
+    <string name="gliden64_enable_halos_removal_title">フィルター適用テクスチャの輪郭ノイズを除去</string>
+    <string name="gliden64_enable_halos_removal_summary">テキスト周囲の不自然な色をきれいにできる場合がありますが、他のテクスチャが崩れることがあります。</string>
+    <string name="gliden64_max_anisotropic_filtering_title">最大異方性フィルタリング</string>
+    <string name="gliden64_category_general_title">全般</string>
+    <string name="gliden64_widescreen_hack_title">ワイドスクリーンハック</string>
+    <string name="gliden64_dithering_pattern_title">ディザリングパターン</string>
+    <string name="gliden64_dithering_pattern_summary">出力画像にディザリングパターンを有効にします。</string>
+    <string name="gliden64_hires_noise_dithering_title">高解像度ノイズディザリング</string>
+    <string name="gliden64_hires_noise_dithering_summary">高解像度ノイズディザリングを有効にします。</string>
+    <string name="gliden64_dithering_quantization_title">ディザリング量子化</string>
+    <string name="gliden64_dithering_quantization_summary">色量子化とともにディザリングを行います。</string>
+    <string name="gliden64_dithering_mode_rdram_title">RDRAM内画像のディザリングモード</string>
+    <string name="gliden64_dithering_mode_rdram_entry_disable">無効</string>
+    <string name="gliden64_dithering_mode_rdram_entry_bayer">Bayer</string>
+    <string name="gliden64_dithering_mode_rdram_entry_magic_square">Magic Square</string>
+    <string name="gliden64_dithering_mode_rdram_entry_blue_noise">Blue Noise</string>
+    <string name="gliden64_enable_lod_title">LODエミュレーション</string>
+    <string name="gliden64_enable_hw_lighting_title">ハードウェアピクセル単位ライティング</string>
+    <string name="gliden64_enable_coverage_title">カバレッジエミュレーション</string>
+    <string name="gliden64_enable_coverage_summary">ピクセルカバレッジ計算を有効にします。ブレンドエミュレーションやワイヤーフレームモードの改善に使用されます。高速なGPUが必要です。</string>
+    <string name="gliden64_enable_softclip_title">ソフトウェア頂点クリッピング</string>
+    <string name="gliden64_enable_softclip_summary">頂点クリッピングをソフトウェアで処理します。通常はより正確ですが、問題がある場合は無効にしてください。</string>
+    <string name="gliden64_enable_legacy_blending_title">レガシーブレンディング</string>
+    <string name="gliden64_enable_legacy_blending_summary">無効にするとライティングとフォグがより正確になりますが、一部端末では処理が重くなります。</string>
+    <string name="gliden64_enable_fragment_depth_write_title">フラグメントベース深度</string>
+    <string name="gliden64_enable_fragment_depth_write_summary">フラグメント深度の書き込みを有効にします。一部端末では非対応です。</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_title">高速シェーダーを使用</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_summary">有効にすると特に2D描画のパフォーマンスが向上しますが、テクスチャ描画の精度がわずかに低下する場合があります。</string>
+    <string name="gliden64_category_2d_title">2D設定</string>
+    <string name="gliden64_correct_texrect_coords_title">texrect座標を連続化</string>
+    <string name="gliden64_correct_texrect_coords_off">オフ</string>
+    <string name="gliden64_correct_texrect_coords_auto">自動</string>
+    <string name="gliden64_correct_texrect_coords_force">強制</string>
+    <string name="gliden64_enable_native_res_texrects_title">texrect画像のズレを修正</string>
+    <string name="gliden64_enable_native_res_texrects_summary">2Dグラフィックがより正確になりますが、処理が大幅に遅くなりテクスチャ拡張が無効になります。</string>
+    <string name="gliden64_render_backgrounds_mode_title">背景描画モード（HLEのみ）</string>
+    <string name="gliden64_render_backgrounds_mode_one_piece">一枚描画（高速）</string>
+    <string name="gliden64_render_backgrounds_mode_stripped">分割描画（高精度）</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_title">テクスチャ矩形座標を制限</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_summary">テクスチャ矩形座標をネイティブ解像度での値に制限します。テクスチャ境界外の読み取りによるゴミを防ぎますが、輪郭が硬くなる場合があります。</string>
+    <string name="gliden64_category_fb_title">フレームバッファエミュレーション</string>
+    <string name="gliden64_enable_fb_emulation_title">フレーム／深度バッファエミュレーション</string>
+    <string name="gliden64_swap_frame_buffers_title">フレームバッファの切り替え</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_update">VI更新呼び出し時</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_origin_change">VI原点変更時</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_buffer_update">バッファ更新時</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_title">カラーバッファをRDRAMにコピー</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_off">コピーしない</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_sync_mode">同期モードでコピー</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode">非同期モードでコピー（2バッファ）</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode_3buffers">非同期モードでコピー（3バッファ）</string>
+    <string name="gliden64_enable_copy_auxiliary_to_RDRAM_title">補助バッファをRDRAMにコピー</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_title">深度バッファをRDRAMにコピー</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_off">コピーしない</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_hardware">ハードウェアレンダラー</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_software">ソフトウェアレンダラー</string>
+    <string name="gliden64_enable_color_buffer_from_RDRAM_title">RDRAMからカラーバッファをコピー</string>
+    <string name="gliden64_enable_n64_depth_compare_title">N64深度比較</string>
+    <string name="gliden64_enable_force_depth_buffer_clear">深度バッファを強制クリア</string>
+    <string name="gliden64_use_native_resolution_factor_title">ネイティブ解像度倍率を使用</string>
+    <string name="gliden64_use_native_resolution_factor_off">オフ</string>
+    <string name="gliden64_use_native_resolution_factor_1x">1x</string>
+    <string name="gliden64_use_native_resolution_factor_2x">2x</string>
+    <string name="gliden64_use_native_resolution_factor_3x">3x</string>
+    <string name="gliden64_use_native_resolution_factor_4x">4x</string>
+    <string name="gliden64_category_texture_filtering_title">テクスチャフィルタリング</string>
+    <string name="gliden64_tx_filter_mode_title">テクスチャフィルターモード</string>
+    <string name="gliden64_tx_filter_mode_entry_none">なし</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth1">スムーズ 1</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth2">スムーズ 2</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth3">スムーズ 3</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp1">シャープ 1</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp2">シャープ 2</string>
+    <string name="gliden64_tx_enhancement_title">テクスチャ拡張</string>
+    <string name="gliden64_tx_enhancement_entry_none">なし</string>
+    <string name="gliden64_tx_enhancement_entry_store_as_is">そのまま保存</string>
+    <string name="gliden64_tx_enhancement_entry_X2">X2</string>
+    <string name="gliden64_tx_enhancement_entry_X2SAI">X2SAI</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2X">HQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2XS">HQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2X">LQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2XS">LQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_HQ4X">HQ4X</string>
+    <string name="gliden64_tx_enhancement_entry_2xBRZ">2xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_3xBRZ">3xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_4xBRZ">4xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_5xBRZ">5xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_6xBRZ">6xBRZ</string>
+    <string name="gliden64_tx_deposterize_title">拡張前にテクスチャのポスタライズを除去</string>
+    <string name="gliden64_tx_filter_ignore_BG_title">背景テクスチャにフィルターを適用しない</string>
+    <string name="gliden64_tx_cache_size_title">フィルター済みテクスチャキャッシュサイズ（MB）</string>
+    <string name="gliden64_tx_hi_res_enable_title">利用可能なら高解像度テクスチャパックを使用</string>
+    <string name="gliden64_tx_hi_res_full_alpha_channel_title">高解像度テクスチャのフルアルファチャンネルを許可</string>
+    <string name="gliden64_tx_hi_res_alt_crc_title">代替CRC計算を使用</string>
+    <string name="gliden64_tx_cache_compression_title">テクスチャキャッシュをZIP圧縮</string>
+    <string name="gliden64_tx_force_16bpp_title">HDテクスチャに16bitフォーマットを強制</string>
+    <string name="gliden64_tx_save_cache_title">テクスチャキャッシュをディスクに保存</string>
+    <string name="gliden64_tx_save_cache_summary">終了時にテクスチャキャッシュをディスクに保存します。ゲーム終了時に遅延が発生します。</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_title">拡張テクスチャのファイルストレージ</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_summary">拡張テクスチャにメモリキャッシュではなくファイルストレージを使用します。</string>
+    <string name="gliden64_tx_hires_texture_file_storage_title">高解像度テクスチャのファイルストレージ</string>
+    <string name="gliden64_tx_hires_texture_file_storage_summary">高解像度テクスチャにメモリキャッシュではなくファイルストレージを使用します。</string>
+    <string name="gliden64_tx_dump_title">テクスチャをダンプ</string>
+    <string name="gliden64_tx_dump_summary">ゲーム内で読み込まれたテクスチャをダンプします</string>
+    <string name="gliden64_tx_strong_crc_title">テクスチャダンプに強力なCRCを使用</string>
+    <string name="gliden64_tx_strong_crc_summary">テクスチャダンプ時にハッシュ衝突を減らすため強力なCRCを使用します</string>
+    <string name="gliden64_category_gamma_title">ガンマ補正</string>
+    <string name="gliden64_force_gamma_correction_title">ガンマ補正を強制</string>
+    <string name="gliden64_gamma_correction_level">ガンマ補正値</string>
+
+    <string name="angrylion_parallel_mode_title">スレッドモード</string>
+    <string name="angrylion_num_workers_title">ワーカースレッド数</string>
+    <string name="angrylion_busyloop_title">処理待機中にビジーループを使用</string>
+    <string name="angrylion_vi_mode_title">VIモード</string>
+    <string name="angrylion_vi_mode_entry_filtered">フィルターあり</string>
+    <string name="angrylion_vi_mode_entry_unfiltered">フィルターなし</string>
+    <string name="angrylion_vi_mode_entry_depth">深度</string>
+    <string name="angrylion_vi_mode_entry_coverage">カバレッジ</string>
+    <string name="angrylion_vi_interpolation_title">VI補間</string>
+    <string name="angrylion_vi_interpolation_entry_nearest_neighbor">ニアレストネイバー</string>
+    <string name="angrylion_vi_interpolation_entry_linear">リニア</string>
+    <string name="angrylion_vi_interpolation_entry_soft">ソフト</string>
+    <string name="angrylion_hide_overscan_title">オーバースキャンを非表示</string>
+    <string name="angrylion_vi_integer_scaling_title">整数スケーリング</string>
+    <string name="angrylion_vi_vsync_title">VSync</string>
+    <string name="angrylion_compatibility_mode_title">互換モード</string>
+    <string name="angrylion_compatibility_mode_fast">高速</string>
+    <string name="angrylion_compatibility_mode_moderate">標準</string>
+    <string name="angrylion_compatibility_mode_slow">低速</string>
+
+    <string name="parallel_upscaling_title">アップスケーリング</string>
+    <string name="parallel_upscaling_entry_None">なし</string>
+    <string name="parallel_upscaling_entry_2x">2x</string>
+    <string name="parallel_upscaling_entry_4x">4x</string>
+    <string name="parallel_upscaling_entry_8x">8x</string>
+    <string name="parallel_superscaling_readbacks_title">アップサンプリング時にリードバックをスーパースケーリング</string>
+    <string name="parallel_superscaling_dithering_title">アップサンプリング時にディザリングをスーパースケーリング</string>
+    <string name="parallel_synchronous_title">RDPとCPUを同期（低速）</string>
+    <string name="parallel_deinterlacing_title">インターレース解除方式</string>
+    <string name="parallel_deinterlacing_entry_bob">Bob</string>
+    <string name="parallel_deinterlacing_entry_weave">Weave</string>
+    <string name="parallel_overscan_crop_title">切り取るオーバースキャンのピクセル数</string>
+    <string name="parallel_vi_antialiasing_title">VIアンチエイリアシング</string>
+    <string name="parallel_vi_antialiasing_summary">ポリゴンの輪郭を滑らかにします</string>
+    <string name="parallel_vi_divot_filter_title">VIディボットフィルター</string>
+    <string name="parallel_vi_divot_filter_summary">不自然な黒いピクセルを除去します</string>
+    <string name="parallel_vi_gamma_dither_title">VIガンマディザリング</string>
+    <string name="parallel_vi_bilinear_scaling_title">VIバイリニアスケーリング</string>
+    <string name="parallel_vi_dedither_title">VIディザ解除</string>
+    <string name="parallel_downscale_title">ダウンサンプリング倍率（VI後に出力を縮小、SSAA相当）</string>
+    <string name="parallel_downscale_entry_disabled">無効</string>
+    <string name="parallel_downscale_entry_half">1/2</string>
+    <string name="parallel_downscale_entry_fourth">1/4</string>
+    <string name="parallel_downscale_entry_eight">1/8</string>
+    <string name="parallel_native_texture_lod_title">ネイティブテクスチャLOD</string>
+    <string name="parallel_native_texture_lod_summary">アップスケーリング時にネイティブのテクスチャLOD計算を使用します（実質的なLODバイアス）</string>
+    <string name="parallel_native_res_text_rect_title">ネイティブ解像度TEX_RECT</string>
+    <string name="parallel_native_res_text_rect_summary">継ぎ目を防ぐため、TEX_RECTプリミティブは通常ネイティブ解像度で描画する必要があります</string>
+
+    <string name="glide64mk2_game_default">ゲームのデフォルト</string>
+    <string name="glide64mk2_disable">無効</string>
+    <string name="glide64mk2_enable">有効</string>
+    <string name="glide64mk2_filtering_title">フィルタリングモード</string>
+    <string name="glide64mk2_filtering_automatic">自動</string>
+    <string name="glide64mk2_filtering_force_bilinear">バイリニアを強制</string>
+    <string name="glide64mk2_filtering_force_point_samples">ポイントサンプリングを強制</string>
+    <string name="glide64mk2_fog_title">フォグ</string>
+    <string name="glide64mk2_buff_clear_title">毎フレームでバッファをクリア</string>
+    <string name="glide64mk2_swapmode_title">バッファ切り替え方式</string>
+    <string name="glide64mk2_swapmode_vi_ocurred">垂直割り込み発生時にバッファを切り替え</string>
+    <string name="glide64mk2_swapmode_conditional">条件を満たしたときにバッファを切り替え（一部ゲームのちらつきを防止）</string>
+    <string name="glide64mk2_swapmode_mix">上記2方式の組み合わせ</string>
+    <string name="glide64mk2_lodmode_title">LOD計算</string>
+    <string name="glide64mk2_lodmode_fast">高速</string>
+    <string name="glide64mk2_lodmode_precise">高精度</string>
+    <string name="glide64mk2_fb_smart_title">スマートフレームバッファ</string>
+    <string name="glide64mk2_fb_hires_title">ハードウェアフレームバッファエミュレーション</string>
+    <string name="glide64mk2_fb_render_title">ソフトウェア深度レンダリングを有効化</string>
+    <string name="glide64mk2_fb_crc_mode_title">フレームバッファCRCモード設定</string>
+    <string name="glide64mk2_fb_crc_mode_disable">CRC計算を無効化</string>
+    <string name="glide64mk2_fb_crc_mode_fast">高速CRC計算</string>
+    <string name="glide64mk2_fb_crc_mode_safe">安全なCRC計算</string>
+    <string name="glide64mk2_read_back_to_screen_title">N64フレームバッファをテクスチャとして描画</string>
+    <string name="glide64mk2_read_back_to_screen_mode1">モード 1</string>
+    <string name="glide64mk2_read_back_to_screen_mode2">モード 2</string>
+    <string name="glide64mk2_detect_cpu_write_title">CPUが直接書き込んだ画像を表示</string>
+    <string name="glide64mk2_alt_tex_size_title">代替テクスチャサイズ方式</string>
+    <string name="glide64mk2_use_sts1_only_title">最初のSETTILESIZEのみ使用</string>
+    <string name="glide64mk2_fast_crc_title">高速CRCアルゴリズムを使用</string>
+    <string name="glide64mk2_force_microcheck_title">毎フレームでマイクロコードを確認</string>
+    <string name="glide64mk2_force_quad3d_title">0xb5コマンドを3Dラインではなくクワッドとして強制処理</string>
+    <string name="glide64mk2_optimize_texrect_title">hwfbeでの高速texrect描画</string>
+    <string name="glide64mk2_hires_buf_clear_title">補助テクスチャフレームバッファをクリア</string>
+    <string name="glide64mk2_fb_read_alpha_title">フレームバッファからアルファ値を読み取り</string>
+    <string name="glide64mk2_force_calc_sphere_title">球面マッピングのみ使用</string>
+    <string name="glide64mk2_texture_correction_title">パースペクティブテクスチャ補正エミュレーションを有効化</string>
+    <string name="glide64mk2_increase_texrect_edge_title">texrectサイズを整数値に強制</string>
+    <string name="glide64mk2_decrease_fillrect_edge_title">fillrectサイズを1縮小</string>
+    <string name="glide64mk2_stipple_mode_title">3DFXディザリングアルファエミュレーションモード</string>
+    <string name="glide64mk2_stipple_mode_disable">無効</string>
+    <string name="glide64mk2_stipple_mode_pattern">パターン</string>
+    <string name="glide64mk2_stipple_mode_rotate">回転</string>
+    <string name="glide64mk2_clip_zmax_title">遠クリップ面クリッピングを有効化</string>
+    <string name="glide64mk2_clip_zmin_title">近Zクリッピングを有効化</string>
+    <string name="glide64mk2_adjust_aspect_title">ワイドスクリーンモード用に画面アスペクト比を調整</string>
+    <string name="glide64mk2_correct_viewport_title">正のビューポートを強制</string>
+    <string name="glide64mk2_aspect_title">アスペクト比</string>
+    <string name="glide64mk2_aspect_force_4_3">4:3に固定</string>
+    <string name="glide64mk2_aspect_force_16_9">16:9に固定</string>
+    <string name="glide64mk2_aspect_stretch">引き伸ばし</string>
+    <string name="glide64mk2_aspect_original">オリジナル</string>
+    <string name="glide64mk2_zmode_compare_less_title">深度バッファテストで厳密なチェックを強制</string>
+    <string name="glide64mk2_old_style_adither_title">alpha_dither_modeにかかわらずアルファディザを適用</string>
+    <string name="glide64mk2_n64_z_scale_title">深度バッファへの書き込み前に頂点Z値をスケーリング</string>
+    <string name="glide64mk2_pal230_title">PALゲーム用の特殊スケールを設定</string>
+    <string name="glide64mk2_ignore_aux_copy_title">補助フレームバッファをコピーしない</string>
+    <string name="glide64mk2_useless_is_useless_title">変更のないフレームバッファを処理</string>
+    <string name="glide64mk2_fb_read_always_title">毎フレームごとにフレームバッファを読み取る（動作が重くなるため、Banjo KazooieやDK64の画面遷移など必要なエフェクトのみで使用してください）</string>
+    <string name="glide64mk2_wrpAnisotropic_title">異方性フィルタリング設定</string>
+    <string name="glide64mk2_wrpAnisotropic_1x">1x</string>
+    <string name="glide64mk2_wrpAnisotropic_2x">2x</string>
+    <string name="glide64mk2_wrpAnisotropic_4x">4x</string>
+    <string name="glide64mk2_wrpAnisotropic_8x">8x</string>
+    <string name="glide64mk2_wrpAnisotropic_16x">16x</string>
+
+    <string name="navigationMode_title">アクセシビリティ</string>
+    <string name="navigationMode_summary">メニューナビゲーションモード：%1$s</string>
+    <string name="navigationMode_entryAuto">デバイス構成から自動選択</string>
+    <string name="navigationMode_entryStandard">スタンダードモード</string>
+    <string name="navigationMode_entryBigScreen">ビッグスクリーンモード (無タッチスクリーン入力;のみゲームパッド/キーボード入力)</string>
+    <string name="inGameMenuSetting_title">ゲーム内メニューの表示方法</string>
+    <string name="inGameMenuSetting_entryBackKey">戻るキーを押したとき</string>
+    <string name="inGameMenuSetting_entrySwipe">スライドジェスチャーを使用したとき</string>
+
+    <string name="r4300Emulator_title">R4300エミュレータ</string>
+    <string name="r4300Emulator_entryPureInterpreter">純粋なインタプリタ</string>
+    <string name="r4300Emulator_entryCachedInterpreter">キャッシュインタプリタ</string>
+    <string name="r4300Emulator_entryDynarec">動的リコンパイラ (DynaRec)</string>
+    <string name="disableExtraMem_title">メモリー拡張パックを無効化</string>
+    <string name="rsp_title">RSP</string>
+    <string name="rsp_hle">HLE</string>
+    <string name="rsp_cxd4_hle">CXD4 HLE ビデオ</string>
+    <string name="rsp_cxd4_lle">CXD4 LLE ビデオ</string>
+    <string name="rsp_parallel">Parallel</string>
+
+    <string name="displayZoom_title">ズーム</string>
+    <string name="displayZoomDefault_title">デフォルトのズームを使用</string>
+    <string name="displayZoomDefault_summary">チェックを外すと、このゲーム専用のズーム値を指定できます</string>
+
+    <string name="shadersScale_title">シェーダースケール倍率</string>
+    <string name="shadersPasses_title">シェーダーパス</string>
+    <string name="shadersPass_title">パス</string>
+    <string name="shadersNone_title">なし</string>
+    <string name="shadersNone_summary">ゲーム出力を変更しません</string>
+    <string name="shadersScanlines_title">スキャンライン</string>
+    <string name="shadersScanlines_summary">パフォーマンスへの影響が少ないシンプルなスキャンラインです。</string>
+    <string name="shadersTestPattern_title">テストパターン</string>
+    <string name="shadersTestPattern_summary">シェーダー効果を確認するためのテストパターンです。ゲーム画面は表示されません。</string>
+    <string name="shadersBlur9x9_title">ぼかし</string>
+    <string name="shadersBlur9x9_summary">ぼかし効果です。パフォーマンスへの負荷が大きくなる場合があります。</string>
+    <string name="shadersN64Dither_title">N64ディザ</string>
+    <string name="shadersN64Dither_summary">N64のVIフィルター近似効果です。パフォーマンスへの影響は中程度です。</string>
+    <string name="shadersFxaa_title">FXAA</string>
+    <string name="shadersFxaa_summary">高速近似アンチエイリアシングです。パフォーマンスへの影響は中程度です。</string>
+    <string name="shadersCrtGeom_title">CRTジオメトリ</string>
+    <string name="shadersCrtGeom_summary">ブラウン管テレビ（CRT）の見た目を再現します。パフォーマンスへの負荷が大きくなる場合があります。</string>
+    <string name="shadersScaleFx_title">ScaleFX</string>
+    <string name="shadersScaleFx_summary">ScaleFXはピクセルアートに特化したエッジ補間アルゴリズムです。</string>
+
+    <string name="audioVolume_title">音量</string>
+    <string name="audioBufferSize_title">オーディオバッファサイズ</string>
+    <string name="audioSamplingType_title">サンプリング方式</string>
+    <string name="audioSamplingType_trivial">Trivial</string>
+    <string name="audioSamplingType_soundtouch">SoundTouch</string>
+    <string name="audioFloatingPoint_title">浮動小数点サンプル</string>
+    <string name="audioFloatingPoint_summary">より高音質なFPオーディオを使用します。一部端末では非対応の場合があります。</string>
+    <string name="localeOverride_entrySystemDefault">システムのデフォルト</string>
+
+    <!-- Seek Bar Preferences (selected value and units will become the summary -->
+    <string name="touchscreenTransparency_title">タッチスクリーンの透明度</string>
+    <string name="touchscreenScale_title">ボタンのスケール</string>
+    <string name="touchscreenAutoHide_title">タッチスクリーンボタンを非表示にするまでの秒数</string>
+    <string name="libraryScale_title">カバーアートの拡大率</string>
+    <string name="libraryCountryFilter_title">ゲームの地域フィルター</string>
+    <string name="libraryCountryFilterUnknown_title">不明</string>
+    <string name="libraryCountryFilterUsa_title">アメリカ</string>
+    <string name="libraryCountryFilterJapan_title">日本</string>
+    <string name="libraryCountryFilterEurope_title">ヨーロッパ</string>
+    <string name="libraryCountryFilterAustralia_title">オーストラリア</string>
+    <string name="libraryCountryFilterKorea_title">韓国</string>
+    <string name="libraryCountryFilterGermany_title">ドイツ</string>
+    <string name="libraryCountryFilterFrance_title">フランス</string>
+    <string name="libraryCountryFilterItaly_title">イタリア</string>
+    <string name="libraryCountryFilterSpain_title">スペイン</string>
+    <string name="displayActionBarTransparency_title">アクションバーの不透明度</string>
+
+    <!-- Path Preferences (selected path will become the summary) -->
+    <!-- '~' indicates rel path &amp; use storage dir if path doesn't exist -->
+    <!-- '!' indicates rel path &amp; create parent dirs if path doesn't exist -->
+    <string name="support64dd_title">64DDに対応</string>
+    <string name="support64dd_summary">64DDのサポートを有効にします</string>
+    <string name="iplRom64ddPath_title">64DD IPL</string>
+    <string name="disk64ddPath_title">64DDディスク（ndd）</string>
+
+    <!-- Player Map Preferences -->
+    <string name="playerMap_title">マルチプレイ</string>
+    <string name="playerMap_summary">各プレイヤーのコントローラーを定義</string>
+    <string name="playerMap_needed">ゲーム設定でマルチプレイヤーのコントローラー割り当てを設定してください</string>
+    <string name="inputShareController_title">共有コントローラ</string>
+    <string name="inputShareController_summary">入力デバイスは、一度に複数のプレーヤーを制御することができます。</string>
+    <string name="inputShareController_entryYes">はい</string>
+    <string name="inputShareController_entryNo">いいえ</string>
+    <string name="relativeAnalog_title">相対タッチスクリーンジョイスティック</string>
+    <string name="relativeAnalog_summary">タッチスクリーンのアナログジョイスティックに触れるたびに中心位置を再設定します</string>
+    <string name="playerMap_useDefaultPlayerMap_title">デフォルトのプレイヤー割り当てを使用</string>
+    <string name="playerMap_useDefaultPlayerMap_summary">チェックを外すと、このゲーム専用のプレイヤー割り当てを指定できます</string>
+
+    <!-- Profile Preferences -->
+    <string name="emulationProfile_title">エミュレーションプロファイル</string>
+    <string name="touchscreenProfile_title">タッチスクリーンプロファイル</string>
+    <string name="touchscreenProfileDpad_title">タッチスクリーン（十字キー）プロファイル</string>
     <string name="controllerProfile1_title">コントローラー1のプロファイル</string>
-  <string name="controllerProfile2_title">コントローラー2のプロファイル</string>
-  <string name="controllerProfile3_title">コントローラー3のプロファイル</string>
-  <string name="controllerProfile4_title">コントローラー4のプロファイル</string>
-  <!--**************************************************************************-->
-  <!--Dialogs and Other Feedback-->
-  <!--Developers: Use formatting arguments rather than string concatenation:-->
-  <!--http://developer.android.com/guide/topics/resources/string-resource.html-->
-  <!--**************************************************************************-->
-  <!--Confirmation Dialogs-->
-  <string name="confirm_title">確認</string>
-  <string name="confirmResetGame_message"> 前回の保存以降のすべての進行状況が失われますが、ゲームをリセットしますか？</string>
-  <string name="confirmOverwriteFile_message">%1$sに上書きしますか?</string>
-  <string name="confirmUnmapAll_message">%1$sに対するすべての割り当てを解除しますか?</string>
-  <string name="confirmDeleteProfile_message">プロファイル \"%1$s\"? を削除しますか?</string>
-  <!--Change Log-->
-  <!--Corrupt Installation Warning-->
-    <string name="invalidInstall_message">Mupen64Plus AEは正しくインストールしていない可能性。 任意のプログラムのクラッシュが発生した場合アプリケーションを再インストールしてください。</string>
-  <!--Text Editor Hints (start lower-case)-->
-  <string name="hintFileSave">ファイル名</string>
-  <!--Asset Extractor-->
-  <string name="assetExtractor_initializing">初期中</string>
-  <string name="assetExtractor_progress">%1$.0f%% 完了: %2$s</string>
-  <string name="assetExtractor_finished">終了しました</string>
-  <!--Cheats Configuration-->
-  <string name="cheats_defaultName">チート %1$d</string>
-  <string name="cheats_longPress">（長押しで全文を表示）</string>
-  <string name="cheat_disabled">（無効）</string>
-  <string name="cheatOption_title">全文</string>
-  <string name="cheatNotes_title">情報</string>
-  <string name="cheatNotes_none">（このチートの詳細情報はありません）</string>
-  <!--Cheat Editor-->
-  <string name="menuItem_cheatEditor">チート編集</string>
+    <string name="controllerProfile2_title">コントローラー2のプロファイル</string>
+    <string name="controllerProfile3_title">コントローラー3のプロファイル</string>
+    <string name="controllerProfile4_title">コントローラー4のプロファイル</string>
+    <string name="default_profile_title">グローバルデフォルト</string>
+
+    <!-- Other Preferences -->
+    <string name="gameDataStorageLocation_title">ゲームデータの保存先</string>
+    <string name="gameDataStorageLocation_entryInternal">内部ストレージ</string>
+    <string name="gameDataStorageLocation_entryExternal">外部ストレージ</string>
+    <string name="gameDataStorageExternalPath_title">外部ゲームデータの場所</string>
+    <string name="GameAutoSavesMax_title">ゲームあたりの最大自動保存数</string>
+    <string name="useFlatGameDataPath_title">フラットなゲームデータフォルダ構成を使用</string>
+    <string name="useFlatGameDataPath_summary">すべてのスロット保存、スクリーンショット、ゲーム内セーブを同じフォルダに保存します</string>
+    <string name="japanIplRom64ddPath_title">64DD IPL（日本版）</string>
+    <string name="useUpnpToMapPort_title">外部ポートを自動マッピング</string>
+    <string name="useUpnpToMapPort_summary">UPnPまたはNAT/PMPを使用して外部ポートを自動的にマッピングします</string>
+    <string name="roomTcpPort_title">ルームTCPポート</string>
+    <string name="serverTcpUdpPort_title">サーバーUDP/TCPポート</string>
+
+
+
+    <!-- ************************************************************************** -->
+    <!-- Dialogs and Other Feedback -->
+    <!-- Developers: Use formatting arguments rather than string concatenation: -->
+    <!-- http://developer.android.com/guide/topics/resources/string-resource.html -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Confirmation Dialogs -->
+    <string name="confirm_title">確認</string>
+    <string name="confirmResetGame_message"> 前回の保存以降のすべての進行状況が失われますが、ゲームをリセットしますか？</string>
+    <string name="confirmExitGame_message">プレイを終了してもよろしいですか？</string>
+    <string name="confirmOverwriteFile_message">%1$sに上書きしますか?</string>
+    <string name="confirmUnmapAll_message">%1$sに対するすべての割り当てを解除しますか?</string>
+    <string name="confirmDeleteProfile_message">プロファイル \"%1$s\"? を削除しますか?</string>
+    <string name="clearTexturePack_message">削除するテクスチャパックを選択してください</string>
+    <string name="confirmClearData_message">選択した高解像度テクスチャパックを消去してもよろしいですか？</string>
+    <string name="confirmRemoveFromLibrary_message">このゲームをライブラリから削除してもよろしいですか？</string>
+
+    <!-- Corrupt Installation Warning -->
+    <string name="invalidInstall_message">Mupen64Plus AEが正しくインストールされていません。アプリを再インストールしてみてください。</string>
+
+    <!-- Text Editor Hints (start lower-case) -->
+    <string name="hintFileSave">ファイル名</string>
+
+    <!-- Asset Extractor -->
+    <string name="assetExtractor_initializing">初期中</string>
+    <string name="assetExtractor_progress">%1$.0f%% 完了: %2$s</string>
+    <string name="assetExtractor_finished">終了しました</string>
+    <string name="assetExtractor_failed">アプリデータの展開中にエラーが発生しました。</string>
+    <string name="assetExtractor_error">エラー</string>
+    <string name="assetExtractor_failed_permissions">これらの権限がないため、アプリを続行できません</string>
+    <string name="assetExtractor_permissions_title">権限</string>
+    <string name="assetExtractor_permissions_rationale">Mupen64Plus AEには以下の権限が必要です:\nROMファイル、ステートセーブ、設定を読み込むためのストレージ読み取り権限。\n設定やセーブデータを書き込むためのストレージ書き込み権限。</string>
+    <string name="assetExtractor_permissions_rationale_notifications">Mupen64Plus AEは、実行中のフォアグラウンドサービスの状態を表示するために通知権限が必要です。</string>
+
+
+    <!-- Cheats Configuration -->
+    <string name="cheats_defaultName">チート %1$d</string>
+    <string name="cheats_longPress">（長押しで全文を表示）</string>
+    <string name="cheat_disabled">（無効）</string>
+    <string name="cheatOption_title">全文</string>
+    <string name="cheatNotes_title">情報</string>
+    <string name="cheatNotes_none">（このチートの詳細情報はありません）</string>
+
+    <!-- Cheat Editor -->
+    <string name="menuItem_cheatEditor">チート編集</string>
+    <string name="cheatEditor_confirm">よろしいですか?</string>
+    <string name="cheatEditor_edit1">チートを編集</string>
+    <string name="cheatEditor_edit2">チートを詳細編集</string>
+    <string name="cheatEditor_invalid_value">N/A</string>
     <string name="cheatEditor_delete">チートの削除</string>
-  <string name="cheatEditor_confirm">よろしいですか?</string>
-    <!--Hi-Res Texture Unpacking-->
-  <string name="pathHiResTexturesTask_title">テクスチャの展開中</string>
+    <string name="cheatEditor_add">チートを追加</string>
+    <string name="cheatEditor_add_advanced">詳細チートを追加</string>
+    <string name="cheatEditor_hint_cheatTitle">チート名</string>
+    <string name="cheatEditor_hint_cheatNotes">チートのメモ（任意）</string>
+    <string name="cheatEditor_hint_cheatAddress">アドレス</string>
+    <string name="cheatEditor_hint_cheatData">チートデータを入力</string>
+    <string name="cheatEditor_hint_optionData">オプションデータを入力</string>
+    <string name="cheatEditor_hint_value">値</string>
+    <string name="cheatEditor_hint_value_description">説明</string>
+    <string name="cheatEditor_add_option">オプションを追加</string>
+    <string name="cheatEditor_add_cheats">チートを追加</string>
+    <string name="cheatEditor_remove_option">オプションを削除</string>
+
+    <!-- Hi-Res Texture Unpacking -->
+    <string name="pathHiResTexturesTask_select_zip">高解像度テクスチャパックを含むZIP、7Zip、HTS、またはHTCファイルを選択してください</string>
+    <string name="pathHiResTexturesTask_start_file_picker">ファイルを選択</string>
+    <string name="pathHiResTexturesTask_title">テクスチャの展開中</string>
     <string name="pathHiResTexturesTask_errorMessage">テクスチャの展開時に問題が発生しました！</string>
-  <!--Scan Roms Dialog-->
-  <!--ROM Scanning-->
-  <!--ROM information calculation-->
-  <!--Seek Bar Preference-->
-  <string name="seekBarPreference_summary">%1$d %2$s</string>
-  <!--Path Preference-->
-  <string name="pathPreference_parentFolder">親フォルダー</string>
-  <!--Player Mapping-->
-  <string name="playerMap_deviceWithName">デバイス %1$d (%2$s)</string>
-  <string name="playerMap_deviceWithoutName">デバイス %1$d</string>
-  <string name="playerMapPreference_popupTitle">プレーヤー %1$d</string>
-  <string name="playerMapPreference_popupUnmap">未割り当て</string>
-    <!--Touchscreen Profile Activity-->
-  <!--Controller button names-->
-  <string name="controller_buttonCr">Cパッド →</string>
-  <string name="controller_buttonCl">Cパッド ←</string>
-  <string name="controller_buttonCd">Cパッド ↓</string>
-  <string name="controller_buttonCu">Cパッド ↑</string>
-  <!--Input Mapping-->
-  <string name="inputMapActivity_popupUnmap">未割り当て</string>
-  <string name="inputMapActivity_btnA">A</string>
-  <string name="inputMapActivity_btnB">B</string>
-  <string name="inputMapActivity_btnC">C</string>
-  <string name="inputMapActivity_btnL">L</string>
-  <string name="inputMapActivity_btnR">R</string>
-  <string name="inputMapActivity_btnZ">Z</string>
-  <string name="inputMapActivity_btnS">S</string>
-  <string name="inputMapActivity_btnCR">Cパッド →</string>
-  <string name="inputMapActivity_btnCL">Cパッド ←</string>
-  <string name="inputMapActivity_btnCD">Cパッド ↓</string>
-  <string name="inputMapActivity_btnCU">Cパッド ↑</string>
-  <string name="inputMapActivity_btnDR">Dパッド →</string>
-  <string name="inputMapActivity_btnDL">Dパッド ←</string>
-  <string name="inputMapActivity_btnDD">Dパッド ↓</string>
-  <string name="inputMapActivity_btnDU">Dパッド ↑</string>
-  <string name="inputMapActivity_btnAR">アナログ →</string>
-  <string name="inputMapActivity_btnAL">アナログ ←</string>
-  <string name="inputMapActivity_btnAD">アナログ ↓</string>
-  <string name="inputMapActivity_btnAU">アナログ ↑</string>
-  <string name="inputMapActivity_incrementSlot">インクリメントスロット</string>
-  <string name="inputMapActivity_reset">ゲームをリセット</string>
-  <string name="inputMapActivity_pause">休止</string>
-  <string name="inputMapActivity_stop">停止</string>
-  <string name="inputMapActivity_frameAdvance">コマ送り</string>
-  <string name="inputMapActivity_fastForward">早送り</string>
-  <string name="inputMapActivity_speedDown">スピードダウン</string>
-  <string name="inputMapActivity_speedUp">スピードアップ</string>
-  <string name="inputMapActivity_gameshark">Gameshark</string>
-  <string name="inputMapActivity_simulateBack">戻るキー</string>
-  <string name="inputMapActivity_simulateMenu">メニューキー</string>
-  <!--Controller Diagnostics-->
-  <string name="diagnosticActivity_textKey_text">ボタンまたはキーを押してください…</string>
-  <string name="diagnosticActivity_textMotion_text">画面またはジョイスティックをタッチしてください…</string>
+    <string name="pathHiResTexturesTask_errorMessageInvalidHTC">エラー: HTCファイルは次の形式に一致する必要があります [GAME_HEADER]__HIRESTEXTURES.htc</string>
+
+    <!-- Scan Roms Dialog -->
+    <string name="scanRomsDialog_selectRom">スキャンするROMファイルまたはフォルダ全体を選択してください（zip/7zip/n64/z64ファイル対応）</string>
+    <string name="scanRomsDialog_select_folder">フォルダを選択</string>
+    <string name="scanRomsDialog_select_file">ファイルを選択</string>
+    <string name="scanRomsDialog_no_saf">システムファイルピッカーが検出されませんでした。次のフォルダにROMを配置してください: </string>
+    <string name="scanRomsDialog_searchZips">ZIPファイルを検索</string>
+    <string name="scanRomsDialog_downloadArt">カバーアートをダウンロード</string>
+    <string name="scanRomsDialog_clearGallery">追加前にギャラリーを消去</string>
+    <string name="scanRomsDialog_scanSubdirectories">サブディレクトリをスキャン</string>
+    <string name="scanRomsDialog_enter_path">パスを入力</string>
+    <string name="scanRomsDialog_enter_path_title">フォルダパスを入力</string>
+    <string name="scanRomsDialog_enter_path_hint">/storage/emulated/0/ROMs</string>
+    <string name="scanRomsDialog_path_not_found">ディレクトリが見つかりません: %s</string>
+    <string name="scanRomsDialog_storage_permission_title">ストレージ権限が必要です</string>
+    <string name="scanRomsDialog_storage_permission_message">アプリのサンドボックス外のファイルを参照するには、「すべてのファイルへのアクセス」権限を許可してください。</string>
+
+    <!-- Import/Export Activity -->
+    <string name="importExportActivity_title">データのインポート／エクスポート</string>
+    <string name="importExportActivity_exportDialogTitle">データをエクスポート中</string>
+    <string name="importExportActivity_exportGameData">ゲームデータをエクスポート</string>
+    <string name="importExportActivity_exportCheatsAndProfiles">チートとプロファイルをエクスポート</string>
+    <string name="importExportActivity_exportDumpedTextures">ダンプされたテクスチャをエクスポート</string>
+    <string name="importExportActivity_importDialogTitle">データをインポート中</string>
+    <string name="importExportActivity_importGameData">ゲームデータをインポート</string>
+    <string name="importExportActivity_importCheatsAndProfiles">チートとプロファイルをインポート</string>
+    <string name="importExportActivity_importTouchscreenGraphics">タッチスクリーングラフィックをインポート</string>
+    <string name="importExportActivity_invalidCustomSkinFile">無効なタッチスクリーングラフィックスキンファイルです</string>
+    <string name="importExportActivity_invalidGameDataFolder">無効なGameDataフォルダです。エクスポートされたGameDataフォルダを選択してください。</string>
+    <string name="importExportActivity_invalidProfilesFolder">無効なProfilesフォルダです。エクスポートされたProfilesフォルダを選択してください。</string>
+
+    <!-- ROM preparation -->
+    <string name="extractRomTask_title">ゲームデータを準備中…</string>
+
+    <!-- Netplay -->
+    <string name="startNetplay_title">開始</string>
+    <string name="netplay_enterIp">IPを入力</string>
+    <string name="netplayServers_title">ネットプレイサーバー</string>
+    <string name="netplayServerInfo_title">サーバー情報</string>
+    <string name="netplayPlayers_title">プレイヤー</string>
+    <string name="netplayWaitingOnServer_title">ホストがゲームを開始するのを待っています…</string>
+    <string name="netplay_toastDesyncDetected">プレイヤー間の同期がずれました！問題が発生した場合はゲームを終了してください。</string>
+    <string name="netplay_romMd5Mismatch">サーバーのゲームと一致しません！</string>
+    <string name="netplay_serverVersionMismatch">サーバーのネットプレイバージョンがクライアントと一致しません！</string>
+    <string name="netplay_hostAddress">アドレス</string>
+    <string name="netplay_hostPort1">ポート 1</string>
+    <string name="netplay_hostPort2">ポート 2</string>
+    <string name="netplay_connect">接続</string>
+    <string name="netplay_getCode">コードを取得</string>
+    <string name="netplay_enterCode">コードを入力</string>
+    <string name="netplay_code">コード</string>
+    <string name="netplay_codeNotFound">コードが見つかりませんでした！</string>
+    <string name="netplay_codeRetrieveFailure">コードを取得できませんでした！</string>
+    <string name="netplay_advanced">詳細設定</string>
+
+    <!-- ROM Scanning -->
+    <string name="scanning_title">スキャン中…</string>
+
+    <!-- Deleting Files -->
+    <string name="pathDeletingFilesTask_title">ファイルを削除中…</string>
+
+    <!-- Netplay Running-->
+    <string name="netplay_running_title">ネットプレイ実行中</string>
+
+    <!-- ROM information calculation -->
+    <string name="cacheRomInfo_searching">検索中…</string>
+    <string name="cacheRomInfo_searchingZip">ZIPファイルを検索中…</string>
+    <string name="cacheRomInfo_computingMD5">MD5を計算中…</string>
+    <string name="cacheRomInfo_searchingDB">ROMデータベースを検索中…</string>
+    <string name="cacheRomInfo_downloadingArt">カバーアートをダウンロード中…</string>
+    <string name="cacheRomInfo_refreshingUI">UIを更新中…</string>
+    <string name="cacheRomInfo_extractingZip">ZIPエントリを展開中…</string>
+
+    <!-- Seek Bar Preference -->
+    <string name="seekBarPreference_summary">%1$d %2$s</string>
+
+    <!-- Path Preference -->
+    <string name="pathPreference_parentFolder">親フォルダー</string>
+
+    <!-- Player Mapping -->
+    <string name="playerMap_deviceWithName">デバイス %1$d (%2$s)</string>
+    <string name="playerMap_deviceWithoutName">デバイス %1$d</string>
+    <string name="playerMap_deviceNotConnected">未接続</string>
+    <string name="playerMapPreference_popupTitle">プレーヤー %1$d</string>
+    <string name="playerMapPreference_popupMessage">プレイヤー %1$d、コントローラーのボタンまたはスティックを押してください…\n\n現在のデバイス:\n%2$s</string>
+    <string name="playerMapPreference_popupUnmap">未割り当て</string>
+    <string name="playerMapPreference_button">プレイヤー %1$d\n%2$s</string>
+
+    <!-- Touchscreen Profile Activity -->
+    <string name="touchscreenProfileActivity_menuTitle">オプションを選択</string>
+    <string name="touchscreenProfileActivity_buttons">ボタン</string>
+    <string name="touchscreenProfileActivity_remove">削除</string>
+    <string name="touchscreenProfileActivity_horizontalSlider">水平: %1$d %%</string>
+    <string name="touchscreenProfileActivity_verticalSlider">垂直: %1$d %%</string>
+    <string name="touchscreenProfileActivity_ScaleSlider">拡大率: %1$d %%</string>
+    <string name="touchscreenProfileActivity_autoHoldable">自動ホールド対応</string>
+
+    <!-- Sensor configuration -->
+    <string name="sensorConfig_hideJoystick">センサー有効時に非表示</string>
+    <string name="sensorConfig_activateOnStart">ゲーム開始時に有効化</string>
+    <string name="sensorConfig_joystickXEmulation">ジョイスティックX軸エミュレーション</string>
+    <string name="sensorConfig_joystickYEmulation">ジョイスティックY軸エミュレーション</string>
+    <string name="sensorConfig_sensorX">加速度センサーのX軸を使用</string>
+    <string name="sensorConfig_sensorY">加速度センサーのY軸を使用</string>
+    <string name="sensorConfig_angle">待機角度（°）</string>
+    <string name="sensorConfig_invertAxis">軸を反転</string>
+    <string name="sensorConfig_axisCustom">カスタム</string>
+    <string name="sensorConfig_axisDisabled">無効</string>
+
+    <!-- Buttons configuration -->
+    <string name="buttonsConfig_buttonsAB">A/Bボタン</string>
+    <string name="buttonsConfig_buttonsC">Cボタン</string>
+    <string name="buttonsConfig_separate">個別のボタンを使用</string>
+
+    <!-- Controller button names -->
+    <string name="controller_analog">アナログスティック</string>
+    <string name="controller_dpad">十字キー</string>
+    <string name="controller_groupAB">A/Bボタン</string>
+    <string name="controller_buttonA">Aボタン</string>
+    <string name="controller_buttonB">Bボタン</string>
+    <string name="controller_groupC">Cボタン</string>
+    <string name="controller_buttonCr">Cパッド →</string>
+    <string name="controller_buttonCl">Cパッド ←</string>
+    <string name="controller_buttonCd">Cパッド ↓</string>
+    <string name="controller_buttonCu">Cパッド ↑</string>
+    <string name="controller_buttonL">Lボタン</string>
+    <string name="controller_buttonR">Rボタン</string>
+    <string name="controller_buttonZ">Zボタン</string>
+    <string name="controller_buttonS">Startボタン</string>
+    <string name="controller_buttonSensor">センサー切り替えボタン</string>
+
+    <!-- Input Mapping -->
+    <string name="inputMapActivity_popupMessage">割り当てるボタン、キー、またはジョイスティックを押してください…\n\n現在の割り当て:\n%1$s</string>
+    <string name="inputMapActivity_popupUnmap">未割り当て</string>
+    <string name="inputMapActivity_btnA">A</string>
+    <string name="inputMapActivity_btnB">B</string>
+    <string name="inputMapActivity_btnC">C</string>
+    <string name="inputMapActivity_btnL">L</string>
+    <string name="inputMapActivity_btnR">R</string>
+    <string name="inputMapActivity_btnZ">Z</string>
+    <string name="inputMapActivity_btnS">S</string>
+    <string name="inputMapActivity_btnCR">Cパッド →</string>
+    <string name="inputMapActivity_btnCL">Cパッド ←</string>
+    <string name="inputMapActivity_btnCD">Cパッド ↓</string>
+    <string name="inputMapActivity_btnCU">Cパッド ↑</string>
+    <string name="inputMapActivity_btnDR">Dパッド →</string>
+    <string name="inputMapActivity_btnDL">Dパッド ←</string>
+    <string name="inputMapActivity_btnDD">Dパッド ↓</string>
+    <string name="inputMapActivity_btnDU">Dパッド ↑</string>
+    <string name="inputMapActivity_btnAR">アナログ →</string>
+    <string name="inputMapActivity_btnAL">アナログ ←</string>
+    <string name="inputMapActivity_btnAD">アナログ ↓</string>
+    <string name="inputMapActivity_btnAU">アナログ ↑</string>
+    <string name="inputMapActivity_incrementSlot">インクリメントスロット</string>
+    <string name="inputMapActivity_decrementSlot">前のスロットへ</string>
+    <string name="inputMapActivity_reset">ゲームをリセット</string>
+    <string name="inputMapActivity_pause">休止</string>
+    <string name="inputMapActivity_stop">停止</string>
+    <string name="inputMapActivity_frameAdvance">コマ送り</string>
+    <string name="inputMapActivity_fastForward">早送り</string>
+    <string name="inputMapActivity_speedDown">スピードダウン</string>
+    <string name="inputMapActivity_speedUp">スピードアップ</string>
+    <string name="inputMapActivity_gameshark">Gameshark</string>
+    <string name="inputMapActivity_simulateBack">戻るキー</string>
+    <string name="inputMapActivity_simulateMenu">メニューキー</string>
+    <string name="inputMapActivity_screenshot">スクリーンショット</string>
+    <string name="inputMapActivity_toggle_sensor">センサーを切り替え</string>
+
+    <!-- Controller Diagnostics -->
+    <string name="diagnosticActivity_textKey_text">ボタンまたはキーを押してください…</string>
+    <string name="diagnosticActivity_textMotion_text">画面またはジョイスティックをタッチしてください…</string>
+
+    <!-- Misc -->
+    <string name="coreFragment_sdcard_write_error">SDカードに設定を書き込めません</string>
+    <string name="actionOpenMenu">メインメニューを開く</string>
+    <string name="actionSearchRoms">ROMを検索</string>
+
+
 </resources>

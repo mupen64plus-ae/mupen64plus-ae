@@ -1,252 +1,1048 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="utf-8"?><!--
+    ***********************************************************************************
+    RECOMMENDED PRACTICES FOR DESIGNERS & DEVELOPERS:
+    
+    All strings visible to the user should be defined in this resource file.  Avoid
+    explicitly defining locale-dependent string values in the java code.
+    
+    Please follow the official Android guidelines for writing style:
+        http://developer.android.com/design/style/writing.html
+        http://developer.android.com/design/patterns/settings.html#writing
+    
+    Please follow the official Android guidelines for localization:
+        http://developer.android.com/guide/topics/resources/localization.html
+    Note that localization is easiest when the number of strings is minimized and the
+    strings themselves are concise.  Avoid strings wherever universally-recognized
+    icons will suffice.  Use Android's built-in string resources (@android:string/...)
+    wherever possible to eliminate translation requirements.
+    ***********************************************************************************
+-->
 <resources>
-  <!--**************************************************************************-->
-  <!--Menu Strings-->
-  <!--**************************************************************************-->
-  <!--In-Game Menu-->
-  <string name="menuItem_toggleSpeed">Sebesség %1$d %%</string>
-  <string name="menuItem_slotSave">Mentés</string>
-  <string name="menuItem_slotLoad">Mentett hely betöltése</string>
-  <string name="menuItem_setSlot">Mentett hely %1$d</string>
-  <string name="menuItem_fileSave">Mentés fájlba…</string>
-  <string name="menuItem_fileLoad">Betöltés fájlból</string>
-  <string name="menuItem_setSpeed">Játék sebesség</string>
-  <string name="menuItem_paks">Controller Paks</string>
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <string name="menuItem_setIme">IME változtatása</string>
-  <string name="menuItem_exit">Kilépés</string>
-  <!--Input Mapping Activity-->
-  <string name="menuItem_unmapAll">Kiosztás megszüntése</string>
-  <!--Menu Activity-->
-  <string name="menuItem_play">Játék</string>
-  <string name="menuItem_settings">Beállítások</string>
-  <string name="menuItem_help">Segítség</string>
-  <string name="menuItem_faq">GYIK</string>
-  <string name="menuItem_controllerDiagnostics">Kontroller diagnosztika</string>
-  <string name="menuItem_reportBug">Bug jelentése</string>
-  <string name="menuItem_about">Névjegy</string>
-  <string name="menuItem_credits">Kreditek</string>
-  <string name="menuItem_localeOverride">Nyelv</string>
-  <!--ManageProfilesActivity-->
-  <!--Popup Dialogs-->
-  <!--Lists-->
-  <!--ManageProfilesActivity Name/Comment Dialog-->
-  <!--**************************************************************************-->
-  <!--Toast Messages-->
-  <!--Developers: Follow punctuation and grammar as shown below-->
-  <!--**************************************************************************-->
-  <!--Something happening (typically use '-ing' and '…')-->
+
+    <!-- ************************************************************************** -->
+    <!-- Menu Strings -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- In-Game Menu -->
+    <string name="menuItem_toggleSpeed">Sebesség %1$d %%</string>
+    <string name="menuItem_slotSave">Mentés</string>
+    <string name="menuItem_slotLoad">Mentett hely betöltése</string>
+    <string name="menuItem_setSlot">Mentett hely %1$d</string>
+    <string name="menuItem_selectSlot">Mentési hely kiválasztása</string>
+    <string name="menuItem_fileSave">Mentés fájlba…</string>
+    <string name="menuItem_fileLoad">Betöltés fájlból</string>
+    <string name="menuItem_fileLoadAutoSave">Betöltés automatikus mentésből…</string>
+    <string name="menuItem_screenshot">Képernyőkép</string>
+    <string name="menuItem_setSpeed">Játék sebesség</string>
+    <string name="menuItem_enableFramelimiter">Hang szinkronizálása</string>
+    <string name="menuItem_disableFramelimiter">Hang szinkronizálásának kikapcsolása</string>
+    <string name="menuItem_player_one">1. játékos</string>
+    <string name="menuItem_player_two">2. játékos</string>
+    <string name="menuItem_player_three">3. játékos</string>
+    <string name="menuItem_player_four">4. játékos</string>
+    <string name="menuItem_paks">Controller Paks</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_empty">Üres</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_mem">Memory Pak</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_rumble">Rumble Pak</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_transfer">Transfer Pak</string>
+    <string name="menuItem_paks_transfer">Transfer Pakok</string>
+    <string name="menuItem_paks_transfer_player1_rom">1. játékos Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player1_ram">1. játékos Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player2_rom">2. játékos Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player2_ram">2. játékos Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player3_rom">3. játékos Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player3_ram">3. játékos Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player4_rom">4. játékos Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player4_ram">4. játékos Gameboy RAM</string>
+    <string name="menuItem_setIme">IME változtatása</string>
+    <string name="menuItem_exit">Kilépés</string>
+
+    <!-- Input Mapping Activity -->
+    <string name="menuItem_deadzone">Holtzóna</string>
+    <string name="menuItem_auto">Automatikus</string>
+    <string name="menuItem_sensitivity">Érzékenység</string>
+    <string name="menuItem_sensitivity_x">X tengely érzékenysége</string>
+    <string name="menuItem_sensitivity_y">Y tengely érzékenysége</string>
+    <string name="menuItem_unmapAll">Kiosztás megszüntése</string>
+
+    <!-- Menu Activity -->
+    <string name="menuItem_search">Keresés</string>
+    <string name="menuItem_play">Játék</string>
+    <string name="menuItem_refreshRoms">ROM-ok frissítése</string>
+    <string name="menuItem_settings">Beállítások</string>
+    <string name="menuItem_globalSettings">Globális beállítások</string>
+    <string name="menuItem_sensorConfiguration">Érzékelő beállítása</string>
+    <string name="menuItem_buttonsConfiguration">Gombok beállítása</string>
+    <string name="menuItem_profiles">Profilok</string>
+    <string name="menuItem_emulationProfiles">Emuláció</string>
+    <string name="menuItem_touchscreenProfiles">Érintőpanel</string>
+    <string name="menuItem_controllerProfiles">Kontroller</string>
+    <string name="menuItem_select_profiles">Profilok kiválasztása</string>
+    <string name="menuItem_help">Segítség</string>
+    <string name="menuItem_faq">GYIK</string>
+    <string name="menuItem_helpForum">Segítség fórum</string>
+    <string name="menuItem_controllerDiagnostics">Kontroller diagnosztika</string>
+    <string name="menuItem_reportBug">Bug jelentése</string>
+    <string name="menuItem_about">Névjegy</string>
+    <string name="menuItem_credits">Kreditek</string>
+    <string name="menuItem_appVersion">Alkalmazás verziója</string>
+    <string name="menuItem_logcat">Logcat</string>
+    <string name="menuItem_hardwareInfo">Hardveradatok</string>
+    <string name="menuItem_Tools">Eszközök</string>
+    <string name="menuItem_Extract">Textúracsomag hozzáadása</string>
+    <string name="menuItem_Clear">Textúracsomagok törlése</string>
+    <string name="menuItem_ClearShaderCache">Shader gyorsítótár törlése</string>
+    <string name="menuItem_ConfirmationClearShaderCache">Biztosan törölni szeretnéd a shader gyorsítótárat?</string>
+    <string name="menuItem_localeOverride">Nyelv</string>
+
+    <!-- ManageProfilesActivity -->
+    <string name="menuItem_new">Új</string>
+    <string name="menuItem_hideBuiltins">Beépítettek elrejtése</string>
+    <string name="menuItem_showBuiltins">Beépítettek megjelenítése</string>
+    <string name="popup_titleBuiltin">%1$s (beépített)</string>
+    <string name="popup_titleCustom">%1$s</string>
+    <string name="profile_name_cannot_be_empty">A név nem lehet üres</string>
+    <string name="profile_name_cannot_contain_brackets">A név nem tartalmazhat zárójeleket</string>
+    <string name="profile_name_must_be_unique">A névnek egyedinek kell lennie</string>
+    <string name="profile_manage_profiles">Profilok kezelése</string>
+
+    <!-- Popup Dialogs -->
+    <string name="popup_faq">A Mupen64Plus AE alkalmazást önkéntesek fejlesztik és tartják karban.<small>\n\nGrafikai hibák javításához próbáld megváltoztatni a <i>videó bővítményt</i>.\n\nAkadozás javításához próbáld módosítani a <i>képkocka-kihagyás</i> beállítást vagy a <i>videó bővítményt</i>.\n\nNem indítható ROM-ok esetén próbáld először kicsomagolni a ROM-ot, vagy próbálj ki egy másik verziót.\n\nÉrintőpaneles vezérlési problémák esetén próbáld módosítani a <i>gombméretet</i> vagy a <i>gombkiosztást</i>.\n\nEgyéb problémák esetén, vagy ha továbbra is elakadtál, kattints az alábbi <i>GYIK</i> gombra. Nem játék-specifikus hibák esetén kattints az alábbi <i>Hiba jelentése</i> gombra. A bejegyzések túlnyomó többségére 24 órán belül válaszolunk. Komolyan.\n\n</small>Köszönjük, hogy segítesz az alkalmazás fejlesztésében!</string>
+    <string name="popup_version">Verzió: %1$s\nVerziókód: %2$d</string>
+
+    <!-- Lists -->
+    <string name="listItem_edit">Szerkesztés</string>
+    <string name="listItem_rename">Átnevezés</string>
+    <string name="listItem_copy">Másolás</string>
+    <string name="listItem_delete">Törlés</string>
+    <string name="listItem_disabled">(Letiltva)</string>
+
+    <!-- ManageProfilesActivity Name/Comment Dialog -->
+    <string name="hint_profileName">Profil neve</string>
+    <string name="hint_profileComment">Leírás (opcionális)</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Toast Messages -->
+    <!-- Developers: Follow punctuation and grammar as shown below -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Something happening (typically use '-ing' and '&#8230;') -->
     <string name="toast_loadingSlot">Mentése  %1$d betöltése</string>
-  <string name="toast_savingSlot">%1$d Mentése</string>
-  <string name="toast_loadingFile">Betöltés %1$s…</string>
-  <string name="toast_savingFile">Mentés %1$s…</string>
-  <string name="toast_overwritingFile">%1$s felülírása…</string>
-  <!--Something happened (use '.')-->
-    <string name="toast_sdInaccessible">SD kártya nem elérhető (USB-t csatlakoztasd le majd próbáld újra)</string>
-  <!--**************************************************************************-->
-  <!--Preference Menu Strings-->
-  <!--Developers: Please follow naming conventions described in preferences.xml-->
-  <!--Developers: In general, capitalize first word only and avoid punctuation-->
-  <!--**************************************************************************-->
-  <!--Actions (simply launch an action, aren't related to persistent data)-->
-  <string name="actionResume_title">Folytatás</string>
-  <string name="actionResume_summary">Bizonytalan csalások használatánál</string>
+    <string name="toast_savingSlot">%1$d Mentése</string>
+    <string name="toast_movingSlot">Váltás a(z) %1$d. mentési helyre…</string>
+    <string name="toast_loadingFile">Betöltés %1$s…</string>
+    <string name="toast_savingFile">Mentés %1$s…</string>
+    <string name="toast_overwritingFile">%1$s felülírása…</string>
+    <string name="toast_savingScreenshot">Képernyőkép mentése…</string>
+    <string name="toast_canceling">Megszakítás…</string>
+    <string name="toast_pleaseWait">Kérjük, várj…</string>
+    <string name="toast_paused">Szüneteltetve…</string>
+    <string name="toast_running">Fut…</string>
+    <string name="toast_shutting_down">Textúra gyorsítótár mentése…</string>
+    <string name="toast_not_done_shutting_down">Kérjük, várj, textúra gyorsítótár mentése</string>
+    <string name="dialog_shutting_down_title">Leállítás…</string>
+    <string name="dialog_shutting_down_message">Kérjük, várjon, amíg az előző játék befejezi a leállítást.</string>
+    <string name="dialog_force_exit">Kilépés kényszerítése</string>
+
+    <!-- Something happened (use '.') -->
+    <string name="toast_nativeMainFailure07">Nem sikerült megnyitni a ROM fájlt olvasásra.</string>
+    <string name="toast_sdInaccessible">Hiányoznak az alkalmazás adatai, újratöltés megkísérlése.</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Preference Menu Strings -->
+    <!-- Developers: Please follow naming conventions described in preferences.xml -->
+    <!-- Developers: In general, capitalize first word only and avoid punctuation -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Actions (simply launch an action, aren't related to persistent data) -->
+    <string name="actionResume_title">Folytatás</string>
+    <string name="actionResume_summary">Indítás az utolsó automatikus mentésből</string>
+    <string name="actionStart_title">Indítás</string>
+    <string name="actionStart_summary">Játék újraindítása</string>
+    <string name="actionConnectNetplay_title">Csatlakozás Netplay-hez</string>
+    <string name="actionConnectNetplay_summary">Csatlakozás egy Netplay szerverhez ezzel a játékkal.</string>
+    <string name="actionStartNetplay_title">Netplay szerver</string>
+    <string name="actionStartNetplay_summary">Netplay szerver indítása ezzel a játékkal.</string>
+    <string name="actionRemove_title">Eltávolítás</string>
+    <string name="actionRemove_summary">Eltávolítás a könyvtárból</string>
+    <string name="actionCreateShortcut_title">Parancsikon létrehozása</string>
+    <string name="actionCreateShortcut_summary">Parancsikon hozzáadása ehhez a ROM-hoz az alapértelmezett alkalmazásindítóban</string>
+    <string name="actionWiki_title">Wiki</string>
+    <string name="actionWiki_summary">Közösségi segítség ehhez a játékhoz</string>
     <string name="actionReloadAssets_title">Alkalmazás forrás újratöltése</string>
-  <string name="actionReloadAssets_summary">Nem befolyásolja a felhasználói beállításokat, a ROMokat, vagy az egyéni adatokat</string>
-  <!--Preference Screens-->
-  <string name="screenCheats_summaryDisabled">Kikapcsolva</string>
-  <!--Preference Categories-->
-  <string name="categoryCheats_title">Csalás beállítások (hosszan nyomd a jegyzetekért)</string>
-  <string name="categoryGln64_title">Gln64 beállítások</string>
-  <string name="categoryRice_title">Rice beállítások</string>
-  <string name="categoryAudio_title">Hang</string>
-  <string name="categoryTouchscreen_title">Érintőpanel</string>
-  <string name="categoryInput_title">Bevitel</string>
-  <string name="categoryData_title">Adat</string>
-  <!--Checkbox Preferences-->
-  <string name="playShowCheats_title">Csalás engedélyezése</string>
-  <string name="touchscreenFeedback_title">Haptic visszajelzés</string>
-  <string name="touchscreenFeedback_summary">Gombnyomáskor rezgés</string>
-  <string name="inputVolumeMappable_title">Programozható hangerő gombok</string>
-  <string name="inputVolumeMappable_summary">Hangerő gombok programozásának engedélyezése</string>
-  <string name="inputShareController_title">Kontroller megosztása</string>
-  <string name="inputShareController_summary">Egy beviteli eszközt több játékos is irányíthat</string>
-  <string name="gln64Fog_title">Köd</string>
-  <string name="gln64Fog_summary">(dolgozunk rajta)</string>
-  <string name="gln64Sai_title">2xSaI textúra szűrő</string>
-  <string name="gln64Sai_summary">Csökkenti a textúra pixeleződést</string>
-  <string name="gln64ScreenClear_title">Képernyőtisztítás kényszerítése</string>
-  <string name="gln64ScreenClear_summary">Kapcsold ki a sebességért (okozhat videoproblémákat)</string>
-  <string name="gln64AlphaTest_title">Alfa teszt</string>
-  <string name="gln64AlphaTest_summary">Kapcsold ki a sebességért (fekete textúrákat okozhat)</string>
-  <string name="riceAutoFrameskip_title">Automata képkockaugrás </string>
-  <string name="riceAutoFrameskip_summary">Növeli a játék sebességét, fps szám ellenében</string>
-  <string name="riceFastTexture_title">Gyors textúra betöltés</string>
-  <string name="riceFastTexture_summary">Kijavítja a kör átmeneteket</string>
-  <string name="riceForceTextureFilter_title">Textúra szűrés</string>
-  <string name="riceForceTextureFilter_summary">Kijavítja a textúrák csillogását, és homályosodását messzi tárgyaknál</string>
-  <string name="riceHiResTextures_title">Magas felbontású textúrák</string>
-  <string name="riceHiResTextures_summary">Importált textúra csomagok használata</string>
-  <string name="riceFog_title">Köd</string>
-  <string name="audioSwapChannels_title">Hang csatornák megcserélése</string>
-  <string name="audioSwapChannels_summary">Kicseréli a bal és jobb hang csatornákat</string>
-  <!--Gallery sections-->
-  <!--List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue")-->
-  <string name="touchscreenAutoHold_title">Gomb auto-tartása</string>
-  <string name="touchscreenAutoHold_entryDisabled">Kikapcsolva</string>
-  <string name="touchscreenAutoHold_entryLongPress">Hosszan nyomáskor</string>
-  <string name="touchscreenAutoHold_entrySlideOut">Elcsúsztatáskor</string>
-  <string name="displayOrientation_title">Képernyő orientáció</string>
-  <string name="displayOrientation_entryLandscape">Elforgatott</string>
-  <string name="displayOrientation_entryReverseLandscape">Fordított elforgatott</string>
-  <string name="displayOrientation_entryPortrait">Portré</string>
-  <string name="displayOrientation_entryReversePortrait">Fordított portré</string>
+    <string name="actionReloadAssets_summary">Nem befolyásolja a felhasználói beállításokat, a ROMokat, vagy az egyéni adatokat</string>
+    <string name="actionResetUserPrefs_title">Alapértelmezések</string>
+    <string name="actionResetUserPrefs_summary">Globális alapértelmezett beállítások visszaállítása</string>
+    <string name="actionResetUserPrefs_popupMessage">Visszaállítod az összes globális beállítást az alapértelmezettre?</string>
+    <string name="actionResetGamePrefs_title">Alapértelmezések</string>
+    <string name="actionResetGamePrefs_summary">Alapértelmezett játékbeállítások visszaállítása</string>
+    <string name="actionResetGamePrefs_popupMessage">Visszaállítod a játék összes beállítását az alapértelmezettre?<small>\n\nA konfigurációs fájlban végzett manuális módosítások felülíródnak.</small></string>
+    <string name="actionCheatEditor_title">Csaláskódok kezelése</string>
+    <string name="actionCheatEditor_summary">Egyéni csalások hozzáadása, módosítása és törlése</string>
+    <string name="actionShare_title">Megosztás</string>
+    <string name="actionSetGameCoverArt_title">Borítókép módosítása</string>
+    <string name="actionSetGameCoverArt_summary">Borítókép cseréje egyéni képre</string>
+    <string name="actionClearGameCoverArt_title">Borítókép törlése</string>
+    <string name="actionClearGameCoverArt_summary">Korábban beállított egyéni borítókép törlése</string>
+    <string name="actionClearGameCoverArt_toast">A borítókép törölve lett</string>
+    <string name="actionDeleteGameData_title">Adatok törlése</string>
+    <string name="actionDeleteGameData_summary">A játék adatainak törlése a belső tárhelyről. A külső tárhelyen lévő adatok megmaradnak.</string>
+    <string name="actionDeleteGameData_confirmation">Biztosan törölni szeretnéd a játék összes adatát a belső tárhelyről?</string>
+
+    <!-- Preference Screens -->
+    <string name="screenCheats_title">Csalások</string>
+    <string name="screenCheats_summaryEnabled">Engedélyezve</string>
+    <string name="screenCheats_summaryDisabled">Kikapcsolva</string>
+    <string name="screenAdvanced_title">Haladó</string>
+    <string name="screenAdvanced_CountPerOpDefault_title">Alapértelmezett műveletenkénti ciklusszám használata</string>
+    <string name="screenAdvanced_CountPerOpDefault_summary">Ennek módosítása megváltoztatja a játék időzítését; az alacsonyabb értékek túlhajthatják a játékot, de instabilitást okozhatnak.</string>
+    <string name="screenAdvanced_CountPerOp_title">Műveletenkénti ciklusszám</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_title">Alapértelmezett túlhajtási tényező használata</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_summary">Ennek módosítása minden egyes növeléssel 2-szeresére túlhajtja az R4300 processzort; a 0 érték azt jelenti, hogy nincs túlhajtás.</string>
+    <string name="screenAdvanced_CountPerOpDen_title">Túlhajtási tényező</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_title">Alapértelmezett VI frissítési gyakoriság használata</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_summary">Ennek módosítása megváltoztatja a játék időzítését, ami hatással lehet egyes játékon belüli órákra; az érvénybelépéshez a játék újraindítása szükséges.</string>
+    <string name="screenAdvanced_ViRefreshRate_title">VI frissítési gyakoriság</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_title">PI DMA igazítás kényszerítése</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_summary">Egyes ROM hackekhez szükséges; hagyd engedélyezve a játék alapértelmezett beállításához.</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_title">TLB kivételek figyelmen kívül hagyása</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_summary">Egyes ROM hackekhez vagy Zelda játékokhoz szükséges. Egyébként hagyd letiltva.</string>
+    <string name="screenAdvanced_RandomizeInterrupts_title">Megszakítások véletlenszerűsítése</string>
+    <string name="screenAdvanced_RandomizeInterrupts_summary">Véletlenszerűsíti a megszakításokat, hogy a véletlenszerű elemeket tartalmazó játékok megfelelően működjenek.</string>
+
+    <!-- Preference Categories -->
+    <string name="categoryCheats_title">Csalás beállítások (hosszan nyomd a jegyzetekért)</string>
+    <string name="categoryGln64_title">Gln64 beállítások</string>
+    <string name="categoryRice_title">Rice beállítások</string>
+    <string name="categoryGlide64_title">Glide64 beállítások</string>
+    <string name="categoryGlide64Advanced_title">Glide64 haladó beállítások</string>
+    <string name="categoryAngrylion_title">Angrylion RDP Plus beállítások</string>
+    <string name="categoryParallel_title">Parallel RDP beállítások</string>
+    <string name="categoryLibrary_title">Könyvtár</string>
+    <string name="categoryDisplay_title">Megjelenítés</string>
+    <string name="categoryShaders_title">Shaderek</string>
+    <string name="categoryAudio_title">Hang</string>
+    <string name="categoryTouchscreen_title">Érintőpanel</string>
+    <string name="categoryInput_title">Bevitel</string>
+
+    <string name="categoryData_title">Adat</string>
+    <string name="categoryNetplay_title">Netplay</string>
+    <string name="categoryRetroAchievements_title">RetroAchievements</string>
+
+    <!-- RetroAchievements preferences -->
+    <string name="retroAchievementsEnabled_title">RetroAchievements engedélyezése</string>
+    <string name="retroAchievementsEnabled_summary">Eredmények feloldása N64 játékok közben</string>
+    <string name="retroAchievementsStatus_title">Állapot</string>
+    <string name="retroAchievementsStatus_loggedIn">Bejelentkezve mint %1$s</string>
+    <string name="retroAchievementsStatus_notLoggedIn">Nincs bejelentkezve</string>
+    <string name="retroAchievementsUsername_title">Felhasználónév</string>
+    <string name="retroAchievementsPassword_title">Jelszó</string>
+    <string name="retroAchievementsPassword_set">Jelszó mentve (koppints a Bejelentkezés gombra a hitelesítéshez)</string>
+    <string name="retroAchievementsPassword_notset">Nincs beállítva</string>
+    <string name="retroAchievementsLogin_title">Bejelentkezés</string>
+    <string name="retroAchievementsLogin_summary">Csatlakozás a retroachievements.org oldalhoz</string>
+    <string name="retroAchievementsLogin_missingFields">Először add meg a felhasználónevet és a jelszót</string>
+    <string name="retroAchievementsLogin_loggingIn">Bejelentkezés…</string>
+    <string name="retroAchievementsLogin_success">Bejelentkezve mint %1$s</string>
+    <string name="retroAchievementsLogin_failed">Sikertelen bejelentkezés</string>
+    <string name="retroAchievementsLogin_error">Bejelentkezési hiba: %1$s</string>
+    <string name="retroAchievementsLogout_title">Kijelentkezés</string>
+    <string name="retroAchievementsLogout_done">Kijelentkezve</string>
+    <string name="retroAchievementsRichPresence_title">Részletes állapot</string>
+    <string name="retroAchievementsRichPresence_summary">Az aktuális játéktevékenység jelentése a RetroAchievements felé (pl. melyik pályán vagy)</string>
+    <string name="retroAchievementsUnofficialEnabled_title">Nem hivatalos eredmények tesztelése</string>
+    <string name="retroAchievementsUnofficialEnabled_summary">Nem hivatalos eredmények betöltése és követése (fejlesztőknek és tesztelőknek)</string>
+    <string name="menuItem_achievements">Eredmények</string>
+    <string name="ra_achievements_title">%1$s — %2$d/%3$d</string>
+    <string name="ra_achievements_not_loaded">Nincsenek betöltött eredmények ehhez a játékhoz</string>
+    <string name="ra_achievement_entry_unlocked">✔ %1$s  (%2$d pont)</string>
+    <string name="ra_achievement_entry_locked">○ %1$s  (%2$d pont)</string>
+
+    <!-- Checkbox Preferences -->
+    <string name="playShowCheats_title">Csalás engedélyezése</string>
+    <string name="touchscreenFeedback_title">Haptic visszajelzés</string>
+    <string name="touchscreenFeedback_summary">Gombnyomáskor rezgés</string>
+    <string name="touchscreenAutoHideEnabled_title">Gombok elrejtése használaton kívül</string>
+    <string name="touchscreenAutoHideEnabled_summary">A gombok elrejtése, ha a megadott másodpercig nem használod őket.</string>
+    <string name="useHighPriorityThread_title">Magas prioritású szál használata</string>
+    <string name="useHighPriorityThread_summary">A mag magas prioritású szálon fut; ez egyes eszközökön akadozást okozhat</string>
+    <string name="inputVolumeMappable_title">Programozható hangerő gombok</string>
+    <string name="inputVolumeMappable_summary">Hangerő gombok programozásának engedélyezése</string>
+    <string name="inputBackMappable_title">Kiosztható Vissza gomb</string>
+    <string name="inputBackMappable_summary">Engedélyezi a Vissza gomb vezérléshez történő kiosztását; a játékon belüli menü ekkor csak csúsztatási mozdulattal érhető el</string>
+    <string name="inputMenuMappable_title">Kiosztható Menü gomb</string>
+    <string name="inputMenuMappable_summary">Engedélyezi a Menü gomb vezérléshez történő kiosztását; a játékon belüli menü ekkor csak csúsztatási mozdulattal érhető el</string>
+    <string name="inputUseRaphnetAdapter_title">Raphnet adapter közvetlen USB hozzáférésének használata</string>
+    <string name="inputUseRaphnetAdapter_summary">Ha a rendszer Raphnet adaptert talál, azt használja a többi kontroller helyett közvetlen USB hozzáférési módban.</string>
+    <string name="inputHoldControllerMenuKey_title">Kontroller gombok nyomva tartása funkciókhoz</string>
+    <string name="inputHoldControllerMenuKey_summary">Tartsd lenyomva a kontroller gombjait 3 másodpercig bizonyos funkciók, például a menü gomb aktiválásához.</string>
+    <string name="displayImmersiveMode_title">Teljes képernyős mód</string>
+    <string name="displayImmersiveMode_summary">A navigációs és az állapotsor teljes elrejtése</string>
+    <string name="defaultsAutoPlayerMapping_title">Automatikus játékos-kiosztás</string>
+    <string name="defaultsAutoPlayerMapping_summary">Kontroller hozzárendelése a következő szabad N64 játékoshoz játék közben egy gomb megnyomásával</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_title">Minden emulált kontroller mindig csatlakoztatva</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_summary">Ha engedélyezve van, minden emulált kontroller csatlakoztatva lesz az emulált N64-hez, függetlenül attól, hogy elegendő valódi kontroller csatlakozik-e.</string>
+    <string name="gln64Fog_title">Köd</string>
+    <string name="gln64Fog_summary">(dolgozunk rajta)</string>
+    <string name="gln64Sai_title">2xSaI textúra szűrő</string>
+    <string name="gln64Sai_summary">Csökkenti a textúra pixeleződést</string>
+    <string name="gln64ScreenClear_title">Képernyőtisztítás kényszerítése</string>
+    <string name="gln64ScreenClear_summary">Kapcsold ki a sebességért (okozhat videoproblémákat)</string>
+    <string name="gln64AlphaTest_title">Alfa teszt</string>
+    <string name="gln64AlphaTest_summary">Kapcsold ki a sebességért (fekete textúrákat okozhat)</string>
+    <string name="gln64HackDepth_title">Mélységi koordináták módosítása</string>
+    <string name="gln64HackDepth_summary">Egyes játékokban javíthatja a villogó textúrákat</string>
+    <string name="riceAutoFrameskip_title">Automata képkockaugrás </string>
+    <string name="riceAutoFrameskip_summary">Növeli a játék sebességét, fps szám ellenében</string>
+    <string name="riceFastTexture_title">Gyors textúra betöltés</string>
+    <string name="riceFastTexture_summary">Kijavítja a kör átmeneteket</string>
+    <string name="riceForceTextureFilter_title">Textúra szűrés</string>
+    <string name="riceForceTextureFilter_summary">Kijavítja a textúrák csillogását, és homályosodását messzi tárgyaknál</string>
+    <string name="riceHiResTextures_title">Magas felbontású textúrák</string>
+    <string name="riceHiResTextures_summary">Importált textúra csomagok használata</string>
+    <string name="riceFog_title">Köd</string>
+    <string name="riceFog_summary">Ködhatások megjelenítése</string>
+    <string name="audioSynchronize_title">Hang és kép szinkronizálása</string>
+    <string name="audioSynchronize_summary">Csökkenti a késleltetést, de egyes játékokban/eszközökön recsegést okozhat</string>
+    <string name="audioSwapChannels_title">Hang csatornák megcserélése</string>
+    <string name="audioSwapChannels_summary">Kicseréli a bal és jobb hang csatornákat</string>
+    <string name="audioTimeStretch_title">Hang időnyújtása</string>
+    <string name="audioTimeStretch_summary">A hang időnyújtásának engedélyezése csökkenti a recsegést, de hangkésést okoz</string>
+    <string name="audioLowPerformanceMode_title">Alacsony teljesítményű mód</string>
+    <string name="audioLowPerformanceMode_summary">Jobb teljesítmény a hang késleltetésének rovására.</string>
+    <string name="showRecentlyPlayed_title">Nemrég játszott</string>
+    <string name="showRecentlyPlayed_summary">Az elmúlt héten játszott játékok megjelenítése</string>
+    <string name="showFullNames_title">Teljes nevek</string>
+    <string name="showFullNames_summary">A régió és a dump adatok megjelenítése minden játéknál</string>
+
+    <!-- Gallery sections -->
+    <string name="galleryRecentlyPlayed">Nemrég játszott</string>
+    <string name="galleryLibrary">Könyvtár</string>
+
+    <!-- List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue") -->
+    <string name="preferenceAdd_title">Hozzáadás</string>
+    <string name="preferenceRemove_title">Eltávolítás</string>
+    <string name="gallerySortingMethod_title">Rendezés</string>
+    <string name="gallerySortingMethod_entryRomName">ROM neve</string>
+    <string name="gallerySortingMethod_entryFileName">Fájlnév</string>
+    <string name="touchscreenAutoHold_title">Gomb auto-tartása</string>
+    <string name="touchscreenAutoHold_entryDisabled">Kikapcsolva</string>
+    <string name="touchscreenAutoHold_entryLongPress">Hosszan nyomáskor</string>
+    <string name="touchscreenAutoHold_entrySlideOut">Elcsúsztatáskor</string>
+    <string name="touchscreenAnimation_summary">Joystick animálása</string>
+    <string name="touchscreenInvertTouchXAxis_summary">X tengely megfordítása</string>
+    <string name="touchscreenInvertTouchYAxis_summary">Y tengely megfordítása</string>
+    <string name="touchscreenStyle_title">Gombstílus</string>
+    <string name="touchscreenStyle_entryOutline">Körvonalak</string>
+    <string name="touchscreenStyle_entryShaded">Árnyékolt</string>
+    <string name="touchscreenStyle_entryJoshaGibs">JoshaGibs stílus</string>
+    <string name="touchscreenStyle_entryFlat">Lapos</string>
+    <string name="touchscreenStyle_entryHiRes">HiRes</string>
+    <string name="touchscreenStyle_entryNewd">NewD</string>
+    <string name="touchscreenStyle_entry3DSXL">3DS XL stílus</string>
+    <string name="touchscreenStyle_entryGameCube">Gamecube stílus</string>
+    <string name="touchscreenStyle_entrySwitch">Switch stílus</string>
+    <string name="touchscreenStyle_entryWiiU">WiiU stílus</string>
+    <string name="touchscreenStyle_entryColored">Színes</string>
+    <string name="touchscreenStyle_entryBlack">Fekete</string>
+    <string name="touchscreenStyle_entryWhite">Fehér</string>
+    <string name="touchscreenStyle_entryCustom">Egyéni</string>
+
+    <string name="displayOrientation_title">Képernyő orientáció</string>
+    <string name="displayOrientation_entryLandscape">Elforgatott</string>
+    <string name="displayOrientation_entryReverseLandscape">Fordított elforgatott</string>
+    <string name="displayOrientation_entryPortrait">Portré</string>
+    <string name="displayOrientation_entryReversePortrait">Fordított portré</string>
+    <string name="displayOrientation_entryAuto">Automatikus</string>
+    <string name="displayResolution_title">Renderelt felbontás</string>
+    <string name="displayResolution_entryNative">Natív (legjobb minőség)</string>
+    <string name="displayResolution_entry5760x4320">5760 x 4320</string>
+    <string name="displayResolution_entry5120x3840">5120 x 3840</string>
+    <string name="displayResolution_entry4320x3240">4320 x 3240</string>
+    <string name="displayResolution_entry3840x2880">3840 x 2880</string>
+    <string name="displayResolution_entry2880x2160">2880 x 2160</string>
+    <string name="displayResolution_entry2160x1620">2160 x 1620</string>
+    <string name="displayResolution_entry1920x1440">1920 x 1440</string>
+    <string name="displayResolution_entry1440x1080">1440 x 1080</string>
+    <string name="displayResolution_entry960x720">960 x 720</string>
+    <string name="displayResolution_entry800x600">800 x 600</string>
+    <string name="displayResolution_entry640x480">640 x 480</string>
+    <string name="displayResolution_entry480x360">480 x 360</string>
+    <string name="displayResolution_entry320x240">320 x 240</string>
+    <string name="displayResolution_entry160x120">160 x 120 (legmagasabb képsebesség)</string>
+    <string name="displayScaling_title">Képernyő méretezése</string>
+    <string name="displayScaling_entryOriginal">Eredeti\n<small>Képernyő kitöltése torzítás nélkül (fekete sávokkal)</small></string>
+    <string name="displayScaling_entryStretch">Nyújtás\n<small>Képernyő kitöltése fekete sávok nélkül (torzítással)</small></string>
+    <string name="displayScaling_entryStretch169">Nyújtás 16:9-re\n<small>A kép képarányát 16:9-re módosítja (torzítással)</small></string>
+    <string name="displayFps_title">Képsebesség</string>
+    <string name="displayFps_entryOff">Ki</string>
+    <string name="displayFps_entryTopLeft">Bal felső</string>
+    <string name="displayFps_entryTopCenter">Fent középen</string>
+    <string name="displayFps_entryTopRight">Jobb felső</string>
+    <string name="displayFps_entryBottomLeft">Bal alsó</string>
+    <string name="displayFps_entryBottomCenter">Lent középen</string>
+    <string name="displayFps_entryBottomRight">Jobb alsó</string>
+    <string name="fix_GLideN64_title">Fejjel lefelé álló képernyő javítása</string>
+    <string name="fix_GLideN64_summary">Javítja azt a hibát, amikor egyes eszközökön a GLideN64 fejjel lefelé jeleníti meg a képet</string>
+    <string name="gliden64_hybrid_filter_title">GLideN64 hibrid szűrő</string>
+    <string name="gliden64_hybrid_filter_summary">Engedélyezi a GLideN64 hibrid egész számú méretezési textúraszűrőjét. Ez csökkentheti a teljesítményt.</string>
+    <string name="gliden64_threaded_video_title">GLideN64 többszálú videó</string>
+    <string name="gliden64_threaded_video_summary">Többszálú OpenGL videó háttérprogram engedélyezése</string>
+    <string name="gliden64_async_shader_compilation_title">GLideN64 aszinkron shader-fordítás</string>
+    <string name="gliden64_async_shader_compilation_summary">Az új shader-programok aszinkron fordítása az akadozás csökkentése érdekében, ha a GPU-illesztőprogram támogatja</string>
+    <string name="videoPlugin_title">Videó bővítmény</string>
     <string name="videoPlugin_entryNone">Nincs (video kikapcsolva)</string>
-  <string name="videoHardwareType_title">Vibrálás csökkentése</string>
-  <string name="videoHardwareType_entryAuto">Telefon/tablet alapján auto-felismerés</string>
-  <string name="videoHardwareType_entryStandard">Alap profil</string>
-  <string name="videoHardwareType_entryI">I profil</string>
-  <string name="videoHardwareType_entryO1">O-1 profil</string>
-  <string name="videoHardwareType_entryO2">O-2 profil</string>
-  <string name="videoHardwareType_entryQ">Q profil</string>
-  <string name="videoHardwareType_entryT">T profil</string>
-  <string name="gln64Frameskip_title">Képkocka ugrás</string>
-  <string name="gln64Frameskip_entryNever">Soha ne ugorjon képkockát</string>
-  <string name="gln64Frameskip_entryUpTo1">Egynél többet soha</string>
-  <string name="gln64Frameskip_entryUpTo2">Kettőnél többet soha</string>
-  <string name="gln64Frameskip_entryUpTo3">Háromnál többet soha</string>
-  <string name="gln64Frameskip_entryUpTo4">Négynél többet soha</string>
-  <string name="gln64Frameskip_entryUpTo5">Ötnél többet soha</string>
-  <string name="gln64Frameskip_entryExactly1">Pontosan 1 képkocka</string>
-  <string name="gln64Frameskip_entryExactly2">Pontosan 2 képkocka</string>
-  <string name="gln64Frameskip_entryExactly3">Pontosan 3 képkocka</string>
-  <string name="gln64Frameskip_entryExactly4">Pontosan 4 képkocka</string>
-  <string name="gln64Frameskip_entryExactly5">Pontosan 5 képkocka</string>
-  <string name="riceScreenUpdate_title">Képernyő frissítési módszer</string>
-  <string name="riceScreenUpdate_entryRomDefault">ROM alapértelmezett</string>
-  <string name="riceScreenUpdate_entryVIOriginUpdate">VI origin update</string>
-  <string name="riceScreenUpdate_entryVIOriginChange">VI origin változás</string>
-  <string name="riceScreenUpdate_entryCIChange">CI változás</string>
-  <string name="riceScreenUpdate_entryFirstCIChange">Első CI változásnál</string>
-  <string name="riceScreenUpdate_entryFirstPrimDraw">Első primitív rajzolásnál</string>
-  <string name="riceScreenUpdate_entryBeforeScreenClear">Képernyő tisztítás előtt</string>
-  <string name="riceScreenUpdate_entryAfterScreenDrawn">Képernyő rajzolás után</string>
-  <string name="riceTextureEnhancement_title">Textúra felkonvertálás/fokozás</string>
-  <string name="riceTextureEnhancement_entryNone">Nincs</string>
-  <string name="riceTextureEnhancement_entryScale2x">Scale 2x</string>
-  <string name="riceTextureEnhancement_entry2xsai">2x SaI</string>
-  <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
-  <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
-  <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
-  <string name="riceTextureEnhancement_entrySharpen">Élesítés</string>
-  <string name="riceTextureEnhancement_entrySharpen_more">Több élesítés</string>
-  <string name="navigationMode_title">Kisegítő lehetőségek</string>
-  <string name="navigationMode_summary">Menü navigációs mód: %1$s</string>
-  <string name="navigationMode_entryAuto">A készülék konfigurációból auto-kiválasztás</string>
-  <string name="navigationMode_entryStandard">Alap mód</string>
-  <string name="r4300Emulator_title">R4300 emulátor</string>
-  <string name="r4300Emulator_entryPureInterpreter">Tiszta interpreter</string>
-  <string name="r4300Emulator_entryCachedInterpreter">Gyorsítótárazott interpreter</string>
-  <string name="r4300Emulator_entryDynarec">Dinamikus újrafordító (dynarec)</string>
-  <string name="localeOverride_entrySystemDefault">Rendszer alapértelmezett</string>
-  <!--Seek Bar Preferences (selected value and units will become the summary-->
-  <string name="touchscreenTransparency_title">Érintőkijelző átlátszóság</string>
-  <string name="displayActionBarTransparency_title">Action bar átlátszóság</string>
-  <!--Path Preferences (selected path will become the summary)-->
-  <!--'~' indicates rel path & use storage dir if path doesn't exist-->
-  <!--'!' indicates rel path & create parent dirs if path doesn't exist-->
-    <!--Player Map Preferences-->
-  <string name="playerMap_title">Többjátékos</string>
-  <string name="playerMap_summary">Minden játékos kontrollerének a definiálása</string>
-  <!--Profile Preferences-->
-  <!--**************************************************************************-->
-  <!--Dialogs and Other Feedback-->
-  <!--Developers: Use formatting arguments rather than string concatenation:-->
-  <!--http://developer.android.com/guide/topics/resources/string-resource.html-->
-  <!--**************************************************************************-->
-  <!--Confirmation Dialogs-->
-  <string name="confirm_title">Megerősítés</string>
-  <string name="confirmResetGame_message">Biztos újraindítod? Az összes eddigi mentett állás el fog veszni.</string>
-  <string name="confirmOverwriteFile_message">Felülírod %1$s ?</string>
-  <string name="confirmUnmapAll_message"> %1$s beviteli eszköz kiosztásának megszüntetése?</string>
-  <!--Change Log-->
-  <!--Corrupt Installation Warning-->
-  <!--Text Editor Hints (start lower-case)-->
-  <string name="hintFileSave">Fájl neve</string>
-  <!--Asset Extractor-->
-  <string name="assetExtractor_initializing">Inicializálás</string>
-  <string name="assetExtractor_progress">%1$.0f%% kész: %2$s</string>
-  <string name="assetExtractor_finished">Befejezve</string>
-  <!--Cheats Configuration-->
-  <string name="cheats_defaultName">Csalás %1$d</string>
-  <string name="cheats_longPress">(hosszú nyomás a teljes szövegért)</string>
-  <string name="cheat_disabled">(kikapcsolva)</string>
-  <string name="cheatOption_title">Teljes szöveg</string>
-  <string name="cheatNotes_title">Jegyzetek</string>
-  <string name="cheatNotes_none">(nincsenek jegyzetek ehhez a csaláshoz)</string>
-  <!--Cheat Editor-->
-    <!--Hi-Res Texture Unpacking-->
-  <string name="pathHiResTexturesTask_title">Textúrák kicsomagolása</string>
+    <string name="videoPlugin_entryGln64">gln64\n<small>(a GLN64 v0.4.1 adaptációja)</small></string>
+    <string name="videoPlugin_entryRice">rice\n<small>(a Rice Video v6.1.0(b) adaptációja)</small></string>
+    <string name="videoPlugin_entryAngrylion">angrylion-rdp-plus\n<small>(angrylion-rdp-plus szoftveres megjelenítő)</small></string>
+    <string name="videoPlugin_entryParallel">Parallel\n<small>(Parallel Vulkan megjelenítő)</small></string>
+    <string name="videoPlugin_entryGlide64">glide64\n<small>(a Glide64 Final (10th Anniversary) adaptációja)</small></string>
+    <string name="videoPlugin_entryGliden64">gliden64\n<small>(GLideN64 béta)</small></string>
+    <string name="videoHardwareType_title">Vibrálás csökkentése</string>
+    <string name="videoHardwareType_entryDisableHack">Villogáscsökkentő hack letiltása</string>
+    <string name="videoHardwareType_entryAuto">Telefon/tablet alapján auto-felismerés</string>
+    <string name="videoHardwareType_entryStandard">Alap profil</string>
+    <string name="videoHardwareType_entryI">I profil</string>
+    <string name="videoHardwareType_entryO1">O-1 profil</string>
+    <string name="videoHardwareType_entryO2">O-2 profil</string>
+    <string name="videoHardwareType_entryQ">Q profil</string>
+    <string name="videoHardwareType_entryT">T profil</string>
+    <string name="videoHardwareType_entryCustom">Egyéni profil</string>
+    <string name="videoPolygonOffset_title">Poligon-eltolás</string>
+    <string name="videoPolygonOffset_summary">Egyéni villogáscsökkentő eltolás</string>
+    <string name="gln64Frameskip_title">Képkocka ugrás</string>
+    <string name="gln64Frameskip_entryNever">Soha ne ugorjon képkockát</string>
+    <string name="gln64Frameskip_entryUpTo1">Egynél többet soha</string>
+    <string name="gln64Frameskip_entryUpTo2">Kettőnél többet soha</string>
+    <string name="gln64Frameskip_entryUpTo3">Háromnál többet soha</string>
+    <string name="gln64Frameskip_entryUpTo4">Négynél többet soha</string>
+    <string name="gln64Frameskip_entryUpTo5">Ötnél többet soha</string>
+    <string name="gln64Frameskip_entryExactly1">Pontosan 1 képkocka</string>
+    <string name="gln64Frameskip_entryExactly2">Pontosan 2 képkocka</string>
+    <string name="gln64Frameskip_entryExactly3">Pontosan 3 képkocka</string>
+    <string name="gln64Frameskip_entryExactly4">Pontosan 4 képkocka</string>
+    <string name="gln64Frameskip_entryExactly5">Pontosan 5 képkocka</string>
+    <string name="riceScreenUpdate_title">Képernyő frissítési módszer</string>
+    <string name="riceScreenUpdate_entryRomDefault">ROM alapértelmezett</string>
+    <string name="riceScreenUpdate_entryVIOriginUpdate">VI origin update</string>
+    <string name="riceScreenUpdate_entryVIOriginChange">VI origin változás</string>
+    <string name="riceScreenUpdate_entryCIChange">CI változás</string>
+    <string name="riceScreenUpdate_entryFirstCIChange">Első CI változásnál</string>
+    <string name="riceScreenUpdate_entryFirstPrimDraw">Első primitív rajzolásnál</string>
+    <string name="riceScreenUpdate_entryBeforeScreenClear">Képernyő tisztítás előtt</string>
+    <string name="riceScreenUpdate_entryAfterScreenDrawn">Képernyő rajzolás után</string>
+    <string name="riceTextureEnhancement_title">Textúra felkonvertálás/fokozás</string>
+    <string name="riceTextureEnhancement_entryNone">Nincs</string>
+    <string name="riceTextureEnhancement_entryScale2x">Scale 2x</string>
+    <string name="riceTextureEnhancement_entry2xsai">2x SaI</string>
+    <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
+    <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
+    <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
+    <string name="riceTextureEnhancement_entrySharpen">Élesítés</string>
+    <string name="riceTextureEnhancement_entrySharpen_more">Több élesítés</string>
+
+    <string name="gliden64_category_texture_title">Textúra</string>
+    <string name="gliden64_fxaa_title">FXAA</string>
+    <string name="gliden64_fxaa_summary">Gyors közelítő élsimítás (FXAA)</string>
+    <string name="gliden64_bilinear_mode_title">Bilineáris szűrés módja</string>
+    <string name="gliden64_bilinear_mode_entry_n64_3point">N64 3 pontos</string>
+    <string name="gliden64_bilinear_mode_entry_standard">Normál</string>
+    <string name="gliden64_enable_halos_removal_title">Szűrt textúrák körüli udvarok eltávolítása</string>
+    <string name="gliden64_enable_halos_removal_summary">Eltüntetheti a szövegek körüli furcsa színeket, de más textúrákat elronthat.</string>
+    <string name="gliden64_max_anisotropic_filtering_title">Maximális anizotróp szűrés</string>
+    <string name="gliden64_category_general_title">Általános</string>
+    <string name="gliden64_widescreen_hack_title">Szélesvásznú hack</string>
+    <string name="gliden64_dithering_pattern_title">Dithering minta</string>
+    <string name="gliden64_dithering_pattern_summary">Dithering minta engedélyezése a kimeneti képen.</string>
+    <string name="gliden64_hires_noise_dithering_title">Nagy felbontású zajos dithering</string>
+    <string name="gliden64_hires_noise_dithering_summary">Nagy felbontású zajos dithering engedélyezése.</string>
+    <string name="gliden64_dithering_quantization_title">Dithering kvantálás</string>
+    <string name="gliden64_dithering_quantization_summary">Dithering színkvantálással.</string>
+    <string name="gliden64_dithering_mode_rdram_title">Dithering mód az RDRAM-ban lévő képhez</string>
+    <string name="gliden64_dithering_mode_rdram_entry_disable">Letiltva</string>
+    <string name="gliden64_dithering_mode_rdram_entry_bayer">Bayer</string>
+    <string name="gliden64_dithering_mode_rdram_entry_magic_square">Magic Square</string>
+    <string name="gliden64_dithering_mode_rdram_entry_blue_noise">Blue Noise</string>
+    <string name="gliden64_enable_lod_title">LOD emuláció</string>
+    <string name="gliden64_enable_hw_lighting_title">Hardveres pixelenkénti megvilágítás</string>
+    <string name="gliden64_enable_coverage_title">Lefedettség emuláció</string>
+    <string name="gliden64_enable_coverage_summary">Pixel-lefedettség számítás engedélyezése. Jobb keverés-emulációhoz és drótvázas módhoz használatos. Gyors GPU-t igényel.</string>
+    <string name="gliden64_enable_softclip_title">Szoftveres csúcspont-vágás</string>
+    <string name="gliden64_enable_softclip_summary">Szoftveresen végzi a csúcspontok vágását; általában pontosabb, de hibák esetén kapcsold ki.</string>
+    <string name="gliden64_enable_legacy_blending_title">Régi keverési mód</string>
+    <string name="gliden64_enable_legacy_blending_summary">Letiltásával pontosabb lesz a megvilágítás és a köd, de egyes eszközökön lassabb lehet.</string>
+    <string name="gliden64_enable_fragment_depth_write_title">Fragment alapú mélység</string>
+    <string name="gliden64_enable_fragment_depth_write_summary">Fragment mélység írásának engedélyezése. Egyes eszközökkel nem kompatibilis.</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_title">Gyorsabb shaderek használata</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_summary">Engedélyezése javítja a teljesítményt, különösen 2D megjelenítésnél, de enyhe pontatlanságokat okozhat a textúrák kirajzolásakor.</string>
+    <string name="gliden64_category_2d_title">2D beállítások</string>
+    <string name="gliden64_correct_texrect_coords_title">Folytonos texrect koordináták</string>
+    <string name="gliden64_correct_texrect_coords_off">Ki</string>
+    <string name="gliden64_correct_texrect_coords_auto">Automatikus</string>
+    <string name="gliden64_correct_texrect_coords_force">Kényszerített</string>
+    <string name="gliden64_enable_native_res_texrects_title">Texrect képeltolódás javítása</string>
+    <string name="gliden64_enable_native_res_texrects_summary">Pontosabb 2D grafika, de sokkal lassabb, és letiltja a textúrajavításokat.</string>
+    <string name="gliden64_render_backgrounds_mode_title">Hátterek megjelenítési módja (csak HLE)</string>
+    <string name="gliden64_render_backgrounds_mode_one_piece">Egy darabban (gyors)</string>
+    <string name="gliden64_render_backgrounds_mode_stripped">Sávokban (pontos)</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_title">Textúrázott téglalap koordinátáinak korlátozása</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_summary">A textúrázott téglalap koordinátáit a natív felbontásban felvett értékekre korlátozza. Megakadályozza a textúra határain túli olvasásból eredő hibákat, de éles széleket eredményezhet.</string>
+    <string name="gliden64_category_fb_title">Képkockapuffer-emuláció</string>
+    <string name="gliden64_enable_fb_emulation_title">Képkocka- és/vagy mélységpuffer-emuláció</string>
+    <string name="gliden64_swap_frame_buffers_title">Képkockapufferek cseréje</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_update">VI frissítési híváskor</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_origin_change">VI kiindulópont változásakor</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_buffer_update">Puffer frissítésekor</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_title">Színpuffer másolása RDRAM-ba</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_off">Ne másolja</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_sync_mode">Másolás szinkron módban</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode">Másolás aszinkron módban (2 puffer)</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode_3buffers">Másolás aszinkron módban (3 puffer)</string>
+    <string name="gliden64_enable_copy_auxiliary_to_RDRAM_title">Segédpufferek másolása RDRAM-ba</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_title">Mélységpuffer másolása RDRAM-ba</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_off">Ne másolja</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_hardware">Hardveres megjelenítő</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_software">Szoftveres megjelenítő</string>
+    <string name="gliden64_enable_color_buffer_from_RDRAM_title">Színpuffer másolása RDRAM-ból</string>
+    <string name="gliden64_enable_n64_depth_compare_title">N64 mélység-összehasonlítás</string>
+    <string name="gliden64_enable_force_depth_buffer_clear">Mélységpuffer törlésének kényszerítése</string>
+    <string name="gliden64_use_native_resolution_factor_title">Natív felbontási szorzó használata</string>
+    <string name="gliden64_use_native_resolution_factor_off">Ki</string>
+    <string name="gliden64_use_native_resolution_factor_1x">1x</string>
+    <string name="gliden64_use_native_resolution_factor_2x">2x</string>
+    <string name="gliden64_use_native_resolution_factor_3x">3x</string>
+    <string name="gliden64_use_native_resolution_factor_4x">4x</string>
+    <string name="gliden64_category_texture_filtering_title">Textúraszűrés</string>
+    <string name="gliden64_tx_filter_mode_title">Textúraszűrő mód</string>
+    <string name="gliden64_tx_filter_mode_entry_none">Nincs</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth1">Simítás 1</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth2">Simítás 2</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth3">Simítás 3</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp1">Élesítés 1</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp2">Élesítés 2</string>
+    <string name="gliden64_tx_enhancement_title">Textúrajavítás</string>
+    <string name="gliden64_tx_enhancement_entry_none">Nincs</string>
+    <string name="gliden64_tx_enhancement_entry_store_as_is">Tárolás változatlanul</string>
+    <string name="gliden64_tx_enhancement_entry_X2">X2</string>
+    <string name="gliden64_tx_enhancement_entry_X2SAI">X2SAI</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2X">HQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2XS">HQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2X">LQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2XS">LQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_HQ4X">HQ4X</string>
+    <string name="gliden64_tx_enhancement_entry_2xBRZ">2xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_3xBRZ">3xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_4xBRZ">4xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_5xBRZ">5xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_6xBRZ">6xBRZ</string>
+    <string name="gliden64_tx_deposterize_title">Textúra poszterizációjának megszüntetése javítás előtt</string>
+    <string name="gliden64_tx_filter_ignore_BG_title">Háttértextúrák szűrésének mellőzése</string>
+    <string name="gliden64_tx_cache_size_title">Szűrt textúrák gyorsítótárának mérete (MB)</string>
+    <string name="gliden64_tx_hi_res_enable_title">Nagy felbontású textúracsomagok használata, ha elérhetők</string>
+    <string name="gliden64_tx_hi_res_full_alpha_channel_title">Nagy felbontású textúrák alfa-csatornájának teljes használata</string>
+    <string name="gliden64_tx_hi_res_alt_crc_title">Alternatív CRC számítás használata</string>
+    <string name="gliden64_tx_cache_compression_title">Textúra gyorsítótár tömörítése (ZIP)</string>
+    <string name="gliden64_tx_force_16bpp_title">16 bites textúraformátum kényszerítése HD textúrákhoz</string>
+    <string name="gliden64_tx_save_cache_title">Textúra gyorsítótár mentése lemezre</string>
+    <string name="gliden64_tx_save_cache_summary">Kilépéskor lemezre menti a textúra gyorsítótárat, ami késleltetést okoz a játékból való kilépéskor.</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_title">Javított textúrák fájltárolása</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_summary">Memória-gyorsítótár helyett fájltárolás használata a javított textúrákhoz.</string>
+    <string name="gliden64_tx_hires_texture_file_storage_title">Nagy felbontású textúrák fájltárolása</string>
+    <string name="gliden64_tx_hires_texture_file_storage_summary">Memória-gyorsítótár helyett fájltárolás használata a nagy felbontású textúrákhoz.</string>
+    <string name="gliden64_tx_dump_title">Textúrák mentése (dump)</string>
+    <string name="gliden64_tx_dump_summary">A játék közben betöltődő textúrák kimentése</string>
+    <string name="gliden64_tx_strong_crc_title">Erős CRC használata textúramentéshez</string>
+    <string name="gliden64_tx_strong_crc_summary">Erős CRC használata textúrák kimentésekor a hash-ütközések csökkentésére</string>
+    <string name="gliden64_category_gamma_title">Gammakorrekció</string>
+    <string name="gliden64_force_gamma_correction_title">Gammakorrekció kényszerítése</string>
+    <string name="gliden64_gamma_correction_level">Gammakorrekció értéke</string>
+
+    <string name="angrylion_parallel_mode_title">Többszálú mód</string>
+    <string name="angrylion_num_workers_title">Munkaszálak száma</string>
+    <string name="angrylion_busyloop_title">Aktív várakozás (busy loop) feladatra várva</string>
+    <string name="angrylion_vi_mode_title">VI mód</string>
+    <string name="angrylion_vi_mode_entry_filtered">Szűrt</string>
+    <string name="angrylion_vi_mode_entry_unfiltered">Szűretlen</string>
+    <string name="angrylion_vi_mode_entry_depth">Mélység</string>
+    <string name="angrylion_vi_mode_entry_coverage">Lefedettség</string>
+    <string name="angrylion_vi_interpolation_title">VI interpoláció</string>
+    <string name="angrylion_vi_interpolation_entry_nearest_neighbor">Legközelebbi szomszéd</string>
+    <string name="angrylion_vi_interpolation_entry_linear">Lineáris</string>
+    <string name="angrylion_vi_interpolation_entry_soft">Lágy</string>
+    <string name="angrylion_hide_overscan_title">Túlpásztázás elrejtése</string>
+    <string name="angrylion_vi_integer_scaling_title">Egész számú méretezés</string>
+    <string name="angrylion_vi_vsync_title">VSync</string>
+    <string name="angrylion_compatibility_mode_title">Kompatibilitási mód</string>
+    <string name="angrylion_compatibility_mode_fast">Gyors</string>
+    <string name="angrylion_compatibility_mode_moderate">Közepes</string>
+    <string name="angrylion_compatibility_mode_slow">Lassú</string>
+
+    <string name="parallel_upscaling_title">Felskálázás</string>
+    <string name="parallel_upscaling_entry_None">Nincs</string>
+    <string name="parallel_upscaling_entry_2x">2x</string>
+    <string name="parallel_upscaling_entry_4x">4x</string>
+    <string name="parallel_upscaling_entry_8x">8x</string>
+    <string name="parallel_superscaling_readbacks_title">Visszaolvasások szuperskálázása felskálázáskor</string>
+    <string name="parallel_superscaling_dithering_title">Dithering szuperskálázása felskálázáskor</string>
+    <string name="parallel_synchronous_title">RDP és CPU szinkronizálása (lassú)</string>
+    <string name="parallel_deinterlacing_title">Váltottsorosság-eltávolítás módja</string>
+    <string name="parallel_deinterlacing_entry_bob">Bob</string>
+    <string name="parallel_deinterlacing_entry_weave">Weave</string>
+    <string name="parallel_overscan_crop_title">Levágandó túlpásztázási pixelek száma</string>
+    <string name="parallel_vi_antialiasing_title">VI élsimítás</string>
+    <string name="parallel_vi_antialiasing_summary">Simítja a poligonok éleit</string>
+    <string name="parallel_vi_divot_filter_title">VI divot szűrő</string>
+    <string name="parallel_vi_divot_filter_summary">Eltávolítja a kóbor fekete pixeleket</string>
+    <string name="parallel_vi_gamma_dither_title">VI gamma dithering</string>
+    <string name="parallel_vi_bilinear_scaling_title">VI bilineáris méretezés</string>
+    <string name="parallel_vi_dedither_title">VI dithering-eltávolítás</string>
+    <string name="parallel_downscale_title">Leskálázási tényező (leskálázza a kimenetet a VI után, SSAA-val egyenértékű)</string>
+    <string name="parallel_downscale_entry_disabled">Letiltva</string>
+    <string name="parallel_downscale_entry_half">1/2</string>
+    <string name="parallel_downscale_entry_fourth">1/4</string>
+    <string name="parallel_downscale_entry_eight">1/8</string>
+    <string name="parallel_native_texture_lod_title">Natív textúra LOD</string>
+    <string name="parallel_native_texture_lod_summary">Natív textúra LOD számítás használata felskálázáskor (gyakorlatilag LOD eltolás)</string>
+    <string name="parallel_native_res_text_rect_title">Natív felbontású TEX_RECT</string>
+    <string name="parallel_native_res_text_rect_summary">A TEX_RECT primitíveket általában natív felbontásban érdemes kirajzolni az illesztési hibák elkerüléséhez</string>
+
+    <string name="glide64mk2_game_default">Játék alapértelmezése</string>
+    <string name="glide64mk2_disable">Letiltva</string>
+    <string name="glide64mk2_enable">Engedélyezve</string>
+    <string name="glide64mk2_filtering_title">Szűrési mód</string>
+    <string name="glide64mk2_filtering_automatic">Automatikus</string>
+    <string name="glide64mk2_filtering_force_bilinear">Bilineáris kényszerítése</string>
+    <string name="glide64mk2_filtering_force_point_samples">Pontmintavételezés kényszerítése</string>
+    <string name="glide64mk2_fog_title">Köd</string>
+    <string name="glide64mk2_buff_clear_title">Puffer törlése minden képkockánál</string>
+    <string name="glide64mk2_swapmode_title">Puffercsere módja</string>
+    <string name="glide64mk2_swapmode_vi_ocurred">Pufferek cseréje függőleges megszakításkor (VI)</string>
+    <string name="glide64mk2_swapmode_conditional">Pufferek cseréje feltételek teljesülésekor. Egyes játékokban megakadályozza a villogást</string>
+    <string name="glide64mk2_swapmode_mix">Az első két módszer kombinációja</string>
+    <string name="glide64mk2_lodmode_title">LOD számítás</string>
+    <string name="glide64mk2_lodmode_fast">Gyors</string>
+    <string name="glide64mk2_lodmode_precise">Pontos</string>
+    <string name="glide64mk2_fb_smart_title">Intelligens képkockapuffer</string>
+    <string name="glide64mk2_fb_hires_title">Hardveres képkockapuffer-emuláció</string>
+    <string name="glide64mk2_fb_render_title">Szoftveres mélység-megjelenítés engedélyezése</string>
+    <string name="glide64mk2_fb_crc_mode_title">Képkockapuffer CRC mód beállítása</string>
+    <string name="glide64mk2_fb_crc_mode_disable">CRC számítás letiltása</string>
+    <string name="glide64mk2_fb_crc_mode_fast">Gyors CRC számítás</string>
+    <string name="glide64mk2_fb_crc_mode_safe">Biztonságos CRC számítás</string>
+    <string name="glide64mk2_read_back_to_screen_title">N64 képkockapuffer kirajzolása textúraként</string>
+    <string name="glide64mk2_read_back_to_screen_mode1">1. mód</string>
+    <string name="glide64mk2_read_back_to_screen_mode2">2. mód</string>
+    <string name="glide64mk2_detect_cpu_write_title">CPU által közvetlenül írt képek megjelenítése</string>
+    <string name="glide64mk2_alt_tex_size_title">Alternatív textúraméret-módszer</string>
+    <string name="glide64mk2_use_sts1_only_title">Csak az első SETTILESIZE használata</string>
+    <string name="glide64mk2_fast_crc_title">Gyors CRC algoritmus használata</string>
+    <string name="glide64mk2_force_microcheck_title">Mikrokód ellenőrzése minden képkockánál</string>
+    <string name="glide64mk2_force_quad3d_title">0xb5 parancs kényszerítése négyszögre 3D vonal helyett</string>
+    <string name="glide64mk2_optimize_texrect_title">Gyors texrect megjelenítés hwfbe használatával</string>
+    <string name="glide64mk2_hires_buf_clear_title">Segéd textúra-képkockapufferek törlése</string>
+    <string name="glide64mk2_fb_read_alpha_title">Alfa olvasása a képkockapufferből</string>
+    <string name="glide64mk2_force_calc_sphere_title">Csak gömbös leképezés használata</string>
+    <string name="glide64mk2_texture_correction_title">Perspektivikus textúrakorrekció emulációjának engedélyezése</string>
+    <string name="glide64mk2_increase_texrect_edge_title">Texrect méretének egész értékre kényszerítése</string>
+    <string name="glide64mk2_decrease_fillrect_edge_title">Fillrect méretének csökkentése 1-gyel</string>
+    <string name="glide64mk2_stipple_mode_title">3DFX ditheringes alfa-emulációs mód</string>
+    <string name="glide64mk2_stipple_mode_disable">Letiltva</string>
+    <string name="glide64mk2_stipple_mode_pattern">Minta</string>
+    <string name="glide64mk2_stipple_mode_rotate">Forgatás</string>
+    <string name="glide64mk2_clip_zmax_title">Távoli vágósík engedélyezése</string>
+    <string name="glide64mk2_clip_zmin_title">Közeli Z vágás engedélyezése</string>
+    <string name="glide64mk2_adjust_aspect_title">Képarány igazítása szélesvásznú módhoz</string>
+    <string name="glide64mk2_correct_viewport_title">Pozitív nézetablak kényszerítése</string>
+    <string name="glide64mk2_aspect_title">Képarány</string>
+    <string name="glide64mk2_aspect_force_4_3">4:3 kényszerítése</string>
+    <string name="glide64mk2_aspect_force_16_9">16:9 kényszerítése</string>
+    <string name="glide64mk2_aspect_stretch">Nyújtás</string>
+    <string name="glide64mk2_aspect_original">Eredeti</string>
+    <string name="glide64mk2_zmode_compare_less_title">Szigorú ellenőrzés kényszerítése a mélységpuffer-tesztben</string>
+    <string name="glide64mk2_old_style_adither_title">Alfa dithering alkalmazása az alpha_dither_mode beállítástól függetlenül</string>
+    <string name="glide64mk2_n64_z_scale_title">Csúcspont Z értékének skálázása a mélységpufferbe írás előtt</string>
+    <string name="glide64mk2_pal230_title">Speciális méretezés beállítása PAL játékokhoz</string>
+    <string name="glide64mk2_ignore_aux_copy_title">Segéd képkockapufferek másolásának mellőzése</string>
+    <string name="glide64mk2_useless_is_useless_title">Változatlan képkockapuffer kezelése</string>
+    <string name="glide64mk2_fb_read_always_title">Képkockapuffer olvasása minden képkockánál (lassú lehet, csak az ezt igénylő effektekhez használd, pl. Banjo Kazooie, DK64 átmenetek)</string>
+    <string name="glide64mk2_wrpAnisotropic_title">Anizotróp szűrés beállítása</string>
+    <string name="glide64mk2_wrpAnisotropic_1x">1x</string>
+    <string name="glide64mk2_wrpAnisotropic_2x">2x</string>
+    <string name="glide64mk2_wrpAnisotropic_4x">4x</string>
+    <string name="glide64mk2_wrpAnisotropic_8x">8x</string>
+    <string name="glide64mk2_wrpAnisotropic_16x">16x</string>
+
+    <string name="navigationMode_title">Kisegítő lehetőségek</string>
+    <string name="navigationMode_summary">Menü navigációs mód: %1$s</string>
+    <string name="navigationMode_entryAuto">A készülék konfigurációból auto-kiválasztás</string>
+    <string name="navigationMode_entryStandard">Alap mód</string>
+    <string name="navigationMode_entryBigScreen">Nagyképernyős mód (érintőpanel nélkül; csak kontroller/billentyűzet)</string>
+    <string name="inGameMenuSetting_title">Játékon belüli menü megjelenítése</string>
+    <string name="inGameMenuSetting_entryBackKey">A Vissza gomb megnyomásakor</string>
+    <string name="inGameMenuSetting_entrySwipe">Csúsztatási mozdulat használatakor</string>
+
+    <string name="r4300Emulator_title">R4300 emulátor</string>
+    <string name="r4300Emulator_entryPureInterpreter">Tiszta interpreter</string>
+    <string name="r4300Emulator_entryCachedInterpreter">Gyorsítótárazott interpreter</string>
+    <string name="r4300Emulator_entryDynarec">Dinamikus újrafordító (dynarec)</string>
+    <string name="disableExtraMem_title">Expansion Pak letiltása</string>
+    <string name="rsp_title">RSP</string>
+    <string name="rsp_hle">HLE</string>
+    <string name="rsp_cxd4_hle">CXD4 HLE videó</string>
+    <string name="rsp_cxd4_lle">CXD4 LLE videó</string>
+    <string name="rsp_parallel">Parallel</string>
+
+    <string name="displayZoom_title">Nagyítás</string>
+    <string name="displayZoomDefault_title">Alapértelmezett nagyítás használata</string>
+    <string name="displayZoomDefault_summary">Vedd ki a pipát egyéni nagyítási érték megadásához ehhez a játékhoz</string>
+
+    <string name="shadersScale_title">Shader méretezési tényező</string>
+    <string name="shadersPasses_title">Shader menetek</string>
+    <string name="shadersPass_title">Menet</string>
+    <string name="shadersNone_title">Nincs</string>
+    <string name="shadersNone_summary">Nincs változás a játék kimenetén</string>
+    <string name="shadersScanlines_title">Pásztázási vonalak</string>
+    <string name="shadersScanlines_summary">Egyszerű pásztázási vonalak, amelyek alig terhelik a teljesítményt.</string>
+    <string name="shadersTestPattern_title">Tesztminta</string>
+    <string name="shadersTestPattern_summary">Tesztminta a shader hatásának megtekintéséhez, a játék képe nem jelenik meg.</string>
+    <string name="shadersBlur9x9_title">Elmosás</string>
+    <string name="shadersBlur9x9_summary">Elmosási effektus, amely jelentősen terhelheti a teljesítményt.</string>
+    <string name="shadersN64Dither_title">N64 Dither</string>
+    <string name="shadersN64Dither_summary">N64 VI szűrő közelítése, közepes teljesítményigény.</string>
+    <string name="shadersFxaa_title">FXAA</string>
+    <string name="shadersFxaa_summary">Gyors közelítő élsimítás, közepes teljesítményigény.</string>
+    <string name="shadersCrtGeom_title">CRT geometria</string>
+    <string name="shadersCrtGeom_summary">CRT monitor megjelenését közelíti, jelentősen terhelheti a teljesítményt.</string>
+    <string name="shadersScaleFx_title">ScaleFX</string>
+    <string name="shadersScaleFx_summary">A ScaleFX egy pixelgrafikára specializált élinterpolációs algoritmus.</string>
+
+    <string name="audioVolume_title">Hangerő</string>
+    <string name="audioBufferSize_title">Hangpuffer mérete</string>
+    <string name="audioSamplingType_title">Mintavételezés típusa</string>
+    <string name="audioSamplingType_trivial">Egyszerű</string>
+    <string name="audioSamplingType_soundtouch">SoundTouch</string>
+    <string name="audioFloatingPoint_title">Lebegőpontos minták</string>
+    <string name="audioFloatingPoint_summary">Jobb minőségű lebegőpontos hang. Egyes eszközökkel nem kompatibilis.</string>
+    <string name="localeOverride_entrySystemDefault">Rendszer alapértelmezett</string>
+
+    <!-- Seek Bar Preferences (selected value and units will become the summary -->
+    <string name="touchscreenTransparency_title">Érintőkijelző átlátszóság</string>
+    <string name="touchscreenScale_title">Gombméret</string>
+    <string name="touchscreenAutoHide_title">Másodpercek száma az érintőpanel gombjainak elrejtése előtt</string>
+    <string name="libraryScale_title">Borítókép mérete</string>
+    <string name="libraryCountryFilter_title">Játékok ország szerinti szűrése</string>
+    <string name="libraryCountryFilterUnknown_title">Ismeretlen</string>
+    <string name="libraryCountryFilterUsa_title">USA</string>
+    <string name="libraryCountryFilterJapan_title">Japán</string>
+    <string name="libraryCountryFilterEurope_title">Európa</string>
+    <string name="libraryCountryFilterAustralia_title">Ausztrália</string>
+    <string name="libraryCountryFilterKorea_title">Korea</string>
+    <string name="libraryCountryFilterGermany_title">Németország</string>
+    <string name="libraryCountryFilterFrance_title">Franciaország</string>
+    <string name="libraryCountryFilterItaly_title">Olaszország</string>
+    <string name="libraryCountryFilterSpain_title">Spanyolország</string>
+    <string name="displayActionBarTransparency_title">Action bar átlátszóság</string>
+
+    <!-- Path Preferences (selected path will become the summary) -->
+    <!-- '~' indicates rel path &amp; use storage dir if path doesn't exist -->
+    <!-- '!' indicates rel path &amp; create parent dirs if path doesn't exist -->
+    <string name="support64dd_title">64DD támogatás</string>
+    <string name="support64dd_summary">Engedélyezi a 64DD támogatást</string>
+    <string name="iplRom64ddPath_title">64DD IPL</string>
+    <string name="disk64ddPath_title">64DD lemez (ndd)</string>
+
+    <!-- Player Map Preferences -->
+    <string name="playerMap_title">Többjátékos</string>
+    <string name="playerMap_summary">Minden játékos kontrollerének a definiálása</string>
+    <string name="playerMap_needed">Kérjük, állítsd be a többjátékos kontroller-kiosztásokat a játék beállításaiban</string>
+    <string name="inputShareController_title">Kontroller megosztása</string>
+    <string name="inputShareController_summary">Egy beviteli eszközt több játékos is irányíthat</string>
+    <string name="inputShareController_entryYes">Igen</string>
+    <string name="inputShareController_entryNo">Nem</string>
+    <string name="relativeAnalog_title">Relatív érintőpaneles joystick</string>
+    <string name="relativeAnalog_summary">Az érintőpaneles analóg joystick minden érintéskor újra középre igazodik</string>
+    <string name="playerMap_useDefaultPlayerMap_title">Alapértelmezett játékos-kiosztás használata</string>
+    <string name="playerMap_useDefaultPlayerMap_summary">Vedd ki a pipát egyéni játékos-kiosztás megadásához ehhez a játékhoz</string>
+
+    <!-- Profile Preferences -->
+    <string name="emulationProfile_title">Emulációs profil</string>
+    <string name="touchscreenProfile_title">Érintőpanel-profil</string>
+    <string name="touchscreenProfileDpad_title">Érintőpanel (D-pad) profil</string>
+    <string name="controllerProfile1_title">1. kontroller profilja</string>
+    <string name="controllerProfile2_title">2. kontroller profilja</string>
+    <string name="controllerProfile3_title">3. kontroller profilja</string>
+    <string name="controllerProfile4_title">4. kontroller profilja</string>
+    <string name="default_profile_title">Globális alapértelmezett</string>
+
+    <!-- Other Preferences -->
+    <string name="gameDataStorageLocation_title">Játékadatok tárolási helye</string>
+    <string name="gameDataStorageLocation_entryInternal">Belső</string>
+    <string name="gameDataStorageLocation_entryExternal">Külső</string>
+    <string name="gameDataStorageExternalPath_title">Külső játékadatok helye</string>
+    <string name="GameAutoSavesMax_title">Automatikus mentések max. száma játékonként</string>
+    <string name="useFlatGameDataPath_title">Egyszerűsített játékadat-mappastruktúra használata</string>
+    <string name="useFlatGameDataPath_summary">Az összes mentési hely, képernyőkép és játékon belüli mentés tárolása ugyanabban a mappában</string>
+    <string name="japanIplRom64ddPath_title">64DD IPL (J)</string>
+    <string name="useUpnpToMapPort_title">Külső portok automatikus továbbítása</string>
+    <string name="useUpnpToMapPort_summary">UPnP vagy NAT/PMP használata a külső portok automatikus továbbításához</string>
+    <string name="roomTcpPort_title">Szoba TCP portja</string>
+    <string name="serverTcpUdpPort_title">Szerver UDP/TCP portja</string>
+
+
+
+    <!-- ************************************************************************** -->
+    <!-- Dialogs and Other Feedback -->
+    <!-- Developers: Use formatting arguments rather than string concatenation: -->
+    <!-- http://developer.android.com/guide/topics/resources/string-resource.html -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Confirmation Dialogs -->
+    <string name="confirm_title">Megerősítés</string>
+    <string name="confirmResetGame_message">Biztos újraindítod? Az összes eddigi mentett állás el fog veszni.</string>
+    <string name="confirmExitGame_message">Biztosan ki szeretnél lépni a játékból?</string>
+    <string name="confirmOverwriteFile_message">Felülírod %1$s ?</string>
+    <string name="confirmUnmapAll_message"> %1$s beviteli eszköz kiosztásának megszüntetése?</string>
+    <string name="confirmDeleteProfile_message">Törlöd a(z) \"%1$s\" profilt?</string>
+    <string name="clearTexturePack_message">Válassz ki egy törlendő textúracsomagot</string>
+    <string name="confirmClearData_message">Biztosan törölni szeretnéd a kiválasztott nagy felbontású textúracsomagot?</string>
+    <string name="confirmRemoveFromLibrary_message">Biztosan eltávolítod ezt a játékot a könyvtárból?</string>
+
+    <!-- Corrupt Installation Warning -->
+    <string name="invalidInstall_message">A Mupen64 Plus AE nincs megfelelően telepítve. Kérjük, próbáld újratelepíteni az alkalmazást.</string>
+
+    <!-- Text Editor Hints (start lower-case) -->
+    <string name="hintFileSave">Fájl neve</string>
+
+    <!-- Asset Extractor -->
+    <string name="assetExtractor_initializing">Inicializálás</string>
+    <string name="assetExtractor_progress">%1$.0f%% kész: %2$s</string>
+    <string name="assetExtractor_finished">Befejezve</string>
+    <string name="assetExtractor_failed">Hiba az alkalmazás adatainak kibontásakor.</string>
+    <string name="assetExtractor_error">Hiba</string>
+    <string name="assetExtractor_failed_permissions">Az alkalmazás nem tud továbblépni ezen engedélyek nélkül</string>
+    <string name="assetExtractor_permissions_title">Engedélyek</string>
+    <string name="assetExtractor_permissions_rationale">A Mupen64Plus AE alkalmazásnak szüksége van az alábbiakra:\nTárhely olvasása a ROM fájlok, mentett állások és beállítások beolvasásához.\nTárhely írása a beállítások és a mentési adatok mentéséhez.</string>
+    <string name="assetExtractor_permissions_rationale_notifications">A Mupen64Plus AE alkalmazásnak értesítési engedélyre van szüksége az előtérben futó szolgáltatások állapotának megjelenítéséhez.</string>
+
+
+    <!-- Cheats Configuration -->
+    <string name="cheats_defaultName">Csalás %1$d</string>
+    <string name="cheats_longPress">(hosszú nyomás a teljes szövegért)</string>
+    <string name="cheat_disabled">(kikapcsolva)</string>
+    <string name="cheatOption_title">Teljes szöveg</string>
+    <string name="cheatNotes_title">Jegyzetek</string>
+    <string name="cheatNotes_none">(nincsenek jegyzetek ehhez a csaláshoz)</string>
+
+    <!-- Cheat Editor -->
+    <string name="menuItem_cheatEditor">Csalásszerkesztő</string>
+    <string name="cheatEditor_confirm">Biztos vagy benne?</string>
+    <string name="cheatEditor_edit1">Csalás szerkesztése</string>
+    <string name="cheatEditor_edit2">Csalás haladó szerkesztése</string>
+    <string name="cheatEditor_invalid_value">N/A</string>
+    <string name="cheatEditor_delete">Csalás törlése</string>
+    <string name="cheatEditor_add">Csalás hozzáadása</string>
+    <string name="cheatEditor_add_advanced">Haladó csalás hozzáadása</string>
+    <string name="cheatEditor_hint_cheatTitle">Csalás neve</string>
+    <string name="cheatEditor_hint_cheatNotes">Megjegyzések a csaláshoz (opcionális)</string>
+    <string name="cheatEditor_hint_cheatAddress">Cím</string>
+    <string name="cheatEditor_hint_cheatData">Add meg a csalás adatait</string>
+    <string name="cheatEditor_hint_optionData">Add meg az opció adatait</string>
+    <string name="cheatEditor_hint_value">Érték</string>
+    <string name="cheatEditor_hint_value_description">Leírás</string>
+    <string name="cheatEditor_add_option">Opció hozzáadása</string>
+    <string name="cheatEditor_add_cheats">Csalás hozzáadása</string>
+    <string name="cheatEditor_remove_option">Opció eltávolítása</string>
+
+    <!-- Hi-Res Texture Unpacking -->
+    <string name="pathHiResTexturesTask_select_zip">Válaszd ki a nagy felbontású textúracsomagot tartalmazó ZIP, 7Zip, HTS vagy HTC fájlt</string>
+    <string name="pathHiResTexturesTask_start_file_picker">Fájl kiválasztása</string>
+    <string name="pathHiResTexturesTask_title">Textúrák kicsomagolása</string>
     <string name="pathHiResTexturesTask_errorMessage">Probléma a textúrák kicsomagolásánál!</string>
-  <!--Scan Roms Dialog-->
-  <!--ROM Scanning-->
-  <!--ROM information calculation-->
-  <!--Seek Bar Preference-->
-  <string name="seekBarPreference_summary">%1$d %2$s</string>
-  <!--Path Preference-->
-  <string name="pathPreference_parentFolder">Gyökérmappa </string>
-  <!--Player Mapping-->
-  <string name="playerMap_deviceWithName">Készülék %1$d (%2$s)</string>
-  <string name="playerMap_deviceWithoutName">Készülék  %1$d</string>
-  <string name="playerMapPreference_popupTitle">Játékos %1$d</string>
-  <string name="playerMapPreference_popupUnmap">Kiosztás megszüntése</string>
-    <!--Touchscreen Profile Activity-->
-  <!--Controller button names-->
-  <string name="controller_buttonCr">C-pad →</string>
-  <string name="controller_buttonCl">C-pad ←</string>
-  <string name="controller_buttonCd">C-pad ↓</string>
-  <string name="controller_buttonCu">C-pad ↑</string>
-  <!--Input Mapping-->
-  <string name="inputMapActivity_popupUnmap">Kiosztás megszüntése</string>
-  <string name="inputMapActivity_btnA">A</string>
-  <string name="inputMapActivity_btnB">B</string>
-  <string name="inputMapActivity_btnC">C</string>
-  <string name="inputMapActivity_btnL">L</string>
-  <string name="inputMapActivity_btnR">R</string>
-  <string name="inputMapActivity_btnZ">Z</string>
-  <string name="inputMapActivity_btnS">S</string>
-  <string name="inputMapActivity_btnCR">C-pad →</string>
-  <string name="inputMapActivity_btnCL">C-pad ←</string>
-  <string name="inputMapActivity_btnCD">C-pad ↓</string>
-  <string name="inputMapActivity_btnCU">C-pad ↑</string>
-  <string name="inputMapActivity_btnDR">D-pad →</string>
-  <string name="inputMapActivity_btnDL">D-pad ←</string>
-  <string name="inputMapActivity_btnDD">D-pad ↓</string>
-  <string name="inputMapActivity_btnDU">D-pad ↑</string>
-  <string name="inputMapActivity_btnAR">Analog →</string>
-  <string name="inputMapActivity_btnAL">Analog ←</string>
-  <string name="inputMapActivity_btnAD">Analog ↓</string>
-  <string name="inputMapActivity_btnAU">Analog ↑</string>
-  <string name="inputMapActivity_incrementSlot">Increment slot</string>
-  <string name="inputMapActivity_reset">Újraindítás</string>
-  <string name="inputMapActivity_pause">Szünet</string>
-  <string name="inputMapActivity_stop">Megállít</string>
-  <string name="inputMapActivity_frameAdvance">Képkocka haladás</string>
-  <string name="inputMapActivity_fastForward">Gyors tekerés</string>
-  <string name="inputMapActivity_speedDown">Sebesség csökkentése</string>
-  <string name="inputMapActivity_speedUp">Sebesség növelése</string>
-  <string name="inputMapActivity_gameshark">Gameshark</string>
-  <string name="inputMapActivity_simulateBack">Vissza billentyű</string>
-  <string name="inputMapActivity_simulateMenu">Menü billentyű</string>
-  <!--Controller Diagnostics-->
-  <string name="diagnosticActivity_textKey_text">Nyomj meg egy gombot vagy billentyűt</string>
-  <string name="diagnosticActivity_textMotion_text">Érintsd meg a képernyőt vagy a joystickot</string>
+    <string name="pathHiResTexturesTask_errorMessageInvalidHTC">Hiba: a HTC fájlnévnek meg kell felelnie a következő formátumnak: [GAME_HEADER]__HIRESTEXTURES.htc</string>
+
+    <!-- Scan Roms Dialog -->
+    <string name="scanRomsDialog_selectRom">Válassz ki egy ROM fájlt vagy egy teljes mappát a kereséshez (zip/7zip/n64/z64 fájlok támogatottak)</string>
+    <string name="scanRomsDialog_select_folder">Mappa kiválasztása</string>
+    <string name="scanRomsDialog_select_file">Fájl kiválasztása</string>
+    <string name="scanRomsDialog_no_saf">Nem található rendszer-fájlválasztó, kérjük, helyezd a ROM-okat a következő mappába: </string>
+    <string name="scanRomsDialog_searchZips">ZIP fájlok keresése</string>
+    <string name="scanRomsDialog_downloadArt">Borítóképek letöltése</string>
+    <string name="scanRomsDialog_clearGallery">Könyvtár ürítése hozzáadás előtt</string>
+    <string name="scanRomsDialog_scanSubdirectories">Almappák vizsgálata</string>
+    <string name="scanRomsDialog_enter_path">Elérési út megadása</string>
+    <string name="scanRomsDialog_enter_path_title">Add meg a mappa elérési útját</string>
+    <string name="scanRomsDialog_enter_path_hint">/storage/emulated/0/ROMs</string>
+    <string name="scanRomsDialog_path_not_found">A mappa nem található: %s</string>
+    <string name="scanRomsDialog_storage_permission_title">Tárhely-engedély szükséges</string>
+    <string name="scanRomsDialog_storage_permission_message">Az alkalmazás homokozóján kívüli fájlok böngészéséhez add meg az \'Összes fájl elérése\' engedélyt.</string>
+
+    <!-- Import/Export Activity -->
+    <string name="importExportActivity_title">Adatok importálása/exportálása</string>
+    <string name="importExportActivity_exportDialogTitle">Adatok exportálása</string>
+    <string name="importExportActivity_exportGameData">Játékadatok exportálása</string>
+    <string name="importExportActivity_exportCheatsAndProfiles">Csalások és profilok exportálása</string>
+    <string name="importExportActivity_exportDumpedTextures">Kimentett textúrák exportálása</string>
+    <string name="importExportActivity_importDialogTitle">Adatok importálása</string>
+    <string name="importExportActivity_importGameData">Játékadatok importálása</string>
+    <string name="importExportActivity_importCheatsAndProfiles">Csalások és profilok importálása</string>
+    <string name="importExportActivity_importTouchscreenGraphics">Érintőpanel grafikájának importálása</string>
+    <string name="importExportActivity_invalidCustomSkinFile">Érvénytelen érintőpanel grafikai kinézetfájl</string>
+    <string name="importExportActivity_invalidGameDataFolder">Érvénytelen GameData mappa; a mappának az exportált GameData mappának kell lennie.</string>
+    <string name="importExportActivity_invalidProfilesFolder">Érvénytelen Profiles mappa; a mappának az exportált Profiles mappának kell lennie.</string>
+
+    <!-- ROM preparation -->
+    <string name="extractRomTask_title">Játékadatok előkészítése…</string>
+
+    <!-- Netplay -->
+    <string name="startNetplay_title">Indítás</string>
+    <string name="netplay_enterIp">IP-cím megadása</string>
+    <string name="netplayServers_title">Netplay szerverek</string>
+    <string name="netplayServerInfo_title">Szerveradatok</string>
+    <string name="netplayPlayers_title">Játékosok</string>
+    <string name="netplayWaitingOnServer_title">Várakozás a kiszolgálóra a játék indításához…</string>
+    <string name="netplay_toastDesyncDetected">A játékosok szinkronizációja megszakadt! Kérjük, lépj ki a játékból, ha hibákat tapasztalsz.</string>
+    <string name="netplay_romMd5Mismatch">A szerver játéka nem egyezik!</string>
+    <string name="netplay_serverVersionMismatch">A szerver Netplay verziója nem egyezik a kliensével!</string>
+    <string name="netplay_hostAddress">Cím</string>
+    <string name="netplay_hostPort1">1. port</string>
+    <string name="netplay_hostPort2">2. port</string>
+    <string name="netplay_connect">Csatlakozás</string>
+    <string name="netplay_getCode">Kód lekérése</string>
+    <string name="netplay_enterCode">Kód megadása</string>
+    <string name="netplay_code">Kód</string>
+    <string name="netplay_codeNotFound">A kód nem található!</string>
+    <string name="netplay_codeRetrieveFailure">Nem sikerült lekérni a kódot!</string>
+    <string name="netplay_advanced">Haladó</string>
+
+    <!-- ROM Scanning -->
+    <string name="scanning_title">Keresés…</string>
+
+    <!-- Deleting Files -->
+    <string name="pathDeletingFilesTask_title">Fájlok törlése…</string>
+
+    <!-- Netplay Running-->
+    <string name="netplay_running_title">A Netplay fut</string>
+
+    <!-- ROM information calculation -->
+    <string name="cacheRomInfo_searching">Keresés…</string>
+    <string name="cacheRomInfo_searchingZip">ZIP fájl átvizsgálása…</string>
+    <string name="cacheRomInfo_computingMD5">MD5 számítása…</string>
+    <string name="cacheRomInfo_searchingDB">ROM adatbázis keresése…</string>
+    <string name="cacheRomInfo_downloadingArt">Borítókép letöltése…</string>
+    <string name="cacheRomInfo_refreshingUI">Felület frissítése…</string>
+    <string name="cacheRomInfo_extractingZip">ZIP bejegyzés kibontása…</string>
+
+    <!-- Seek Bar Preference -->
+    <string name="seekBarPreference_summary">%1$d %2$s</string>
+
+    <!-- Path Preference -->
+    <string name="pathPreference_parentFolder">Gyökérmappa </string>
+
+    <!-- Player Mapping -->
+    <string name="playerMap_deviceWithName">Készülék %1$d (%2$s)</string>
+    <string name="playerMap_deviceWithoutName">Készülék  %1$d</string>
+    <string name="playerMap_deviceNotConnected">Nincs csatlakoztatva</string>
+    <string name="playerMapPreference_popupTitle">Játékos %1$d</string>
+    <string name="playerMapPreference_popupMessage">%1$d. játékos, nyomj meg egy gombot vagy mozdíts meg egy kart a kontrolleren…\n\nJelenlegi eszközök:\n%2$s</string>
+    <string name="playerMapPreference_popupUnmap">Kiosztás megszüntése</string>
+    <string name="playerMapPreference_button">%1$d. játékos\n%2$s</string>
+
+    <!-- Touchscreen Profile Activity -->
+    <string name="touchscreenProfileActivity_menuTitle">Válassz egy lehetőséget</string>
+    <string name="touchscreenProfileActivity_buttons">Gombok</string>
+    <string name="touchscreenProfileActivity_remove">Eltávolítás</string>
+    <string name="touchscreenProfileActivity_horizontalSlider">Vízszintes: %1$d %%</string>
+    <string name="touchscreenProfileActivity_verticalSlider">Függőleges: %1$d %%</string>
+    <string name="touchscreenProfileActivity_ScaleSlider">Méretezés: %1$d %%</string>
+    <string name="touchscreenProfileActivity_autoHoldable">Automatikusan nyomva tartható</string>
+
+    <!-- Sensor configuration -->
+    <string name="sensorConfig_hideJoystick">Elrejtés aktív érzékelőnél</string>
+    <string name="sensorConfig_activateOnStart">Aktiválás a játék indításakor</string>
+    <string name="sensorConfig_joystickXEmulation">Joystick X tengelyének emulálása</string>
+    <string name="sensorConfig_joystickYEmulation">Joystick Y tengelyének emulálása</string>
+    <string name="sensorConfig_sensorX">Gyorsulásmérő X tengelyének használata</string>
+    <string name="sensorConfig_sensorY">Gyorsulásmérő Y tengelyének használata</string>
+    <string name="sensorConfig_angle">Nyugalmi szög (°)</string>
+    <string name="sensorConfig_invertAxis">Tengely megfordítása</string>
+    <string name="sensorConfig_axisCustom">Egyéni</string>
+    <string name="sensorConfig_axisDisabled">Letiltva</string>
+
+    <!-- Buttons configuration -->
+    <string name="buttonsConfig_buttonsAB">A/B gombok</string>
+    <string name="buttonsConfig_buttonsC">C gombok</string>
+    <string name="buttonsConfig_separate">Elkülönített gombok használata</string>
+
+    <!-- Controller button names -->
+    <string name="controller_analog">Analóg kar</string>
+    <string name="controller_dpad">D-pad</string>
+    <string name="controller_groupAB">A/B gombok</string>
+    <string name="controller_buttonA">A gomb</string>
+    <string name="controller_buttonB">B gomb</string>
+    <string name="controller_groupC">C gombok</string>
+    <string name="controller_buttonCr">C-pad →</string>
+    <string name="controller_buttonCl">C-pad ←</string>
+    <string name="controller_buttonCd">C-pad ↓</string>
+    <string name="controller_buttonCu">C-pad ↑</string>
+    <string name="controller_buttonL">L gomb</string>
+    <string name="controller_buttonR">R gomb</string>
+    <string name="controller_buttonZ">Z gomb</string>
+    <string name="controller_buttonS">Start gomb</string>
+    <string name="controller_buttonSensor">Érzékelő kapcsoló gomb</string>
+
+    <!-- Input Mapping -->
+    <string name="inputMapActivity_popupMessage">Nyomj meg egy gombot, billentyűt vagy mozdíts meg egy joystickot a kiosztáshoz…\n\nJelenlegi kiosztások:\n%1$s</string>
+    <string name="inputMapActivity_popupUnmap">Kiosztás megszüntése</string>
+    <string name="inputMapActivity_btnA">A</string>
+    <string name="inputMapActivity_btnB">B</string>
+    <string name="inputMapActivity_btnC">C</string>
+    <string name="inputMapActivity_btnL">L</string>
+    <string name="inputMapActivity_btnR">R</string>
+    <string name="inputMapActivity_btnZ">Z</string>
+    <string name="inputMapActivity_btnS">S</string>
+    <string name="inputMapActivity_btnCR">C-pad →</string>
+    <string name="inputMapActivity_btnCL">C-pad ←</string>
+    <string name="inputMapActivity_btnCD">C-pad ↓</string>
+    <string name="inputMapActivity_btnCU">C-pad ↑</string>
+    <string name="inputMapActivity_btnDR">D-pad →</string>
+    <string name="inputMapActivity_btnDL">D-pad ←</string>
+    <string name="inputMapActivity_btnDD">D-pad ↓</string>
+    <string name="inputMapActivity_btnDU">D-pad ↑</string>
+    <string name="inputMapActivity_btnAR">Analog →</string>
+    <string name="inputMapActivity_btnAL">Analog ←</string>
+    <string name="inputMapActivity_btnAD">Analog ↓</string>
+    <string name="inputMapActivity_btnAU">Analog ↑</string>
+    <string name="inputMapActivity_incrementSlot">Increment slot</string>
+    <string name="inputMapActivity_decrementSlot">Előző mentési hely</string>
+    <string name="inputMapActivity_reset">Újraindítás</string>
+    <string name="inputMapActivity_pause">Szünet</string>
+    <string name="inputMapActivity_stop">Megállít</string>
+    <string name="inputMapActivity_frameAdvance">Képkocka haladás</string>
+    <string name="inputMapActivity_fastForward">Gyors tekerés</string>
+    <string name="inputMapActivity_speedDown">Sebesség csökkentése</string>
+    <string name="inputMapActivity_speedUp">Sebesség növelése</string>
+    <string name="inputMapActivity_gameshark">Gameshark</string>
+    <string name="inputMapActivity_simulateBack">Vissza billentyű</string>
+    <string name="inputMapActivity_simulateMenu">Menü billentyű</string>
+    <string name="inputMapActivity_screenshot">Képernyőkép</string>
+    <string name="inputMapActivity_toggle_sensor">Érzékelő be-/kikapcsolása</string>
+
+    <!-- Controller Diagnostics -->
+    <string name="diagnosticActivity_textKey_text">Nyomj meg egy gombot vagy billentyűt</string>
+    <string name="diagnosticActivity_textMotion_text">Érintsd meg a képernyőt vagy a joystickot</string>
+
+    <!-- Misc -->
+    <string name="coreFragment_sdcard_write_error">Nem sikerült a beállítások írása az SD-kártyára</string>
+    <string name="actionOpenMenu">Főmenü megnyitása</string>
+    <string name="actionSearchRoms">ROM-ok keresése</string>
+
+
 </resources>

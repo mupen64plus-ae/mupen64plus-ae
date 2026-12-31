@@ -1,378 +1,1048 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="utf-8"?><!--
+    ***********************************************************************************
+    RECOMMENDED PRACTICES FOR DESIGNERS & DEVELOPERS:
+    
+    All strings visible to the user should be defined in this resource file.  Avoid
+    explicitly defining locale-dependent string values in the java code.
+    
+    Please follow the official Android guidelines for writing style:
+        http://developer.android.com/design/style/writing.html
+        http://developer.android.com/design/patterns/settings.html#writing
+    
+    Please follow the official Android guidelines for localization:
+        http://developer.android.com/guide/topics/resources/localization.html
+    Note that localization is easiest when the number of strings is minimized and the
+    strings themselves are concise.  Avoid strings wherever universally-recognized
+    icons will suffice.  Use Android's built-in string resources (@android:string/...)
+    wherever possible to eliminate translation requirements.
+    ***********************************************************************************
+-->
 <resources>
-  <!--**************************************************************************-->
-  <!--Menu Strings-->
-  <!--**************************************************************************-->
-  <!--In-Game Menu-->
-  <string name="menuItem_toggleSpeed">Brzina %1$d %%</string>
-  <string name="menuItem_slotSave">Spremi</string>
-  <string name="menuItem_slotLoad">Učitaj</string>
-  <string name="menuItem_setSlot">Spremnik #%1$d</string>
-  <string name="menuItem_fileSave">Spremi u datoteku…</string>
-  <string name="menuItem_fileLoad">Učitaj iz datoteke…</string>
-  <string name="menuItem_screenshot">Snimka zaslona</string>
-  <string name="menuItem_setSpeed">Brzina igre</string>
-  <string name="menuItem_enableFramelimiter">Sinkroniziraj zvuk</string>
-  <string name="menuItem_disableFramelimiter">Desinkroniziraj zvuk</string>
-  <string name="menuItem_paks">Pakovi kontrolera</string>
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <string name="menuItem_setIme">Promjena zadanog unosa</string>
-  <string name="menuItem_exit">Izlaz</string>
-  <!--Input Mapping Activity-->
-  <string name="menuItem_deadzone">Mrtva zona</string>
-  <string name="menuItem_sensitivity">Osjetljivost</string>
-  <string name="menuItem_unmapAll">Odznači sve</string>
-  <!--Menu Activity-->
-  <string name="menuItem_play">Igraj</string>
-  <string name="menuItem_refreshRoms">Osviježi ROM-ove</string>
-  <string name="menuItem_settings">Postavke</string>
-  <string name="menuItem_globalSettings">Globalne postavke</string>
-  <string name="menuItem_emulationProfiles">Profili za emulaciju</string>
-  <string name="menuItem_touchscreenProfiles">Profili za dodirni ekran</string>
-  <string name="menuItem_controllerProfiles">Profili za kontroler</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Menu Strings -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- In-Game Menu -->
+    <string name="menuItem_toggleSpeed">Brzina %1$d %%</string>
+    <string name="menuItem_slotSave">Spremi</string>
+    <string name="menuItem_slotLoad">Učitaj</string>
+    <string name="menuItem_setSlot">Spremnik #%1$d</string>
+    <string name="menuItem_selectSlot">Odaberi spremnik</string>
+    <string name="menuItem_fileSave">Spremi u datoteku…</string>
+    <string name="menuItem_fileLoad">Učitaj iz datoteke…</string>
+    <string name="menuItem_fileLoadAutoSave">Učitaj iz automatskog spremanja…</string>
+    <string name="menuItem_screenshot">Snimka zaslona</string>
+    <string name="menuItem_setSpeed">Brzina igre</string>
+    <string name="menuItem_enableFramelimiter">Sinkroniziraj zvuk</string>
+    <string name="menuItem_disableFramelimiter">Desinkroniziraj zvuk</string>
+    <string name="menuItem_player_one">Igrač 1</string>
+    <string name="menuItem_player_two">Igrač 2</string>
+    <string name="menuItem_player_three">Igrač 3</string>
+    <string name="menuItem_player_four">Igrač 4</string>
+    <string name="menuItem_paks">Pakovi kontrolera</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_empty">Prazno</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_mem">Memory Pak</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_rumble">Rumble Pak</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_transfer">Transfer Pak</string>
+    <string name="menuItem_paks_transfer">Transfer Pakovi</string>
+    <string name="menuItem_paks_transfer_player1_rom">Igrač 1 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player1_ram">Igrač 1 Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player2_rom">Igrač 2 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player2_ram">Igrač 2 Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player3_rom">Igrač 3 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player3_ram">Igrač 3 Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player4_rom">Igrač 4 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player4_ram">Igrač 4 Gameboy RAM</string>
+    <string name="menuItem_setIme">Promjena zadanog unosa</string>
+    <string name="menuItem_exit">Izlaz</string>
+
+    <!-- Input Mapping Activity -->
+    <string name="menuItem_deadzone">Mrtva zona</string>
+    <string name="menuItem_auto">Automatski</string>
+    <string name="menuItem_sensitivity">Osjetljivost</string>
+    <string name="menuItem_sensitivity_x">Osjetljivost X-osi</string>
+    <string name="menuItem_sensitivity_y">Osjetljivost Y-osi</string>
+    <string name="menuItem_unmapAll">Odznači sve</string>
+
+    <!-- Menu Activity -->
+    <string name="menuItem_search">Pretraži</string>
+    <string name="menuItem_play">Igraj</string>
+    <string name="menuItem_refreshRoms">Osviježi ROM-ove</string>
+    <string name="menuItem_settings">Postavke</string>
+    <string name="menuItem_globalSettings">Globalne postavke</string>
+    <string name="menuItem_sensorConfiguration">Konfiguracija senzora</string>
+    <string name="menuItem_buttonsConfiguration">Konfiguracija gumba</string>
+    <string name="menuItem_profiles">Profili</string>
+    <string name="menuItem_emulationProfiles">Emulacija</string>
+    <string name="menuItem_touchscreenProfiles">Dodirni ekran</string>
+    <string name="menuItem_controllerProfiles">Kontroler</string>
+    <string name="menuItem_select_profiles">Odaberi profile</string>
     <string name="menuItem_help">Pomoć</string>
-  <string name="menuItem_faq">FAQ</string>
-  <string name="menuItem_helpForum">Forum za podršku</string>
-  <string name="menuItem_controllerDiagnostics">Dijagnostika kontrolera</string>
-  <string name="menuItem_reportBug">Prijava greške</string>
-  <string name="menuItem_about">O programu</string>
-  <string name="menuItem_credits">Zasluge</string>
-  <string name="menuItem_appVersion">Inačica programa</string>
-  <string name="menuItem_logcat">Logcat</string>
-  <string name="menuItem_hardwareInfo">Informacije o hardveru</string>
-  <string name="menuItem_localeOverride">Jezik</string>
-  <!--ManageProfilesActivity-->
-  <string name="menuItem_new">Novo</string>
-  <string name="menuItem_hideBuiltins">Sakrij ugrađeno</string>
-  <string name="menuItem_showBuiltins">Prikaži ugrađeno</string>
-  <string name="popup_titleBuiltin">%1$s (ugrađeno)</string>
-  <string name="popup_titleCustom">%1$s</string>
-  <string name="profile_name_cannot_be_empty">Naziv ne može biti prazan</string>
-  <string name="profile_name_cannot_contain_brackets">Naziv ne može sadržavati zagrade</string>
-  <string name="profile_name_must_be_unique">Naziv mora biti jedinstven</string>
-  <string name="profile_manage_profiles">Upravljanje profilima</string>
-  <!--Popup Dialogs-->
-  <string name="popup_faq">Mupen64Plus je stvoren i razvijan od strane volontera.<small>\n\nKako bi popravili grafičke probleme, probajte primijeniti <i>grafički dodatak</i>.\n\nKako bi uklonili zastajanje, probajte promijeniti <i>video frameskip</i> postavku ili <i>grafički dodatak</i>.\n\nZa ROM-ove koji nisu pokretljivi, prvo probajte odpakirati ROM ili probajte drugu verziju ROM-a.\n\nU slučaju problema s prikazom kontrola na zaslonu, probajte promijeniti <i>razmjer tipki</i> ili <i>raspored tipki</i>.\n\nZa sve ostale probleme, ili ukoliko još niste riješili navedeni, kilknite <i>FAQ</i> gumb dolje. Za probleme nepovezane s igrom, kliknite <i>Prijava greške</i> gumb dolje. Odgovaramo velikom broju objava u roku od 24 sata. Iskreno.\n\n</small>Hvala što ste nam pomogli poboljšati ovu aplikaciju!</string>
-  <string name="popup_version">Verzija: %1$s\nKod verzije: %2$d</string>
-  <!--Lists-->
+    <string name="menuItem_faq">FAQ</string>
+    <string name="menuItem_helpForum">Forum za podršku</string>
+    <string name="menuItem_controllerDiagnostics">Dijagnostika kontrolera</string>
+    <string name="menuItem_reportBug">Prijava greške</string>
+    <string name="menuItem_about">O programu</string>
+    <string name="menuItem_credits">Zasluge</string>
+    <string name="menuItem_appVersion">Inačica programa</string>
+    <string name="menuItem_logcat">Logcat</string>
+    <string name="menuItem_hardwareInfo">Informacije o hardveru</string>
+    <string name="menuItem_Tools">Alati</string>
+    <string name="menuItem_Extract">Dodaj paket tekstura</string>
+    <string name="menuItem_Clear">Očisti pakete tekstura</string>
+    <string name="menuItem_ClearShaderCache">Očisti predmemoriju shadera</string>
+    <string name="menuItem_ConfirmationClearShaderCache">Jeste li sigurni da želite očistiti predmemoriju shadera?</string>
+    <string name="menuItem_localeOverride">Jezik</string>
+
+    <!-- ManageProfilesActivity -->
+    <string name="menuItem_new">Novo</string>
+    <string name="menuItem_hideBuiltins">Sakrij ugrađeno</string>
+    <string name="menuItem_showBuiltins">Prikaži ugrađeno</string>
+    <string name="popup_titleBuiltin">%1$s (ugrađeno)</string>
+    <string name="popup_titleCustom">%1$s</string>
+    <string name="profile_name_cannot_be_empty">Naziv ne može biti prazan</string>
+    <string name="profile_name_cannot_contain_brackets">Naziv ne može sadržavati zagrade</string>
+    <string name="profile_name_must_be_unique">Naziv mora biti jedinstven</string>
+    <string name="profile_manage_profiles">Upravljanje profilima</string>
+
+    <!-- Popup Dialogs -->
+    <string name="popup_faq">Mupen64Plus AE razvijaju i održavaju volonteri.<small>\n\nDa biste popravili grafičke greške, pokušajte promijeniti <i>grafički dodatak</i>.\n\nDa biste uklonili zastajkivanje, pokušajte promijeniti postavku <i>preskakanja sličica videa</i> ili <i>grafički dodatak</i>.\n\nZa neigrive ROM-ove, prvo pokušajte otpakirati ROM ili isprobati drugu verziju ROM-a.\n\nU slučaju problema s kontrolama na dodirnom ekranu, pokušajte promijeniti <i>veličinu tipki</i> ili <i>raspored tipki</i>.\n\nZa ostale probleme, ili ako ste i dalje zapeli, kliknite gumb <i>FAQ</i> dolje. Za greške koje nisu vezane uz određenu igru, kliknite gumb <i>Prijavi grešku</i> dolje. Na veliku većinu objava odgovaramo unutar 24 sata. Iskreno.\n\n</small>Hvala što nam pomažete poboljšati aplikaciju!</string>
+    <string name="popup_version">Verzija: %1$s\nKod verzije: %2$d</string>
+
+    <!-- Lists -->
     <string name="listItem_edit">Uredi</string>
-  <string name="listItem_rename">Preimenuj</string>
-  <string name="listItem_copy">Kopiraj</string>
-  <string name="listItem_delete">Obriši</string>
-  <string name="listItem_disabled">(Isključeno)</string>
-  <!--ManageProfilesActivity Name/Comment Dialog-->
-  <string name="hint_profileName">Ime profila</string>
-  <string name="hint_profileComment">Opis (nije obavezno)</string>
-  <!--**************************************************************************-->
-  <!--Toast Messages-->
-  <!--Developers: Follow punctuation and grammar as shown below-->
-  <!--**************************************************************************-->
-  <!--Something happening (typically use '-ing' and '…')-->
+    <string name="listItem_rename">Preimenuj</string>
+    <string name="listItem_copy">Kopiraj</string>
+    <string name="listItem_delete">Obriši</string>
+    <string name="listItem_disabled">(Isključeno)</string>
+
+    <!-- ManageProfilesActivity Name/Comment Dialog -->
+    <string name="hint_profileName">Ime profila</string>
+    <string name="hint_profileComment">Opis (nije obavezno)</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Toast Messages -->
+    <!-- Developers: Follow punctuation and grammar as shown below -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Something happening (typically use '-ing' and '&#8230;') -->
     <string name="toast_loadingSlot">Učitavanje iz spremnika #%1$d…</string>
-  <string name="toast_savingSlot">Spremanje u spremnik #%1$d…</string>
-  <string name="toast_loadingFile">Učitavanje %1$s…</string>
-  <string name="toast_savingFile">Spremanje %1$s…</string>
-  <string name="toast_overwritingFile">Prepisivanje %1$s…</string>
+    <string name="toast_savingSlot">Spremanje u spremnik #%1$d…</string>
+    <string name="toast_movingSlot">Premještanje u spremnik %1$d…</string>
+    <string name="toast_loadingFile">Učitavanje %1$s…</string>
+    <string name="toast_savingFile">Spremanje %1$s…</string>
+    <string name="toast_overwritingFile">Prepisivanje %1$s…</string>
     <string name="toast_savingScreenshot">Sprema se snimka zaslona...</string>
-  <string name="toast_canceling">Odustajanje...</string>
-  <string name="toast_pleaseWait">Pričekajte...</string>
-  <!--Something happened (use '.')-->
+    <string name="toast_canceling">Odustajanje...</string>
+    <string name="toast_pleaseWait">Pričekajte...</string>
+    <string name="toast_paused">Pauzirano…</string>
+    <string name="toast_running">Pokrenuto…</string>
+    <string name="toast_shutting_down">Spremanje predmemorije tekstura…</string>
+    <string name="toast_not_done_shutting_down">Pričekajte, spremanje predmemorije tekstura</string>
+    <string name="dialog_shutting_down_title">Zatvaranje…</string>
+    <string name="dialog_shutting_down_message">Pričekajte dok se prethodna igra ne zatvori.</string>
+    <string name="dialog_force_exit">Prisilni izlaz</string>
+
+    <!-- Something happened (use '.') -->
     <string name="toast_nativeMainFailure07">Neuspjelo otvaranje ROM datoteke za čitanje.</string>
-    <string name="toast_sdInaccessible">SD kartica nije dostupna (iskopčajte USB kabel i pokušajte ponovo).</string>
-  <!--**************************************************************************-->
-  <!--Preference Menu Strings-->
-  <!--Developers: Please follow naming conventions described in preferences.xml-->
-  <!--Developers: In general, capitalize first word only and avoid punctuation-->
-  <!--**************************************************************************-->
-  <!--Actions (simply launch an action, aren't related to persistent data)-->
-  <string name="actionResume_title">Nastavi</string>
-  <string name="actionResume_summary">Nepredvidivo ako se koriste opcije za varanje, automatsko učitavanje</string>
+    <string name="toast_sdInaccessible">Nedostaju podaci aplikacije, pokušaj ponovnog učitavanja.</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Preference Menu Strings -->
+    <!-- Developers: Please follow naming conventions described in preferences.xml -->
+    <!-- Developers: In general, capitalize first word only and avoid punctuation -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Actions (simply launch an action, aren't related to persistent data) -->
+    <string name="actionResume_title">Nastavi</string>
+    <string name="actionResume_summary">Pokreni od zadnjeg automatskog spremanja</string>
+    <string name="actionStart_title">Pokreni</string>
+    <string name="actionStart_summary">Resetiraj igru</string>
+    <string name="actionConnectNetplay_title">Poveži se na netplay</string>
+    <string name="actionConnectNetplay_summary">Poveži se na netplay poslužitelj s ovom igrom.</string>
+    <string name="actionStartNetplay_title">Netplay poslužitelj</string>
+    <string name="actionStartNetplay_summary">Pokreni netplay poslužitelj s ovom igrom.</string>
+    <string name="actionRemove_title">Ukloni</string>
+    <string name="actionRemove_summary">Ukloni iz biblioteke</string>
+    <string name="actionCreateShortcut_title">Izradi prečac</string>
+    <string name="actionCreateShortcut_summary">Dodaj prečac za ovaj ROM u zadani pokretač aplikacija</string>
     <string name="actionWiki_title">Wiki</string>
-  <string name="actionWiki_summary">Podrška društva za ovu igricu</string>
-  <string name="actionReloadAssets_title">Ponovno učitaj resurse</string>
-  <string name="actionReloadAssets_summary">Nema nikakav utjecaj na korisničke postavke, igre, spremnike ili ostale korisničke podatke</string>
-  <string name="actionResetUserPrefs_title">Zadano</string>
-  <string name="actionResetUserPrefs_summary">Povrati zadane postavke svud.</string>
-  <string name="actionResetUserPrefs_popupMessage">Želite li povratiti sve postavke na zadano?</string>
-  <string name="actionResetGamePrefs_title">Zadano</string>
-  <string name="actionResetGamePrefs_summary">Povrati zadane postavke igrice</string>
-  <string name="actionResetGamePrefs_popupMessage">Želite li povratiti sve postavke na zadano?<small>\n\nSve preinake koje ste napravili u konfiguraciji će biti obrisane.</small></string>
-  <string name="actionCheatEditor_title">Upravljanje šiframa za varanje</string>
-  <string name="actionCheatEditor_summary">Dodaj, uredi ili obriši opcije za varanje</string>
-  <string name="actionShare_title">Podijeli</string>
-  <!--Preference Screens-->
+    <string name="actionWiki_summary">Podrška društva za ovu igricu</string>
+    <string name="actionReloadAssets_title">Ponovno učitaj resurse</string>
+    <string name="actionReloadAssets_summary">Nema nikakav utjecaj na korisničke postavke, igre, spremnike ili ostale korisničke podatke</string>
+    <string name="actionResetUserPrefs_title">Zadano</string>
+    <string name="actionResetUserPrefs_summary">Povrati zadane postavke svud.</string>
+    <string name="actionResetUserPrefs_popupMessage">Želite li povratiti sve postavke na zadano?</string>
+    <string name="actionResetGamePrefs_title">Zadano</string>
+    <string name="actionResetGamePrefs_summary">Povrati zadane postavke igrice</string>
+    <string name="actionResetGamePrefs_popupMessage">Želite li povratiti sve postavke na zadano?<small>\n\nSve preinake koje ste napravili u konfiguraciji će biti obrisane.</small></string>
+    <string name="actionCheatEditor_title">Upravljanje šiframa za varanje</string>
+    <string name="actionCheatEditor_summary">Dodaj, uredi ili obriši opcije za varanje</string>
+    <string name="actionShare_title">Podijeli</string>
+    <string name="actionSetGameCoverArt_title">Promijeni naslovnicu</string>
+    <string name="actionSetGameCoverArt_summary">Promijeni naslovnicu u prilagođenu sliku</string>
+    <string name="actionClearGameCoverArt_title">Ukloni naslovnicu</string>
+    <string name="actionClearGameCoverArt_summary">Ukloni prethodno postavljenu prilagođenu naslovnicu</string>
+    <string name="actionClearGameCoverArt_toast">Naslovnica je uklonjena</string>
+    <string name="actionDeleteGameData_title">Izbriši podatke</string>
+    <string name="actionDeleteGameData_summary">Izbriši podatke za ovu igru iz interne pohrane. Podaci u vanjskoj pohrani ostat će sačuvani.</string>
+    <string name="actionDeleteGameData_confirmation">Jeste li sigurni da želite izbrisati sve podatke za ovu igru iz interne pohrane?</string>
+
+    <!-- Preference Screens -->
     <string name="screenCheats_title">Opcije za varanje</string>
-  <string name="screenCheats_summaryEnabled">Uključeno</string>
-  <string name="screenCheats_summaryDisabled">Isključeno</string>
-  <!--Preference Categories-->
-  <string name="categoryCheats_title">Opcije za varanje (držati za detalje)</string>
-  <string name="categoryGln64_title">Gln64 postavke</string>
-  <string name="categoryRice_title">Rice postavke</string>
-  <string name="categoryGlide64_title">Glide64 postavke</string>
-  <string name="categoryDisplay_title">Prikaz</string>
-  <string name="categoryAudio_title">Zvuk</string>
-  <string name="categoryTouchscreen_title">Dodirni ekran</string>
-  <string name="categoryInput_title">Unos</string>
-  <string name="categoryData_title">Podaci</string>
-    <!--Checkbox Preferences-->
-  <string name="playShowCheats_title">Uključi opcije za varanje</string>
-  <string name="touchscreenFeedback_title">Vibriranje</string>
-  <string name="touchscreenFeedback_summary">Vibra pri pritisku tipke</string>
-  <string name="inputVolumeMappable_title">Označive tipke za glasnoću zvuka</string>
-  <string name="inputVolumeMappable_summary">Tipke za glasnoću zvuka će se moći označiti za kontrolu</string>
-  <string name="inputShareController_title">Podjela kontrolera</string>
-  <string name="inputShareController_summary">Dozvoljava upravljanje sa više igrača na jednom kontroleru</string>
-  <string name="displayImmersiveMode_title">\"Immersive\" način rada</string>
-  <string name="displayImmersiveMode_summary">Potpuno sakrij navigacijsku i statusnu traku</string>
-  <string name="gln64Fog_title">Magla</string>
-  <string name="gln64Fog_summary">(potrebno još rada)</string>
-  <string name="gln64Sai_title">2xSaI teksturni filter</string>
-  <string name="gln64Sai_summary">Smanjuje točkasti efekt slike</string>
-  <string name="gln64ScreenClear_title">Prisiljeno čišćenje ekrana</string>
-  <string name="gln64ScreenClear_summary">Isključiti za brzinu (može utjecati na grafičke neispravnosti)</string>
-  <string name="gln64AlphaTest_title">Prozirnost teksture</string>
-  <string name="gln64AlphaTest_summary">Isključiti za brzinu (utječe na prozirnost teksture)</string>
-  <string name="gln64HackDepth_title">Hakiraj koordinate dubine</string>
-  <string name="gln64HackDepth_summary">Može popraviti treperenje u nekim igricama</string>
-  <string name="riceAutoFrameskip_title">Automatski frameskip</string>
-  <string name="riceAutoFrameskip_summary">Povećava brzinu igre uz trošak FPS-a</string>
-  <string name="riceFastTexture_title">Brzo učitavanje teksture</string>
-  <string name="riceFastTexture_summary">Ispravlja kružne prijelaze</string>
-  <string name="riceForceTextureFilter_title">Filtriranje teksture</string>
-  <string name="riceForceTextureFilter_summary">Ispravlja točkaste teksture i mutnost udaljenih objekata</string>
-  <string name="riceHiResTextures_title">Korisničke teksture</string>
-  <string name="riceHiResTextures_summary">Korištenje korisničko uvezenih tekstura</string>
-  <string name="riceFog_title">Magla</string>
-  <string name="riceFog_summary">Prikaži efekte magle</string>
-  <string name="audioSynchronize_title">Sinkroniziraj zvuk i video</string>
-  <string name="audioSynchronize_summary">Smanji kašnjenje, ali može izazvati pucketanje u nekim igricama/uređajima</string>
-  <string name="audioSwapChannels_title">Zamjena zvučnih kanala</string>
-  <string name="audioSwapChannels_summary">Zamjena lijevog i desnog kanala zvuka</string>
-  <!--Gallery sections-->
-  <!--List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue")-->
-  <string name="touchscreenAutoHold_title">Automatsko držanje tipke</string>
-  <string name="touchscreenAutoHold_entryDisabled">Isključeno</string>
-  <string name="touchscreenAutoHold_entryLongPress">Pri držanju</string>
-  <string name="touchscreenAutoHold_entrySlideOut">Pri pomaku izvana</string>
+    <string name="screenCheats_summaryEnabled">Uključeno</string>
+    <string name="screenCheats_summaryDisabled">Isključeno</string>
+    <string name="screenAdvanced_title">Napredno</string>
+    <string name="screenAdvanced_CountPerOpDefault_title">Koristi zadani broj po operaciji</string>
+    <string name="screenAdvanced_CountPerOpDefault_summary">Mijenjanje ove postavke mijenja tajming igre; niže vrijednosti mogu ubrzati (overclockati) igru, ali mogu uzrokovati nestabilnost.</string>
+    <string name="screenAdvanced_CountPerOp_title">Broj po operaciji</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_title">Koristi zadani faktor overclocka</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_summary">Mijenjanje ove postavke overclocka procesor R4300 za faktor 2 pri svakom povećanju vrijednosti; 0 znači bez overclocka.</string>
+    <string name="screenAdvanced_CountPerOpDen_title">Faktor overclocka</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_title">Koristi zadanu stopu osvježavanja VI</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_summary">Mijenjanje ove postavke mijenja tajming igre, što može utjecati na neke satove unutar igre; za primjenu je potrebno ponovno pokrenuti igru.</string>
+    <string name="screenAdvanced_ViRefreshRate_title">Stopa osvježavanja VI</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_title">Prisili poravnanje PI DMA</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_summary">Potrebno za neke ROM hackove; ostavite omogućeno za korištenje zadane postavke igre.</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_title">Zanemari TLB iznimke</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_summary">Potrebno za neke ROM hackove ili Zelda igre. Inače ostavite onemogućeno.</string>
+    <string name="screenAdvanced_RandomizeInterrupts_title">Nasumični prekidi</string>
+    <string name="screenAdvanced_RandomizeInterrupts_summary">Nasumično raspoređuje prekide kako bi igre sa slučajnim elementima ispravno radile.</string>
+
+    <!-- Preference Categories -->
+    <string name="categoryCheats_title">Opcije za varanje (držati za detalje)</string>
+    <string name="categoryGln64_title">Gln64 postavke</string>
+    <string name="categoryRice_title">Rice postavke</string>
+    <string name="categoryGlide64_title">Glide64 postavke</string>
+    <string name="categoryGlide64Advanced_title">Napredne postavke za Glide64</string>
+    <string name="categoryAngrylion_title">Postavke za Angrylion RDP Plus</string>
+    <string name="categoryParallel_title">Postavke za Parallel RDP</string>
+    <string name="categoryLibrary_title">Biblioteka</string>
+    <string name="categoryDisplay_title">Prikaz</string>
+    <string name="categoryShaders_title">Shaderi</string>
+    <string name="categoryAudio_title">Zvuk</string>
+    <string name="categoryTouchscreen_title">Dodirni ekran</string>
+    <string name="categoryInput_title">Unos</string>
+
+    <string name="categoryData_title">Podaci</string>
+    <string name="categoryNetplay_title">Netplay</string>
+    <string name="categoryRetroAchievements_title">RetroAchievements</string>
+
+    <!-- RetroAchievements preferences -->
+    <string name="retroAchievementsEnabled_title">Omogući RetroAchievements</string>
+    <string name="retroAchievementsEnabled_summary">Otključavaj postignuća dok igraš N64 igre</string>
+    <string name="retroAchievementsStatus_title">Status</string>
+    <string name="retroAchievementsStatus_loggedIn">Prijavljen kao %1$s</string>
+    <string name="retroAchievementsStatus_notLoggedIn">Niste prijavljeni</string>
+    <string name="retroAchievementsUsername_title">Korisničko ime</string>
+    <string name="retroAchievementsPassword_title">Lozinka</string>
+    <string name="retroAchievementsPassword_set">Lozinka je spremljena (dodirnite Prijava za provjeru autentičnosti)</string>
+    <string name="retroAchievementsPassword_notset">Nije postavljeno</string>
+    <string name="retroAchievementsLogin_title">Prijava</string>
+    <string name="retroAchievementsLogin_summary">Poveži se na retroachievements.org</string>
+    <string name="retroAchievementsLogin_missingFields">Prvo unesite korisničko ime i lozinku</string>
+    <string name="retroAchievementsLogin_loggingIn">Prijavljivanje…</string>
+    <string name="retroAchievementsLogin_success">Prijavljen kao %1$s</string>
+    <string name="retroAchievementsLogin_failed">Prijava nije uspjela</string>
+    <string name="retroAchievementsLogin_error">Greška prijave: %1$s</string>
+    <string name="retroAchievementsLogout_title">Odjava</string>
+    <string name="retroAchievementsLogout_done">Odjavljeni ste</string>
+    <string name="retroAchievementsRichPresence_title">Detaljni prikaz aktivnosti</string>
+    <string name="retroAchievementsRichPresence_summary">Šalji trenutnu aktivnost u igri na RetroAchievements (npr. na kojoj se razini nalazite)</string>
+    <string name="retroAchievementsUnofficialEnabled_title">Testiraj neslužbena postignuća</string>
+    <string name="retroAchievementsUnofficialEnabled_summary">Učitaj i prati neslužbena postignuća (za programere i testere)</string>
+    <string name="menuItem_achievements">Postignuća</string>
+    <string name="ra_achievements_title">%1$s — %2$d/%3$d</string>
+    <string name="ra_achievements_not_loaded">Nema učitanih postignuća za ovu igru</string>
+    <string name="ra_achievement_entry_unlocked">✔ %1$s  (%2$d bod.)</string>
+    <string name="ra_achievement_entry_locked">○ %1$s  (%2$d bod.)</string>
+
+    <!-- Checkbox Preferences -->
+    <string name="playShowCheats_title">Uključi opcije za varanje</string>
+    <string name="touchscreenFeedback_title">Vibriranje</string>
+    <string name="touchscreenFeedback_summary">Vibra pri pritisku tipke</string>
+    <string name="touchscreenAutoHideEnabled_title">Sakrij gumbe kada se ne koriste</string>
+    <string name="touchscreenAutoHideEnabled_summary">Sakrij gumbe kada se ne koriste nakon navedenog broja sekundi.</string>
+    <string name="useHighPriorityThread_title">Koristi nit visokog prioriteta</string>
+    <string name="useHighPriorityThread_summary">Jezgra će raditi u niti visokog prioriteta, što na nekim uređajima može uzrokovati zastajkivanje</string>
+    <string name="inputVolumeMappable_title">Označive tipke za glasnoću zvuka</string>
+    <string name="inputVolumeMappable_summary">Tipke za glasnoću zvuka će se moći označiti za kontrolu</string>
+    <string name="inputBackMappable_title">Prilagodljiva tipka Natrag</string>
+    <string name="inputBackMappable_summary">Dopusti mapiranje tipke Natrag na kontrole; time će se za izbornik u igri morati koristiti gesta povlačenja</string>
+    <string name="inputMenuMappable_title">Prilagodljiva tipka Izbornik</string>
+    <string name="inputMenuMappable_summary">Dopusti mapiranje tipke Izbornik na kontrole; time će se za izbornik u igri morati koristiti gesta povlačenja</string>
+    <string name="inputUseRaphnetAdapter_title">Koristi izravni USB pristup za Raphnet adapter</string>
+    <string name="inputUseRaphnetAdapter_summary">Ako se pronađe Raphnet adapter, koristit će se umjesto drugih kontrolera u načinu izravnog USB pristupa.</string>
+    <string name="inputHoldControllerMenuKey_title">Drži gumbe kontrolera za funkcije</string>
+    <string name="inputHoldControllerMenuKey_summary">Držite gumbe kontrolera 3 sekunde za pokretanje određenih funkcija, poput gumba izbornika.</string>
+    <string name="displayImmersiveMode_title">\"Immersive\" način rada</string>
+    <string name="displayImmersiveMode_summary">Potpuno sakrij navigacijsku i statusnu traku</string>
+    <string name="defaultsAutoPlayerMapping_title">Automatsko mapiranje igrača</string>
+    <string name="defaultsAutoPlayerMapping_summary">Dodijeli kontroler sljedećem dostupnom N64 igraču tijekom igre pritiskom na gumb</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_title">Svi emulirani kontroleri uvijek povezani</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_summary">Ako je omogućeno, svi emulirani kontroleri bit će povezani na emulirani N64 bez obzira na to je li povezano dovoljno stvarnih kontrolera.</string>
+    <string name="gln64Fog_title">Magla</string>
+    <string name="gln64Fog_summary">(potrebno još rada)</string>
+    <string name="gln64Sai_title">2xSaI teksturni filter</string>
+    <string name="gln64Sai_summary">Smanjuje točkasti efekt slike</string>
+    <string name="gln64ScreenClear_title">Prisiljeno čišćenje ekrana</string>
+    <string name="gln64ScreenClear_summary">Isključiti za brzinu (može utjecati na grafičke neispravnosti)</string>
+    <string name="gln64AlphaTest_title">Prozirnost teksture</string>
+    <string name="gln64AlphaTest_summary">Isključiti za brzinu (utječe na prozirnost teksture)</string>
+    <string name="gln64HackDepth_title">Hakiraj koordinate dubine</string>
+    <string name="gln64HackDepth_summary">Može popraviti treperenje u nekim igricama</string>
+    <string name="riceAutoFrameskip_title">Automatski frameskip</string>
+    <string name="riceAutoFrameskip_summary">Povećava brzinu igre uz trošak FPS-a</string>
+    <string name="riceFastTexture_title">Brzo učitavanje teksture</string>
+    <string name="riceFastTexture_summary">Ispravlja kružne prijelaze</string>
+    <string name="riceForceTextureFilter_title">Filtriranje teksture</string>
+    <string name="riceForceTextureFilter_summary">Ispravlja točkaste teksture i mutnost udaljenih objekata</string>
+    <string name="riceHiResTextures_title">Korisničke teksture</string>
+    <string name="riceHiResTextures_summary">Korištenje korisničko uvezenih tekstura</string>
+    <string name="riceFog_title">Magla</string>
+    <string name="riceFog_summary">Prikaži efekte magle</string>
+    <string name="audioSynchronize_title">Sinkroniziraj zvuk i video</string>
+    <string name="audioSynchronize_summary">Smanji kašnjenje, ali može izazvati pucketanje u nekim igricama/uređajima</string>
+    <string name="audioSwapChannels_title">Zamjena zvučnih kanala</string>
+    <string name="audioSwapChannels_summary">Zamjena lijevog i desnog kanala zvuka</string>
+    <string name="audioTimeStretch_title">Vremensko rastezanje zvuka</string>
+    <string name="audioTimeStretch_summary">Omogući vremensko rastezanje zvuka za smanjenje pucketanja, ali uvodi kašnjenje zvuka</string>
+    <string name="audioLowPerformanceMode_title">Način za slabije performanse</string>
+    <string name="audioLowPerformanceMode_summary">Bolje performanse nauštrb kašnjenja zvuka.</string>
+    <string name="showRecentlyPlayed_title">Nedavno igrano</string>
+    <string name="showRecentlyPlayed_summary">Prikaži igre igrane u proteklom tjednu</string>
+    <string name="showFullNames_title">Puni nazivi</string>
+    <string name="showFullNames_summary">Prikaži regiju i podatke o dumpu za svaku igru</string>
+
+    <!-- Gallery sections -->
+    <string name="galleryRecentlyPlayed">Nedavno igrano</string>
+    <string name="galleryLibrary">Biblioteka</string>
+
+    <!-- List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue") -->
+    <string name="preferenceAdd_title">Dodaj</string>
+    <string name="preferenceRemove_title">Ukloni</string>
+    <string name="gallerySortingMethod_title">Razvrstaj</string>
+    <string name="gallerySortingMethod_entryRomName">Naziv ROM-a</string>
+    <string name="gallerySortingMethod_entryFileName">Naziv datoteke</string>
+    <string name="touchscreenAutoHold_title">Automatsko držanje tipke</string>
+    <string name="touchscreenAutoHold_entryDisabled">Isključeno</string>
+    <string name="touchscreenAutoHold_entryLongPress">Pri držanju</string>
+    <string name="touchscreenAutoHold_entrySlideOut">Pri pomaku izvana</string>
     <string name="touchscreenAnimation_summary">Animiraj joystick</string>
-  <string name="touchscreenStyle_title">Izgled tipki</string>
-  <string name="touchscreenStyle_entryOutline">Obris</string>
-  <string name="touchscreenStyle_entryShaded">Osjenčan</string>
-  <string name="displayOrientation_title">Orijentacija ekrana</string>
-  <string name="displayOrientation_entryLandscape">Pejzaž</string>
-  <string name="displayOrientation_entryReverseLandscape">Obrnuti pejzaž</string>
-  <string name="displayOrientation_entryPortrait">Portret</string>
-  <string name="displayOrientation_entryReversePortrait">Obrnuti portret</string>
+    <string name="touchscreenInvertTouchXAxis_summary">Obrni X-os</string>
+    <string name="touchscreenInvertTouchYAxis_summary">Obrni Y-os</string>
+    <string name="touchscreenStyle_title">Izgled tipki</string>
+    <string name="touchscreenStyle_entryOutline">Obris</string>
+    <string name="touchscreenStyle_entryShaded">Osjenčan</string>
+    <string name="touchscreenStyle_entryJoshaGibs">JoshaGibs stil</string>
+    <string name="touchscreenStyle_entryFlat">Ravno</string>
+    <string name="touchscreenStyle_entryHiRes">HiRes</string>
+    <string name="touchscreenStyle_entryNewd">NewD</string>
+    <string name="touchscreenStyle_entry3DSXL">3DS XL stil</string>
+    <string name="touchscreenStyle_entryGameCube">Gamecube stil</string>
+    <string name="touchscreenStyle_entrySwitch">Switch stil</string>
+    <string name="touchscreenStyle_entryWiiU">WiiU stil</string>
+    <string name="touchscreenStyle_entryColored">U boji</string>
+    <string name="touchscreenStyle_entryBlack">Crno</string>
+    <string name="touchscreenStyle_entryWhite">Bijelo</string>
+    <string name="touchscreenStyle_entryCustom">Prilagođeno</string>
+
+    <string name="displayOrientation_title">Orijentacija ekrana</string>
+    <string name="displayOrientation_entryLandscape">Pejzaž</string>
+    <string name="displayOrientation_entryReverseLandscape">Obrnuti pejzaž</string>
+    <string name="displayOrientation_entryPortrait">Portret</string>
+    <string name="displayOrientation_entryReversePortrait">Obrnuti portret</string>
+    <string name="displayOrientation_entryAuto">Automatski</string>
     <string name="displayResolution_title">Rezolucija</string>
-  <string name="displayResolution_entryNative">Identična uređaju (najviša kvaliteta)</string>
-  <string name="displayResolution_entry960x720">960 x 720</string>
-  <string name="displayResolution_entry800x600">800 x 600</string>
-  <string name="displayResolution_entry640x480">640 x 480</string>
-  <string name="displayResolution_entry480x360">480 x 360</string>
-  <string name="displayResolution_entry320x240">320 x 240</string>
-  <string name="displayResolution_entry160x120">160 x 120 (najveća brzina)</string>
-  <string name="displayScaling_title">Skaliranje ekrana</string>
+    <string name="displayResolution_entryNative">Identična uređaju (najviša kvaliteta)</string>
+    <string name="displayResolution_entry5760x4320">5760 x 4320</string>
+    <string name="displayResolution_entry5120x3840">5120 x 3840</string>
+    <string name="displayResolution_entry4320x3240">4320 x 3240</string>
+    <string name="displayResolution_entry3840x2880">3840 x 2880</string>
+    <string name="displayResolution_entry2880x2160">2880 x 2160</string>
+    <string name="displayResolution_entry2160x1620">2160 x 1620</string>
+    <string name="displayResolution_entry1920x1440">1920 x 1440</string>
+    <string name="displayResolution_entry1440x1080">1440 x 1080</string>
+    <string name="displayResolution_entry960x720">960 x 720</string>
+    <string name="displayResolution_entry800x600">800 x 600</string>
+    <string name="displayResolution_entry640x480">640 x 480</string>
+    <string name="displayResolution_entry480x360">480 x 360</string>
+    <string name="displayResolution_entry320x240">320 x 240</string>
+    <string name="displayResolution_entry160x120">160 x 120 (najveća brzina)</string>
+    <string name="displayScaling_title">Skaliranje ekrana</string>
+    <string name="displayScaling_entryOriginal">Izvorno\n<small>Ispuni ekran, bez izobličenja (dodaje crne rubove)</small></string>
     <string name="displayScaling_entryStretch">Razvuci\n<small>Ispuni zaslon, bez crnih traka (iskrivljen prikaz)</small></string>
-  <string name="displayFps_title">Sličice po sekundi</string>
-  <string name="videoPlugin_title">Grafički dodatak</string>
-  <string name="videoPlugin_entryNone">Nema (grafika isključena)</string>
-  <string name="videoPlugin_entryGln64">gln64\n<small>(prilagođena verzija GLN64 v0.4.1)</small></string>
-  <string name="videoPlugin_entryRice">rice\n<small>(prilagođena verzija Rice Video v6.1.0(b))</small></string>
-  <string name="videoPlugin_entryGlide64">glide64\n<small>(prilagođena verzija Glide64 Final (10th Anniversary))</small></string>
-  <string name="videoHardwareType_title">Smanjenje treperenja</string>
-  <string name="videoHardwareType_entryDisableHack">Onemogući hack za redukciju treperenja</string>
-  <string name="videoHardwareType_entryAuto">Automatski detektiraj profil prepoznavanjem uređaja</string>
-  <string name="videoHardwareType_entryStandard">Standardni profil</string>
-  <string name="videoHardwareType_entryI">I profil</string>
-  <string name="videoHardwareType_entryO1">O-1 profil</string>
-  <string name="videoHardwareType_entryO2">O-2 profil</string>
-  <string name="videoHardwareType_entryQ">Q profil</string>
-  <string name="videoHardwareType_entryT">T profil</string>
-  <string name="videoHardwareType_entryCustom">Korisnički profil</string>
-  <string name="videoPolygonOffset_title">Pomak poligona</string>
-  <string name="videoPolygonOffset_summary">Korisničko odstupanje smanjenja treperenja</string>
-  <string name="gln64Frameskip_title">Frameskip</string>
-  <string name="gln64Frameskip_entryNever">Nikad preskočiti sliku</string>
-  <string name="gln64Frameskip_entryUpTo1">Ne preskakati više od 1 slike</string>
-  <string name="gln64Frameskip_entryUpTo2">Ne preskakati više od 2 slike</string>
-  <string name="gln64Frameskip_entryUpTo3">Ne preskakati više od 3 slike</string>
-  <string name="gln64Frameskip_entryUpTo4">Ne preskakati više od 4 slike</string>
-  <string name="gln64Frameskip_entryUpTo5">Ne preskakati više od 5 slika</string>
-  <string name="gln64Frameskip_entryExactly1">Preskakati točno 1 sliku</string>
-  <string name="gln64Frameskip_entryExactly2">Preskakati točno 2 slike</string>
-  <string name="gln64Frameskip_entryExactly3">Preskakati točno 3 slike</string>
-  <string name="gln64Frameskip_entryExactly4">Preskakati točno 4 slike</string>
-  <string name="gln64Frameskip_entryExactly5">Preskakati točno 5 slika</string>
-  <string name="riceScreenUpdate_title">Način osvježivanja ekrana</string>
-  <string name="riceScreenUpdate_entryRomDefault">Zadano</string>
-  <string name="riceScreenUpdate_entryVIOriginUpdate">VI podrijetlo osvježavanja</string>
-  <string name="riceScreenUpdate_entryVIOriginChange">VI podrijetlo promijene</string>
-  <string name="riceScreenUpdate_entryCIChange">CI promjena</string>
-  <string name="riceScreenUpdate_entryFirstCIChange">Prva CI promjena</string>
-  <string name="riceScreenUpdate_entryFirstPrimDraw">Prvo primitivno crtanje</string>
-  <string name="riceScreenUpdate_entryBeforeScreenClear">Prije čišćenja ekrana</string>
-  <string name="riceScreenUpdate_entryAfterScreenDrawn">Nakon crtanja ekrana</string>
-  <string name="riceTextureEnhancement_title">Raširenje/poboljšanje teksture</string>
-  <string name="riceTextureEnhancement_entryNone">Nema</string>
-  <string name="riceTextureEnhancement_entryScale2x">Proširi 2x</string>
-  <string name="riceTextureEnhancement_entry2xsai">2x SaI</string>
-  <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
-  <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
-  <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
-  <string name="riceTextureEnhancement_entrySharpen">Zaoštri</string>
-  <string name="riceTextureEnhancement_entrySharpen_more">Još zaoštri</string>
-  <string name="navigationMode_title">Pristupačnost</string>
-  <string name="navigationMode_summary">Način navigacije izbornika: %1$s</string>
-  <string name="navigationMode_entryAuto">Automatski odabir</string>
-  <string name="navigationMode_entryStandard">Standardno</string>
-  <string name="navigationMode_entryBigScreen">Veliki ekran (bez dodirnog ekrana; koristi se samo kontroler ili tipkovnica)</string>
-  <string name="r4300Emulator_title">R4300 emulator</string>
-  <string name="r4300Emulator_entryPureInterpreter">Čisti interpretator</string>
-  <string name="r4300Emulator_entryCachedInterpreter">Priručni interpretator</string>
-  <string name="r4300Emulator_entryDynarec">Dinamički interpretator (dynarec)</string>
-  <string name="localeOverride_entrySystemDefault">Zadano</string>
-  <!--Seek Bar Preferences (selected value and units will become the summary-->
-  <string name="touchscreenTransparency_title">Prozirnost</string>
-  <string name="touchscreenScale_title">Razmjer tipki</string>
-  <string name="displayActionBarTransparency_title">Vidljivost naredbenog izbornika</string>
-  <!--Path Preferences (selected path will become the summary)-->
-  <!--'~' indicates rel path & use storage dir if path doesn't exist-->
-  <!--'!' indicates rel path & create parent dirs if path doesn't exist-->
-    <!--Player Map Preferences-->
-  <string name="playerMap_title">Više igrača</string>
-  <string name="playerMap_summary">Definiranje kontrolera svakog igrača</string>
-  <!--Profile Preferences-->
-  <string name="emulationProfile_title">Profil za emulaciju</string>
-  <string name="touchscreenProfile_title">Profil za dodirni ekran</string>
+    <string name="displayScaling_entryStretch169">Razvuci 16:9\n<small>Mijenja omjer slike na 16:9 (dodaje izobličenje)</small></string>
+    <string name="displayFps_title">Sličice po sekundi</string>
+    <string name="displayFps_entryOff">Isključeno</string>
+    <string name="displayFps_entryTopLeft">Gore lijevo</string>
+    <string name="displayFps_entryTopCenter">Gore u sredini</string>
+    <string name="displayFps_entryTopRight">Gore desno</string>
+    <string name="displayFps_entryBottomLeft">Dolje lijevo</string>
+    <string name="displayFps_entryBottomCenter">Dolje u sredini</string>
+    <string name="displayFps_entryBottomRight">Dolje desno</string>
+    <string name="fix_GLideN64_title">Popravi naopako okrenut ekran</string>
+    <string name="fix_GLideN64_summary">Rješava probleme na nekim uređajima koji prikazuju naopako okrenut ekran uz GLideN64</string>
+    <string name="gliden64_hybrid_filter_title">GLideN64 hibridni filtar</string>
+    <string name="gliden64_hybrid_filter_summary">Omogućuje GLideN64 hibridni filtar tekstura s cjelobrojnim skaliranjem. To može smanjiti performanse.</string>
+    <string name="gliden64_threaded_video_title">GLideN64 višenitni video</string>
+    <string name="gliden64_threaded_video_summary">Omogući višenitnu OpenGL video pozadinu</string>
+    <string name="gliden64_async_shader_compilation_title">GLideN64 asinkrono prevođenje shadera</string>
+    <string name="gliden64_async_shader_compilation_summary">Asinkrono prevodi nove shader programe radi smanjenja zastajkivanja kada to podržava upravljački program GPU-a</string>
+    <string name="videoPlugin_title">Grafički dodatak</string>
+    <string name="videoPlugin_entryNone">Nema (grafika isključena)</string>
+    <string name="videoPlugin_entryGln64">gln64\n<small>(prilagođena verzija GLN64 v0.4.1)</small></string>
+    <string name="videoPlugin_entryRice">rice\n<small>(prilagođena verzija Rice Video v6.1.0(b))</small></string>
+    <string name="videoPlugin_entryAngrylion">angrylion-rdp-plus\n<small>(angrylion-rdp-plus softverski renderer)</small></string>
+    <string name="videoPlugin_entryParallel">Parallel\n<small>(Parallel Vulkan renderer)</small></string>
+    <string name="videoPlugin_entryGlide64">glide64\n<small>(prilagođena verzija Glide64 Final (10th Anniversary))</small></string>
+    <string name="videoPlugin_entryGliden64">gliden64\n<small>(GLideN64 beta)</small></string>
+    <string name="videoHardwareType_title">Smanjenje treperenja</string>
+    <string name="videoHardwareType_entryDisableHack">Onemogući hack za redukciju treperenja</string>
+    <string name="videoHardwareType_entryAuto">Automatski detektiraj profil prepoznavanjem uređaja</string>
+    <string name="videoHardwareType_entryStandard">Standardni profil</string>
+    <string name="videoHardwareType_entryI">I profil</string>
+    <string name="videoHardwareType_entryO1">O-1 profil</string>
+    <string name="videoHardwareType_entryO2">O-2 profil</string>
+    <string name="videoHardwareType_entryQ">Q profil</string>
+    <string name="videoHardwareType_entryT">T profil</string>
+    <string name="videoHardwareType_entryCustom">Korisnički profil</string>
+    <string name="videoPolygonOffset_title">Pomak poligona</string>
+    <string name="videoPolygonOffset_summary">Korisničko odstupanje smanjenja treperenja</string>
+    <string name="gln64Frameskip_title">Frameskip</string>
+    <string name="gln64Frameskip_entryNever">Nikad preskočiti sliku</string>
+    <string name="gln64Frameskip_entryUpTo1">Ne preskakati više od 1 slike</string>
+    <string name="gln64Frameskip_entryUpTo2">Ne preskakati više od 2 slike</string>
+    <string name="gln64Frameskip_entryUpTo3">Ne preskakati više od 3 slike</string>
+    <string name="gln64Frameskip_entryUpTo4">Ne preskakati više od 4 slike</string>
+    <string name="gln64Frameskip_entryUpTo5">Ne preskakati više od 5 slika</string>
+    <string name="gln64Frameskip_entryExactly1">Preskakati točno 1 sliku</string>
+    <string name="gln64Frameskip_entryExactly2">Preskakati točno 2 slike</string>
+    <string name="gln64Frameskip_entryExactly3">Preskakati točno 3 slike</string>
+    <string name="gln64Frameskip_entryExactly4">Preskakati točno 4 slike</string>
+    <string name="gln64Frameskip_entryExactly5">Preskakati točno 5 slika</string>
+    <string name="riceScreenUpdate_title">Način osvježivanja ekrana</string>
+    <string name="riceScreenUpdate_entryRomDefault">Zadano</string>
+    <string name="riceScreenUpdate_entryVIOriginUpdate">VI podrijetlo osvježavanja</string>
+    <string name="riceScreenUpdate_entryVIOriginChange">VI podrijetlo promijene</string>
+    <string name="riceScreenUpdate_entryCIChange">CI promjena</string>
+    <string name="riceScreenUpdate_entryFirstCIChange">Prva CI promjena</string>
+    <string name="riceScreenUpdate_entryFirstPrimDraw">Prvo primitivno crtanje</string>
+    <string name="riceScreenUpdate_entryBeforeScreenClear">Prije čišćenja ekrana</string>
+    <string name="riceScreenUpdate_entryAfterScreenDrawn">Nakon crtanja ekrana</string>
+    <string name="riceTextureEnhancement_title">Raširenje/poboljšanje teksture</string>
+    <string name="riceTextureEnhancement_entryNone">Nema</string>
+    <string name="riceTextureEnhancement_entryScale2x">Proširi 2x</string>
+    <string name="riceTextureEnhancement_entry2xsai">2x SaI</string>
+    <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
+    <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
+    <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
+    <string name="riceTextureEnhancement_entrySharpen">Zaoštri</string>
+    <string name="riceTextureEnhancement_entrySharpen_more">Još zaoštri</string>
+
+    <string name="gliden64_category_texture_title">Tekstura</string>
+    <string name="gliden64_fxaa_title">FXAA</string>
+    <string name="gliden64_fxaa_summary">Brzo približno zaglađivanje rubova (FXAA)</string>
+    <string name="gliden64_bilinear_mode_title">Način bilinearnog filtriranja</string>
+    <string name="gliden64_bilinear_mode_entry_n64_3point">N64 u 3 točke</string>
+    <string name="gliden64_bilinear_mode_entry_standard">Standardno</string>
+    <string name="gliden64_enable_halos_removal_title">Ukloni aureole oko filtriranih tekstura</string>
+    <string name="gliden64_enable_halos_removal_summary">Može očistiti čudne boje oko teksta, ali može pokvariti druge teksture.</string>
+    <string name="gliden64_max_anisotropic_filtering_title">Maksimalno anizotropno filtriranje</string>
+    <string name="gliden64_category_general_title">Općenito</string>
+    <string name="gliden64_widescreen_hack_title">Widescreen hack</string>
+    <string name="gliden64_dithering_pattern_title">Uzorak ditheringa</string>
+    <string name="gliden64_dithering_pattern_summary">Omogući uzorak ditheringa na izlaznoj slici.</string>
+    <string name="gliden64_hires_noise_dithering_title">Dithering šuma visoke rezolucije</string>
+    <string name="gliden64_hires_noise_dithering_summary">Omogući dithering šuma visoke rezolucije.</string>
+    <string name="gliden64_dithering_quantization_title">Kvantizacija ditheringa</string>
+    <string name="gliden64_dithering_quantization_summary">Primijeni dithering s kvantizacijom boja.</string>
+    <string name="gliden64_dithering_mode_rdram_title">Način ditheringa za sliku u RDRAM-u</string>
+    <string name="gliden64_dithering_mode_rdram_entry_disable">Onemogući</string>
+    <string name="gliden64_dithering_mode_rdram_entry_bayer">Bayer</string>
+    <string name="gliden64_dithering_mode_rdram_entry_magic_square">Magični kvadrat</string>
+    <string name="gliden64_dithering_mode_rdram_entry_blue_noise">Plavi šum</string>
+    <string name="gliden64_enable_lod_title">LOD emulacija</string>
+    <string name="gliden64_enable_hw_lighting_title">Hardversko osvjetljenje po pikselu</string>
+    <string name="gliden64_enable_coverage_title">Emulacija pokrivenosti</string>
+    <string name="gliden64_enable_coverage_summary">Omogući izračun pokrivenosti piksela. Koristi se za bolju emulaciju stapanja i žičani prikaz. Zahtijeva brzi GPU.</string>
+    <string name="gliden64_enable_softclip_title">Softversko odsijecanje vrhova</string>
+    <string name="gliden64_enable_softclip_summary">Izvodi odsijecanje vrhova softverski; općenito je preciznije, onemogućite ako ima problema.</string>
+    <string name="gliden64_enable_legacy_blending_title">Zastarjelo stapanje</string>
+    <string name="gliden64_enable_legacy_blending_summary">Onemogućavanjem se dobivaju točnije osvjetljenje i magla, ali je sporije na nekim uređajima.</string>
+    <string name="gliden64_enable_fragment_depth_write_title">Dubina temeljena na fragmentima</string>
+    <string name="gliden64_enable_fragment_depth_write_summary">Omogući zapisivanje dubine fragmenta. Neki uređaji nisu kompatibilni.</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_title">Koristi brže shadere</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_summary">Omogućavanje ove opcije poboljšat će performanse, osobito kod 2D renderiranja, ali može uzrokovati manja odstupanja pri prikazu tekstura.</string>
+    <string name="gliden64_category_2d_title">2D postavke</string>
+    <string name="gliden64_correct_texrect_coords_title">Učini texrect koordinate neprekidnima</string>
+    <string name="gliden64_correct_texrect_coords_off">Isključeno</string>
+    <string name="gliden64_correct_texrect_coords_auto">Automatski</string>
+    <string name="gliden64_correct_texrect_coords_force">Prisili</string>
+    <string name="gliden64_enable_native_res_texrects_title">Popravi neporavnanje texrect slika</string>
+    <string name="gliden64_enable_native_res_texrects_summary">Točnija 2D grafika, ali znatno sporije i onemogućuje poboljšanja tekstura.</string>
+    <string name="gliden64_render_backgrounds_mode_title">Način renderiranja pozadina (samo HLE)</string>
+    <string name="gliden64_render_backgrounds_mode_one_piece">U jednom komadu (brzo)</string>
+    <string name="gliden64_render_backgrounds_mode_stripped">U trakama (precizno)</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_title">Ograniči koordinate teksturiranih pravokutnika</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_summary">Ograničava koordinate teksturiranih pravokutnika na vrijednosti iz izvornih rezolucija. Sprječava artefakte zbog čitanja izvan granica teksture, ali može rezultirati oštrim rubovima.</string>
+    <string name="gliden64_category_fb_title">Emulacija međuspremnika okvira</string>
+    <string name="gliden64_enable_fb_emulation_title">Emulacija međuspremnika okvira i/ili dubine</string>
+    <string name="gliden64_swap_frame_buffers_title">Zamjena međuspremnika okvira</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_update">Pri pozivu VI ažuriranja</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_origin_change">Pri promjeni VI ishodišta</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_buffer_update">Pri ažuriranju međuspremnika</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_title">Kopiraj međuspremnik boja u RDRAM</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_off">Ne kopiraj</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_sync_mode">Kopiraj u sinkronom načinu</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode">Kopiraj u asinkronom načinu (2 međuspremnika)</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode_3buffers">Kopiraj u asinkronom načinu (3 međuspremnika)</string>
+    <string name="gliden64_enable_copy_auxiliary_to_RDRAM_title">Kopiraj pomoćne međuspremnike u RDRAM</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_title">Kopiraj međuspremnik dubine u RDRAM</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_off">Ne kopiraj</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_hardware">Hardverski renderer</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_software">Softverski renderer</string>
+    <string name="gliden64_enable_color_buffer_from_RDRAM_title">Kopiranje međuspremnika boja iz RDRAM-a</string>
+    <string name="gliden64_enable_n64_depth_compare_title">N64 usporedba dubine</string>
+    <string name="gliden64_enable_force_depth_buffer_clear">Prisili čišćenje međuspremnika dubine</string>
+    <string name="gliden64_use_native_resolution_factor_title">Koristi faktor izvorne rezolucije</string>
+    <string name="gliden64_use_native_resolution_factor_off">Isključeno</string>
+    <string name="gliden64_use_native_resolution_factor_1x">1x</string>
+    <string name="gliden64_use_native_resolution_factor_2x">2x</string>
+    <string name="gliden64_use_native_resolution_factor_3x">3x</string>
+    <string name="gliden64_use_native_resolution_factor_4x">4x</string>
+    <string name="gliden64_category_texture_filtering_title">Filtriranje tekstura</string>
+    <string name="gliden64_tx_filter_mode_title">Način filtriranja tekstura</string>
+    <string name="gliden64_tx_filter_mode_entry_none">Ništa</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth1">Glatko 1</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth2">Glatko 2</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth3">Glatko 3</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp1">Oštro 1</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp2">Oštro 2</string>
+    <string name="gliden64_tx_enhancement_title">Poboljšanje tekstura</string>
+    <string name="gliden64_tx_enhancement_entry_none">Ništa</string>
+    <string name="gliden64_tx_enhancement_entry_store_as_is">Pohrani kakvo jest</string>
+    <string name="gliden64_tx_enhancement_entry_X2">X2</string>
+    <string name="gliden64_tx_enhancement_entry_X2SAI">X2SAI</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2X">HQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2XS">HQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2X">LQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2XS">LQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_HQ4X">HQ4X</string>
+    <string name="gliden64_tx_enhancement_entry_2xBRZ">2xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_3xBRZ">3xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_4xBRZ">4xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_5xBRZ">5xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_6xBRZ">6xBRZ</string>
+    <string name="gliden64_tx_deposterize_title">Ukloni posterizaciju teksture prije poboljšanja</string>
+    <string name="gliden64_tx_filter_ignore_BG_title">Ne filtriraj pozadinske teksture</string>
+    <string name="gliden64_tx_cache_size_title">Veličina predmemorije filtriranih tekstura u megabajtima</string>
+    <string name="gliden64_tx_hi_res_enable_title">Koristi pakete tekstura visoke rezolucije ako su dostupni</string>
+    <string name="gliden64_tx_hi_res_full_alpha_channel_title">Dopusti punu upotrebu alfa kanala za teksture visoke rezolucije</string>
+    <string name="gliden64_tx_hi_res_alt_crc_title">Koristi alternativni CRC izračun</string>
+    <string name="gliden64_tx_cache_compression_title">Sažmi predmemoriju tekstura (ZIP)</string>
+    <string name="gliden64_tx_force_16bpp_title">Prisili 16-bitni format tekstura za HD teksture</string>
+    <string name="gliden64_tx_save_cache_title">Spremi predmemoriju tekstura na disk</string>
+    <string name="gliden64_tx_save_cache_summary">Sprema predmemoriju tekstura na disk pri izlazu, što uzrokuje kašnjenje pri zatvaranju igre.</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_title">Datotečna pohrana poboljšanih tekstura</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_summary">Koristi datotečnu pohranu umjesto memorijske predmemorije za poboljšane teksture.</string>
+    <string name="gliden64_tx_hires_texture_file_storage_title">Datotečna pohrana tekstura visoke rezolucije</string>
+    <string name="gliden64_tx_hires_texture_file_storage_summary">Koristi datotečnu pohranu umjesto memorijske predmemorije za teksture visoke rezolucije.</string>
+    <string name="gliden64_tx_dump_title">Izvezi teksture</string>
+    <string name="gliden64_tx_dump_summary">Izvozi teksture iz igre kako se pojavljuju</string>
+    <string name="gliden64_tx_strong_crc_title">Koristi jaki CRC za izvoz tekstura</string>
+    <string name="gliden64_tx_strong_crc_summary">Koristi jaki CRC pri izvozu tekstura radi smanjenja kolizija sažetaka</string>
+    <string name="gliden64_category_gamma_title">Gama korekcija</string>
+    <string name="gliden64_force_gamma_correction_title">Prisili gama korekciju</string>
+    <string name="gliden64_gamma_correction_level">Vrijednost gama korekcije</string>
+
+    <string name="angrylion_parallel_mode_title">Višenitni način</string>
+    <string name="angrylion_num_workers_title">Broj radnih niti</string>
+    <string name="angrylion_busyloop_title">Aktivno čekanje dok se čeka posao</string>
+    <string name="angrylion_vi_mode_title">VI način</string>
+    <string name="angrylion_vi_mode_entry_filtered">Filtrirano</string>
+    <string name="angrylion_vi_mode_entry_unfiltered">Nefiltrirano</string>
+    <string name="angrylion_vi_mode_entry_depth">Dubina</string>
+    <string name="angrylion_vi_mode_entry_coverage">Pokrivenost</string>
+    <string name="angrylion_vi_interpolation_title">VI interpolacija</string>
+    <string name="angrylion_vi_interpolation_entry_nearest_neighbor">Najbliži susjed</string>
+    <string name="angrylion_vi_interpolation_entry_linear">Linearno</string>
+    <string name="angrylion_vi_interpolation_entry_soft">Meko</string>
+    <string name="angrylion_hide_overscan_title">Sakrij overscan</string>
+    <string name="angrylion_vi_integer_scaling_title">Cjelobrojno skaliranje</string>
+    <string name="angrylion_vi_vsync_title">VSync</string>
+    <string name="angrylion_compatibility_mode_title">Način kompatibilnosti</string>
+    <string name="angrylion_compatibility_mode_fast">Brzo</string>
+    <string name="angrylion_compatibility_mode_moderate">Umjereno</string>
+    <string name="angrylion_compatibility_mode_slow">Sporo</string>
+
+    <string name="parallel_upscaling_title">Povećanje rezolucije (upscaling)</string>
+    <string name="parallel_upscaling_entry_None">Ništa</string>
+    <string name="parallel_upscaling_entry_2x">2x</string>
+    <string name="parallel_upscaling_entry_4x">4x</string>
+    <string name="parallel_upscaling_entry_8x">8x</string>
+    <string name="parallel_superscaling_readbacks_title">Superskaliranje povratnih čitanja pri povećanju uzorkovanja</string>
+    <string name="parallel_superscaling_dithering_title">Superskaliranje ditheringa pri povećanju uzorkovanja</string>
+    <string name="parallel_synchronous_title">Sinkroniziraj RDP i CPU (sporo)</string>
+    <string name="parallel_deinterlacing_title">Metoda uklanjanja ispreplitanja</string>
+    <string name="parallel_deinterlacing_entry_bob">Bob</string>
+    <string name="parallel_deinterlacing_entry_weave">Weave</string>
+    <string name="parallel_overscan_crop_title">Broj overscan piksela za obrezivanje</string>
+    <string name="parallel_vi_antialiasing_title">VI zaglađivanje rubova</string>
+    <string name="parallel_vi_antialiasing_summary">Zaglađuje rubove poligona</string>
+    <string name="parallel_vi_divot_filter_title">VI divot filtar</string>
+    <string name="parallel_vi_divot_filter_summary">Uklanja zalutale crne piksele</string>
+    <string name="parallel_vi_gamma_dither_title">VI gama dither</string>
+    <string name="parallel_vi_bilinear_scaling_title">VI bilinearno skaliranje</string>
+    <string name="parallel_vi_dedither_title">VI uklanjanje ditheringa</string>
+    <string name="parallel_downscale_title">Faktor smanjenja uzorkovanja; smanjuje izlaz nakon VI, ekvivalentno SSAA</string>
+    <string name="parallel_downscale_entry_disabled">Onemogućeno</string>
+    <string name="parallel_downscale_entry_half">1/2</string>
+    <string name="parallel_downscale_entry_fourth">1/4</string>
+    <string name="parallel_downscale_entry_eight">1/8</string>
+    <string name="parallel_native_texture_lod_title">Izvorni LOD tekstura</string>
+    <string name="parallel_native_texture_lod_summary">Koristi izvorni izračun LOD tekstura pri povećanju rezolucije, što učinkovito djeluje kao LOD pomak</string>
+    <string name="parallel_native_res_text_rect_title">TEX_RECT u izvornoj rezoluciji</string>
+    <string name="parallel_native_res_text_rect_summary">TEX_RECT primitivi obično se trebaju renderirati u izvornoj rezoluciji kako bi se izbjegli šavovi</string>
+
+    <string name="glide64mk2_game_default">Zadano za igru</string>
+    <string name="glide64mk2_disable">Onemogući</string>
+    <string name="glide64mk2_enable">Omogući</string>
+    <string name="glide64mk2_filtering_title">Način filtriranja</string>
+    <string name="glide64mk2_filtering_automatic">Automatski</string>
+    <string name="glide64mk2_filtering_force_bilinear">Prisili bilinearno</string>
+    <string name="glide64mk2_filtering_force_point_samples">Prisili točkasto uzorkovanje</string>
+    <string name="glide64mk2_fog_title">Magla</string>
+    <string name="glide64mk2_buff_clear_title">Čišćenje međuspremnika u svakoj sličici</string>
+    <string name="glide64mk2_swapmode_title">Metoda zamjene međuspremnika</string>
+    <string name="glide64mk2_swapmode_vi_ocurred">Zamijeni međuspremnike kada se dogodi vertikalni prekid</string>
+    <string name="glide64mk2_swapmode_conditional">Zamijeni međuspremnike kada je ispunjen skup uvjeta. Sprječava treperenje u nekim igrama</string>
+    <string name="glide64mk2_swapmode_mix">Kombinacija prve dvije metode</string>
+    <string name="glide64mk2_lodmode_title">Izračun LOD-a</string>
+    <string name="glide64mk2_lodmode_fast">Brzo</string>
+    <string name="glide64mk2_lodmode_precise">Precizno</string>
+    <string name="glide64mk2_fb_smart_title">Pametni međuspremnik okvira</string>
+    <string name="glide64mk2_fb_hires_title">Hardverska emulacija međuspremnika okvira</string>
+    <string name="glide64mk2_fb_render_title">Omogući softversko renderiranje dubine</string>
+    <string name="glide64mk2_fb_crc_mode_title">Postavi CRC način međuspremnika okvira</string>
+    <string name="glide64mk2_fb_crc_mode_disable">Onemogući CRC izračun</string>
+    <string name="glide64mk2_fb_crc_mode_fast">Brzi CRC izračun</string>
+    <string name="glide64mk2_fb_crc_mode_safe">Sigurni CRC izračun</string>
+    <string name="glide64mk2_read_back_to_screen_title">Renderiraj N64 međuspremnik okvira kao teksturu</string>
+    <string name="glide64mk2_read_back_to_screen_mode1">Način 1</string>
+    <string name="glide64mk2_read_back_to_screen_mode2">Način 2</string>
+    <string name="glide64mk2_detect_cpu_write_title">Prikaži slike koje je CPU izravno zapisao</string>
+    <string name="glide64mk2_alt_tex_size_title">Alternativna metoda veličine teksture</string>
+    <string name="glide64mk2_use_sts1_only_title">Koristi samo prvi SETTILESIZE</string>
+    <string name="glide64mk2_fast_crc_title">Koristi brzi CRC algoritam</string>
+    <string name="glide64mk2_force_microcheck_title">Provjeri mikrokod u svakoj sličici</string>
+    <string name="glide64mk2_force_quad3d_title">Prisili naredbu 0xb5 kao četverokut (quad), a ne 3D liniju</string>
+    <string name="glide64mk2_optimize_texrect_title">Brzo renderiranje texrecta uz hwfbe</string>
+    <string name="glide64mk2_hires_buf_clear_title">Očisti pomoćne međuspremnike tekstura</string>
+    <string name="glide64mk2_fb_read_alpha_title">Čitaj alfa kanal iz međuspremnika okvira</string>
+    <string name="glide64mk2_force_calc_sphere_title">Koristi samo sferno mapiranje</string>
+    <string name="glide64mk2_texture_correction_title">Omogući emulaciju perspektivne korekcije tekstura</string>
+    <string name="glide64mk2_increase_texrect_edge_title">Prisili veličinu texrecta na cjelobrojnu vrijednost</string>
+    <string name="glide64mk2_decrease_fillrect_edge_title">Smanji veličinu fillrecta za 1</string>
+    <string name="glide64mk2_stipple_mode_title">3DFX način emulacije dithering alfa kanala</string>
+    <string name="glide64mk2_stipple_mode_disable">Onemogući</string>
+    <string name="glide64mk2_stipple_mode_pattern">Uzorak</string>
+    <string name="glide64mk2_stipple_mode_rotate">Rotiraj</string>
+    <string name="glide64mk2_clip_zmax_title">Omogući odsijecanje daleke ravnine</string>
+    <string name="glide64mk2_clip_zmin_title">Omogući odsijecanje bliskog z</string>
+    <string name="glide64mk2_adjust_aspect_title">Prilagodi omjer ekrana za široki prikaz</string>
+    <string name="glide64mk2_correct_viewport_title">Prisili pozitivan okvir prikaza (viewport)</string>
+    <string name="glide64mk2_aspect_title">Omjer slike</string>
+    <string name="glide64mk2_aspect_force_4_3">Prisili 4:3</string>
+    <string name="glide64mk2_aspect_force_16_9">Prisili 16:9</string>
+    <string name="glide64mk2_aspect_stretch">Razvuci</string>
+    <string name="glide64mk2_aspect_original">Izvorno</string>
+    <string name="glide64mk2_zmode_compare_less_title">Prisili strogu provjeru u testu međuspremnika dubine</string>
+    <string name="glide64mk2_old_style_adither_title">Primijeni alfa dither bez obzira na alpha_dither_mode</string>
+    <string name="glide64mk2_n64_z_scale_title">Skaliraj z vrijednost vrha prije pisanja u međuspremnik dubine</string>
+    <string name="glide64mk2_pal230_title">Postavi posebno skaliranje za PAL igre</string>
+    <string name="glide64mk2_ignore_aux_copy_title">Ne kopiraj pomoćne međuspremnike okvira</string>
+    <string name="glide64mk2_useless_is_useless_title">Obradi nepromijenjeni fb</string>
+    <string name="glide64mk2_fb_read_always_title">Čitaj međuspremnik okvira svaku sličicu (može biti sporo, koristite samo za efekte kojima je potrebno, npr. prijelazi u Banjo Kazooie, DK64)</string>
+    <string name="glide64mk2_wrpAnisotropic_title">Postavka anizotropnog filtriranja</string>
+    <string name="glide64mk2_wrpAnisotropic_1x">1x</string>
+    <string name="glide64mk2_wrpAnisotropic_2x">2x</string>
+    <string name="glide64mk2_wrpAnisotropic_4x">4x</string>
+    <string name="glide64mk2_wrpAnisotropic_8x">8x</string>
+    <string name="glide64mk2_wrpAnisotropic_16x">16x</string>
+
+    <string name="navigationMode_title">Pristupačnost</string>
+    <string name="navigationMode_summary">Način navigacije izbornika: %1$s</string>
+    <string name="navigationMode_entryAuto">Automatski odabir</string>
+    <string name="navigationMode_entryStandard">Standardno</string>
+    <string name="navigationMode_entryBigScreen">Veliki ekran (bez dodirnog ekrana; koristi se samo kontroler ili tipkovnica)</string>
+    <string name="inGameMenuSetting_title">Prikaži izbornik u igri</string>
+    <string name="inGameMenuSetting_entryBackKey">Kada se pritisne tipka Natrag</string>
+    <string name="inGameMenuSetting_entrySwipe">Kada se koristi gesta povlačenja</string>
+
+    <string name="r4300Emulator_title">R4300 emulator</string>
+    <string name="r4300Emulator_entryPureInterpreter">Čisti interpretator</string>
+    <string name="r4300Emulator_entryCachedInterpreter">Priručni interpretator</string>
+    <string name="r4300Emulator_entryDynarec">Dinamički interpretator (dynarec)</string>
+    <string name="disableExtraMem_title">Onemogući Expansion Pak</string>
+    <string name="rsp_title">RSP</string>
+    <string name="rsp_hle">HLE</string>
+    <string name="rsp_cxd4_hle">CXD4 HLE Video</string>
+    <string name="rsp_cxd4_lle">CXD4 LLE Video</string>
+    <string name="rsp_parallel">Parallel</string>
+
+    <string name="displayZoom_title">Zumiranje</string>
+    <string name="displayZoomDefault_title">Koristi zadano zumiranje</string>
+    <string name="displayZoomDefault_summary">Odznačite ovu opciju da biste odredili prilagođenu vrijednost zumiranja za ovu igru</string>
+
+    <string name="shadersScale_title">Faktor skaliranja shadera</string>
+    <string name="shadersPasses_title">Prolazi shadera</string>
+    <string name="shadersPass_title">Prolaz</string>
+    <string name="shadersNone_title">Ništa</string>
+    <string name="shadersNone_summary">Bez promjene prikaza igre</string>
+    <string name="shadersScanlines_title">Linije skeniranja (Scanlines)</string>
+    <string name="shadersScanlines_summary">Jednostavne linije skeniranja s malim utjecajem na performanse.</string>
+    <string name="shadersTestPattern_title">Testni uzorak</string>
+    <string name="shadersTestPattern_summary">Testni uzorak za prikaz učinka shadera; izlaz igre neće biti prikazan.</string>
+    <string name="shadersBlur9x9_title">Zamućenje</string>
+    <string name="shadersBlur9x9_summary">Efekt zamućenja; može biti zahtjevan za performanse.</string>
+    <string name="shadersN64Dither_title">N64 Dither</string>
+    <string name="shadersN64Dither_summary">Aproksimacija N64 VI filtra, srednji utjecaj na performanse.</string>
+    <string name="shadersFxaa_title">FXAA</string>
+    <string name="shadersFxaa_summary">Brzo približno zaglađivanje rubova, srednji utjecaj na performanse.</string>
+    <string name="shadersCrtGeom_title">CRT geometrija</string>
+    <string name="shadersCrtGeom_summary">Približava izgled CRT zaslona; može biti zahtjevno za performanse.</string>
+    <string name="shadersScaleFx_title">ScaleFX</string>
+    <string name="shadersScaleFx_summary">ScaleFX je algoritam interpolacije rubova specijaliziran za pixel art.</string>
+
+    <string name="audioVolume_title">Glasnoća zvuka</string>
+    <string name="audioBufferSize_title">Veličina zvučnog međuspremnika</string>
+    <string name="audioSamplingType_title">Vrsta uzorkovanja</string>
+    <string name="audioSamplingType_trivial">Trivijalno</string>
+    <string name="audioSamplingType_soundtouch">SoundTouch</string>
+    <string name="audioFloatingPoint_title">Uzorci s pomičnim zarezom</string>
+    <string name="audioFloatingPoint_summary">Kvalitetniji FP zvuk. Neki uređaji možda nisu kompatibilni.</string>
+    <string name="localeOverride_entrySystemDefault">Zadano</string>
+
+    <!-- Seek Bar Preferences (selected value and units will become the summary -->
+    <string name="touchscreenTransparency_title">Prozirnost</string>
+    <string name="touchscreenScale_title">Razmjer tipki</string>
+    <string name="touchscreenAutoHide_title">Broj sekundi prije skrivanja gumba na dodirnom ekranu</string>
+    <string name="libraryScale_title">Veličina naslovnica</string>
+    <string name="libraryCountryFilter_title">Filtar zemalja igara</string>
+    <string name="libraryCountryFilterUnknown_title">Nepoznato</string>
+    <string name="libraryCountryFilterUsa_title">SAD</string>
+    <string name="libraryCountryFilterJapan_title">Japan</string>
+    <string name="libraryCountryFilterEurope_title">Europa</string>
+    <string name="libraryCountryFilterAustralia_title">Australija</string>
+    <string name="libraryCountryFilterKorea_title">Koreja</string>
+    <string name="libraryCountryFilterGermany_title">Njemačka</string>
+    <string name="libraryCountryFilterFrance_title">Francuska</string>
+    <string name="libraryCountryFilterItaly_title">Italija</string>
+    <string name="libraryCountryFilterSpain_title">Španjolska</string>
+    <string name="displayActionBarTransparency_title">Vidljivost naredbenog izbornika</string>
+
+    <!-- Path Preferences (selected path will become the summary) -->
+    <!-- '~' indicates rel path &amp; use storage dir if path doesn't exist -->
+    <!-- '!' indicates rel path &amp; create parent dirs if path doesn't exist -->
+    <string name="support64dd_title">Podrška za 64DD</string>
+    <string name="support64dd_summary">Omogućuje podršku za 64DD</string>
+    <string name="iplRom64ddPath_title">64DD IPL</string>
+    <string name="disk64ddPath_title">64DD disk (ndd)</string>
+
+    <!-- Player Map Preferences -->
+    <string name="playerMap_title">Više igrača</string>
+    <string name="playerMap_summary">Definiranje kontrolera svakog igrača</string>
+    <string name="playerMap_needed">Definirajte mapiranje kontrolera za više igrača u postavkama igre</string>
+    <string name="inputShareController_title">Podjela kontrolera</string>
+    <string name="inputShareController_summary">Dozvoljava upravljanje sa više igrača na jednom kontroleru</string>
+    <string name="inputShareController_entryYes">Da</string>
+    <string name="inputShareController_entryNo">Ne</string>
+    <string name="relativeAnalog_title">Relativna analogna palica na dodirnom ekranu</string>
+    <string name="relativeAnalog_summary">Svaki put kada dodirnete analognu palicu na dodirnom ekranu, ona se ponovno centrira</string>
+    <string name="playerMap_useDefaultPlayerMap_title">Koristi zadano mapiranje igrača</string>
+    <string name="playerMap_useDefaultPlayerMap_summary">Odznačite ovu opciju da biste odredili prilagođeno mapiranje igrača za ovu igru</string>
+
+    <!-- Profile Preferences -->
+    <string name="emulationProfile_title">Profil za emulaciju</string>
+    <string name="touchscreenProfile_title">Profil za dodirni ekran</string>
+    <string name="touchscreenProfileDpad_title">Profil dodirnog ekrana (D-pad)</string>
     <string name="controllerProfile1_title">Profil za 1. kontroler</string>
-  <string name="controllerProfile2_title">Profil za 2. kontroler</string>
-  <string name="controllerProfile3_title">Profil za 3. kontroler</string>
-  <string name="controllerProfile4_title">Profil za 4. kontroler</string>
-  <!--**************************************************************************-->
-  <!--Dialogs and Other Feedback-->
-  <!--Developers: Use formatting arguments rather than string concatenation:-->
-  <!--http://developer.android.com/guide/topics/resources/string-resource.html-->
-  <!--**************************************************************************-->
-  <!--Confirmation Dialogs-->
-  <string name="confirm_title">Potvrda</string>
-  <string name="confirmResetGame_message">Resetirati igru? Sve što nije bilo spremljeno u igri će biti izgubljeno.</string>
-  <string name="confirmOverwriteFile_message">Prepisati %1$s?</string>
-  <string name="confirmUnmapAll_message">Odznači sve unose za %1$s?</string>
-  <string name="confirmDeleteProfile_message">Obrisati profil \"%1$s\"?</string>
-  <!--Change Log-->
-  <!--Corrupt Installation Warning-->
-    <string name="invalidInstall_message">Mupen64 Plus AE se možda nije ispravno instalirao. Pokušajte ponovno instalirati aplikaciju u slučaju da dođe do grešaka.</string>
-  <!--Text Editor Hints (start lower-case)-->
-  <string name="hintFileSave">ime datoteke</string>
-  <!--Asset Extractor-->
-  <string name="assetExtractor_initializing">Pokretanje</string>
-  <string name="assetExtractor_progress">%1$.0f%% : %2$s</string>
-  <string name="assetExtractor_finished">Završeno</string>
-  <string name="assetExtractor_failed">Problem pri odpakiravanju podataka aplikacije.</string>
-  <!--Cheats Configuration-->
-  <string name="cheats_defaultName">Opcija varanja %1$d</string>
-  <string name="cheats_longPress">(držati za više detalja)</string>
-  <string name="cheat_disabled">(isključeno)</string>
-  <string name="cheatOption_title">Više detalja</string>
-  <string name="cheatNotes_title">Detalji</string>
-  <string name="cheatNotes_none">(nema detalja)</string>
-  <!--Cheat Editor-->
-  <string name="menuItem_cheatEditor">Uređivanje opcija za varanje</string>cheatEditor_empty
+    <string name="controllerProfile2_title">Profil za 2. kontroler</string>
+    <string name="controllerProfile3_title">Profil za 3. kontroler</string>
+    <string name="controllerProfile4_title">Profil za 4. kontroler</string>
+    <string name="default_profile_title">Globalno zadano</string>
+
+    <!-- Other Preferences -->
+    <string name="gameDataStorageLocation_title">Lokacija pohrane podataka igara</string>
+    <string name="gameDataStorageLocation_entryInternal">Interna</string>
+    <string name="gameDataStorageLocation_entryExternal">Vanjska</string>
+    <string name="gameDataStorageExternalPath_title">Lokacija vanjskih podataka igara</string>
+    <string name="GameAutoSavesMax_title">Maks. automatskih spremanja po igri</string>
+    <string name="useFlatGameDataPath_title">Koristi ravnu strukturu mapa za podatke igara</string>
+    <string name="useFlatGameDataPath_summary">Čuvaj sva spremanja u spremnike, snimke zaslona i spremanja u igri u istoj mapi</string>
+    <string name="japanIplRom64ddPath_title">64DD IPL (J)</string>
+    <string name="useUpnpToMapPort_title">Automatski mapiraj vanjske portove</string>
+    <string name="useUpnpToMapPort_summary">Koristi UPnP ili NAT/PMP za automatsko mapiranje vanjskih portova</string>
+    <string name="roomTcpPort_title">TCP port sobe</string>
+    <string name="serverTcpUdpPort_title">UDP/TCP port poslužitelja</string>
+
+
+
+    <!-- ************************************************************************** -->
+    <!-- Dialogs and Other Feedback -->
+    <!-- Developers: Use formatting arguments rather than string concatenation: -->
+    <!-- http://developer.android.com/guide/topics/resources/string-resource.html -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Confirmation Dialogs -->
+    <string name="confirm_title">Potvrda</string>
+    <string name="confirmResetGame_message">Resetirati igru? Sve što nije bilo spremljeno u igri će biti izgubljeno.</string>
+    <string name="confirmExitGame_message">Jeste li sigurni da želite prestati igrati?</string>
+    <string name="confirmOverwriteFile_message">Prepisati %1$s?</string>
+    <string name="confirmUnmapAll_message">Odznači sve unose za %1$s?</string>
+    <string name="confirmDeleteProfile_message">Obrisati profil \"%1$s\"?</string>
+    <string name="clearTexturePack_message">Odaberite paket tekstura za brisanje</string>
+    <string name="confirmClearData_message">Jeste li sigurni da želite izbrisati odabrani paket tekstura visoke rezolucije?</string>
+    <string name="confirmRemoveFromLibrary_message">Jeste li sigurni da želite ukloniti ovu igru iz biblioteke?</string>
+
+    <!-- Corrupt Installation Warning -->
+    <string name="invalidInstall_message">Mupen64 Plus AE nije ispravno instaliran. Pokušajte ponovno instalirati aplikaciju.</string>
+
+    <!-- Text Editor Hints (start lower-case) -->
+    <string name="hintFileSave">ime datoteke</string>
+
+    <!-- Asset Extractor -->
+    <string name="assetExtractor_initializing">Pokretanje</string>
+    <string name="assetExtractor_progress">%1$.0f%% : %2$s</string>
+    <string name="assetExtractor_finished">Završeno</string>
+    <string name="assetExtractor_failed">Greška pri raspakiravanju podataka aplikacije.</string>
+    <string name="assetExtractor_error">Greška</string>
+    <string name="assetExtractor_failed_permissions">Ova aplikacija ne može nastaviti bez ovih dopuštenja</string>
+    <string name="assetExtractor_permissions_title">Dopuštenja</string>
+    <string name="assetExtractor_permissions_rationale">Mupen64Plus AE treba moći: \nČitati vašu pohranu radi čitanja ROM datoteka, spremljenih stanja i konfiguracije.\nPisati u vašu pohranu radi zapisivanja konfiguracije i spremljenih podataka.</string>
+    <string name="assetExtractor_permissions_rationale_notifications">Mupen64Plus AE treba moći prikazivati obavijesti kako bi prikazao status aktivnih usluga u prvom planu.</string>
+
+
+    <!-- Cheats Configuration -->
+    <string name="cheats_defaultName">Opcija varanja %1$d</string>
+    <string name="cheats_longPress">(držati za više detalja)</string>
+    <string name="cheat_disabled">(isključeno)</string>
+    <string name="cheatOption_title">Više detalja</string>
+    <string name="cheatNotes_title">Detalji</string>
+    <string name="cheatNotes_none">(nema detalja)</string>
+
+    <!-- Cheat Editor -->
+    <string name="menuItem_cheatEditor">Uređivanje opcija za varanje</string>
+    <string name="cheatEditor_confirm">Jeste li sigurni?</string>
+    <string name="cheatEditor_edit1">Uredi šifru</string>
+    <string name="cheatEditor_edit2">Napredno uređivanje šifre</string>
+    <string name="cheatEditor_invalid_value">N/A</string>
     <string name="cheatEditor_delete">Obriši</string>
-  <string name="cheatEditor_confirm">Jeste li sigurni?</string>
-    <!--Hi-Res Texture Unpacking-->
-  <string name="pathHiResTexturesTask_title">Raspakiravanje teksture</string>
+    <string name="cheatEditor_add">Dodaj šifru</string>
+    <string name="cheatEditor_add_advanced">Dodaj naprednu šifru</string>
+    <string name="cheatEditor_hint_cheatTitle">Naziv šifre</string>
+    <string name="cheatEditor_hint_cheatNotes">Bilješke o šifri (neobavezno)</string>
+    <string name="cheatEditor_hint_cheatAddress">Adresa</string>
+    <string name="cheatEditor_hint_cheatData">Unesite podatke šifre</string>
+    <string name="cheatEditor_hint_optionData">Unesite podatke opcije</string>
+    <string name="cheatEditor_hint_value">Vrijednost</string>
+    <string name="cheatEditor_hint_value_description">Opis</string>
+    <string name="cheatEditor_add_option">Dodaj opciju</string>
+    <string name="cheatEditor_add_cheats">Dodaj šifru</string>
+    <string name="cheatEditor_remove_option">Ukloni opciju</string>
+
+    <!-- Hi-Res Texture Unpacking -->
+    <string name="pathHiResTexturesTask_select_zip">Odaberite ZIP, 7Zip, HTS ili HTC datoteku koja sadrži paket tekstura visoke rezolucije</string>
+    <string name="pathHiResTexturesTask_start_file_picker">Odaberi datoteku</string>
+    <string name="pathHiResTexturesTask_title">Raspakiravanje teksture</string>
     <string name="pathHiResTexturesTask_errorMessage">Došlo je do greške sa raspakiravanjem teksture!</string>
-  <!--Scan Roms Dialog-->
-  <string name="scanRomsDialog_selectRom">Odaberite ROM datoteku ili cijeli direktorij za proučiti</string>
-  <string name="scanRomsDialog_searchZips">Pretraži zip datoteke</string>
-  <string name="scanRomsDialog_downloadArt">Preuzmi sliku omota</string>
-  <string name="scanRomsDialog_clearGallery">Očisti galeriju prije dodavanja</string>
-  <!--ROM Scanning-->
-  <string name="scanning_title">Proučavam...</string>
-  <!--ROM information calculation-->
-  <string name="cacheRomInfo_searching">Stražim...</string>
-  <string name="cacheRomInfo_searchingZip">Tražim zip datoteku...</string>
-  <string name="cacheRomInfo_computingMD5">Računam MD5...</string>
-  <string name="cacheRomInfo_searchingDB">Tražim bazu podataka ROM-ova...</string>
-  <string name="cacheRomInfo_downloadingArt">Preuzimam sliku omota...</string>
-  <string name="cacheRomInfo_refreshingUI">Osvježavam korisničko sučelje...</string>
-  <string name="cacheRomInfo_extractingZip">Odpakiravam unos zip arhive...</string>
-  <!--Seek Bar Preference-->
-  <string name="seekBarPreference_summary">%1$d %2$s</string>
-  <!--Path Preference-->
-  <string name="pathPreference_parentFolder">Prethodna mapa</string>
-  <!--Player Mapping-->
-  <string name="playerMap_deviceWithName">Uređaj %1$d (%2$s)</string>
-  <string name="playerMap_deviceWithoutName">Uređaj %1$d</string>
-  <string name="playerMapPreference_popupTitle">Igrač %1$d</string>
-  <string name="playerMapPreference_popupMessage">Igrač %1$d, pritisnite gumb ili držač na svom upravljaču…\n\nTrenutni uređaji:\n%2$s</string>
-  <string name="playerMapPreference_popupUnmap">Odznači</string>
-  <string name="playerMapPreference_button">Igrač %1$d\n%2$s</string>
-    <!--Touchscreen Profile Activity-->
-  <string name="touchscreenProfileActivity_buttons">Gumbi</string>
-  <string name="touchscreenProfileActivity_remove">Ukloni</string>
-  <string name="touchscreenProfileActivity_horizontalSlider">Horizontalno: %1$d %%</string>
-  <string name="touchscreenProfileActivity_verticalSlider">Vertikalno: %1$d %%</string>
-  <string name="touchscreenProfileActivity_autoHoldable">Auto-držljivo</string>
-  <!--Controller button names-->
-  <string name="controller_analog">Analogni držač</string>
-  <string name="controller_dpad">Jastučić smjerova</string>
-  <string name="controller_groupAB">A/B Gumbi</string>
-  <string name="controller_buttonA">A Gumb</string>
-  <string name="controller_buttonB">B Gumb</string>
-  <string name="controller_groupC">C Gumbi</string>
-  <string name="controller_buttonCr">C →</string>
-  <string name="controller_buttonCl">C ←</string>
-  <string name="controller_buttonCd">C ↓</string>
-  <string name="controller_buttonCu">C ↑</string>
-  <string name="controller_buttonL">L Gumb</string>
-  <string name="controller_buttonR">R Gumb</string>
-  <string name="controller_buttonZ">Z Gumb</string>
-  <string name="controller_buttonS">Gumb start</string>
-    <!--Input Mapping-->
-  <string name="inputMapActivity_popupMessage">Pritisnite gumb, tipku, ili joystick kako biste podesili oznake...\n\nTrenutne oznake:\n%1$s</string>
-  <string name="inputMapActivity_popupUnmap">Odznači</string>
-  <string name="inputMapActivity_btnA">A</string>
-  <string name="inputMapActivity_btnB">B</string>
-  <string name="inputMapActivity_btnC">C</string>
-  <string name="inputMapActivity_btnL">L</string>
-  <string name="inputMapActivity_btnR">R</string>
-  <string name="inputMapActivity_btnZ">Z</string>
-  <string name="inputMapActivity_btnS">S</string>
-  <string name="inputMapActivity_btnCR">C →</string>
-  <string name="inputMapActivity_btnCL">C ←</string>
-  <string name="inputMapActivity_btnCD">C ↓</string>
-  <string name="inputMapActivity_btnCU">C ↑</string>
-  <string name="inputMapActivity_btnDR">Digital →</string>
-  <string name="inputMapActivity_btnDL">Digital ←</string>
-  <string name="inputMapActivity_btnDD">Digital ↓</string>
-  <string name="inputMapActivity_btnDU">Digital ↑</string>
-  <string name="inputMapActivity_btnAR">Analog →</string>
-  <string name="inputMapActivity_btnAL">Analog ←</string>
-  <string name="inputMapActivity_btnAD">Analog ↓</string>
-  <string name="inputMapActivity_btnAU">Analog ↑</string>
-  <string name="inputMapActivity_incrementSlot">Promjena broja spremnika</string>
-  <string name="inputMapActivity_reset">Reset</string>
-  <string name="inputMapActivity_pause">Pauza</string>
-  <string name="inputMapActivity_stop">Zaustavi</string>
-  <string name="inputMapActivity_frameAdvance">Promjena brzine slike</string>
-  <string name="inputMapActivity_fastForward">Promjena brzine</string>
-  <string name="inputMapActivity_speedDown">Usporavanje</string>
-  <string name="inputMapActivity_speedUp">Ubrzavanje</string>
-  <string name="inputMapActivity_gameshark">Gameshark</string>
-  <string name="inputMapActivity_simulateBack">Tipka za povratak</string>
-  <string name="inputMapActivity_simulateMenu">Tipka za izbornik</string>
-  <string name="inputMapActivity_screenshot">Snimka zaslona</string>
-  <!--Controller Diagnostics-->
-  <string name="diagnosticActivity_textKey_text">Pritisnite tipku…</string>
-  <string name="diagnosticActivity_textMotion_text">Dodirni ekran ili kontroler…</string>
+    <string name="pathHiResTexturesTask_errorMessageInvalidHTC">Greška: HTC datoteka mora odgovarati ovom formatu [GAME_HEADER]__HIRESTEXTURES.htc</string>
+
+    <!-- Scan Roms Dialog -->
+    <string name="scanRomsDialog_selectRom">Odaberite ROM datoteku ili cijelu mapu za pretraživanje (podržane su zip/7zip/n64/z64 datoteke)</string>
+    <string name="scanRomsDialog_select_folder">Odaberi mapu</string>
+    <string name="scanRomsDialog_select_file">Odaberi datoteku</string>
+    <string name="scanRomsDialog_no_saf">Nije pronađen sistemski birač datoteka, molimo stavite svoje ROM-ove u sljedeću mapu: </string>
+    <string name="scanRomsDialog_searchZips">Pretraži zip datoteke</string>
+    <string name="scanRomsDialog_downloadArt">Preuzmi sliku omota</string>
+    <string name="scanRomsDialog_clearGallery">Očisti galeriju prije dodavanja</string>
+    <string name="scanRomsDialog_scanSubdirectories">Pretraži podmape</string>
+    <string name="scanRomsDialog_enter_path">Unesi putanju</string>
+    <string name="scanRomsDialog_enter_path_title">Unesite putanju mape</string>
+    <string name="scanRomsDialog_enter_path_hint">/storage/emulated/0/ROMs</string>
+    <string name="scanRomsDialog_path_not_found">Direktorij nije pronađen: %s</string>
+    <string name="scanRomsDialog_storage_permission_title">Potrebno dopuštenje za pohranu</string>
+    <string name="scanRomsDialog_storage_permission_message">Za pregledavanje datoteka izvan izoliranog okruženja aplikacije, dodijelite dopuštenje \'Pristup svim datotekama\'.</string>
+
+    <!-- Import/Export Activity -->
+    <string name="importExportActivity_title">Uvoz/izvoz podataka</string>
+    <string name="importExportActivity_exportDialogTitle">Izvoz podataka</string>
+    <string name="importExportActivity_exportGameData">Izvezi podatke igara</string>
+    <string name="importExportActivity_exportCheatsAndProfiles">Izvezi šifre i profile</string>
+    <string name="importExportActivity_exportDumpedTextures">Izvezi ekstrahirane teksture</string>
+    <string name="importExportActivity_importDialogTitle">Uvoz podataka</string>
+    <string name="importExportActivity_importGameData">Uvezi podatke igara</string>
+    <string name="importExportActivity_importCheatsAndProfiles">Uvezi šifre i profile</string>
+    <string name="importExportActivity_importTouchscreenGraphics">Uvezi grafiku dodirnog ekrana</string>
+    <string name="importExportActivity_invalidCustomSkinFile">Nevažeća datoteka teme grafike dodirnog ekrana</string>
+    <string name="importExportActivity_invalidGameDataFolder">Nevažeća mapa GameData; mapa mora biti izvezena mapa GameData.</string>
+    <string name="importExportActivity_invalidProfilesFolder">Nevažeća mapa Profiles; mapa mora biti izvezena mapa Profiles.</string>
+
+    <!-- ROM preparation -->
+    <string name="extractRomTask_title">Priprema podataka igre…</string>
+
+    <!-- Netplay -->
+    <string name="startNetplay_title">Pokreni</string>
+    <string name="netplay_enterIp">Unesi IP</string>
+    <string name="netplayServers_title">Netplay poslužitelji</string>
+    <string name="netplayServerInfo_title">Informacije o poslužitelju</string>
+    <string name="netplayPlayers_title">Igrači</string>
+    <string name="netplayWaitingOnServer_title">Čekanje da domaćin pokrene igru…</string>
+    <string name="netplay_toastDesyncDetected">Igrači su se desinkronizirali! Izađite iz igre ako primijetite probleme.</string>
+    <string name="netplay_romMd5Mismatch">Igra na poslužitelju se ne podudara!</string>
+    <string name="netplay_serverVersionMismatch">Netplay verzija poslužitelja ne odgovara klijentu!</string>
+    <string name="netplay_hostAddress">Adresa</string>
+    <string name="netplay_hostPort1">Port 1</string>
+    <string name="netplay_hostPort2">Port 2</string>
+    <string name="netplay_connect">Poveži se</string>
+    <string name="netplay_getCode">Dohvati kôd</string>
+    <string name="netplay_enterCode">Unesi kôd</string>
+    <string name="netplay_code">Kôd</string>
+    <string name="netplay_codeNotFound">Kôd nije pronađen!</string>
+    <string name="netplay_codeRetrieveFailure">Nije moguće dohvatiti kôd!</string>
+    <string name="netplay_advanced">Napredno</string>
+
+    <!-- ROM Scanning -->
+    <string name="scanning_title">Proučavam...</string>
+
+    <!-- Deleting Files -->
+    <string name="pathDeletingFilesTask_title">Brisanje datoteka…</string>
+
+    <!-- Netplay Running-->
+    <string name="netplay_running_title">Netplay je pokrenut</string>
+
+    <!-- ROM information calculation -->
+    <string name="cacheRomInfo_searching">Stražim...</string>
+    <string name="cacheRomInfo_searchingZip">Tražim zip datoteku...</string>
+    <string name="cacheRomInfo_computingMD5">Računam MD5...</string>
+    <string name="cacheRomInfo_searchingDB">Tražim bazu podataka ROM-ova...</string>
+    <string name="cacheRomInfo_downloadingArt">Preuzimam sliku omota...</string>
+    <string name="cacheRomInfo_refreshingUI">Osvježavam korisničko sučelje...</string>
+    <string name="cacheRomInfo_extractingZip">Odpakiravam unos zip arhive...</string>
+
+    <!-- Seek Bar Preference -->
+    <string name="seekBarPreference_summary">%1$d %2$s</string>
+
+    <!-- Path Preference -->
+    <string name="pathPreference_parentFolder">Prethodna mapa</string>
+
+    <!-- Player Mapping -->
+    <string name="playerMap_deviceWithName">Uređaj %1$d (%2$s)</string>
+    <string name="playerMap_deviceWithoutName">Uređaj %1$d</string>
+    <string name="playerMap_deviceNotConnected">Nije povezano</string>
+    <string name="playerMapPreference_popupTitle">Igrač %1$d</string>
+    <string name="playerMapPreference_popupMessage">Igrač %1$d, pritisnite gumb ili držač na svom upravljaču…\n\nTrenutni uređaji:\n%2$s</string>
+    <string name="playerMapPreference_popupUnmap">Odznači</string>
+    <string name="playerMapPreference_button">Igrač %1$d\n%2$s</string>
+
+    <!-- Touchscreen Profile Activity -->
+    <string name="touchscreenProfileActivity_menuTitle">Odaberite opciju</string>
+    <string name="touchscreenProfileActivity_buttons">Gumbi</string>
+    <string name="touchscreenProfileActivity_remove">Ukloni</string>
+    <string name="touchscreenProfileActivity_horizontalSlider">Horizontalno: %1$d %%</string>
+    <string name="touchscreenProfileActivity_verticalSlider">Vertikalno: %1$d %%</string>
+    <string name="touchscreenProfileActivity_ScaleSlider">Skaliranje: %1$d %%</string>
+    <string name="touchscreenProfileActivity_autoHoldable">Auto-držljivo</string>
+
+    <!-- Sensor configuration -->
+    <string name="sensorConfig_hideJoystick">Sakrij kada je senzor aktivan</string>
+    <string name="sensorConfig_activateOnStart">Aktiviraj pri pokretanju igre</string>
+    <string name="sensorConfig_joystickXEmulation">Emulacija X-osi palice</string>
+    <string name="sensorConfig_joystickYEmulation">Emulacija Y-osi palice</string>
+    <string name="sensorConfig_sensorX">Koristi X-os akcelerometra</string>
+    <string name="sensorConfig_sensorY">Koristi Y-os akcelerometra</string>
+    <string name="sensorConfig_angle">Kut mirovanja (°)</string>
+    <string name="sensorConfig_invertAxis">Obrni os</string>
+    <string name="sensorConfig_axisCustom">Prilagođeno</string>
+    <string name="sensorConfig_axisDisabled">Onemogućeno</string>
+
+    <!-- Buttons configuration -->
+    <string name="buttonsConfig_buttonsAB">Gumbi A/B</string>
+    <string name="buttonsConfig_buttonsC">Gumbi C</string>
+    <string name="buttonsConfig_separate">Koristi odvojene gumbe</string>
+
+    <!-- Controller button names -->
+    <string name="controller_analog">Analogni držač</string>
+    <string name="controller_dpad">Jastučić smjerova</string>
+    <string name="controller_groupAB">A/B Gumbi</string>
+    <string name="controller_buttonA">A Gumb</string>
+    <string name="controller_buttonB">B Gumb</string>
+    <string name="controller_groupC">C Gumbi</string>
+    <string name="controller_buttonCr">C →</string>
+    <string name="controller_buttonCl">C ←</string>
+    <string name="controller_buttonCd">C ↓</string>
+    <string name="controller_buttonCu">C ↑</string>
+    <string name="controller_buttonL">L Gumb</string>
+    <string name="controller_buttonR">R Gumb</string>
+    <string name="controller_buttonZ">Z Gumb</string>
+    <string name="controller_buttonS">Gumb start</string>
+    <string name="controller_buttonSensor">Gumb za uključivanje/isključivanje senzora</string>
+
+    <!-- Input Mapping -->
+    <string name="inputMapActivity_popupMessage">Pritisnite gumb, tipku, ili joystick kako biste podesili oznake...\n\nTrenutne oznake:\n%1$s</string>
+    <string name="inputMapActivity_popupUnmap">Odznači</string>
+    <string name="inputMapActivity_btnA">A</string>
+    <string name="inputMapActivity_btnB">B</string>
+    <string name="inputMapActivity_btnC">C</string>
+    <string name="inputMapActivity_btnL">L</string>
+    <string name="inputMapActivity_btnR">R</string>
+    <string name="inputMapActivity_btnZ">Z</string>
+    <string name="inputMapActivity_btnS">S</string>
+    <string name="inputMapActivity_btnCR">C →</string>
+    <string name="inputMapActivity_btnCL">C ←</string>
+    <string name="inputMapActivity_btnCD">C ↓</string>
+    <string name="inputMapActivity_btnCU">C ↑</string>
+    <string name="inputMapActivity_btnDR">Digital →</string>
+    <string name="inputMapActivity_btnDL">Digital ←</string>
+    <string name="inputMapActivity_btnDD">Digital ↓</string>
+    <string name="inputMapActivity_btnDU">Digital ↑</string>
+    <string name="inputMapActivity_btnAR">Analog →</string>
+    <string name="inputMapActivity_btnAL">Analog ←</string>
+    <string name="inputMapActivity_btnAD">Analog ↓</string>
+    <string name="inputMapActivity_btnAU">Analog ↑</string>
+    <string name="inputMapActivity_incrementSlot">Promjena broja spremnika</string>
+    <string name="inputMapActivity_decrementSlot">Smanji spremnik</string>
+    <string name="inputMapActivity_reset">Reset</string>
+    <string name="inputMapActivity_pause">Pauza</string>
+    <string name="inputMapActivity_stop">Zaustavi</string>
+    <string name="inputMapActivity_frameAdvance">Promjena brzine slike</string>
+    <string name="inputMapActivity_fastForward">Promjena brzine</string>
+    <string name="inputMapActivity_speedDown">Usporavanje</string>
+    <string name="inputMapActivity_speedUp">Ubrzavanje</string>
+    <string name="inputMapActivity_gameshark">Gameshark</string>
+    <string name="inputMapActivity_simulateBack">Tipka za povratak</string>
+    <string name="inputMapActivity_simulateMenu">Tipka za izbornik</string>
+    <string name="inputMapActivity_screenshot">Snimka zaslona</string>
+    <string name="inputMapActivity_toggle_sensor">Uključi/isključi senzor</string>
+
+    <!-- Controller Diagnostics -->
+    <string name="diagnosticActivity_textKey_text">Pritisnite tipku…</string>
+    <string name="diagnosticActivity_textMotion_text">Dodirni ekran ili kontroler…</string>
+
+    <!-- Misc -->
+    <string name="coreFragment_sdcard_write_error">Nije moguće zapisati konfiguraciju na SD karticu</string>
+    <string name="actionOpenMenu">Otvori glavni izbornik</string>
+    <string name="actionSearchRoms">Pretraži ROM-ove</string>
+
+
 </resources>

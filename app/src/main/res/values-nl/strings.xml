@@ -1,316 +1,1048 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="utf-8"?><!--
+    ***********************************************************************************
+    RECOMMENDED PRACTICES FOR DESIGNERS & DEVELOPERS:
+    
+    All strings visible to the user should be defined in this resource file.  Avoid
+    explicitly defining locale-dependent string values in the java code.
+    
+    Please follow the official Android guidelines for writing style:
+        http://developer.android.com/design/style/writing.html
+        http://developer.android.com/design/patterns/settings.html#writing
+    
+    Please follow the official Android guidelines for localization:
+        http://developer.android.com/guide/topics/resources/localization.html
+    Note that localization is easiest when the number of strings is minimized and the
+    strings themselves are concise.  Avoid strings wherever universally-recognized
+    icons will suffice.  Use Android's built-in string resources (@android:string/...)
+    wherever possible to eliminate translation requirements.
+    ***********************************************************************************
+-->
 <resources>
-  <!--**************************************************************************-->
-  <!--Menu Strings-->
-  <!--**************************************************************************-->
-  <!--In-Game Menu-->
-  <string name="menuItem_toggleSpeed">Snelheid %1$d %%</string>
-  <string name="menuItem_slotSave">Slot opslaan</string>
-  <string name="menuItem_slotLoad">Slot laden</string>
-  <string name="menuItem_setSlot">Slot %1$d</string>
-  <string name="menuItem_fileSave">Opslaan naar bestand…</string>
-  <string name="menuItem_fileLoad">Laden van bestand…</string>
-  <string name="menuItem_setSpeed">Spelsnelheid</string>
-  <string name="menuItem_paks">Controllerpacks</string>
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <string name="menuItem_setIme">Verander Invoermethode</string>
-  <string name="menuItem_exit">Einde</string>
-  <!--Input Mapping Activity-->
-  <string name="menuItem_deadzone">Deadzone</string>
-  <string name="menuItem_sensitivity">Gevoeligheid</string>
-  <string name="menuItem_unmapAll">Alle toewijzingen verwijderen</string>
-  <!--Menu Activity-->
-  <string name="menuItem_play">Spelen</string>
-  <string name="menuItem_settings">Instellingen</string>
-  <string name="menuItem_globalSettings">Globale instellingen</string>
-  <string name="menuItem_emulationProfiles">Gebruikersprofiel</string>
-  <string name="menuItem_touchscreenProfiles">Touchscreenprofielen</string>
-  <string name="menuItem_controllerProfiles">Controllerprofielen</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Menu Strings -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- In-Game Menu -->
+    <string name="menuItem_toggleSpeed">Snelheid %1$d %%</string>
+    <string name="menuItem_slotSave">Slot opslaan</string>
+    <string name="menuItem_slotLoad">Slot laden</string>
+    <string name="menuItem_setSlot">Slot %1$d</string>
+    <string name="menuItem_selectSlot">Slot selecteren</string>
+    <string name="menuItem_fileSave">Opslaan naar bestand…</string>
+    <string name="menuItem_fileLoad">Laden van bestand…</string>
+    <string name="menuItem_fileLoadAutoSave">Laden uit automatische opslag…</string>
+    <string name="menuItem_screenshot">Schermafbeelding</string>
+    <string name="menuItem_setSpeed">Spelsnelheid</string>
+    <string name="menuItem_enableFramelimiter">Audio synchroniseren</string>
+    <string name="menuItem_disableFramelimiter">Audio niet synchroniseren</string>
+    <string name="menuItem_player_one">Speler 1</string>
+    <string name="menuItem_player_two">Speler 2</string>
+    <string name="menuItem_player_three">Speler 3</string>
+    <string name="menuItem_player_four">Speler 4</string>
+    <string name="menuItem_paks">Controllerpacks</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_empty">Leeg</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_mem">Memory Pak</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_rumble">Rumble Pak</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_transfer">Transfer Pak</string>
+    <string name="menuItem_paks_transfer">Transfer Paks</string>
+    <string name="menuItem_paks_transfer_player1_rom">Speler 1 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player1_ram">Speler 1 Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player2_rom">Speler 2 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player2_ram">Speler 2 Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player3_rom">Speler 3 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player3_ram">Speler 3 Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player4_rom">Speler 4 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player4_ram">Speler 4 Gameboy RAM</string>
+    <string name="menuItem_setIme">Verander Invoermethode</string>
+    <string name="menuItem_exit">Einde</string>
+
+    <!-- Input Mapping Activity -->
+    <string name="menuItem_deadzone">Deadzone</string>
+    <string name="menuItem_auto">Automatisch</string>
+    <string name="menuItem_sensitivity">Gevoeligheid</string>
+    <string name="menuItem_sensitivity_x">Gevoeligheid X-as</string>
+    <string name="menuItem_sensitivity_y">Gevoeligheid Y-as</string>
+    <string name="menuItem_unmapAll">Alle toewijzingen verwijderen</string>
+
+    <!-- Menu Activity -->
+    <string name="menuItem_search">Zoeken</string>
+    <string name="menuItem_play">Spelen</string>
+    <string name="menuItem_refreshRoms">ROM\'s vernieuwen</string>
+    <string name="menuItem_settings">Instellingen</string>
+    <string name="menuItem_globalSettings">Globale instellingen</string>
+    <string name="menuItem_sensorConfiguration">Sensorconfiguratie</string>
+    <string name="menuItem_buttonsConfiguration">Knoppenconfiguratie</string>
+    <string name="menuItem_profiles">Profielen</string>
+    <string name="menuItem_emulationProfiles">Emulatie</string>
+    <string name="menuItem_touchscreenProfiles">Aanraakscherm</string>
+    <string name="menuItem_controllerProfiles">Controller</string>
+    <string name="menuItem_select_profiles">Profielen selecteren</string>
     <string name="menuItem_help">Help</string>
-  <string name="menuItem_faq">Veelgestelde vragen</string>
-  <string name="menuItem_helpForum">Helpforum</string>
-  <string name="menuItem_controllerDiagnostics">Controllerdiagnose</string>
-  <string name="menuItem_reportBug">Meld bug</string>
-  <string name="menuItem_about">Over</string>
-  <string name="menuItem_credits">Credits</string>
-  <string name="menuItem_appVersion">Appversie</string>
-  <string name="menuItem_hardwareInfo">Hardware informatie</string>
-  <string name="menuItem_localeOverride">Taal</string>
-  <!--ManageProfilesActivity-->
-  <string name="menuItem_new">Nieuw</string>
-  <string name="menuItem_hideBuiltins">Verberg ingebouwde functies</string>
-  <string name="menuItem_showBuiltins">Toon ingebouwde functies</string>
-  <string name="popup_titleBuiltin">%1$s (ingebouwd)</string>
-  <string name="popup_titleCustom">%1$s</string>
-  <string name="profile_name_cannot_be_empty">Naam kan niet leeg zijn</string>
-  <string name="profile_name_cannot_contain_brackets">Naam mag geen haakjes bevatten</string>
-  <string name="profile_name_must_be_unique">Naam moet uniek zijn</string>
-  <string name="profile_manage_profiles">Beheer profielen</string>
-  <!--Popup Dialogs-->
-  <!--Lists-->
-  <string name="listItem_edit">Verander</string>
-  <string name="listItem_rename">Hernoem</string>
-  <string name="listItem_copy">Kopiëer</string>
-  <string name="listItem_delete">Verwijder</string>
-  <string name="listItem_disabled">(Uitgeschakeld)</string>
-  <!--ManageProfilesActivity Name/Comment Dialog-->
-  <string name="hint_profileName">Profiel naam</string>
-  <string name="hint_profileComment">Beschrijving (optioneel)</string>
-  <!--**************************************************************************-->
-  <!--Toast Messages-->
-  <!--Developers: Follow punctuation and grammar as shown below-->
-  <!--**************************************************************************-->
-  <!--Something happening (typically use '-ing' and '…')-->
+    <string name="menuItem_faq">Veelgestelde vragen</string>
+    <string name="menuItem_helpForum">Helpforum</string>
+    <string name="menuItem_controllerDiagnostics">Controllerdiagnose</string>
+    <string name="menuItem_reportBug">Meld bug</string>
+    <string name="menuItem_about">Over</string>
+    <string name="menuItem_credits">Credits</string>
+    <string name="menuItem_appVersion">Appversie</string>
+    <string name="menuItem_logcat">Logcat</string>
+    <string name="menuItem_hardwareInfo">Hardware informatie</string>
+    <string name="menuItem_Tools">Hulpmiddelen</string>
+    <string name="menuItem_Extract">Texturepakket toevoegen</string>
+    <string name="menuItem_Clear">Texturepakketten wissen</string>
+    <string name="menuItem_ClearShaderCache">Shadercache wissen</string>
+    <string name="menuItem_ConfirmationClearShaderCache">Weet je zeker dat je de shadercache wilt wissen?</string>
+    <string name="menuItem_localeOverride">Taal</string>
+
+    <!-- ManageProfilesActivity -->
+    <string name="menuItem_new">Nieuw</string>
+    <string name="menuItem_hideBuiltins">Verberg ingebouwde functies</string>
+    <string name="menuItem_showBuiltins">Toon ingebouwde functies</string>
+    <string name="popup_titleBuiltin">%1$s (ingebouwd)</string>
+    <string name="popup_titleCustom">%1$s</string>
+    <string name="profile_name_cannot_be_empty">Naam kan niet leeg zijn</string>
+    <string name="profile_name_cannot_contain_brackets">Naam mag geen haakjes bevatten</string>
+    <string name="profile_name_must_be_unique">Naam moet uniek zijn</string>
+    <string name="profile_manage_profiles">Beheer profielen</string>
+
+    <!-- Popup Dialogs -->
+    <string name="popup_faq">Mupen64Plus AE wordt ontwikkeld en onderhouden door vrijwilligers.<small>\n\nProbeer voor grafische fouten een andere <i>videoplugin</i>.\n\nProbeer bij haperingen de instelling voor <i>frames overslaan</i> of de <i>videoplugin</i> te wijzigen.\n\nVoor onspeelbare ROM\'s kun je proberen de ROM eerst uit te pakken of een andere versie van de ROM te gebruiken.\n\nProbeer bij problemen met de aanraakbediening de <i>knoppenschaal</i> of <i>knoppenindeling</i> aan te passen.\n\nKlik voor andere problemen, of als je nog steeds vastloopt, op de knop <i>FAQ</i> hieronder. Klik voor niet-spelspecifieke bugs op de knop <i>Bug melden</i> hieronder. We reageren binnen 24 uur op verreweg de meeste berichten. Echt waar.\n\n</small>Bedankt voor je hulp bij het verbeteren van de app!</string>
+    <string name="popup_version">Versie: %1$s\nVersiecode: %2$d</string>
+
+    <!-- Lists -->
+    <string name="listItem_edit">Verander</string>
+    <string name="listItem_rename">Hernoem</string>
+    <string name="listItem_copy">Kopiëer</string>
+    <string name="listItem_delete">Verwijder</string>
+    <string name="listItem_disabled">(Uitgeschakeld)</string>
+
+    <!-- ManageProfilesActivity Name/Comment Dialog -->
+    <string name="hint_profileName">Profiel naam</string>
+    <string name="hint_profileComment">Beschrijving (optioneel)</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Toast Messages -->
+    <!-- Developers: Follow punctuation and grammar as shown below -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Something happening (typically use '-ing' and '&#8230;') -->
     <string name="toast_loadingSlot">Slot %1$d laden…</string>
-  <string name="toast_savingSlot">Slot %1$d opslaan…</string>
-  <string name="toast_loadingFile">%1$s laden…</string>
-  <string name="toast_savingFile">%1$s opslaan…</string>
-  <string name="toast_overwritingFile">%1$s wordt overschreven…</string>
-    <!--Something happened (use '.')-->
-    <string name="toast_sdInaccessible">SD-kaart niet beschikbaar (verwijder de USB-kabel en probeer opnieuw).</string>
-  <!--**************************************************************************-->
-  <!--Preference Menu Strings-->
-  <!--Developers: Please follow naming conventions described in preferences.xml-->
-  <!--Developers: In general, capitalize first word only and avoid punctuation-->
-  <!--**************************************************************************-->
-  <!--Actions (simply launch an action, aren't related to persistent data)-->
-  <string name="actionResume_title">Hervat</string>
-  <string name="actionResume_summary">Onvoorspelbaar als cheats worden gebruikt</string>
+    <string name="toast_savingSlot">Slot %1$d opslaan…</string>
+    <string name="toast_movingSlot">Naar slot %1$d gaan…</string>
+    <string name="toast_loadingFile">%1$s laden…</string>
+    <string name="toast_savingFile">%1$s opslaan…</string>
+    <string name="toast_overwritingFile">%1$s wordt overschreven…</string>
+    <string name="toast_savingScreenshot">Schermafbeelding opslaan…</string>
+    <string name="toast_canceling">Annuleren…</string>
+    <string name="toast_pleaseWait">Even geduld…</string>
+    <string name="toast_paused">Gepauzeerd…</string>
+    <string name="toast_running">Actief…</string>
+    <string name="toast_shutting_down">Texturecache opslaan…</string>
+    <string name="toast_not_done_shutting_down">Even geduld, texturecache wordt opgeslagen</string>
+    <string name="dialog_shutting_down_title">Afsluiten…</string>
+    <string name="dialog_shutting_down_message">Even geduld terwijl het vorige spel wordt afgesloten.</string>
+    <string name="dialog_force_exit">Geforceerd afsluiten</string>
+
+    <!-- Something happened (use '.') -->
+    <string name="toast_nativeMainFailure07">Kan ROM-bestand niet openen om te lezen.</string>
+    <string name="toast_sdInaccessible">App-gegevens ontbreken, opnieuw laden wordt geprobeerd.</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Preference Menu Strings -->
+    <!-- Developers: Please follow naming conventions described in preferences.xml -->
+    <!-- Developers: In general, capitalize first word only and avoid punctuation -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Actions (simply launch an action, aren't related to persistent data) -->
+    <string name="actionResume_title">Hervat</string>
+    <string name="actionResume_summary">Start vanaf de laatste automatische opslag</string>
+    <string name="actionStart_title">Start</string>
+    <string name="actionStart_summary">Het spel resetten</string>
+    <string name="actionConnectNetplay_title">Verbinden met netplay</string>
+    <string name="actionConnectNetplay_summary">Verbind met een netplay-server met dit spel.</string>
+    <string name="actionStartNetplay_title">Netplay-server</string>
+    <string name="actionStartNetplay_summary">Start een netplay-server met dit spel.</string>
+    <string name="actionRemove_title">Verwijderen</string>
+    <string name="actionRemove_summary">Uit bibliotheek verwijderen</string>
+    <string name="actionCreateShortcut_title">Snelkoppeling maken</string>
+    <string name="actionCreateShortcut_summary">Voeg een snelkoppeling naar deze ROM toe aan de standaard app-launcher</string>
+    <string name="actionWiki_title">Wiki</string>
+    <string name="actionWiki_summary">Hulp van de community voor dit spel</string>
     <string name="actionReloadAssets_title">Applicatiebronnen herladen</string>
-  <string name="actionReloadAssets_summary">Heeft geen invloed op gebruikersinstellingen, ROM\'s, opgeslagen spellen, of andere eigen gegevens</string>
-  <string name="actionCheatEditor_title">Beheer cheat codes</string>
-  <string name="actionCheatEditor_summary">Voeg toe, verander en verwijder cheat codes</string>
-  <string name="actionShare_title">Deel</string>
-  <!--Preference Screens-->
+    <string name="actionReloadAssets_summary">Heeft geen invloed op gebruikersinstellingen, ROM\'s, opgeslagen spellen, of andere eigen gegevens</string>
+    <string name="actionResetUserPrefs_title">Standaardwaarden</string>
+    <string name="actionResetUserPrefs_summary">Standaard algemene instellingen herstellen</string>
+    <string name="actionResetUserPrefs_popupMessage">Alle algemene voorkeuren terugzetten naar de standaardwaarden?</string>
+    <string name="actionResetGamePrefs_title">Standaardwaarden</string>
+    <string name="actionResetGamePrefs_summary">Standaard spelinstellingen herstellen</string>
+    <string name="actionResetGamePrefs_popupMessage">Alle spelvoorkeuren terugzetten naar de standaardwaarden?<small>\n\nEventuele handmatige wijzigingen in het configuratiebestand worden overschreven.</small></string>
+    <string name="actionCheatEditor_title">Cheatcodes beheren</string>
+    <string name="actionCheatEditor_summary">Voeg toe, verander en verwijder cheat codes</string>
+    <string name="actionShare_title">Deel</string>
+    <string name="actionSetGameCoverArt_title">Hoesafbeelding wijzigen</string>
+    <string name="actionSetGameCoverArt_summary">Hoesafbeelding wijzigen in een aangepaste afbeelding</string>
+    <string name="actionClearGameCoverArt_title">Hoesafbeelding wissen</string>
+    <string name="actionClearGameCoverArt_summary">Eerder ingestelde aangepaste hoesafbeelding wissen</string>
+    <string name="actionClearGameCoverArt_toast">Hoesafbeelding is gewist</string>
+    <string name="actionDeleteGameData_title">Gegevens verwijderen</string>
+    <string name="actionDeleteGameData_summary">Verwijder gegevens voor dit spel uit de interne opslag. Gegevens op externe opslag blijven behouden.</string>
+    <string name="actionDeleteGameData_confirmation">Weet je zeker dat je alle gegevens voor dit spel uit de interne opslag wilt verwijderen?</string>
+
+    <!-- Preference Screens -->
     <string name="screenCheats_title">Cheats</string>
-  <string name="screenCheats_summaryEnabled">Ingeschakeld</string>
-  <string name="screenCheats_summaryDisabled">Uitgeschakeld</string>
-  <!--Preference Categories-->
-  <string name="categoryCheats_title">Cheat opties (lang indrukken voor opmerkingen)</string>
-  <string name="categoryGln64_title">Gln64 instellingen</string>
-  <string name="categoryRice_title">Rice instellingen</string>
-  <string name="categoryGlide64_title">Glide64 instellingen</string>
-  <string name="categoryDisplay_title">Scherm</string>
-  <string name="categoryAudio_title">Geluid</string>
-  <string name="categoryTouchscreen_title">Aanraakscherm</string>
-  <string name="categoryInput_title">Invoer</string>
-  <string name="categoryData_title">Gegevens</string>
-    <!--Checkbox Preferences-->
-  <string name="playShowCheats_title">Cheats inschakelen</string>
-  <string name="touchscreenFeedback_title">Haptische feedback</string>
-  <string name="touchscreenFeedback_summary">Trillen bij knopaanraking</string>
-  <string name="inputVolumeMappable_title">Toewijsbare volumeknoppen</string>
-  <string name="inputVolumeMappable_summary">Sta het toe om volumeknoppen toe te wijzen</string>
-  <string name="inputShareController_title">Deel controller</string>
-  <string name="inputShareController_summary">Laat meerdere spelers besturen met 1 invoerapparaat</string>
-  <string name="displayImmersiveMode_title">Meeslepende modus</string>
-  <string name="displayImmersiveMode_summary">Navigatie- en statusbalk volledig verbergen</string>
-  <string name="gln64Fog_title">Mist</string>
-  <string name="gln64Fog_summary">(moet aan gewerkt worden)</string>
-  <string name="gln64Sai_title">2xSal textuurfilter</string>
-  <string name="gln64Sai_summary">Verminderd korreligheid van texturen</string>
-  <string name="gln64ScreenClear_title">Forceer scherm leegmaken</string>
-  <string name="gln64ScreenClear_summary">Schakel uit voor snelheid (kan beeldfouten veroorzaken)</string>
-  <string name="gln64AlphaTest_title">Transparantietest</string>
-  <string name="gln64AlphaTest_summary">Uitschakelen voor snelheid (veroorzaakt zwarte texturen)</string>
-  <string name="riceAutoFrameskip_title">Automatisch frames overslaan</string>
-  <string name="riceAutoFrameskip_summary">Verbetert spelsnelheid ten koste van framesnelheid</string>
-  <string name="riceFastTexture_title">Snel texturen laden</string>
-  <string name="riceFastTexture_summary">Verbetert cirkelovergangen</string>
-  <string name="riceForceTextureFilter_title">Textuurfilter</string>
-  <string name="riceForceTextureFilter_summary">Verhelpt textuurflikkering en onscherpte van objecten ver weg</string>
-  <string name="riceHiResTextures_title">Hoge resolutie texturen</string>
-  <string name="riceHiResTextures_summary">Gebruik geïmporteerde textuurpakketten</string>
-  <string name="riceFog_title">Mist</string>
-  <string name="riceFog_summary">Misteffect tonen</string>
-  <string name="audioSwapChannels_title">Verwissel geluidskanalen</string>
-  <string name="audioSwapChannels_summary">Verwissel linker- en rechteraudiokanaal</string>
-  <!--Gallery sections-->
-  <!--List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue")-->
-  <string name="touchscreenAutoHold_title">Button automatisch vasthouden</string>
-  <string name="touchscreenAutoHold_entryDisabled">Uitgeschakeld</string>
-  <string name="touchscreenAutoHold_entryLongPress">Bij lang indrukken</string>
-  <string name="touchscreenAutoHold_entrySlideOut">Bij afglijden</string>
-  <string name="touchscreenStyle_title">Knopstijl</string>
-  <string name="touchscreenStyle_entryOutline">Omtrekken</string>
-  <string name="touchscreenStyle_entryShaded">Gearceerd</string>
-  <string name="displayOrientation_title">Schermoriëntatie</string>
-  <string name="displayOrientation_entryLandscape">Landschap</string>
-  <string name="displayOrientation_entryReverseLandscape">Omgekeerd landschap</string>
-  <string name="displayOrientation_entryPortrait">Portet</string>
-  <string name="displayOrientation_entryReversePortrait">Omgekeerd portret</string>
+    <string name="screenCheats_summaryEnabled">Ingeschakeld</string>
+    <string name="screenCheats_summaryDisabled">Uitgeschakeld</string>
+    <string name="screenAdvanced_title">Geavanceerd</string>
+    <string name="screenAdvanced_CountPerOpDefault_title">Standaard aantal per bewerking gebruiken</string>
+    <string name="screenAdvanced_CountPerOpDefault_summary">Dit wijzigt de speltiming; lagere waarden kunnen het spel overklokken maar ook instabiliteit veroorzaken.</string>
+    <string name="screenAdvanced_CountPerOp_title">Aantal per bewerking</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_title">Standaard overklokfactor gebruiken</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_summary">Dit overklokt de R4300-processor met een factor 2 bij elke verhoging van de waarde; 0 is geen overklok.</string>
+    <string name="screenAdvanced_CountPerOpDen_title">Overklokfactor</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_title">Standaard VI-verversingssnelheid gebruiken</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_summary">Dit wijzigt de speltiming en kan invloed hebben op sommige klokken in het spel. Het spel moet opnieuw worden gestart om dit toe te passen.</string>
+    <string name="screenAdvanced_ViRefreshRate_title">VI-verversingssnelheid</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_title">Uitlijning van PI DMA forceren</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_summary">Nodig voor sommige ROM-hacks; laat ingeschakeld om de spelstandaard te gebruiken.</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_title">TLB-uitzonderingen negeren</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_summary">Nodig voor sommige ROM-hacks of Zelda-spellen. Laat anders uitgeschakeld.</string>
+    <string name="screenAdvanced_RandomizeInterrupts_title">Interrupts willekeurig maken</string>
+    <string name="screenAdvanced_RandomizeInterrupts_summary">Maakt interrupts willekeurig zodat spellen met willekeurige elementen correct werken.</string>
+
+    <!-- Preference Categories -->
+    <string name="categoryCheats_title">Cheat opties (lang indrukken voor opmerkingen)</string>
+    <string name="categoryGln64_title">Gln64 instellingen</string>
+    <string name="categoryRice_title">Rice instellingen</string>
+    <string name="categoryGlide64_title">Glide64 instellingen</string>
+    <string name="categoryGlide64Advanced_title">Geavanceerde instellingen voor Glide64</string>
+    <string name="categoryAngrylion_title">Instellingen voor Angrylion RDP Plus</string>
+    <string name="categoryParallel_title">Instellingen voor Parallel RDP</string>
+    <string name="categoryLibrary_title">Bibliotheek</string>
+    <string name="categoryDisplay_title">Scherm</string>
+    <string name="categoryShaders_title">Shaders</string>
+    <string name="categoryAudio_title">Geluid</string>
+    <string name="categoryTouchscreen_title">Aanraakscherm</string>
+    <string name="categoryInput_title">Invoer</string>
+
+    <string name="categoryData_title">Gegevens</string>
+    <string name="categoryNetplay_title">Netplay</string>
+    <string name="categoryRetroAchievements_title">RetroAchievements</string>
+
+    <!-- RetroAchievements preferences -->
+    <string name="retroAchievementsEnabled_title">RetroAchievements inschakelen</string>
+    <string name="retroAchievementsEnabled_summary">Ontgrendel prestaties tijdens het spelen van N64-spellen</string>
+    <string name="retroAchievementsStatus_title">Status</string>
+    <string name="retroAchievementsStatus_loggedIn">Ingelogd als %1$s</string>
+    <string name="retroAchievementsStatus_notLoggedIn">Niet ingelogd</string>
+    <string name="retroAchievementsUsername_title">Gebruikersnaam</string>
+    <string name="retroAchievementsPassword_title">Wachtwoord</string>
+    <string name="retroAchievementsPassword_set">Wachtwoord opgeslagen (tik op Inloggen om te verifiëren)</string>
+    <string name="retroAchievementsPassword_notset">Niet ingesteld</string>
+    <string name="retroAchievementsLogin_title">Inloggen</string>
+    <string name="retroAchievementsLogin_summary">Verbinden met retroachievements.org</string>
+    <string name="retroAchievementsLogin_missingFields">Voer eerst gebruikersnaam en wachtwoord in</string>
+    <string name="retroAchievementsLogin_loggingIn">Inloggen…</string>
+    <string name="retroAchievementsLogin_success">Ingelogd als %1$s</string>
+    <string name="retroAchievementsLogin_failed">Inloggen mislukt</string>
+    <string name="retroAchievementsLogin_error">Inlogfout: %1$s</string>
+    <string name="retroAchievementsLogout_title">Uitloggen</string>
+    <string name="retroAchievementsLogout_done">Uitgelogd</string>
+    <string name="retroAchievementsRichPresence_title">Rich presence</string>
+    <string name="retroAchievementsRichPresence_summary">Meld huidige spelactiviteit aan RetroAchievements (bijv. in welk level je bent)</string>
+    <string name="retroAchievementsUnofficialEnabled_title">Onofficiële prestaties testen</string>
+    <string name="retroAchievementsUnofficialEnabled_summary">Laad en volg onofficiële prestaties (voor ontwikkelaars en testers)</string>
+    <string name="menuItem_achievements">Prestaties</string>
+    <string name="ra_achievements_title">%1$s — %2$d/%3$d</string>
+    <string name="ra_achievements_not_loaded">Geen prestaties geladen voor dit spel</string>
+    <string name="ra_achievement_entry_unlocked">✔ %1$s  (%2$d ptn)</string>
+    <string name="ra_achievement_entry_locked">○ %1$s  (%2$d ptn)</string>
+
+    <!-- Checkbox Preferences -->
+    <string name="playShowCheats_title">Cheats inschakelen</string>
+    <string name="touchscreenFeedback_title">Haptische feedback</string>
+    <string name="touchscreenFeedback_summary">Trillen bij knopaanraking</string>
+    <string name="touchscreenAutoHideEnabled_title">Knoppen verbergen bij inactiviteit</string>
+    <string name="touchscreenAutoHideEnabled_summary">Verberg knoppen wanneer ze het opgegeven aantal seconden niet worden gebruikt.</string>
+    <string name="useHighPriorityThread_title">Thread met hoge prioriteit gebruiken</string>
+    <string name="useHighPriorityThread_summary">De core draait op een thread met hoge prioriteit; dit kan op sommige apparaten haperingen veroorzaken</string>
+    <string name="inputVolumeMappable_title">Toewijsbare volumeknoppen</string>
+    <string name="inputVolumeMappable_summary">Sta het toe om volumeknoppen toe te wijzen</string>
+    <string name="inputBackMappable_title">Toewijsbare terugknop</string>
+    <string name="inputBackMappable_summary">Sta toe om de terugknop aan besturing toe te wijzen; dit verplicht het veeggebaar voor het in-game menu</string>
+    <string name="inputMenuMappable_title">Toewijsbare menuknop</string>
+    <string name="inputMenuMappable_summary">Sta toe om de menuknop aan besturing toe te wijzen; dit verplicht het veeggebaar voor het in-game menu</string>
+    <string name="inputUseRaphnetAdapter_title">Ruwe USB-toegang voor Raphnet-adapter gebruiken</string>
+    <string name="inputUseRaphnetAdapter_summary">Als er een Raphnet-adapter wordt gevonden, wordt deze boven andere controllers gebruikt in de modus voor ruwe USB-toegang.</string>
+    <string name="inputHoldControllerMenuKey_title">Controllerknoppen ingedrukt houden voor functies</string>
+    <string name="inputHoldControllerMenuKey_summary">Houd controllerknoppen 3 seconden ingedrukt om bepaalde functies te activeren, zoals de menuknop.</string>
+    <string name="displayImmersiveMode_title">Meeslepende modus</string>
+    <string name="displayImmersiveMode_summary">Navigatie- en statusbalk volledig verbergen</string>
+    <string name="defaultsAutoPlayerMapping_title">Automatische spelertoewijzing</string>
+    <string name="defaultsAutoPlayerMapping_summary">Wijs een controller tijdens het spelen toe aan de volgende beschikbare N64-speler door op een knop te drukken</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_title">Alle geëmuleerde controllers altijd aangesloten</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_summary">Indien ingeschakeld worden alle geëmuleerde controllers aangesloten op de geëmuleerde N64, ongeacht of er genoeg echte controllers zijn aangesloten.</string>
+    <string name="gln64Fog_title">Mist</string>
+    <string name="gln64Fog_summary">(moet aan gewerkt worden)</string>
+    <string name="gln64Sai_title">2xSal textuurfilter</string>
+    <string name="gln64Sai_summary">Verminderd korreligheid van texturen</string>
+    <string name="gln64ScreenClear_title">Forceer scherm leegmaken</string>
+    <string name="gln64ScreenClear_summary">Schakel uit voor snelheid (kan beeldfouten veroorzaken)</string>
+    <string name="gln64AlphaTest_title">Transparantietest</string>
+    <string name="gln64AlphaTest_summary">Uitschakelen voor snelheid (veroorzaakt zwarte texturen)</string>
+    <string name="gln64HackDepth_title">Dieptecoördinaten-hack</string>
+    <string name="gln64HackDepth_summary">Kan knipperende textures in sommige spellen verhelpen</string>
+    <string name="riceAutoFrameskip_title">Automatisch frames overslaan</string>
+    <string name="riceAutoFrameskip_summary">Verbetert spelsnelheid ten koste van framesnelheid</string>
+    <string name="riceFastTexture_title">Snel texturen laden</string>
+    <string name="riceFastTexture_summary">Verbetert cirkelovergangen</string>
+    <string name="riceForceTextureFilter_title">Textuurfilter</string>
+    <string name="riceForceTextureFilter_summary">Verhelpt textuurflikkering en onscherpte van objecten ver weg</string>
+    <string name="riceHiResTextures_title">Hoge resolutie texturen</string>
+    <string name="riceHiResTextures_summary">Gebruik geïmporteerde textuurpakketten</string>
+    <string name="riceFog_title">Mist</string>
+    <string name="riceFog_summary">Misteffect tonen</string>
+    <string name="audioSynchronize_title">Audio en video synchroniseren</string>
+    <string name="audioSynchronize_summary">Minimaliseert vertraging, maar kan gekraak veroorzaken bij sommige spellen/apparaten</string>
+    <string name="audioSwapChannels_title">Verwissel geluidskanalen</string>
+    <string name="audioSwapChannels_summary">Verwissel linker- en rechteraudiokanaal</string>
+    <string name="audioTimeStretch_title">Audio time-stretching</string>
+    <string name="audioTimeStretch_summary">Schakel audio time-stretching in om gekraak te verminderen, maar dit veroorzaakt audiovertraging</string>
+    <string name="audioLowPerformanceMode_title">Lage prestatiemodus</string>
+    <string name="audioLowPerformanceMode_summary">Betere prestaties ten koste van audiovertraging.</string>
+    <string name="showRecentlyPlayed_title">Recent gespeeld</string>
+    <string name="showRecentlyPlayed_summary">Toon spellen die de afgelopen week zijn gespeeld</string>
+    <string name="showFullNames_title">Volledige namen</string>
+    <string name="showFullNames_summary">Toon de regio- en dumpinformatie voor elk spel</string>
+
+    <!-- Gallery sections -->
+    <string name="galleryRecentlyPlayed">Recent gespeeld</string>
+    <string name="galleryLibrary">Bibliotheek</string>
+
+    <!-- List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue") -->
+    <string name="preferenceAdd_title">Toevoegen</string>
+    <string name="preferenceRemove_title">Verwijderen</string>
+    <string name="gallerySortingMethod_title">Sorteren</string>
+    <string name="gallerySortingMethod_entryRomName">ROM-naam</string>
+    <string name="gallerySortingMethod_entryFileName">Bestandsnaam</string>
+    <string name="touchscreenAutoHold_title">Button automatisch vasthouden</string>
+    <string name="touchscreenAutoHold_entryDisabled">Uitgeschakeld</string>
+    <string name="touchscreenAutoHold_entryLongPress">Bij lang indrukken</string>
+    <string name="touchscreenAutoHold_entrySlideOut">Bij afglijden</string>
+    <string name="touchscreenAnimation_summary">Joystick animeren</string>
+    <string name="touchscreenInvertTouchXAxis_summary">X-as omkeren</string>
+    <string name="touchscreenInvertTouchYAxis_summary">Y-as omkeren</string>
+    <string name="touchscreenStyle_title">Knopstijl</string>
+    <string name="touchscreenStyle_entryOutline">Omtrekken</string>
+    <string name="touchscreenStyle_entryShaded">Gearceerd</string>
+    <string name="touchscreenStyle_entryJoshaGibs">JoshaGibs-stijl</string>
+    <string name="touchscreenStyle_entryFlat">Plat</string>
+    <string name="touchscreenStyle_entryHiRes">HiRes</string>
+    <string name="touchscreenStyle_entryNewd">NewD</string>
+    <string name="touchscreenStyle_entry3DSXL">3DS XL-stijl</string>
+    <string name="touchscreenStyle_entryGameCube">Gamecube-stijl</string>
+    <string name="touchscreenStyle_entrySwitch">Switch-stijl</string>
+    <string name="touchscreenStyle_entryWiiU">WiiU-stijl</string>
+    <string name="touchscreenStyle_entryColored">Gekleurd</string>
+    <string name="touchscreenStyle_entryBlack">Zwart</string>
+    <string name="touchscreenStyle_entryWhite">Wit</string>
+    <string name="touchscreenStyle_entryCustom">Aangepast</string>
+
+    <string name="displayOrientation_title">Schermoriëntatie</string>
+    <string name="displayOrientation_entryLandscape">Landschap</string>
+    <string name="displayOrientation_entryReverseLandscape">Omgekeerd landschap</string>
+    <string name="displayOrientation_entryPortrait">Portet</string>
+    <string name="displayOrientation_entryReversePortrait">Omgekeerd portret</string>
+    <string name="displayOrientation_entryAuto">Automatisch</string>
     <string name="displayResolution_title">Gerenderde resolutie</string>
-  <string name="displayResolution_entryNative">Eigen (hoogste kwaliteit)</string>
-  <string name="displayResolution_entry960x720">960 x 720</string>
-  <string name="displayResolution_entry800x600">800 x 600</string>
-  <string name="displayResolution_entry640x480">640 x 480</string>
-  <string name="displayResolution_entry480x360">480 x 360</string>
-  <string name="displayResolution_entry320x240">320 x 240</string>
-  <string name="displayResolution_entry160x120">160 x 120 (hoogste beeldfrequentie)</string>
-  <string name="displayScaling_title">Schermschaling</string>
-  <string name="videoPlugin_title">Videoplugin</string>
-  <string name="videoPlugin_entryNone">Geen (video uitgeschakeld)</string>
-  <string name="videoHardwareType_title">Knipperonderdrukking</string>
-  <string name="videoHardwareType_entryAuto">Automatische herkenning van telefoon-/tabletmodel</string>
-  <string name="videoHardwareType_entryStandard">Standaardprofiel</string>
-  <string name="videoHardwareType_entryI">I profiel</string>
-  <string name="videoHardwareType_entryO1">O-1 profiel</string>
-  <string name="videoHardwareType_entryO2">O-2 profiel</string>
-  <string name="videoHardwareType_entryQ">Q profiel</string>
-  <string name="videoHardwareType_entryT">T profiel</string>
-  <string name="videoHardwareType_entryCustom">Gebruikersprofiel</string>
-  <string name="videoPolygonOffset_title">Polygoon offset</string>
-  <string name="videoPolygonOffset_summary">Eigen knipperreductie bias</string>
-  <string name="gln64Frameskip_title">Beelden overslaan</string>
-  <string name="gln64Frameskip_entryNever">Sla nooit beelden over</string>
-  <string name="gln64Frameskip_entryUpTo1">Niet meer dan 1 beeld</string>
-  <string name="gln64Frameskip_entryUpTo2">Niet meer dan 2 beelden</string>
-  <string name="gln64Frameskip_entryUpTo3">Niet meer dan 3 beelden</string>
-  <string name="gln64Frameskip_entryUpTo4">Niet meer dan 4 beelden</string>
-  <string name="gln64Frameskip_entryUpTo5">Niet meer dan 5 beelden</string>
-  <string name="gln64Frameskip_entryExactly1">Precies 1 beeld</string>
-  <string name="gln64Frameskip_entryExactly2">Precies 2 beelden</string>
-  <string name="gln64Frameskip_entryExactly3">Precies 3 beelden</string>
-  <string name="gln64Frameskip_entryExactly4">Precies 4 beelden</string>
-  <string name="gln64Frameskip_entryExactly5">Precies 5 beelden</string>
-  <string name="riceScreenUpdate_title">Schermverversingsmethode</string>
-  <string name="riceScreenUpdate_entryRomDefault">ROM-standaard</string>
-  <string name="riceScreenUpdate_entryVIOriginUpdate">VI oorsprong update</string>
-  <string name="riceScreenUpdate_entryVIOriginChange">VI oorsprong verandering</string>
-  <string name="riceScreenUpdate_entryCIChange">CI verandering</string>
-  <string name="riceScreenUpdate_entryFirstCIChange">Eerste CI verandering</string>
-  <string name="riceScreenUpdate_entryFirstPrimDraw">Tekenen eerste primitieve</string>
-  <string name="riceScreenUpdate_entryBeforeScreenClear">Voor scherm wissen</string>
-  <string name="riceScreenUpdate_entryAfterScreenDrawn">Na scherm getekend</string>
-  <string name="riceTextureEnhancement_title">Textuuropschaling/verbetering</string>
-  <string name="riceTextureEnhancement_entryNone">Geen</string>
-  <string name="riceTextureEnhancement_entryScale2x">Opschalen 2x</string>
-  <string name="riceTextureEnhancement_entry2xsai">2x Sal</string>
-  <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
-  <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
-  <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
-  <string name="riceTextureEnhancement_entrySharpen">Verscherpen</string>
-  <string name="riceTextureEnhancement_entrySharpen_more">Meer verscherpen</string>
-  <string name="navigationMode_title">Toegankelijkheid</string>
-  <string name="navigationMode_summary">Menunavigatiemodus: %1$s</string>
-  <string name="navigationMode_entryAuto">Automatisch selecteren uit apparaatconfiguratie</string>
-  <string name="navigationMode_entryStandard">Standaardmodus</string>
-  <string name="navigationMode_entryBigScreen">Groot scherm-modus (geen touchscreen; alleen gamepad/toetsenbord)</string>
-  <string name="r4300Emulator_title">R4300 emulator</string>
-  <string name="r4300Emulator_entryPureInterpreter">Pure interpreter</string>
-  <string name="r4300Emulator_entryCachedInterpreter">Gecachete interpreter</string>
-  <string name="r4300Emulator_entryDynarec">Dynamische hercompileerder (dynarec)</string>
-  <string name="localeOverride_entrySystemDefault">Systeemstandaardwaarden</string>
-  <!--Seek Bar Preferences (selected value and units will become the summary-->
-  <string name="touchscreenTransparency_title">Knoptransparantie</string>
-  <string name="touchscreenScale_title">Knopschaal</string>
-  <string name="displayActionBarTransparency_title">Actiebalk doorzichtigheid</string>
-  <!--Path Preferences (selected path will become the summary)-->
-  <!--'~' indicates rel path & use storage dir if path doesn't exist-->
-  <!--'!' indicates rel path & create parent dirs if path doesn't exist-->
-    <!--Player Map Preferences-->
-  <string name="playerMap_title">Meerdere spelers</string>
-  <string name="playerMap_summary">Controller voor elke speler instellen</string>
-  <!--Profile Preferences-->
-  <string name="emulationProfile_title">Emulatie profiel</string>
-  <string name="touchscreenProfile_title">Aanraakscherm profiel</string>
+    <string name="displayResolution_entryNative">Eigen (hoogste kwaliteit)</string>
+    <string name="displayResolution_entry5760x4320">5760 x 4320</string>
+    <string name="displayResolution_entry5120x3840">5120 x 3840</string>
+    <string name="displayResolution_entry4320x3240">4320 x 3240</string>
+    <string name="displayResolution_entry3840x2880">3840 x 2880</string>
+    <string name="displayResolution_entry2880x2160">2880 x 2160</string>
+    <string name="displayResolution_entry2160x1620">2160 x 1620</string>
+    <string name="displayResolution_entry1920x1440">1920 x 1440</string>
+    <string name="displayResolution_entry1440x1080">1440 x 1080</string>
+    <string name="displayResolution_entry960x720">960 x 720</string>
+    <string name="displayResolution_entry800x600">800 x 600</string>
+    <string name="displayResolution_entry640x480">640 x 480</string>
+    <string name="displayResolution_entry480x360">480 x 360</string>
+    <string name="displayResolution_entry320x240">320 x 240</string>
+    <string name="displayResolution_entry160x120">160 x 120 (hoogste beeldfrequentie)</string>
+    <string name="displayScaling_title">Schermschaling</string>
+    <string name="displayScaling_entryOriginal">Origineel\n<small>Scherm vullen, geen vervorming (voegt zwarte balken toe)</small></string>
+    <string name="displayScaling_entryStretch">Uitrekken\n<small>Scherm vullen, geen zwarte balken (veroorzaakt vervorming)</small></string>
+    <string name="displayScaling_entryStretch169">Uitrekken 16:9\n<small>Wijzigt de beeldverhouding naar 16:9 (veroorzaakt vervorming)</small></string>
+    <string name="displayFps_title">Framesnelheid</string>
+    <string name="displayFps_entryOff">Uit</string>
+    <string name="displayFps_entryTopLeft">Linksboven</string>
+    <string name="displayFps_entryTopCenter">Middenboven</string>
+    <string name="displayFps_entryTopRight">Rechtsboven</string>
+    <string name="displayFps_entryBottomLeft">Linksonder</string>
+    <string name="displayFps_entryBottomCenter">Middenonder</string>
+    <string name="displayFps_entryBottomRight">Rechtsonder</string>
+    <string name="fix_GLideN64_title">Ondersteboven scherm verhelpen</string>
+    <string name="fix_GLideN64_summary">Verhelpt problemen op sommige apparaten waarbij het scherm ondersteboven staat met GLideN64</string>
+    <string name="gliden64_hybrid_filter_title">GLideN64 hybride filter</string>
+    <string name="gliden64_hybrid_filter_summary">Schakelt het GLideN64 hybride integer-scaling texturefilter in. Dit kan de prestaties verminderen.</string>
+    <string name="gliden64_threaded_video_title">GLideN64 threaded video</string>
+    <string name="gliden64_threaded_video_summary">Threaded OpenGL-videobackend inschakelen</string>
+    <string name="gliden64_async_shader_compilation_title">GLideN64 asynchrone shadercompilatie</string>
+    <string name="gliden64_async_shader_compilation_summary">Compileer nieuwe shaderprogramma\'s asynchroon om haperingen te verminderen wanneer dit door het GPU-stuurprogramma wordt ondersteund</string>
+    <string name="videoPlugin_title">Videoplugin</string>
+    <string name="videoPlugin_entryNone">Geen (video uitgeschakeld)</string>
+    <string name="videoPlugin_entryGln64">gln64\n<small>(bewerking van GLN64 v0.4.1)</small></string>
+    <string name="videoPlugin_entryRice">rice\n<small>(bewerking van Rice Video v6.1.0(b))</small></string>
+    <string name="videoPlugin_entryAngrylion">angrylion-rdp-plus\n<small>(angrylion-rdp-plus softwarerenderer)</small></string>
+    <string name="videoPlugin_entryParallel">Parallel\n<small>(Parallel Vulkan-renderer)</small></string>
+    <string name="videoPlugin_entryGlide64">glide64\n<small>(bewerking van Glide64 Final (10th Anniversary))</small></string>
+    <string name="videoPlugin_entryGliden64">gliden64\n<small>(GLideN64 bèta)</small></string>
+    <string name="videoHardwareType_title">Knipperonderdrukking</string>
+    <string name="videoHardwareType_entryDisableHack">Hack tegen flikkering uitschakelen</string>
+    <string name="videoHardwareType_entryAuto">Automatische herkenning van telefoon-/tabletmodel</string>
+    <string name="videoHardwareType_entryStandard">Standaardprofiel</string>
+    <string name="videoHardwareType_entryI">I profiel</string>
+    <string name="videoHardwareType_entryO1">O-1 profiel</string>
+    <string name="videoHardwareType_entryO2">O-2 profiel</string>
+    <string name="videoHardwareType_entryQ">Q profiel</string>
+    <string name="videoHardwareType_entryT">T profiel</string>
+    <string name="videoHardwareType_entryCustom">Gebruikersprofiel</string>
+    <string name="videoPolygonOffset_title">Polygoon offset</string>
+    <string name="videoPolygonOffset_summary">Eigen knipperreductie bias</string>
+    <string name="gln64Frameskip_title">Beelden overslaan</string>
+    <string name="gln64Frameskip_entryNever">Sla nooit beelden over</string>
+    <string name="gln64Frameskip_entryUpTo1">Niet meer dan 1 beeld</string>
+    <string name="gln64Frameskip_entryUpTo2">Niet meer dan 2 beelden</string>
+    <string name="gln64Frameskip_entryUpTo3">Niet meer dan 3 beelden</string>
+    <string name="gln64Frameskip_entryUpTo4">Niet meer dan 4 beelden</string>
+    <string name="gln64Frameskip_entryUpTo5">Niet meer dan 5 beelden</string>
+    <string name="gln64Frameskip_entryExactly1">Precies 1 beeld</string>
+    <string name="gln64Frameskip_entryExactly2">Precies 2 beelden</string>
+    <string name="gln64Frameskip_entryExactly3">Precies 3 beelden</string>
+    <string name="gln64Frameskip_entryExactly4">Precies 4 beelden</string>
+    <string name="gln64Frameskip_entryExactly5">Precies 5 beelden</string>
+    <string name="riceScreenUpdate_title">Schermverversingsmethode</string>
+    <string name="riceScreenUpdate_entryRomDefault">ROM-standaard</string>
+    <string name="riceScreenUpdate_entryVIOriginUpdate">VI oorsprong update</string>
+    <string name="riceScreenUpdate_entryVIOriginChange">VI oorsprong verandering</string>
+    <string name="riceScreenUpdate_entryCIChange">CI verandering</string>
+    <string name="riceScreenUpdate_entryFirstCIChange">Eerste CI verandering</string>
+    <string name="riceScreenUpdate_entryFirstPrimDraw">Tekenen eerste primitieve</string>
+    <string name="riceScreenUpdate_entryBeforeScreenClear">Voor scherm wissen</string>
+    <string name="riceScreenUpdate_entryAfterScreenDrawn">Na scherm getekend</string>
+    <string name="riceTextureEnhancement_title">Textuuropschaling/verbetering</string>
+    <string name="riceTextureEnhancement_entryNone">Geen</string>
+    <string name="riceTextureEnhancement_entryScale2x">Opschalen 2x</string>
+    <string name="riceTextureEnhancement_entry2xsai">2x Sal</string>
+    <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
+    <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
+    <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
+    <string name="riceTextureEnhancement_entrySharpen">Verscherpen</string>
+    <string name="riceTextureEnhancement_entrySharpen_more">Meer verscherpen</string>
+
+    <string name="gliden64_category_texture_title">Texture</string>
+    <string name="gliden64_fxaa_title">FXAA</string>
+    <string name="gliden64_fxaa_summary">Fast Approximate Anti-Aliasing FXAA</string>
+    <string name="gliden64_bilinear_mode_title">Bilineaire filtermodus</string>
+    <string name="gliden64_bilinear_mode_entry_n64_3point">N64 3-punts</string>
+    <string name="gliden64_bilinear_mode_entry_standard">Standaard</string>
+    <string name="gliden64_enable_halos_removal_title">Halo\'s rond gefilterde textures verwijderen</string>
+    <string name="gliden64_enable_halos_removal_summary">Dit kan vreemde kleuren rond tekst opschonen, maar kan andere textures verstoren.</string>
+    <string name="gliden64_max_anisotropic_filtering_title">Maximale anisotrope filtering</string>
+    <string name="gliden64_category_general_title">Algemeen</string>
+    <string name="gliden64_widescreen_hack_title">Breedbeeldhack</string>
+    <string name="gliden64_dithering_pattern_title">Ditheringpatroon</string>
+    <string name="gliden64_dithering_pattern_summary">Ditheringpatroon inschakelen op het uitvoerbeeld.</string>
+    <string name="gliden64_hires_noise_dithering_title">Hi-res ruisdithering</string>
+    <string name="gliden64_hires_noise_dithering_summary">Hi-res ruisdithering inschakelen.</string>
+    <string name="gliden64_dithering_quantization_title">Ditheringkwantisatie</string>
+    <string name="gliden64_dithering_quantization_summary">Dithering met kleurkwantisatie.</string>
+    <string name="gliden64_dithering_mode_rdram_title">Ditheringmodus voor beeld in RDRAM</string>
+    <string name="gliden64_dithering_mode_rdram_entry_disable">Uitschakelen</string>
+    <string name="gliden64_dithering_mode_rdram_entry_bayer">Bayer</string>
+    <string name="gliden64_dithering_mode_rdram_entry_magic_square">Magic Square</string>
+    <string name="gliden64_dithering_mode_rdram_entry_blue_noise">Blue Noise</string>
+    <string name="gliden64_enable_lod_title">LOD-emulatie</string>
+    <string name="gliden64_enable_hw_lighting_title">Hardwarematige verlichting per pixel</string>
+    <string name="gliden64_enable_coverage_title">Coverage-emulatie</string>
+    <string name="gliden64_enable_coverage_summary">Schakel pixel-coverageberekening in. Gebruikt voor betere blending-emulatie en draadmodelmodus. Vereist een snelle GPU.</string>
+    <string name="gliden64_enable_softclip_title">Softwarematige vertex-clipping</string>
+    <string name="gliden64_enable_softclip_summary">Voert vertex-clipping softwarematig uit; over het algemeen nauwkeuriger, schakel uit bij problemen.</string>
+    <string name="gliden64_enable_legacy_blending_title">Verouderde blending</string>
+    <string name="gliden64_enable_legacy_blending_summary">Uitschakelen geeft correctere verlichting en mist, maar is trager op sommige apparaten.</string>
+    <string name="gliden64_enable_fragment_depth_write_title">Fragmentgebaseerde diepte</string>
+    <string name="gliden64_enable_fragment_depth_write_summary">Schrijven van fragmentdiepte inschakelen. Sommige apparaten zijn niet compatibel.</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_title">Snellere shaders gebruiken</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_summary">Dit verbetert de prestaties, vooral bij 2D-rendering, maar kan lichte onnauwkeurigheden bij het renderen van textures veroorzaken.</string>
+    <string name="gliden64_category_2d_title">2D-instellingen</string>
+    <string name="gliden64_correct_texrect_coords_title">Texrect-coördinaten continu maken</string>
+    <string name="gliden64_correct_texrect_coords_off">Uit</string>
+    <string name="gliden64_correct_texrect_coords_auto">Automatisch</string>
+    <string name="gliden64_correct_texrect_coords_force">Forceren</string>
+    <string name="gliden64_enable_native_res_texrects_title">Uitlijnfouten bij texrect-beelden verhelpen</string>
+    <string name="gliden64_enable_native_res_texrects_summary">Correctere 2D-graphics, maar veel trager en schakelt textureverbeteringen uit.</string>
+    <string name="gliden64_render_backgrounds_mode_title">Modus voor achtergrondrendering (alleen HLE)</string>
+    <string name="gliden64_render_backgrounds_mode_one_piece">In één stuk (snel)</string>
+    <string name="gliden64_render_backgrounds_mode_stripped">In stroken (nauwkeurig)</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_title">Coördinaten van texture-rechthoeken begrenzen</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_summary">Begrenst coördinaten van texture-rechthoeken tot de waarden in oorspronkelijke resolutie. Dit voorkomt beeldruis door uitlezen buiten de texturegrenzen, maar kan harde randen opleveren.</string>
+    <string name="gliden64_category_fb_title">Framebuffer-emulatie</string>
+    <string name="gliden64_enable_fb_emulation_title">Frame- en/of dieptebuffer-emulatie</string>
+    <string name="gliden64_swap_frame_buffers_title">Framebuffers wisselen</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_update">Bij VI-updateaanroep</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_origin_change">Bij wijziging van VI-oorsprong</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_buffer_update">Bij bufferupdate</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_title">Kleurenbuffer naar RDRAM kopiëren</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_off">Niet kopiëren</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_sync_mode">Kopiëren in synchrone modus</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode">Kopiëren in asynchrone modus (2 buffers)</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode_3buffers">Kopiëren in asynchrone modus (3 buffers)</string>
+    <string name="gliden64_enable_copy_auxiliary_to_RDRAM_title">Hulpbuffers naar RDRAM kopiëren</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_title">Dieptebuffer naar RDRAM kopiëren</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_off">Niet kopiëren</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_hardware">Hardwarerenderer</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_software">Softwarerenderer</string>
+    <string name="gliden64_enable_color_buffer_from_RDRAM_title">Kleurenbuffer uit RDRAM kopiëren</string>
+    <string name="gliden64_enable_n64_depth_compare_title">N64-dieptevergelijking</string>
+    <string name="gliden64_enable_force_depth_buffer_clear">Wissen van dieptebuffer forceren</string>
+    <string name="gliden64_use_native_resolution_factor_title">Oorspronkelijke resolutiefactor gebruiken</string>
+    <string name="gliden64_use_native_resolution_factor_off">Uit</string>
+    <string name="gliden64_use_native_resolution_factor_1x">1x</string>
+    <string name="gliden64_use_native_resolution_factor_2x">2x</string>
+    <string name="gliden64_use_native_resolution_factor_3x">3x</string>
+    <string name="gliden64_use_native_resolution_factor_4x">4x</string>
+    <string name="gliden64_category_texture_filtering_title">Texturefiltering</string>
+    <string name="gliden64_tx_filter_mode_title">Texturefiltermodus</string>
+    <string name="gliden64_tx_filter_mode_entry_none">Geen</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth1">Vloeiend 1</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth2">Vloeiend 2</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth3">Vloeiend 3</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp1">Scherp 1</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp2">Scherp 2</string>
+    <string name="gliden64_tx_enhancement_title">Textureverbetering</string>
+    <string name="gliden64_tx_enhancement_entry_none">Geen</string>
+    <string name="gliden64_tx_enhancement_entry_store_as_is">Ongewijzigd opslaan</string>
+    <string name="gliden64_tx_enhancement_entry_X2">X2</string>
+    <string name="gliden64_tx_enhancement_entry_X2SAI">X2SAI</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2X">HQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2XS">HQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2X">LQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2XS">LQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_HQ4X">HQ4X</string>
+    <string name="gliden64_tx_enhancement_entry_2xBRZ">2xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_3xBRZ">3xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_4xBRZ">4xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_5xBRZ">5xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_6xBRZ">6xBRZ</string>
+    <string name="gliden64_tx_deposterize_title">Texture deposteriseren vóór verbetering</string>
+    <string name="gliden64_tx_filter_ignore_BG_title">Achtergrondtextures niet filteren</string>
+    <string name="gliden64_tx_cache_size_title">Grootte van cache voor gefilterde textures in megabytes</string>
+    <string name="gliden64_tx_hi_res_enable_title">Texturepakketten met hoge resolutie gebruiken indien beschikbaar</string>
+    <string name="gliden64_tx_hi_res_full_alpha_channel_title">Volledig alfakanaal van hi-res textures toestaan</string>
+    <string name="gliden64_tx_hi_res_alt_crc_title">Alternatieve CRC-berekening gebruiken</string>
+    <string name="gliden64_tx_cache_compression_title">Texturecache comprimeren (ZIP)</string>
+    <string name="gliden64_tx_force_16bpp_title">16-bits textureformaat forceren voor HD-textures</string>
+    <string name="gliden64_tx_save_cache_title">Texturecache op schijf opslaan</string>
+    <string name="gliden64_tx_save_cache_summary">Slaat de texturecache op schijf op bij afsluiten, wat vertraging geeft bij het afsluiten van een spel.</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_title">Bestandsopslag voor verbeterde textures</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_summary">Gebruik bestandsopslag in plaats van geheugencache voor verbeterde textures.</string>
+    <string name="gliden64_tx_hires_texture_file_storage_title">Bestandsopslag voor hi-res textures</string>
+    <string name="gliden64_tx_hires_texture_file_storage_summary">Gebruik bestandsopslag in plaats van geheugencache voor hi-res textures.</string>
+    <string name="gliden64_tx_dump_title">Textures dumpen</string>
+    <string name="gliden64_tx_dump_summary">Dump in-game textures zodra ze worden geladen</string>
+    <string name="gliden64_tx_strong_crc_title">Sterke CRC gebruiken voor texturedump</string>
+    <string name="gliden64_tx_strong_crc_summary">Gebruik sterke CRC bij het dumpen van textures om hash-conflicten te verminderen</string>
+    <string name="gliden64_category_gamma_title">Gammacorrectie</string>
+    <string name="gliden64_force_gamma_correction_title">Gammacorrectie forceren</string>
+    <string name="gliden64_gamma_correction_level">Waarde voor gammacorrectie</string>
+
+    <string name="angrylion_parallel_mode_title">Threaded-modus</string>
+    <string name="angrylion_num_workers_title">Aantal worker-threads</string>
+    <string name="angrylion_busyloop_title">Busy loop tijdens wachten op werk</string>
+    <string name="angrylion_vi_mode_title">VI-modus</string>
+    <string name="angrylion_vi_mode_entry_filtered">Gefilterd</string>
+    <string name="angrylion_vi_mode_entry_unfiltered">Ongefilterd</string>
+    <string name="angrylion_vi_mode_entry_depth">Diepte</string>
+    <string name="angrylion_vi_mode_entry_coverage">Coverage</string>
+    <string name="angrylion_vi_interpolation_title">VI-interpolatie</string>
+    <string name="angrylion_vi_interpolation_entry_nearest_neighbor">Dichtstbijzijnde buur</string>
+    <string name="angrylion_vi_interpolation_entry_linear">Lineair</string>
+    <string name="angrylion_vi_interpolation_entry_soft">Zacht</string>
+    <string name="angrylion_hide_overscan_title">Overscan verbergen</string>
+    <string name="angrylion_vi_integer_scaling_title">Integer-schaling</string>
+    <string name="angrylion_vi_vsync_title">VSync</string>
+    <string name="angrylion_compatibility_mode_title">Compatibiliteitsmodus</string>
+    <string name="angrylion_compatibility_mode_fast">Snel</string>
+    <string name="angrylion_compatibility_mode_moderate">Gemiddeld</string>
+    <string name="angrylion_compatibility_mode_slow">Traag</string>
+
+    <string name="parallel_upscaling_title">Upscaling</string>
+    <string name="parallel_upscaling_entry_None">Geen</string>
+    <string name="parallel_upscaling_entry_2x">2x</string>
+    <string name="parallel_upscaling_entry_4x">4x</string>
+    <string name="parallel_upscaling_entry_8x">8x</string>
+    <string name="parallel_superscaling_readbacks_title">Superscaling van readbacks bij upsampling</string>
+    <string name="parallel_superscaling_dithering_title">Superscaling van dithering bij upsampling</string>
+    <string name="parallel_synchronous_title">RDP en CPU synchroniseren (traag)</string>
+    <string name="parallel_deinterlacing_title">Deinterlacing-methode</string>
+    <string name="parallel_deinterlacing_entry_bob">Bob</string>
+    <string name="parallel_deinterlacing_entry_weave">Weave</string>
+    <string name="parallel_overscan_crop_title">Aantal bij te snijden overscan-pixels</string>
+    <string name="parallel_vi_antialiasing_title">VI anti-aliasing</string>
+    <string name="parallel_vi_antialiasing_summary">Maakt polygoonranden vloeiender</string>
+    <string name="parallel_vi_divot_filter_title">VI divot-filter</string>
+    <string name="parallel_vi_divot_filter_summary">Verwijdert losse zwarte pixels</string>
+    <string name="parallel_vi_gamma_dither_title">VI gamma-dither</string>
+    <string name="parallel_vi_bilinear_scaling_title">VI bilineaire schaling</string>
+    <string name="parallel_vi_dedither_title">VI dedither</string>
+    <string name="parallel_downscale_title">Downsampling-factor, schaalt uitvoer na VI omlaag, vergelijkbaar met SSAA</string>
+    <string name="parallel_downscale_entry_disabled">Uitgeschakeld</string>
+    <string name="parallel_downscale_entry_half">1/2</string>
+    <string name="parallel_downscale_entry_fourth">1/4</string>
+    <string name="parallel_downscale_entry_eight">1/8</string>
+    <string name="parallel_native_texture_lod_title">Oorspronkelijke texture-LOD</string>
+    <string name="parallel_native_texture_lod_summary">Gebruik oorspronkelijke texture-LOD-berekening bij upscaling, effectief een LOD-bias</string>
+    <string name="parallel_native_res_text_rect_title">TEX_RECT in oorspronkelijke resolutie</string>
+    <string name="parallel_native_res_text_rect_summary">TEX_RECT-primitieven moeten doorgaans in de oorspronkelijke resolutie worden gerenderd om naden te voorkomen</string>
+
+    <string name="glide64mk2_game_default">Spelstandaard</string>
+    <string name="glide64mk2_disable">Uitschakelen</string>
+    <string name="glide64mk2_enable">Inschakelen</string>
+    <string name="glide64mk2_filtering_title">Filtermodus</string>
+    <string name="glide64mk2_filtering_automatic">Automatisch</string>
+    <string name="glide64mk2_filtering_force_bilinear">Bilineair forceren</string>
+    <string name="glide64mk2_filtering_force_point_samples">Point-sampling forceren</string>
+    <string name="glide64mk2_fog_title">Mist</string>
+    <string name="glide64mk2_buff_clear_title">Buffer wissen bij elk frame</string>
+    <string name="glide64mk2_swapmode_title">Methode voor bufferwisseling</string>
+    <string name="glide64mk2_swapmode_vi_ocurred">Buffers wisselen bij verticale interrupt</string>
+    <string name="glide64mk2_swapmode_conditional">Buffers wisselen wanneer aan bepaalde voorwaarden is voldaan. Voorkomt flikkering in sommige spellen</string>
+    <string name="glide64mk2_swapmode_mix">Combinatie van de eerste twee methoden</string>
+    <string name="glide64mk2_lodmode_title">LOD-berekening</string>
+    <string name="glide64mk2_lodmode_fast">Snel</string>
+    <string name="glide64mk2_lodmode_precise">Nauwkeurig</string>
+    <string name="glide64mk2_fb_smart_title">Slimme framebuffer</string>
+    <string name="glide64mk2_fb_hires_title">Hardwarematige framebuffer-emulatie</string>
+    <string name="glide64mk2_fb_render_title">Softwarematige diepterendering inschakelen</string>
+    <string name="glide64mk2_fb_crc_mode_title">Framebuffer CRC-modus instellen</string>
+    <string name="glide64mk2_fb_crc_mode_disable">CRC-berekening uitschakelen</string>
+    <string name="glide64mk2_fb_crc_mode_fast">Snelle CRC-berekening</string>
+    <string name="glide64mk2_fb_crc_mode_safe">Veilige CRC-berekening</string>
+    <string name="glide64mk2_read_back_to_screen_title">N64-framebuffer als texture renderen</string>
+    <string name="glide64mk2_read_back_to_screen_mode1">Modus 1</string>
+    <string name="glide64mk2_read_back_to_screen_mode2">Modus 2</string>
+    <string name="glide64mk2_detect_cpu_write_title">Beelden tonen die direct door de CPU zijn geschreven</string>
+    <string name="glide64mk2_alt_tex_size_title">Alternatieve methode voor texturegrootte</string>
+    <string name="glide64mk2_use_sts1_only_title">Alleen eerste SETTILESIZE gebruiken</string>
+    <string name="glide64mk2_fast_crc_title">Snel CRC-algoritme gebruiken</string>
+    <string name="glide64mk2_force_microcheck_title">Microcode bij elk frame controleren</string>
+    <string name="glide64mk2_force_quad3d_title">Opdracht 0xb5 forceren als quad, niet als line 3D</string>
+    <string name="glide64mk2_optimize_texrect_title">Snelle texrect-rendering met hwfbe</string>
+    <string name="glide64mk2_hires_buf_clear_title">Hulp-textureframebuffers wissen</string>
+    <string name="glide64mk2_fb_read_alpha_title">Alfa uit framebuffer lezen</string>
+    <string name="glide64mk2_force_calc_sphere_title">Alleen sferische mapping gebruiken</string>
+    <string name="glide64mk2_texture_correction_title">Emulatie van perspectivische texturecorrectie inschakelen</string>
+    <string name="glide64mk2_increase_texrect_edge_title">Texrect-grootte forceren naar geheel getal</string>
+    <string name="glide64mk2_decrease_fillrect_edge_title">Fillrect-grootte verkleinen met 1</string>
+    <string name="glide64mk2_stipple_mode_title">3DFX-emulatiemodus voor dithered alfa</string>
+    <string name="glide64mk2_stipple_mode_disable">Uitschakelen</string>
+    <string name="glide64mk2_stipple_mode_pattern">Patroon</string>
+    <string name="glide64mk2_stipple_mode_rotate">Roteren</string>
+    <string name="glide64mk2_clip_zmax_title">Far plane clipping inschakelen</string>
+    <string name="glide64mk2_clip_zmin_title">Near z clipping inschakelen</string>
+    <string name="glide64mk2_adjust_aspect_title">Beeldverhouding aanpassen voor breedbeeldmodus</string>
+    <string name="glide64mk2_correct_viewport_title">Positieve viewport forceren</string>
+    <string name="glide64mk2_aspect_title">Beeldverhouding</string>
+    <string name="glide64mk2_aspect_force_4_3">4:3 forceren</string>
+    <string name="glide64mk2_aspect_force_16_9">16:9 forceren</string>
+    <string name="glide64mk2_aspect_stretch">Uitrekken</string>
+    <string name="glide64mk2_aspect_original">Origineel</string>
+    <string name="glide64mk2_zmode_compare_less_title">Strikte controle forceren bij dieptebuffertest</string>
+    <string name="glide64mk2_old_style_adither_title">Alfa-dither toepassen ongeacht alpha_dither_mode</string>
+    <string name="glide64mk2_n64_z_scale_title">Vertex z-waarde schalen vóór schrijven naar dieptebuffer</string>
+    <string name="glide64mk2_pal230_title">Speciale schaal instellen voor PAL-spellen</string>
+    <string name="glide64mk2_ignore_aux_copy_title">Hulp-framebuffers niet kopiëren</string>
+    <string name="glide64mk2_useless_is_useless_title">Ongewijzigde framebuffer verwerken</string>
+    <string name="glide64mk2_fb_read_always_title">Framebuffer bij elk frame lezen (kan traag zijn, alleen gebruiken voor effecten die dit nodig hebben, bijv. overgangen in Banjo Kazooie en DK64)</string>
+    <string name="glide64mk2_wrpAnisotropic_title">Instelling voor anisotrope filtering</string>
+    <string name="glide64mk2_wrpAnisotropic_1x">1x</string>
+    <string name="glide64mk2_wrpAnisotropic_2x">2x</string>
+    <string name="glide64mk2_wrpAnisotropic_4x">4x</string>
+    <string name="glide64mk2_wrpAnisotropic_8x">8x</string>
+    <string name="glide64mk2_wrpAnisotropic_16x">16x</string>
+
+    <string name="navigationMode_title">Toegankelijkheid</string>
+    <string name="navigationMode_summary">Menunavigatiemodus: %1$s</string>
+    <string name="navigationMode_entryAuto">Automatisch selecteren uit apparaatconfiguratie</string>
+    <string name="navigationMode_entryStandard">Standaardmodus</string>
+    <string name="navigationMode_entryBigScreen">Groot scherm-modus (geen touchscreen; alleen gamepad/toetsenbord)</string>
+    <string name="inGameMenuSetting_title">In-game menu tonen</string>
+    <string name="inGameMenuSetting_entryBackKey">Bij indrukken van terugknop</string>
+    <string name="inGameMenuSetting_entrySwipe">Bij gebruik van veeggebaar</string>
+
+    <string name="r4300Emulator_title">R4300 emulator</string>
+    <string name="r4300Emulator_entryPureInterpreter">Pure interpreter</string>
+    <string name="r4300Emulator_entryCachedInterpreter">Gecachete interpreter</string>
+    <string name="r4300Emulator_entryDynarec">Dynamische hercompileerder (dynarec)</string>
+    <string name="disableExtraMem_title">Expansion Pak uitschakelen</string>
+    <string name="rsp_title">RSP</string>
+    <string name="rsp_hle">HLE</string>
+    <string name="rsp_cxd4_hle">CXD4 HLE Video</string>
+    <string name="rsp_cxd4_lle">CXD4 LLE Video</string>
+    <string name="rsp_parallel">Parallel</string>
+
+    <string name="displayZoom_title">Zoom</string>
+    <string name="displayZoomDefault_title">Standaard zoom gebruiken</string>
+    <string name="displayZoomDefault_summary">Vink dit uit om een aangepaste zoomwaarde voor dit spel op te geven</string>
+
+    <string name="shadersScale_title">Shaderschaalfactor</string>
+    <string name="shadersPasses_title">Shader-passes</string>
+    <string name="shadersPass_title">Pass</string>
+    <string name="shadersNone_title">Geen</string>
+    <string name="shadersNone_summary">Geen wijziging aan speluitvoer</string>
+    <string name="shadersScanlines_title">Scanlines</string>
+    <string name="shadersScanlines_summary">Eenvoudige scanlines met weinig invloed op de prestaties.</string>
+    <string name="shadersTestPattern_title">Testpatroon</string>
+    <string name="shadersTestPattern_summary">Testpatroon om het shadereffect te bekijken; er wordt geen speluitvoer weergegeven.</string>
+    <string name="shadersBlur9x9_title">Vervaging</string>
+    <string name="shadersBlur9x9_summary">Vervagingseffect; dit kan zwaar zijn voor de prestaties.</string>
+    <string name="shadersN64Dither_title">N64 Dither</string>
+    <string name="shadersN64Dither_summary">Benadering van het N64 VI-filter, gemiddelde invloed op de prestaties.</string>
+    <string name="shadersFxaa_title">FXAA</string>
+    <string name="shadersFxaa_summary">Fast approximate anti-aliasing, gemiddelde invloed op de prestaties.</string>
+    <string name="shadersCrtGeom_title">CRT-geometrie</string>
+    <string name="shadersCrtGeom_summary">Benadert het uiterlijk van een CRT-scherm; dit kan zwaar zijn voor de prestaties.</string>
+    <string name="shadersScaleFx_title">ScaleFX</string>
+    <string name="shadersScaleFx_summary">ScaleFX is een randinterpolatie-algoritme gespecialiseerd in pixelart.</string>
+
+    <string name="audioVolume_title">Audiovolume</string>
+    <string name="audioBufferSize_title">Audiobuffergrootte</string>
+    <string name="audioSamplingType_title">Samplingtype</string>
+    <string name="audioSamplingType_trivial">Trivial</string>
+    <string name="audioSamplingType_soundtouch">SoundTouch</string>
+    <string name="audioFloatingPoint_title">Floating-point-samples</string>
+    <string name="audioFloatingPoint_summary">Hogere kwaliteit FP-audio. Sommige apparaten zijn mogelijk niet compatibel.</string>
+    <string name="localeOverride_entrySystemDefault">Systeemstandaardwaarden</string>
+
+    <!-- Seek Bar Preferences (selected value and units will become the summary -->
+    <string name="touchscreenTransparency_title">Knoptransparantie</string>
+    <string name="touchscreenScale_title">Knopschaal</string>
+    <string name="touchscreenAutoHide_title">Aantal seconden voordat aanraakknoppen worden verborgen</string>
+    <string name="libraryScale_title">Schaal van hoesafbeelding</string>
+    <string name="libraryCountryFilter_title">Landfilter voor spellen</string>
+    <string name="libraryCountryFilterUnknown_title">Onbekend</string>
+    <string name="libraryCountryFilterUsa_title">VS</string>
+    <string name="libraryCountryFilterJapan_title">Japan</string>
+    <string name="libraryCountryFilterEurope_title">Europa</string>
+    <string name="libraryCountryFilterAustralia_title">Australië</string>
+    <string name="libraryCountryFilterKorea_title">Korea</string>
+    <string name="libraryCountryFilterGermany_title">Duitsland</string>
+    <string name="libraryCountryFilterFrance_title">Frankrijk</string>
+    <string name="libraryCountryFilterItaly_title">Italië</string>
+    <string name="libraryCountryFilterSpain_title">Spanje</string>
+    <string name="displayActionBarTransparency_title">Actiebalk doorzichtigheid</string>
+
+    <!-- Path Preferences (selected path will become the summary) -->
+    <!-- '~' indicates rel path &amp; use storage dir if path doesn't exist -->
+    <!-- '!' indicates rel path &amp; create parent dirs if path doesn't exist -->
+    <string name="support64dd_title">64DD ondersteunen</string>
+    <string name="support64dd_summary">Schakelt ondersteuning voor 64DD in</string>
+    <string name="iplRom64ddPath_title">64DD IPL</string>
+    <string name="disk64ddPath_title">64DD-schijf (ndd)</string>
+
+    <!-- Player Map Preferences -->
+    <string name="playerMap_title">Meerdere spelers</string>
+    <string name="playerMap_summary">Controller voor elke speler instellen</string>
+    <string name="playerMap_needed">Stel controllertoewijzingen voor meerdere spelers in bij de spelinstellingen</string>
+    <string name="inputShareController_title">Deel controller</string>
+    <string name="inputShareController_summary">Laat meerdere spelers besturen met 1 invoerapparaat</string>
+    <string name="inputShareController_entryYes">Ja</string>
+    <string name="inputShareController_entryNo">Nee</string>
+    <string name="relativeAnalog_title">Relatieve aanraakjoystick</string>
+    <string name="relativeAnalog_summary">Elke keer dat de analoge aanraakjoystick wordt aangeraakt, wordt deze opnieuw gecentreerd</string>
+    <string name="playerMap_useDefaultPlayerMap_title">Standaard spelertoewijzing gebruiken</string>
+    <string name="playerMap_useDefaultPlayerMap_summary">Vink dit uit om een aangepaste spelertoewijzing voor dit spel op te geven</string>
+
+    <!-- Profile Preferences -->
+    <string name="emulationProfile_title">Emulatie profiel</string>
+    <string name="touchscreenProfile_title">Aanraakscherm profiel</string>
+    <string name="touchscreenProfileDpad_title">Aanraakschermprofiel (D-pad)</string>
     <string name="controllerProfile1_title">Profiel van controller 1</string>
-  <string name="controllerProfile2_title">Profiel van controller 2</string>
-  <string name="controllerProfile3_title">Profiel van controller 3</string>
-  <string name="controllerProfile4_title">Profiel van controller 4</string>
-  <!--**************************************************************************-->
-  <!--Dialogs and Other Feedback-->
-  <!--Developers: Use formatting arguments rather than string concatenation:-->
-  <!--http://developer.android.com/guide/topics/resources/string-resource.html-->
-  <!--**************************************************************************-->
-  <!--Confirmation Dialogs-->
-  <string name="confirm_title">Bevestiging</string>
-  <string name="confirmResetGame_message">Spel resetten? Alle voortgang sinds de laatste keer opslaan gaat verloren.</string>
-  <string name="confirmOverwriteFile_message">%1$s overschrijven?</string>
-  <string name="confirmUnmapAll_message">Alle invoertoewijzigingen verwijderen voor %1$s?</string>
-  <string name="confirmDeleteProfile_message">Wilt u het profiel \"%1$s\" verwijderen?</string>
-  <!--Change Log-->
-  <!--Corrupt Installation Warning-->
-    <string name="invalidInstall_message">Mupen64 Plus AE is mogelijk onjuist geïnstalleerd. Installeer de app opnieuw als u last heeft van crashes.</string>
-  <!--Text Editor Hints (start lower-case)-->
-  <string name="hintFileSave">bestandsnaam</string>
-  <!--Asset Extractor-->
-  <string name="assetExtractor_initializing">Bezig te initialiseren</string>
-  <string name="assetExtractor_progress">%1$.0f%% gedaan: %2$s</string>
-  <string name="assetExtractor_finished">Voltooid</string>
-  <!--Cheats Configuration-->
-  <string name="cheats_defaultName">Cheat %1$d</string>
-  <string name="cheats_longPress">(lang indrukken voor volledige tekst)</string>
-  <string name="cheat_disabled">(uitgeschakeld)</string>
-  <string name="cheatOption_title">Volledige tekst</string>
-  <string name="cheatNotes_title">Opmerkingen</string>
-  <string name="cheatNotes_none">(geen opmerkingen beschikbaar voor deze cheat)</string>
-  <!--Cheat Editor-->
-  <string name="menuItem_cheatEditor">Cheat editor</string>cheatEditor_empty
+    <string name="controllerProfile2_title">Profiel van controller 2</string>
+    <string name="controllerProfile3_title">Profiel van controller 3</string>
+    <string name="controllerProfile4_title">Profiel van controller 4</string>
+    <string name="default_profile_title">Algemene standaard</string>
+
+    <!-- Other Preferences -->
+    <string name="gameDataStorageLocation_title">Opslaglocatie voor spelgegevens</string>
+    <string name="gameDataStorageLocation_entryInternal">Intern</string>
+    <string name="gameDataStorageLocation_entryExternal">Extern</string>
+    <string name="gameDataStorageExternalPath_title">Externe locatie voor spelgegevens</string>
+    <string name="GameAutoSavesMax_title">Max. automatische opslagbestanden per spel</string>
+    <string name="useFlatGameDataPath_title">Platte mapstructuur voor spelgegevens gebruiken</string>
+    <string name="useFlatGameDataPath_summary">Bewaar alle slot-opslagbestanden, schermafbeeldingen en in-game opslagbestanden in dezelfde map</string>
+    <string name="japanIplRom64ddPath_title">64DD IPL (J)</string>
+    <string name="useUpnpToMapPort_title">Externe poorten automatisch toewijzen</string>
+    <string name="useUpnpToMapPort_summary">Gebruik UPnP of NAT/PMP om externe poorten automatisch toe te wijzen</string>
+    <string name="roomTcpPort_title">TCP-poort voor kamer</string>
+    <string name="serverTcpUdpPort_title">UDP/TCP-poort voor server</string>
+
+
+
+    <!-- ************************************************************************** -->
+    <!-- Dialogs and Other Feedback -->
+    <!-- Developers: Use formatting arguments rather than string concatenation: -->
+    <!-- http://developer.android.com/guide/topics/resources/string-resource.html -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Confirmation Dialogs -->
+    <string name="confirm_title">Bevestiging</string>
+    <string name="confirmResetGame_message">Spel resetten? Alle voortgang sinds de laatste keer opslaan gaat verloren.</string>
+    <string name="confirmExitGame_message">Weet je zeker dat je wilt stoppen met spelen?</string>
+    <string name="confirmOverwriteFile_message">%1$s overschrijven?</string>
+    <string name="confirmUnmapAll_message">Alle invoertoewijzigingen verwijderen voor %1$s?</string>
+    <string name="confirmDeleteProfile_message">Wilt u het profiel \"%1$s\" verwijderen?</string>
+    <string name="clearTexturePack_message">Selecteer een texturepakket om te verwijderen</string>
+    <string name="confirmClearData_message">Weet je zeker dat je het geselecteerde texturepakket met hoge resolutie wilt wissen?</string>
+    <string name="confirmRemoveFromLibrary_message">Weet je zeker dat je dit spel uit de bibliotheek wilt verwijderen?</string>
+
+    <!-- Corrupt Installation Warning -->
+    <string name="invalidInstall_message">Mupen64 Plus AE is niet goed geïnstalleerd. Probeer de app opnieuw te installeren.</string>
+
+    <!-- Text Editor Hints (start lower-case) -->
+    <string name="hintFileSave">bestandsnaam</string>
+
+    <!-- Asset Extractor -->
+    <string name="assetExtractor_initializing">Bezig te initialiseren</string>
+    <string name="assetExtractor_progress">%1$.0f%% gedaan: %2$s</string>
+    <string name="assetExtractor_finished">Voltooid</string>
+    <string name="assetExtractor_failed">Fout bij het uitpakken van app-gegevens.</string>
+    <string name="assetExtractor_error">Fout</string>
+    <string name="assetExtractor_failed_permissions">Deze app kan niet doorgaan zonder deze machtigingen</string>
+    <string name="assetExtractor_permissions_title">Machtigingen</string>
+    <string name="assetExtractor_permissions_rationale">Mupen64Plus AE moet het volgende kunnen:\nJe opslag lezen om ROM-bestanden, save states en configuratie te lezen.\nNaar je opslag schrijven om configuratie en opslaggegevens weg te schrijven.</string>
+    <string name="assetExtractor_permissions_rationale_notifications">Mupen64Plus AE moet meldingen kunnen tonen om de status van actieve voorgrondservices weer te geven.</string>
+
+
+    <!-- Cheats Configuration -->
+    <string name="cheats_defaultName">Cheat %1$d</string>
+    <string name="cheats_longPress">(lang indrukken voor volledige tekst)</string>
+    <string name="cheat_disabled">(uitgeschakeld)</string>
+    <string name="cheatOption_title">Volledige tekst</string>
+    <string name="cheatNotes_title">Opmerkingen</string>
+    <string name="cheatNotes_none">(geen opmerkingen beschikbaar voor deze cheat)</string>
+
+    <!-- Cheat Editor -->
+    <string name="menuItem_cheatEditor">Cheat editor</string>
+    <string name="cheatEditor_confirm">Weet u het zeker?</string>
+    <string name="cheatEditor_edit1">Cheat bewerken</string>
+    <string name="cheatEditor_edit2">Cheat geavanceerd bewerken</string>
+    <string name="cheatEditor_invalid_value">N.v.t.</string>
     <string name="cheatEditor_delete">Verwijder cheat</string>
-  <string name="cheatEditor_confirm">Weet u het zeker?</string>
-    <!--Hi-Res Texture Unpacking-->
-  <string name="pathHiResTexturesTask_title">Texturen uitpakken</string>
+    <string name="cheatEditor_add">Cheat toevoegen</string>
+    <string name="cheatEditor_add_advanced">Geavanceerde cheat toevoegen</string>
+    <string name="cheatEditor_hint_cheatTitle">Cheattitel</string>
+    <string name="cheatEditor_hint_cheatNotes">Cheatnotities (optioneel)</string>
+    <string name="cheatEditor_hint_cheatAddress">Adres</string>
+    <string name="cheatEditor_hint_cheatData">Voer cheatgegevens in</string>
+    <string name="cheatEditor_hint_optionData">Voer optiegegevens in</string>
+    <string name="cheatEditor_hint_value">Waarde</string>
+    <string name="cheatEditor_hint_value_description">Beschrijving</string>
+    <string name="cheatEditor_add_option">Optie toevoegen</string>
+    <string name="cheatEditor_add_cheats">Cheat toevoegen</string>
+    <string name="cheatEditor_remove_option">Optie verwijderen</string>
+
+    <!-- Hi-Res Texture Unpacking -->
+    <string name="pathHiResTexturesTask_select_zip">Selecteer het ZIP-, 7Zip-, HTS- of HTC-bestand met het texturepakket met hoge resolutie</string>
+    <string name="pathHiResTexturesTask_start_file_picker">Bestand selecteren</string>
+    <string name="pathHiResTexturesTask_title">Texturen uitpakken</string>
     <string name="pathHiResTexturesTask_errorMessage">Probleem met het uitpakken van texturen!</string>
-  <!--Scan Roms Dialog-->
-  <!--ROM Scanning-->
-  <!--ROM information calculation-->
-  <!--Seek Bar Preference-->
-  <string name="seekBarPreference_summary">%1$d %2$s</string>
-  <!--Path Preference-->
-  <string name="pathPreference_parentFolder">Bovenliggende map</string>
-  <!--Player Mapping-->
-  <string name="playerMap_deviceWithName">Apparaat %1$d (%2$s)</string>
-  <string name="playerMap_deviceWithoutName">Apparaat %1$d</string>
-  <string name="playerMapPreference_popupTitle">Speler %1$d</string>
-  <string name="playerMapPreference_popupUnmap">Toewijzing ongedaan maken</string>
-    <!--Touchscreen Profile Activity-->
-  <!--Controller button names-->
-  <string name="controller_buttonCr">C-knop →</string>
-  <string name="controller_buttonCl">C-knop ←</string>
-  <string name="controller_buttonCd">C-knop ↓</string>
-  <string name="controller_buttonCu">C-knop ↑</string>
-  <!--Input Mapping-->
-  <string name="inputMapActivity_popupUnmap">Toewijzing ongedaan maken</string>
-  <string name="inputMapActivity_btnA">A</string>
-  <string name="inputMapActivity_btnB">B</string>
-  <string name="inputMapActivity_btnC">C</string>
-  <string name="inputMapActivity_btnL">L</string>
-  <string name="inputMapActivity_btnR">R</string>
-  <string name="inputMapActivity_btnZ">Z</string>
-  <string name="inputMapActivity_btnS">S</string>
-  <string name="inputMapActivity_btnCR">C-knop →</string>
-  <string name="inputMapActivity_btnCL">C-knop ←</string>
-  <string name="inputMapActivity_btnCD">C-knop ↓</string>
-  <string name="inputMapActivity_btnCU">C-knop ↑</string>
-  <string name="inputMapActivity_btnDR">D-pad →</string>
-  <string name="inputMapActivity_btnDL">D-pad ←</string>
-  <string name="inputMapActivity_btnDD">D-pad ↓</string>
-  <string name="inputMapActivity_btnDU">D-pad ↑</string>
-  <string name="inputMapActivity_btnAR">Analoog →</string>
-  <string name="inputMapActivity_btnAL">Analoog ←</string>
-  <string name="inputMapActivity_btnAD">Analoog ↓</string>
-  <string name="inputMapActivity_btnAU">Analoog ↑</string>
-  <string name="inputMapActivity_incrementSlot">Slot ophogen</string>
-  <string name="inputMapActivity_reset">Resetten</string>
-  <string name="inputMapActivity_pause">Pauze</string>
-  <string name="inputMapActivity_stop">Stop</string>
-  <string name="inputMapActivity_frameAdvance">Frame verder</string>
-  <string name="inputMapActivity_fastForward">Versneld vooruit</string>
-  <string name="inputMapActivity_speedDown">Vertragen</string>
-  <string name="inputMapActivity_speedUp">Versnellen</string>
-  <string name="inputMapActivity_gameshark">Gameshark</string>
-  <string name="inputMapActivity_simulateBack">Terugtoets</string>
-  <string name="inputMapActivity_simulateMenu">Menutoets</string>
-  <!--Controller Diagnostics-->
-  <string name="diagnosticActivity_textKey_text">Druk op knop of toets…</string>
-  <string name="diagnosticActivity_textMotion_text">Aanraakscherm of joystick</string>
+    <string name="pathHiResTexturesTask_errorMessageInvalidHTC">Fout: HTC-bestand moet overeenkomen met deze indeling: [GAME_HEADER]__HIRESTEXTURES.htc</string>
+
+    <!-- Scan Roms Dialog -->
+    <string name="scanRomsDialog_selectRom">Selecteer een ROM-bestand of een volledige map om te scannen (zip/7zip/n64/z64-bestanden ondersteund)</string>
+    <string name="scanRomsDialog_select_folder">Map selecteren</string>
+    <string name="scanRomsDialog_select_file">Bestand selecteren</string>
+    <string name="scanRomsDialog_no_saf">Geen systeembestandskiezer gedetecteerd, plaats je ROM\'s in de volgende map: </string>
+    <string name="scanRomsDialog_searchZips">ZIP-bestanden doorzoeken</string>
+    <string name="scanRomsDialog_downloadArt">Hoesafbeeldingen downloaden</string>
+    <string name="scanRomsDialog_clearGallery">Galerij wissen voor toevoegen</string>
+    <string name="scanRomsDialog_scanSubdirectories">Submappen scannen</string>
+    <string name="scanRomsDialog_enter_path">Pad invoeren</string>
+    <string name="scanRomsDialog_enter_path_title">Mappad invoeren</string>
+    <string name="scanRomsDialog_enter_path_hint">/storage/emulated/0/ROMs</string>
+    <string name="scanRomsDialog_path_not_found">Map niet gevonden: %s</string>
+    <string name="scanRomsDialog_storage_permission_title">Opslagmachtiging vereist</string>
+    <string name="scanRomsDialog_storage_permission_message">Verleen de machtiging \'Toegang tot alle bestanden\' om buiten de app-sandbox door bestanden te bladeren.</string>
+
+    <!-- Import/Export Activity -->
+    <string name="importExportActivity_title">Gegevens importeren/exporteren</string>
+    <string name="importExportActivity_exportDialogTitle">Gegevens exporteren</string>
+    <string name="importExportActivity_exportGameData">Spelgegevens exporteren</string>
+    <string name="importExportActivity_exportCheatsAndProfiles">Cheats en profielen exporteren</string>
+    <string name="importExportActivity_exportDumpedTextures">Gedumpte textures exporteren</string>
+    <string name="importExportActivity_importDialogTitle">Gegevens importeren</string>
+    <string name="importExportActivity_importGameData">Spelgegevens importeren</string>
+    <string name="importExportActivity_importCheatsAndProfiles">Cheats en profielen importeren</string>
+    <string name="importExportActivity_importTouchscreenGraphics">Aanraakscherm-afbeeldingen importeren</string>
+    <string name="importExportActivity_invalidCustomSkinFile">Ongeldig skinbestand voor aanraakscherm</string>
+    <string name="importExportActivity_invalidGameDataFolder">Ongeldige GameData-map; de map moet de geëxporteerde GameData-map zijn.</string>
+    <string name="importExportActivity_invalidProfilesFolder">Ongeldige Profiles-map; de map moet de geëxporteerde Profiles-map zijn.</string>
+
+    <!-- ROM preparation -->
+    <string name="extractRomTask_title">Spelgegevens voorbereiden…</string>
+
+    <!-- Netplay -->
+    <string name="startNetplay_title">Start</string>
+    <string name="netplay_enterIp">IP invoeren</string>
+    <string name="netplayServers_title">Netplay-servers</string>
+    <string name="netplayServerInfo_title">Serverinfo</string>
+    <string name="netplayPlayers_title">Spelers</string>
+    <string name="netplayWaitingOnServer_title">Wachten tot host het spel start…</string>
+    <string name="netplay_toastDesyncDetected">Spelers zijn niet meer synchroon! Sluit het spel af als je problemen ziet.</string>
+    <string name="netplay_romMd5Mismatch">Spel op de server komt niet overeen!</string>
+    <string name="netplay_serverVersionMismatch">Netplay-versie van de server komt niet overeen met de client!</string>
+    <string name="netplay_hostAddress">Adres</string>
+    <string name="netplay_hostPort1">Poort 1</string>
+    <string name="netplay_hostPort2">Poort 2</string>
+    <string name="netplay_connect">Verbinden</string>
+    <string name="netplay_getCode">Code ophalen</string>
+    <string name="netplay_enterCode">Code invoeren</string>
+    <string name="netplay_code">Code</string>
+    <string name="netplay_codeNotFound">Code niet gevonden!</string>
+    <string name="netplay_codeRetrieveFailure">Kan code niet ophalen!</string>
+    <string name="netplay_advanced">Geavanceerd</string>
+
+    <!-- ROM Scanning -->
+    <string name="scanning_title">Scannen…</string>
+
+    <!-- Deleting Files -->
+    <string name="pathDeletingFilesTask_title">Bestanden verwijderen…</string>
+
+    <!-- Netplay Running-->
+    <string name="netplay_running_title">Netplay is actief</string>
+
+    <!-- ROM information calculation -->
+    <string name="cacheRomInfo_searching">Zoeken…</string>
+    <string name="cacheRomInfo_searchingZip">ZIP-bestand doorzoeken…</string>
+    <string name="cacheRomInfo_computingMD5">MD5 berekenen…</string>
+    <string name="cacheRomInfo_searchingDB">ROM-database doorzoeken…</string>
+    <string name="cacheRomInfo_downloadingArt">Hoesafbeelding downloaden…</string>
+    <string name="cacheRomInfo_refreshingUI">Interface vernieuwen…</string>
+    <string name="cacheRomInfo_extractingZip">ZIP-item uitpakken…</string>
+
+    <!-- Seek Bar Preference -->
+    <string name="seekBarPreference_summary">%1$d %2$s</string>
+
+    <!-- Path Preference -->
+    <string name="pathPreference_parentFolder">Bovenliggende map</string>
+
+    <!-- Player Mapping -->
+    <string name="playerMap_deviceWithName">Apparaat %1$d (%2$s)</string>
+    <string name="playerMap_deviceWithoutName">Apparaat %1$d</string>
+    <string name="playerMap_deviceNotConnected">Niet verbonden</string>
+    <string name="playerMapPreference_popupTitle">Speler %1$d</string>
+    <string name="playerMapPreference_popupMessage">Speler %1$d, druk op een knop of stick van je controller…\n\nHuidige apparaten:\n%2$s</string>
+    <string name="playerMapPreference_popupUnmap">Toewijzing ongedaan maken</string>
+    <string name="playerMapPreference_button">Speler %1$d\n%2$s</string>
+
+    <!-- Touchscreen Profile Activity -->
+    <string name="touchscreenProfileActivity_menuTitle">Kies een optie</string>
+    <string name="touchscreenProfileActivity_buttons">Knoppen</string>
+    <string name="touchscreenProfileActivity_remove">Verwijderen</string>
+    <string name="touchscreenProfileActivity_horizontalSlider">Horizontaal: %1$d %%</string>
+    <string name="touchscreenProfileActivity_verticalSlider">Verticaal: %1$d %%</string>
+    <string name="touchscreenProfileActivity_ScaleSlider">Schaling: %1$d %%</string>
+    <string name="touchscreenProfileActivity_autoHoldable">Automatisch vasthouden</string>
+
+    <!-- Sensor configuration -->
+    <string name="sensorConfig_hideJoystick">Verbergen wanneer sensor actief is</string>
+    <string name="sensorConfig_activateOnStart">Activeren bij start van spel</string>
+    <string name="sensorConfig_joystickXEmulation">Emulatie van joystick X-as</string>
+    <string name="sensorConfig_joystickYEmulation">Emulatie van joystick Y-as</string>
+    <string name="sensorConfig_sensorX">X-as van versnellingsmeter gebruiken</string>
+    <string name="sensorConfig_sensorY">Y-as van versnellingsmeter gebruiken</string>
+    <string name="sensorConfig_angle">Rusthoek (°)</string>
+    <string name="sensorConfig_invertAxis">As omkeren</string>
+    <string name="sensorConfig_axisCustom">Aangepast</string>
+    <string name="sensorConfig_axisDisabled">Uitgeschakeld</string>
+
+    <!-- Buttons configuration -->
+    <string name="buttonsConfig_buttonsAB">A/B-knoppen</string>
+    <string name="buttonsConfig_buttonsC">C-knoppen</string>
+    <string name="buttonsConfig_separate">Gescheiden knoppen gebruiken</string>
+
+    <!-- Controller button names -->
+    <string name="controller_analog">Analoge stick</string>
+    <string name="controller_dpad">D-pad</string>
+    <string name="controller_groupAB">A/B-knoppen</string>
+    <string name="controller_buttonA">A-knop</string>
+    <string name="controller_buttonB">B-knop</string>
+    <string name="controller_groupC">C-knoppen</string>
+    <string name="controller_buttonCr">C-knop →</string>
+    <string name="controller_buttonCl">C-knop ←</string>
+    <string name="controller_buttonCd">C-knop ↓</string>
+    <string name="controller_buttonCu">C-knop ↑</string>
+    <string name="controller_buttonL">L-knop</string>
+    <string name="controller_buttonR">R-knop</string>
+    <string name="controller_buttonZ">Z-knop</string>
+    <string name="controller_buttonS">Startknop</string>
+    <string name="controller_buttonSensor">Knop voor sensor wisselen</string>
+
+    <!-- Input Mapping -->
+    <string name="inputMapActivity_popupMessage">Druk op een knop, toets of joystick om toe te wijzen…\n\nHuidige toewijzingen:\n%1$s</string>
+    <string name="inputMapActivity_popupUnmap">Toewijzing ongedaan maken</string>
+    <string name="inputMapActivity_btnA">A</string>
+    <string name="inputMapActivity_btnB">B</string>
+    <string name="inputMapActivity_btnC">C</string>
+    <string name="inputMapActivity_btnL">L</string>
+    <string name="inputMapActivity_btnR">R</string>
+    <string name="inputMapActivity_btnZ">Z</string>
+    <string name="inputMapActivity_btnS">S</string>
+    <string name="inputMapActivity_btnCR">C-knop →</string>
+    <string name="inputMapActivity_btnCL">C-knop ←</string>
+    <string name="inputMapActivity_btnCD">C-knop ↓</string>
+    <string name="inputMapActivity_btnCU">C-knop ↑</string>
+    <string name="inputMapActivity_btnDR">D-pad →</string>
+    <string name="inputMapActivity_btnDL">D-pad ←</string>
+    <string name="inputMapActivity_btnDD">D-pad ↓</string>
+    <string name="inputMapActivity_btnDU">D-pad ↑</string>
+    <string name="inputMapActivity_btnAR">Analoog →</string>
+    <string name="inputMapActivity_btnAL">Analoog ←</string>
+    <string name="inputMapActivity_btnAD">Analoog ↓</string>
+    <string name="inputMapActivity_btnAU">Analoog ↑</string>
+    <string name="inputMapActivity_incrementSlot">Slot ophogen</string>
+    <string name="inputMapActivity_decrementSlot">Vorig slot</string>
+    <string name="inputMapActivity_reset">Resetten</string>
+    <string name="inputMapActivity_pause">Pauze</string>
+    <string name="inputMapActivity_stop">Stop</string>
+    <string name="inputMapActivity_frameAdvance">Frame verder</string>
+    <string name="inputMapActivity_fastForward">Versneld vooruit</string>
+    <string name="inputMapActivity_speedDown">Vertragen</string>
+    <string name="inputMapActivity_speedUp">Versnellen</string>
+    <string name="inputMapActivity_gameshark">Gameshark</string>
+    <string name="inputMapActivity_simulateBack">Terugtoets</string>
+    <string name="inputMapActivity_simulateMenu">Menutoets</string>
+    <string name="inputMapActivity_screenshot">Schermafbeelding</string>
+    <string name="inputMapActivity_toggle_sensor">Sensor in-/uitschakelen</string>
+
+    <!-- Controller Diagnostics -->
+    <string name="diagnosticActivity_textKey_text">Druk op knop of toets…</string>
+    <string name="diagnosticActivity_textMotion_text">Aanraakscherm of joystick</string>
+
+    <!-- Misc -->
+    <string name="coreFragment_sdcard_write_error">Kan configuratie niet naar SD-kaart schrijven</string>
+    <string name="actionOpenMenu">Hoofdmenu openen</string>
+    <string name="actionSearchRoms">ROM\'s zoeken</string>
+
+
 </resources>

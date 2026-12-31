@@ -1,318 +1,1048 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="utf-8"?><!--
+    ***********************************************************************************
+    RECOMMENDED PRACTICES FOR DESIGNERS & DEVELOPERS:
+    
+    All strings visible to the user should be defined in this resource file.  Avoid
+    explicitly defining locale-dependent string values in the java code.
+    
+    Please follow the official Android guidelines for writing style:
+        http://developer.android.com/design/style/writing.html
+        http://developer.android.com/design/patterns/settings.html#writing
+    
+    Please follow the official Android guidelines for localization:
+        http://developer.android.com/guide/topics/resources/localization.html
+    Note that localization is easiest when the number of strings is minimized and the
+    strings themselves are concise.  Avoid strings wherever universally-recognized
+    icons will suffice.  Use Android's built-in string resources (@android:string/...)
+    wherever possible to eliminate translation requirements.
+    ***********************************************************************************
+-->
 <resources>
-  <!--**************************************************************************-->
-  <!--Menu Strings-->
-  <!--**************************************************************************-->
-  <!--In-Game Menu-->
-  <string name="menuItem_toggleSpeed">Hız %1$d%%</string>
-  <string name="menuItem_slotSave">Slotu kaydet</string>
-  <string name="menuItem_slotLoad">Slotu yükle</string>
-  <string name="menuItem_setSlot">Slot %1$d</string>
-  <string name="menuItem_fileSave">Dosyaya kaydet…</string>
-  <string name="menuItem_fileLoad">Dosyadan yükle…</string>
-  <string name="menuItem_screenshot">Ekran çekimi</string>
-  <string name="menuItem_setSpeed">Oyun hızı</string>
-  <string name="menuItem_enableFramelimiter">Sesi senkronize et</string>
-  <string name="menuItem_disableFramelimiter">Sesi desenkronize et</string>
-  <string name="menuItem_paks">Kontrol Paketleri</string>
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <string name="menuItem_setIme">IME\'yi değiştir</string>
-  <string name="menuItem_exit">Çıkış</string>
-  <!--Input Mapping Activity-->
-  <string name="menuItem_deadzone">Ölü alan</string>
-  <string name="menuItem_sensitivity">Hassasiyet</string>
-  <string name="menuItem_unmapAll">Tüm eşlemeleri kaldır</string>
-  <!--Menu Activity-->
-  <string name="menuItem_play">Oyna</string>
-  <string name="menuItem_refreshRoms">ROMları yenile</string>
-  <string name="menuItem_settings">Ayarlar</string>
-  <string name="menuItem_globalSettings">Genel ayarlar</string>
-  <string name="menuItem_profiles">Profiller</string>
-  <string name="menuItem_emulationProfiles">Emülasyon profilleri</string>
-  <string name="menuItem_touchscreenProfiles">Dokunmatik ekran profilleri</string>
-  <string name="menuItem_controllerProfiles">Kontrol profilleri</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Menu Strings -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- In-Game Menu -->
+    <string name="menuItem_toggleSpeed">Hız %1$d%%</string>
+    <string name="menuItem_slotSave">Slotu kaydet</string>
+    <string name="menuItem_slotLoad">Slotu yükle</string>
+    <string name="menuItem_setSlot">Slot %1$d</string>
+    <string name="menuItem_selectSlot">Slot Seç</string>
+    <string name="menuItem_fileSave">Dosyaya kaydet…</string>
+    <string name="menuItem_fileLoad">Dosyadan yükle…</string>
+    <string name="menuItem_fileLoadAutoSave">Otomatik kayıttan yükle…</string>
+    <string name="menuItem_screenshot">Ekran çekimi</string>
+    <string name="menuItem_setSpeed">Oyun hızı</string>
+    <string name="menuItem_enableFramelimiter">Sesi senkronize et</string>
+    <string name="menuItem_disableFramelimiter">Sesi desenkronize et</string>
+    <string name="menuItem_player_one">1. Oyuncu</string>
+    <string name="menuItem_player_two">2. Oyuncu</string>
+    <string name="menuItem_player_three">3. Oyuncu</string>
+    <string name="menuItem_player_four">4. Oyuncu</string>
+    <string name="menuItem_paks">Kontrol Paketleri</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_empty">Boş</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_mem">Memory Pak</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_rumble">Rumble Pak</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_transfer">Transfer Pak</string>
+    <string name="menuItem_paks_transfer">Transfer Pak\'ler</string>
+    <string name="menuItem_paks_transfer_player1_rom">1. Oyuncu Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player1_ram">1. Oyuncu Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player2_rom">2. Oyuncu Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player2_ram">2. Oyuncu Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player3_rom">3. Oyuncu Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player3_ram">3. Oyuncu Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player4_rom">4. Oyuncu Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player4_ram">4. Oyuncu Gameboy RAM</string>
+    <string name="menuItem_setIme">IME\'yi değiştir</string>
+    <string name="menuItem_exit">Çıkış</string>
+
+    <!-- Input Mapping Activity -->
+    <string name="menuItem_deadzone">Ölü alan</string>
+    <string name="menuItem_auto">Otomatik</string>
+    <string name="menuItem_sensitivity">Hassasiyet</string>
+    <string name="menuItem_sensitivity_x">X Ekseni Hassasiyeti</string>
+    <string name="menuItem_sensitivity_y">Y Ekseni Hassasiyeti</string>
+    <string name="menuItem_unmapAll">Tüm eşlemeleri kaldır</string>
+
+    <!-- Menu Activity -->
+    <string name="menuItem_search">Ara</string>
+    <string name="menuItem_play">Oyna</string>
+    <string name="menuItem_refreshRoms">ROMları yenile</string>
+    <string name="menuItem_settings">Ayarlar</string>
+    <string name="menuItem_globalSettings">Genel ayarlar</string>
+    <string name="menuItem_sensorConfiguration">Sensör yapılandırması</string>
+    <string name="menuItem_buttonsConfiguration">Düğme yapılandırması</string>
+    <string name="menuItem_profiles">Profiller</string>
+    <string name="menuItem_emulationProfiles">Emülasyon</string>
+    <string name="menuItem_touchscreenProfiles">Dokunmatik ekran</string>
+    <string name="menuItem_controllerProfiles">Kontrolcü</string>
+    <string name="menuItem_select_profiles">Profilleri Seç</string>
     <string name="menuItem_help">Yardım</string>
-  <string name="menuItem_faq">SSS</string>
-  <string name="menuItem_helpForum">Yardim forumu</string>
-  <string name="menuItem_controllerDiagnostics">Kumanda tanılama</string>
-  <string name="menuItem_reportBug">Hata raporla</string>
-  <string name="menuItem_about">Hakkında</string>
-  <string name="menuItem_credits">Katkıda Bulunanlar</string>
-  <string name="menuItem_appVersion">Uygulama sürümü</string>
-  <string name="menuItem_logcat">Logcat</string>
-  <string name="menuItem_hardwareInfo">Donanim enfermasyonu</string>
-  <string name="menuItem_localeOverride">Dil</string>
-  <!--ManageProfilesActivity-->
-  <string name="menuItem_new">Yeni</string>
-  <string name="menuItem_hideBuiltins">Saklı yerleşikler</string>
-  <string name="menuItem_showBuiltins">Gözükür yerleşikler</string>
-  <string name="popup_titleBuiltin">%1$s (yerleşik)</string>
-  <string name="popup_titleCustom">%1$s</string>
-  <string name="profile_name_cannot_be_empty">Ad boş olmamalı</string>
-  <string name="profile_name_cannot_contain_brackets">Ad parantez içermemeli</string>
-  <string name="profile_name_must_be_unique">Ad benzersiz olmalı</string>
-  <string name="profile_manage_profiles">Profilleri yönet</string>
-  <!--Popup Dialogs-->
-  <string name="popup_version">Versiyon: %1$s\nVersiyon kodu: %2$d</string>
-  <!--Lists-->
+    <string name="menuItem_faq">SSS</string>
+    <string name="menuItem_helpForum">Yardim forumu</string>
+    <string name="menuItem_controllerDiagnostics">Kumanda tanılama</string>
+    <string name="menuItem_reportBug">Hata raporla</string>
+    <string name="menuItem_about">Hakkında</string>
+    <string name="menuItem_credits">Katkıda Bulunanlar</string>
+    <string name="menuItem_appVersion">Uygulama sürümü</string>
+    <string name="menuItem_logcat">Logcat</string>
+    <string name="menuItem_hardwareInfo">Donanim enfermasyonu</string>
+    <string name="menuItem_Tools">Araçlar</string>
+    <string name="menuItem_Extract">Doku Paketi Ekle</string>
+    <string name="menuItem_Clear">Doku Paketlerini Temizle</string>
+    <string name="menuItem_ClearShaderCache">Gölgelendirici Önbelleğini Temizle</string>
+    <string name="menuItem_ConfirmationClearShaderCache">Gölgelendirici önbelleğini temizlemek istediğinizden emin misiniz?</string>
+    <string name="menuItem_localeOverride">Dil</string>
+
+    <!-- ManageProfilesActivity -->
+    <string name="menuItem_new">Yeni</string>
+    <string name="menuItem_hideBuiltins">Saklı yerleşikler</string>
+    <string name="menuItem_showBuiltins">Gözükür yerleşikler</string>
+    <string name="popup_titleBuiltin">%1$s (yerleşik)</string>
+    <string name="popup_titleCustom">%1$s</string>
+    <string name="profile_name_cannot_be_empty">Ad boş olmamalı</string>
+    <string name="profile_name_cannot_contain_brackets">Ad parantez içermemeli</string>
+    <string name="profile_name_must_be_unique">Ad benzersiz olmalı</string>
+    <string name="profile_manage_profiles">Profilleri yönet</string>
+
+    <!-- Popup Dialogs -->
+    <string name="popup_faq">Mupen64Plus AE gönüllüler tarafından geliştirilmekte ve sürdürülmektedir.<small>\n\nGrafik hatalarını düzeltmek için <i>video eklentisini</i> değiştirmeyi deneyin.\n\nTakılmaları düzeltmek için <i>video kare atlama</i> ayarını veya <i>video eklentisini</i> değiştirmeyi deneyin.\n\nOynanamayan ROM\'lar için önce ROM\'u sıkıştırılmış dosyadan çıkarmayı veya ROM\'un farklı bir sürümünü denemeyi deneyin.\n\nDokunmatik ekran kontrol sorunları için <i>düğme ölçeğini</i> veya <i>düğme düzenini</i> değiştirmeyi deneyin.\n\nDiğer sorunlar için veya hâlâ takılırsanız lütfen aşağıdaki <i>SSS</i> düğmesine tıklayın.  Oyuna özgü olmayan hatalar için aşağıdaki <i>Hata bildir</i> düğmesine tıklayın.  Gönderilerin büyük çoğunluğuna 24 saat içinde yanıt veriyoruz.  Gerçekten.\n\n</small>Uygulamayı geliştirmemize yardımcı olduğunuz için teşekkür ederiz!</string>
+    <string name="popup_version">Versiyon: %1$s\nVersiyon kodu: %2$d</string>
+
+    <!-- Lists -->
     <string name="listItem_edit">Düzenle</string>
-  <string name="listItem_rename">Adı değiştir</string>
-  <string name="listItem_copy">Kopyala</string>
-  <string name="listItem_delete">Sil</string>
-  <string name="listItem_disabled">(Devre dışı)</string>
-  <!--ManageProfilesActivity Name/Comment Dialog-->
-  <string name="hint_profileName">Profil adı</string>
-  <string name="hint_profileComment">Açıklama (Optionen)</string>
-  <!--**************************************************************************-->
-  <!--Toast Messages-->
-  <!--Developers: Follow punctuation and grammar as shown below-->
-  <!--**************************************************************************-->
-  <!--Something happening (typically use '-ing' and '…')-->
+    <string name="listItem_rename">Adı değiştir</string>
+    <string name="listItem_copy">Kopyala</string>
+    <string name="listItem_delete">Sil</string>
+    <string name="listItem_disabled">(Devre dışı)</string>
+
+    <!-- ManageProfilesActivity Name/Comment Dialog -->
+    <string name="hint_profileName">Profil adı</string>
+    <string name="hint_profileComment">Açıklama (Optionen)</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Toast Messages -->
+    <!-- Developers: Follow punctuation and grammar as shown below -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Something happening (typically use '-ing' and '&#8230;') -->
     <string name="toast_loadingSlot">%1$d slotu yükleniyor…</string>
-  <string name="toast_savingSlot">%1$d slotu kaydediliyor…</string>
-  <string name="toast_loadingFile">%1$s yükleniyor…</string>
-  <string name="toast_savingFile">%1$s kaydediliyor…</string>
-  <string name="toast_overwritingFile">%1$s üzerine yazılıyor…</string>
+    <string name="toast_savingSlot">%1$d slotu kaydediliyor…</string>
+    <string name="toast_movingSlot">%1$d slotuna geçiliyor…</string>
+    <string name="toast_loadingFile">%1$s yükleniyor…</string>
+    <string name="toast_savingFile">%1$s kaydediliyor…</string>
+    <string name="toast_overwritingFile">%1$s üzerine yazılıyor…</string>
     <string name="toast_savingScreenshot">Ekran görüntüsü kaydediliyor...</string>
-  <string name="toast_canceling">İptal ediliyor...</string>
-  <string name="toast_pleaseWait">Lütfen bekleyiniz...</string>
-  <!--Something happened (use '.')-->
-    <string name="toast_sdInaccessible">SD kart erişilemez (USB kablosunu çıkartıp tekrar deneyin)</string>
-  <!--**************************************************************************-->
-  <!--Preference Menu Strings-->
-  <!--Developers: Please follow naming conventions described in preferences.xml-->
-  <!--Developers: In general, capitalize first word only and avoid punctuation-->
-  <!--**************************************************************************-->
-  <!--Actions (simply launch an action, aren't related to persistent data)-->
-  <string name="actionResume_title">Devam Et</string>
-  <string name="actionResume_summary">Hileler kullanılıyorsa tahmin edilemez</string>
+    <string name="toast_canceling">İptal ediliyor...</string>
+    <string name="toast_pleaseWait">Lütfen bekleyiniz...</string>
+    <string name="toast_paused">Duraklatıldı…</string>
+    <string name="toast_running">Çalışıyor…</string>
+    <string name="toast_shutting_down">Doku önbelleği kaydediliyor…</string>
+    <string name="toast_not_done_shutting_down">Lütfen bekleyin, doku önbelleği kaydediliyor</string>
+    <string name="dialog_shutting_down_title">Kapatılıyor…</string>
+    <string name="dialog_shutting_down_message">Lütfen önceki oyunun kapanması tamamlanana kadar bekleyin.</string>
+    <string name="dialog_force_exit">Çıkmaya zorla</string>
+
+    <!-- Something happened (use '.') -->
+    <string name="toast_nativeMainFailure07">ROM dosyası okunmak üzere açılamadı.</string>
+    <string name="toast_sdInaccessible">Uygulama verileri eksik, yeniden yüklenmeye çalışılıyor.</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Preference Menu Strings -->
+    <!-- Developers: Please follow naming conventions described in preferences.xml -->
+    <!-- Developers: In general, capitalize first word only and avoid punctuation -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Actions (simply launch an action, aren't related to persistent data) -->
+    <string name="actionResume_title">Devam Et</string>
+    <string name="actionResume_summary">Son otomatik kayıttan başla</string>
+    <string name="actionStart_title">Başlat</string>
+    <string name="actionStart_summary">Oyunu sıfırla</string>
+    <string name="actionConnectNetplay_title">Netplay\'e bağlan</string>
+    <string name="actionConnectNetplay_summary">Bu oyunla bir netplay sunucusuna bağlanın.</string>
+    <string name="actionStartNetplay_title">Netplay sunucusu</string>
+    <string name="actionStartNetplay_summary">Bu oyunla netplay sunucusu başlatın.</string>
+    <string name="actionRemove_title">Kaldır</string>
+    <string name="actionRemove_summary">Kitaplıktan kaldır</string>
+    <string name="actionCreateShortcut_title">Kısayol oluştur</string>
+    <string name="actionCreateShortcut_summary">Varsayılan uygulama başlatıcıya bu ROM için kısayol ekle</string>
     <string name="actionWiki_title">Wiki</string>
-  <string name="actionReloadAssets_title">Uygulama kaynaklarını tekrar yükle</string>
-  <string name="actionReloadAssets_summary">Kullanıcı ayarlarını, ROM\'ları, oyun kayıtlarını veya diğer özel verileri etkilemez</string>
-  <string name="actionResetUserPrefs_title">Ön ayarlar</string>
-  <string name="actionResetGamePrefs_title">Ön ayarlar</string>
-  <string name="actionResetGamePrefs_summary">Varsayılan ayarları geri yükle</string>
-  <string name="actionShare_title">Paylaş</string>
-  <!--Preference Screens-->
+    <string name="actionWiki_summary">Bu oyun için topluluk yardımı</string>
+    <string name="actionReloadAssets_title">Uygulama kaynaklarını tekrar yükle</string>
+    <string name="actionReloadAssets_summary">Kullanıcı ayarlarını, ROM\'ları, oyun kayıtlarını veya diğer özel verileri etkilemez</string>
+    <string name="actionResetUserPrefs_title">Ön ayarlar</string>
+    <string name="actionResetUserPrefs_summary">Varsayılan genel ayarları geri yükle</string>
+    <string name="actionResetUserPrefs_popupMessage">Tüm genel tercihler varsayılanlara sıfırlansın mı?</string>
+    <string name="actionResetGamePrefs_title">Ön ayarlar</string>
+    <string name="actionResetGamePrefs_summary">Varsayılan ayarları geri yükle</string>
+    <string name="actionResetGamePrefs_popupMessage">Tüm oyun tercihleri varsayılanlara sıfırlansın mı?<small>\n\nYapılandırma dosyasında elle yaptığınız tüm değişikliklerin üzerine yazılacaktır.</small></string>
+    <string name="actionCheatEditor_title">Hile kodlarını yönet</string>
+    <string name="actionCheatEditor_summary">Özel hileler ekle, düzenle ve sil</string>
+    <string name="actionShare_title">Paylaş</string>
+    <string name="actionSetGameCoverArt_title">Kapak resmini değiştir</string>
+    <string name="actionSetGameCoverArt_summary">Kapak resmini özel bir görselle değiştir</string>
+    <string name="actionClearGameCoverArt_title">Kapak resmini temizle</string>
+    <string name="actionClearGameCoverArt_summary">Daha önce ayarlanan özel kapak resmini temizle</string>
+    <string name="actionClearGameCoverArt_toast">Kapak resmi temizlendi</string>
+    <string name="actionDeleteGameData_title">Verileri sil</string>
+    <string name="actionDeleteGameData_summary">Bu oyunun verilerini dahili depolamadan silin. Harici depolamadaki veriler korunacaktır.</string>
+    <string name="actionDeleteGameData_confirmation">Bu oyuna ait tüm verileri dahili depolamadan silmek istediğinizden emin misiniz?</string>
+
+    <!-- Preference Screens -->
+    <string name="screenCheats_title">Hileler</string>
+    <string name="screenCheats_summaryEnabled">Etkin</string>
     <string name="screenCheats_summaryDisabled">Devre dışı</string>
-  <!--Preference Categories-->
-  <string name="categoryCheats_title">Hile seçenekleri (notlar için uzun basın)</string>
-  <string name="categoryGln64_title">Gln64 Ayarları</string>
-  <string name="categoryRice_title">Rice Ayarları</string>
-  <string name="categoryGlide64_title">Glide64 ayarları</string>
-  <string name="categoryAudio_title">Ses</string>
-  <string name="categoryTouchscreen_title">Dokunmatik Ekran</string>
-  <string name="categoryInput_title">Girdi</string>
-  <string name="categoryData_title">Veri</string>
-  <!--Checkbox Preferences-->
-  <string name="playShowCheats_title">Hileleri etkinleştir</string>
-  <string name="touchscreenFeedback_title">Dokunsal geri bildirim</string>
-  <string name="touchscreenFeedback_summary">Tuşa basıldığında titreşim</string>
-  <string name="inputVolumeMappable_title">Haritalanabilir ses tuşları</string>
-  <string name="inputVolumeMappable_summary">Ses tuşlarının denetimler için haritalanmasına izin ver</string>
-  <string name="inputShareController_title">Kumandayı paylaş</string>
-  <string name="inputShareController_summary">Tek bir girdi aygıtının aynı anda birden fazla oyuncuyu kontrol etmesine izin ver</string>
-  <string name="gln64Fog_title">Sis</string>
-  <string name="gln64Fog_summary">(çalışılması gerekiliyor)</string>
-  <string name="gln64Sai_title">2xSal doku filtresi</string>
-  <string name="gln64Sai_summary">Doku kareliğini azaltır</string>
-  <string name="gln64ScreenClear_title">Ekranı temiz tutmaya zorla</string>
-  <string name="gln64ScreenClear_summary">Performans için pasifleştirin (video sorunlarına yol açabilir)</string>
-  <string name="gln64AlphaTest_title">Alfa testi</string>
-  <string name="gln64AlphaTest_summary">Performans için pasifleştirin (siyah dokulara neden olur)</string>
-  <string name="riceAutoFrameskip_title">Otomatik kare atlama</string>
-  <string name="riceAutoFrameskip_summary">Kare sayısı pahasına oyun hızını iyileştirir</string>
-  <string name="riceFastTexture_title">Hızlı doku yükleme</string>
-  <string name="riceFastTexture_summary">Dairesel geçişleri düzeltir</string>
-  <string name="riceForceTextureFilter_title">Doku filtresini zorla</string>
-  <string name="riceForceTextureFilter_summary">Karelenmiş dokuları düzeltir</string>
-  <string name="riceHiResTextures_title">Yüksek çözünürlüklü dokular</string>
-  <string name="riceHiResTextures_summary">İçe aktarılmış doku paketleri kullan</string>
-  <string name="riceFog_title">Sis</string>
-  <string name="audioSwapChannels_title">Ses kanallarını değiştir</string>
-  <string name="audioSwapChannels_summary">Sol ve sağ ses kanallarını değiştir</string>
-  <!--Gallery sections-->
-  <!--List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue")-->
-  <string name="touchscreenAutoHold_title">Otomatik tutma tuşu</string>
-  <string name="touchscreenAutoHold_entryDisabled">Devre dışı</string>
-  <string name="touchscreenAutoHold_entryLongPress">Uzun basın</string>
-  <string name="touchscreenAutoHold_entrySlideOut">Kaydırın</string>
-  <string name="touchscreenStyle_title">Tuş stili</string>
-  <string name="touchscreenStyle_entryOutline">Anahatlar</string>
-  <string name="touchscreenStyle_entryShaded">Gölgelenmiş</string>
-  <string name="displayOrientation_title">Ekran yönlendirmesi</string>
-  <string name="displayOrientation_entryLandscape">Manzara</string>
-  <string name="displayOrientation_entryReverseLandscape">Ters Manzara</string>
-  <string name="displayOrientation_entryPortrait">Portre</string>
-  <string name="displayOrientation_entryReversePortrait">Ters portre</string>
+    <string name="screenAdvanced_title">Gelişmiş</string>
+    <string name="screenAdvanced_CountPerOpDefault_title">İşlem başına varsayılan sayımı kullan</string>
+    <string name="screenAdvanced_CountPerOpDefault_summary">Bunu değiştirmek oyun zamanlamasını değiştirir; daha düşük değerler oyuna hız aşırtma uygulayabilir ancak kararsızlığa yol açabilir.</string>
+    <string name="screenAdvanced_CountPerOp_title">İşlem başına sayım</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_title">Varsayılan hız aşırtma faktörünü kullan</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_summary">Bunu değiştirmek, değer her artırıldığında R4300 işlemciye 2 kat hız aşırtma uygular; 0 hız aşırtma yok demektir.</string>
+    <string name="screenAdvanced_CountPerOpDen_title">Hız Aşırtma Faktörü</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_title">Varsayılan VI yenileme hızını kullan</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_summary">Bunu değiştirmek oyun zamanlamasını değiştirir ve bazı oyun içi saatleri etkileyebilir; etkili olması için oyunun yeniden başlatılması gerekir.</string>
+    <string name="screenAdvanced_ViRefreshRate_title">VI yenileme hızı</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_title">PI DMA Hizalamasını Zorla</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_summary">Bazı ROM hack\'leri için gereklidir; oyun varsayılanını kullanmak için etkin bırakın.</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_title">TLB istisnalarını yoksay</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_summary">Bazı ROM hack\'leri veya Zelda oyunları için gereklidir. Aksi takdirde devre dışı bırakın.</string>
+    <string name="screenAdvanced_RandomizeInterrupts_title">Kesintileri Rastgeleleştir</string>
+    <string name="screenAdvanced_RandomizeInterrupts_summary">Rastgele öğeler içeren oyunların düzgün çalışması için kesintileri rastgeleleştirir.</string>
+
+    <!-- Preference Categories -->
+    <string name="categoryCheats_title">Hile seçenekleri (notlar için uzun basın)</string>
+    <string name="categoryGln64_title">Gln64 Ayarları</string>
+    <string name="categoryRice_title">Rice Ayarları</string>
+    <string name="categoryGlide64_title">Glide64 ayarları</string>
+    <string name="categoryGlide64Advanced_title">Glide64 gelişmiş ayarları</string>
+    <string name="categoryAngrylion_title">Angrylion RDP Plus ayarları</string>
+    <string name="categoryParallel_title">Parallel RDP ayarları</string>
+    <string name="categoryLibrary_title">Kitaplık</string>
+    <string name="categoryDisplay_title">Ekran</string>
+    <string name="categoryShaders_title">Gölgelendiriciler</string>
+    <string name="categoryAudio_title">Ses</string>
+    <string name="categoryTouchscreen_title">Dokunmatik Ekran</string>
+    <string name="categoryInput_title">Girdi</string>
+
+    <string name="categoryData_title">Veri</string>
+    <string name="categoryNetplay_title">Netplay</string>
+    <string name="categoryRetroAchievements_title">RetroAchievements</string>
+
+    <!-- RetroAchievements preferences -->
+    <string name="retroAchievementsEnabled_title">RetroAchievements\'ı etkinleştir</string>
+    <string name="retroAchievementsEnabled_summary">N64 oyunları oynarken başarımların kilidini açın</string>
+    <string name="retroAchievementsStatus_title">Durum</string>
+    <string name="retroAchievementsStatus_loggedIn">%1$s olarak giriş yapıldı</string>
+    <string name="retroAchievementsStatus_notLoggedIn">Giriş yapılmadı</string>
+    <string name="retroAchievementsUsername_title">Kullanıcı adı</string>
+    <string name="retroAchievementsPassword_title">Şifre</string>
+    <string name="retroAchievementsPassword_set">Şifre kaydedildi (kimlik doğrulaması için Giriş Yap\'a dokunun)</string>
+    <string name="retroAchievementsPassword_notset">Ayarlanmadı</string>
+    <string name="retroAchievementsLogin_title">Giriş Yap</string>
+    <string name="retroAchievementsLogin_summary">retroachievements.org\'a bağlan</string>
+    <string name="retroAchievementsLogin_missingFields">Önce kullanıcı adı ve şifreyi girin</string>
+    <string name="retroAchievementsLogin_loggingIn">Giriş yapılıyor…</string>
+    <string name="retroAchievementsLogin_success">%1$s olarak giriş yapıldı</string>
+    <string name="retroAchievementsLogin_failed">Giriş başarısız</string>
+    <string name="retroAchievementsLogin_error">Giriş hatası: %1$s</string>
+    <string name="retroAchievementsLogout_title">Çıkış Yap</string>
+    <string name="retroAchievementsLogout_done">Çıkış yapıldı</string>
+    <string name="retroAchievementsRichPresence_title">Zengin durum bilgisi</string>
+    <string name="retroAchievementsRichPresence_summary">Mevcut oyun etkinliğini RetroAchievements\'a bildir (örn. hangi bölümde olduğunuz)</string>
+    <string name="retroAchievementsUnofficialEnabled_title">Resmi olmayan başarımları test et</string>
+    <string name="retroAchievementsUnofficialEnabled_summary">Resmi olmayan başarımları yükle ve takip et (geliştiriciler ve testçiler için)</string>
+    <string name="menuItem_achievements">Başarımlar</string>
+    <string name="ra_achievements_title">%1$s — %2$d/%3$d</string>
+    <string name="ra_achievements_not_loaded">Bu oyun için yüklenmiş başarım yok</string>
+    <string name="ra_achievement_entry_unlocked">✔ %1$s  (%2$d puan)</string>
+    <string name="ra_achievement_entry_locked">○ %1$s  (%2$d puan)</string>
+
+    <!-- Checkbox Preferences -->
+    <string name="playShowCheats_title">Hileleri etkinleştir</string>
+    <string name="touchscreenFeedback_title">Dokunsal geri bildirim</string>
+    <string name="touchscreenFeedback_summary">Tuşa basıldığında titreşim</string>
+    <string name="touchscreenAutoHideEnabled_title">Kullanılmadığında düğmeleri gizle</string>
+    <string name="touchscreenAutoHideEnabled_summary">Belirtilen saniye boyunca kullanılmadığında düğmeleri gizle.</string>
+    <string name="useHighPriorityThread_title">Yüksek öncelikli iş parçacığı kullan</string>
+    <string name="useHighPriorityThread_summary">Çekirdek yüksek öncelikli bir iş parçacığı kullanarak çalışır; bu, bazı cihazlarda takılmalara neden olabilir</string>
+    <string name="inputVolumeMappable_title">Haritalanabilir ses tuşları</string>
+    <string name="inputVolumeMappable_summary">Ses tuşlarının denetimler için haritalanmasına izin ver</string>
+    <string name="inputBackMappable_title">Eşlenebilir geri tuşu</string>
+    <string name="inputBackMappable_summary">Geri tuşunun kontrollere eşlenmesine izin ver; bu, oyun içi menü için kaydırma hareketinin kullanılmasını zorunlu kılar</string>
+    <string name="inputMenuMappable_title">Eşlenebilir menü tuşu</string>
+    <string name="inputMenuMappable_summary">Menü tuşunun kontrollere eşlenmesine izin ver; bu, oyun içi menü için kaydırma hareketinin kullanılmasını zorunlu kılar</string>
+    <string name="inputUseRaphnetAdapter_title">Raphnet adaptörü ham USB erişimini kullan</string>
+    <string name="inputUseRaphnetAdapter_summary">Bir Raphnet adaptörü bulunursa, ham USB erişim modunda diğer kontrolcülerin yerine kullanılır.</string>
+    <string name="inputHoldControllerMenuKey_title">İşlevler için kontrolcü düğmelerini basılı tut</string>
+    <string name="inputHoldControllerMenuKey_summary">Menü düğmesi gibi belirli işlevlerin çalışması için kontrolcü düğmelerini 3 saniye basılı tutun.</string>
+    <string name="displayImmersiveMode_title">Tam ekran modu</string>
+    <string name="displayImmersiveMode_summary">Gezinme ve durum çubuklarını tamamen gizle</string>
+    <string name="defaultsAutoPlayerMapping_title">Otomatik oyuncu eşleme</string>
+    <string name="defaultsAutoPlayerMapping_summary">Oyun içindeyken bir düğmeye basarak kontrolcüyü bir sonraki boş N64 oyuncusuna eşle</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_title">Tüm öykünülmüş kontrolcüler her zaman bağlı</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_summary">Etkinleştirilirse, yeterli sayıda gerçek kontrolcü bağlı olup olmadığına bakılmaksızın tüm öykünülmüş kontrolcüler öykünülmüş N64\'e bağlı olur.</string>
+    <string name="gln64Fog_title">Sis</string>
+    <string name="gln64Fog_summary">(çalışılması gerekiliyor)</string>
+    <string name="gln64Sai_title">2xSal doku filtresi</string>
+    <string name="gln64Sai_summary">Doku kareliğini azaltır</string>
+    <string name="gln64ScreenClear_title">Ekranı temiz tutmaya zorla</string>
+    <string name="gln64ScreenClear_summary">Performans için pasifleştirin (video sorunlarına yol açabilir)</string>
+    <string name="gln64AlphaTest_title">Alfa testi</string>
+    <string name="gln64AlphaTest_summary">Performans için pasifleştirin (siyah dokulara neden olur)</string>
+    <string name="gln64HackDepth_title">Derinlik koordinatlarını düzelt</string>
+    <string name="gln64HackDepth_summary">Bazı oyunlarda yanıp sönen dokuları düzeltebilir</string>
+    <string name="riceAutoFrameskip_title">Otomatik kare atlama</string>
+    <string name="riceAutoFrameskip_summary">Kare sayısı pahasına oyun hızını iyileştirir</string>
+    <string name="riceFastTexture_title">Hızlı doku yükleme</string>
+    <string name="riceFastTexture_summary">Dairesel geçişleri düzeltir</string>
+    <string name="riceForceTextureFilter_title">Doku filtresini zorla</string>
+    <string name="riceForceTextureFilter_summary">Karelenmiş dokuları düzeltir</string>
+    <string name="riceHiResTextures_title">Yüksek çözünürlüklü dokular</string>
+    <string name="riceHiResTextures_summary">İçe aktarılmış doku paketleri kullan</string>
+    <string name="riceFog_title">Sis</string>
+    <string name="riceFog_summary">Sis efektlerini göster</string>
+    <string name="audioSynchronize_title">Ses ve videoyu senkronize et</string>
+    <string name="audioSynchronize_summary">Gecikmeyi en aza indirir ancak bazı oyunlarda/cihazlarda cızırtıya neden olabilir</string>
+    <string name="audioSwapChannels_title">Ses kanallarını değiştir</string>
+    <string name="audioSwapChannels_summary">Sol ve sağ ses kanallarını değiştir</string>
+    <string name="audioTimeStretch_title">Sesi zaman uzatmalı oynat</string>
+    <string name="audioTimeStretch_summary">Cızırtıyı azaltmak için ses zaman uzatmayı etkinleştirir ancak ses gecikmesine neden olur</string>
+    <string name="audioLowPerformanceMode_title">Düşük performans modu</string>
+    <string name="audioLowPerformanceMode_summary">Ses gecikmesi pahasına daha iyi performans.</string>
+    <string name="showRecentlyPlayed_title">Son oynananlar</string>
+    <string name="showRecentlyPlayed_summary">Son bir hafta içinde oynanan oyunları göster</string>
+    <string name="showFullNames_title">Tam adlar</string>
+    <string name="showFullNames_summary">Her oyun için bölge ve döküm bilgilerini göster</string>
+
+    <!-- Gallery sections -->
+    <string name="galleryRecentlyPlayed">Son oynananlar</string>
+    <string name="galleryLibrary">Kitaplık</string>
+
+    <!-- List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue") -->
+    <string name="preferenceAdd_title">Ekle</string>
+    <string name="preferenceRemove_title">Kaldır</string>
+    <string name="gallerySortingMethod_title">Sırala</string>
+    <string name="gallerySortingMethod_entryRomName">ROM adı</string>
+    <string name="gallerySortingMethod_entryFileName">Dosya adı</string>
+    <string name="touchscreenAutoHold_title">Otomatik tutma tuşu</string>
+    <string name="touchscreenAutoHold_entryDisabled">Devre dışı</string>
+    <string name="touchscreenAutoHold_entryLongPress">Uzun basın</string>
+    <string name="touchscreenAutoHold_entrySlideOut">Kaydırın</string>
+    <string name="touchscreenAnimation_summary">Analog çubuğu canlandır</string>
+    <string name="touchscreenInvertTouchXAxis_summary">X eksenini ters çevir</string>
+    <string name="touchscreenInvertTouchYAxis_summary">Y eksenini ters çevir</string>
+    <string name="touchscreenStyle_title">Tuş stili</string>
+    <string name="touchscreenStyle_entryOutline">Anahatlar</string>
+    <string name="touchscreenStyle_entryShaded">Gölgelenmiş</string>
+    <string name="touchscreenStyle_entryJoshaGibs">JoshaGibs Stili</string>
+    <string name="touchscreenStyle_entryFlat">Düz</string>
+    <string name="touchscreenStyle_entryHiRes">HiRes</string>
+    <string name="touchscreenStyle_entryNewd">NewD</string>
+    <string name="touchscreenStyle_entry3DSXL">3DS XL Stili</string>
+    <string name="touchscreenStyle_entryGameCube">Gamecube Stili</string>
+    <string name="touchscreenStyle_entrySwitch">Switch Stili</string>
+    <string name="touchscreenStyle_entryWiiU">WiiU Stili</string>
+    <string name="touchscreenStyle_entryColored">Renkli</string>
+    <string name="touchscreenStyle_entryBlack">Siyah</string>
+    <string name="touchscreenStyle_entryWhite">Beyaz</string>
+    <string name="touchscreenStyle_entryCustom">Özel</string>
+
+    <string name="displayOrientation_title">Ekran yönlendirmesi</string>
+    <string name="displayOrientation_entryLandscape">Manzara</string>
+    <string name="displayOrientation_entryReverseLandscape">Ters Manzara</string>
+    <string name="displayOrientation_entryPortrait">Portre</string>
+    <string name="displayOrientation_entryReversePortrait">Ters portre</string>
+    <string name="displayOrientation_entryAuto">Otomatik</string>
+    <string name="displayResolution_title">İşleme çözünürlüğü</string>
+    <string name="displayResolution_entryNative">Yerel (en yüksek kalite)</string>
+    <string name="displayResolution_entry5760x4320">5760 x 4320</string>
+    <string name="displayResolution_entry5120x3840">5120 x 3840</string>
+    <string name="displayResolution_entry4320x3240">4320 x 3240</string>
+    <string name="displayResolution_entry3840x2880">3840 x 2880</string>
+    <string name="displayResolution_entry2880x2160">2880 x 2160</string>
+    <string name="displayResolution_entry2160x1620">2160 x 1620</string>
+    <string name="displayResolution_entry1920x1440">1920 x 1440</string>
+    <string name="displayResolution_entry1440x1080">1440 x 1080</string>
     <string name="displayResolution_entry960x720">960 x 720</string>
-  <string name="displayResolution_entry800x600">800 x 600</string>
-  <string name="displayResolution_entry640x480">640 x 480</string>
-  <string name="displayResolution_entry480x360">480 x 360</string>
-  <string name="displayResolution_entry320x240">320 x 240</string>
-  <string name="displayScaling_title">Ekran ölçekleme</string>
-  <string name="videoPlugin_entryNone">Hiçbiri (video devre dışı)</string>
-  <string name="videoHardwareType_title">Titreme azaltma</string>
-  <string name="videoHardwareType_entryAuto">Telefon/tablet modelinden otomatik olarak algıla</string>
-  <string name="videoHardwareType_entryStandard">Standart profil</string>
-  <string name="videoHardwareType_entryI">I profili</string>
-  <string name="videoHardwareType_entryO1">O-1 profili</string>
-  <string name="videoHardwareType_entryO2">O-2 profili</string>
-  <string name="videoHardwareType_entryQ">Q profili</string>
-  <string name="videoHardwareType_entryT">T profili</string>
-  <string name="videoHardwareType_entryCustom">Özel profil</string>
-  <string name="gln64Frameskip_title">Kare atlama</string>
-  <string name="gln64Frameskip_entryNever">Asla kare atlama</string>
-  <string name="gln64Frameskip_entryUpTo1">1 kareden fazla değil</string>
-  <string name="gln64Frameskip_entryUpTo2">2 kareden fazla değil</string>
-  <string name="gln64Frameskip_entryUpTo3">3 kareden fazla değil</string>
-  <string name="gln64Frameskip_entryUpTo4">4 kareden fazla değil</string>
-  <string name="gln64Frameskip_entryUpTo5">5 kareden fazla değil</string>
-  <string name="gln64Frameskip_entryExactly1">Tam olarak 1 kare</string>
-  <string name="gln64Frameskip_entryExactly2">Tam olarak 2 kare</string>
-  <string name="gln64Frameskip_entryExactly3">Tam olarak 3 kare</string>
-  <string name="gln64Frameskip_entryExactly4">Tam olarak 4 kare</string>
-  <string name="gln64Frameskip_entryExactly5">Tam olarak 5 kare</string>
-  <string name="riceScreenUpdate_title">Ekran güncelleme yöntemi</string>
-  <string name="riceScreenUpdate_entryRomDefault">ROM varsayılan</string>
-  <string name="riceScreenUpdate_entryVIOriginUpdate">VI kökenli güncelleştirme</string>
-  <string name="riceScreenUpdate_entryVIOriginChange">VI kökenli değişim</string>
-  <string name="riceScreenUpdate_entryCIChange">CI değişikliği</string>
-  <string name="riceScreenUpdate_entryFirstCIChange">ilk CI değişikliği</string>
-  <string name="riceScreenUpdate_entryFirstPrimDraw">ilk basit berabere</string>
-  <string name="riceScreenUpdate_entryBeforeScreenClear">Ekran temizliginden önce</string>
-  <string name="riceScreenUpdate_entryAfterScreenDrawn">Ekran zorlanmasından sonra</string>
-  <string name="riceTextureEnhancement_title">Bünye yükseltme / geliştirme</string>
-  <string name="riceTextureEnhancement_entryNone">Hiçbiri</string>
-  <string name="riceTextureEnhancement_entryScale2x">Ölçek 2x</string>
-  <string name="riceTextureEnhancement_entry2xsai">2x SaI</string>
-  <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
-  <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
-  <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
-  <string name="riceTextureEnhancement_entrySharpen">Keskinleştir</string>
-  <string name="riceTextureEnhancement_entrySharpen_more">Daha fazla keskinleştir</string>
-  <string name="navigationMode_title">Erişilebilirlik</string>
-  <string name="navigationMode_summary">Menü navigasyon modu: %1$s</string>
-  <string name="navigationMode_entryAuto">Cihaz yapılandırması tarafından otomatik seçilen</string>
-  <string name="navigationMode_entryStandard">Standart mod</string>
-  <string name="navigationMode_entryBigScreen">Büyük ekran modu (dokunmatik ekran yok; sadece oyun kolu ve klavye)</string>
-  <string name="r4300Emulator_title">R4300 Öykünücüsü</string>
-  <string name="r4300Emulator_entryPureInterpreter">Saf yorumlayıcı</string>
-  <string name="r4300Emulator_entryCachedInterpreter">Önbellekli yorumlayıcı</string>
-  <string name="r4300Emulator_entryDynarec">Dinamik derleyici (dynarec)</string>
-  <string name="localeOverride_entrySystemDefault">Sistem varsayılanı</string>
-  <!--Seek Bar Preferences (selected value and units will become the summary-->
-  <string name="touchscreenTransparency_title">Dokunmatik ekran şeffaflığı</string>
-  <string name="touchscreenScale_title">Düğme boyutu</string>
-  <string name="displayActionBarTransparency_title">İşlem çubuğu donması</string>
-  <!--Path Preferences (selected path will become the summary)-->
-  <!--'~' indicates rel path & use storage dir if path doesn't exist-->
-  <!--'!' indicates rel path & create parent dirs if path doesn't exist-->
-    <!--Player Map Preferences-->
-  <string name="playerMap_title">Çoklu Oyuncu</string>
-  <string name="playerMap_summary">Her oyuncunun kumandasını tanımla</string>
-  <!--Profile Preferences-->
-  <!--**************************************************************************-->
-  <!--Dialogs and Other Feedback-->
-  <!--Developers: Use formatting arguments rather than string concatenation:-->
-  <!--http://developer.android.com/guide/topics/resources/string-resource.html-->
-  <!--**************************************************************************-->
-  <!--Confirmation Dialogs-->
-  <string name="confirm_title">Onaylama</string>
-  <string name="confirmResetGame_message">Oyunu sıfırla? Son kaydınızdan bu yana tüm işlemler kaybedilecek.</string>
-  <string name="confirmOverwriteFile_message">Üzerine yazılsınmı %1$s? </string>
-  <string name="confirmUnmapAll_message">%1$s için tüm girdilerin eşlemelerini kaldır?</string>
-  <string name="confirmDeleteProfile_message">\"%1$s\" profili silinsin mi?</string>
-  <!--Change Log-->
-  <!--Corrupt Installation Warning-->
-    <string name="invalidInstall_message">Mupen64 Plus AE düzgün yüklenmiş olmayabilir. Herhangi bir hata ile karşılaşıyorsanız lütfen uygulamayı tekrardan yükleyiniz.</string>
-  <!--Text Editor Hints (start lower-case)-->
-  <string name="hintFileSave">dosya adı</string>
-  <!--Asset Extractor-->
-  <string name="assetExtractor_initializing">Başlatılıyor</string>
-  <string name="assetExtractor_progress">%1$.0f%% tamamlandı: %2$s</string>
-  <string name="assetExtractor_finished">Bitti</string>
-  <!--Cheats Configuration-->
-  <string name="cheats_defaultName">%1$d Hilesi</string>
-  <string name="cheats_longPress">(tüm yazılar için uzun bas)</string>
-  <string name="cheat_disabled">(devre dışı)</string>
-  <string name="cheatOption_title">Tüm metin</string>
-  <string name="cheatNotes_title">Notlar</string>
-  <string name="cheatNotes_none">(bu hile için notlar mevcut değil)</string>
-  <!--Cheat Editor-->
+    <string name="displayResolution_entry800x600">800 x 600</string>
+    <string name="displayResolution_entry640x480">640 x 480</string>
+    <string name="displayResolution_entry480x360">480 x 360</string>
+    <string name="displayResolution_entry320x240">320 x 240</string>
+    <string name="displayResolution_entry160x120">160 x 120 (en yüksek kare hızı)</string>
+    <string name="displayScaling_title">Ekran ölçekleme</string>
+    <string name="displayScaling_entryOriginal">Orijinal\n<small>Ekranı doldur, bozulma yok (siyah çubuklar ekler)</small></string>
+    <string name="displayScaling_entryStretch">Uzat\n<small>Ekranı doldur, siyah çubuk yok (bozulma ekler)</small></string>
+    <string name="displayScaling_entryStretch169">16:9 Uzat\n<small>Görüntünün en boy oranını 16:9 olarak değiştirir (bozulma ekler)</small></string>
+    <string name="displayFps_title">Kare hızı</string>
+    <string name="displayFps_entryOff">Kapalı</string>
+    <string name="displayFps_entryTopLeft">Sol üst</string>
+    <string name="displayFps_entryTopCenter">Üst orta</string>
+    <string name="displayFps_entryTopRight">Sağ üst</string>
+    <string name="displayFps_entryBottomLeft">Sol alt</string>
+    <string name="displayFps_entryBottomCenter">Alt orta</string>
+    <string name="displayFps_entryBottomRight">Sağ alt</string>
+    <string name="fix_GLideN64_title">Ters ekranı düzelt</string>
+    <string name="fix_GLideN64_summary">GLideN64 ile ekranı ters gösteren bazı cihazlardaki sorunları düzeltir</string>
+    <string name="gliden64_hybrid_filter_title">GLideN64 hibrit filtresi</string>
+    <string name="gliden64_hybrid_filter_summary">GLideN64 hibrit tam sayı ölçekleme doku filtresini etkinleştirir. Bu, performansı düşürebilir.</string>
+    <string name="gliden64_threaded_video_title">GLideN64 çok iş parçacıklı video</string>
+    <string name="gliden64_threaded_video_summary">Çok iş parçacıklı OpenGL video arka ucunu etkinleştir</string>
+    <string name="gliden64_async_shader_compilation_title">GLideN64 eşzamansız gölgelendirici derleme</string>
+    <string name="gliden64_async_shader_compilation_summary">GPU sürücüsü desteklediğinde takılmaları azaltmak için yeni gölgelendirici programlarını eşzamansız olarak derle</string>
+    <string name="videoPlugin_title">Video eklentisi</string>
+    <string name="videoPlugin_entryNone">Hiçbiri (video devre dışı)</string>
+    <string name="videoPlugin_entryGln64">gln64\n<small>(GLN64 v0.4.1 uyarlaması)</small></string>
+    <string name="videoPlugin_entryRice">rice\n<small>(Rice Video v6.1.0(b) uyarlaması)</small></string>
+    <string name="videoPlugin_entryAngrylion">angrylion-rdp-plus\n<small>(angrylion-rdp-plus yazılım işleyici)</small></string>
+    <string name="videoPlugin_entryParallel">Parallel\n<small>(Parallel Vulkan işleyici)</small></string>
+    <string name="videoPlugin_entryGlide64">glide64\n<small>(Glide64 Final (10th Anniversary) uyarlaması)</small></string>
+    <string name="videoPlugin_entryGliden64">gliden64\n<small>(GLideN64 beta)</small></string>
+    <string name="videoHardwareType_title">Titreme azaltma</string>
+    <string name="videoHardwareType_entryDisableHack">Titreme azaltma düzeltmesini devre dışı bırak</string>
+    <string name="videoHardwareType_entryAuto">Telefon/tablet modelinden otomatik olarak algıla</string>
+    <string name="videoHardwareType_entryStandard">Standart profil</string>
+    <string name="videoHardwareType_entryI">I profili</string>
+    <string name="videoHardwareType_entryO1">O-1 profili</string>
+    <string name="videoHardwareType_entryO2">O-2 profili</string>
+    <string name="videoHardwareType_entryQ">Q profili</string>
+    <string name="videoHardwareType_entryT">T profili</string>
+    <string name="videoHardwareType_entryCustom">Özel profil</string>
+    <string name="videoPolygonOffset_title">Poligon kaydırması</string>
+    <string name="videoPolygonOffset_summary">Özel titreme azaltma sapması</string>
+    <string name="gln64Frameskip_title">Kare atlama</string>
+    <string name="gln64Frameskip_entryNever">Asla kare atlama</string>
+    <string name="gln64Frameskip_entryUpTo1">1 kareden fazla değil</string>
+    <string name="gln64Frameskip_entryUpTo2">2 kareden fazla değil</string>
+    <string name="gln64Frameskip_entryUpTo3">3 kareden fazla değil</string>
+    <string name="gln64Frameskip_entryUpTo4">4 kareden fazla değil</string>
+    <string name="gln64Frameskip_entryUpTo5">5 kareden fazla değil</string>
+    <string name="gln64Frameskip_entryExactly1">Tam olarak 1 kare</string>
+    <string name="gln64Frameskip_entryExactly2">Tam olarak 2 kare</string>
+    <string name="gln64Frameskip_entryExactly3">Tam olarak 3 kare</string>
+    <string name="gln64Frameskip_entryExactly4">Tam olarak 4 kare</string>
+    <string name="gln64Frameskip_entryExactly5">Tam olarak 5 kare</string>
+    <string name="riceScreenUpdate_title">Ekran güncelleme yöntemi</string>
+    <string name="riceScreenUpdate_entryRomDefault">ROM varsayılan</string>
+    <string name="riceScreenUpdate_entryVIOriginUpdate">VI kökenli güncelleştirme</string>
+    <string name="riceScreenUpdate_entryVIOriginChange">VI kökenli değişim</string>
+    <string name="riceScreenUpdate_entryCIChange">CI değişikliği</string>
+    <string name="riceScreenUpdate_entryFirstCIChange">ilk CI değişikliği</string>
+    <string name="riceScreenUpdate_entryFirstPrimDraw">ilk basit berabere</string>
+    <string name="riceScreenUpdate_entryBeforeScreenClear">Ekran temizliginden önce</string>
+    <string name="riceScreenUpdate_entryAfterScreenDrawn">Ekran zorlanmasından sonra</string>
+    <string name="riceTextureEnhancement_title">Bünye yükseltme / geliştirme</string>
+    <string name="riceTextureEnhancement_entryNone">Hiçbiri</string>
+    <string name="riceTextureEnhancement_entryScale2x">Ölçek 2x</string>
+    <string name="riceTextureEnhancement_entry2xsai">2x SaI</string>
+    <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
+    <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
+    <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
+    <string name="riceTextureEnhancement_entrySharpen">Keskinleştir</string>
+    <string name="riceTextureEnhancement_entrySharpen_more">Daha fazla keskinleştir</string>
+
+    <string name="gliden64_category_texture_title">Doku</string>
+    <string name="gliden64_fxaa_title">FXAA</string>
+    <string name="gliden64_fxaa_summary">Hızlı Yaklaşık Kenar Yumuşatma FXAA</string>
+    <string name="gliden64_bilinear_mode_title">İki doğrusal filtreleme modu</string>
+    <string name="gliden64_bilinear_mode_entry_n64_3point">N64 3 noktalı</string>
+    <string name="gliden64_bilinear_mode_entry_standard">Standart</string>
+    <string name="gliden64_enable_halos_removal_title">Filtrelenmiş dokuların etrafındaki haleleri kaldır</string>
+    <string name="gliden64_enable_halos_removal_summary">Metinlerin etrafındaki garip renkleri temizleyebilir ancak diğer dokuları bozabilir.</string>
+    <string name="gliden64_max_anisotropic_filtering_title">Maksimum anizotropik filtreleme</string>
+    <string name="gliden64_category_general_title">Genel</string>
+    <string name="gliden64_widescreen_hack_title">Geniş ekran yaması</string>
+    <string name="gliden64_dithering_pattern_title">Renk taklidi deseni</string>
+    <string name="gliden64_dithering_pattern_summary">Çıkış görüntüsünde renk taklidi desenini etkinleştir.</string>
+    <string name="gliden64_hires_noise_dithering_title">Yüksek çözünürlüklü gürültü renk taklidi</string>
+    <string name="gliden64_hires_noise_dithering_summary">Yüksek çözünürlüklü gürültü renk taklidini etkinleştir.</string>
+    <string name="gliden64_dithering_quantization_title">Renk taklidi nicemleme</string>
+    <string name="gliden64_dithering_quantization_summary">Renk nicemleme ile renk taklidi uygula.</string>
+    <string name="gliden64_dithering_mode_rdram_title">RDRAM\'deki görüntü için renk taklidi modu</string>
+    <string name="gliden64_dithering_mode_rdram_entry_disable">Devre dışı</string>
+    <string name="gliden64_dithering_mode_rdram_entry_bayer">Bayer</string>
+    <string name="gliden64_dithering_mode_rdram_entry_magic_square">Magic Square</string>
+    <string name="gliden64_dithering_mode_rdram_entry_blue_noise">Blue Noise</string>
+    <string name="gliden64_enable_lod_title">LOD öykünmesi</string>
+    <string name="gliden64_enable_hw_lighting_title">Donanım piksel başına aydınlatma</string>
+    <string name="gliden64_enable_coverage_title">Kapsama öykünmesi</string>
+    <string name="gliden64_enable_coverage_summary">Piksel kapsama hesaplamasını etkinleştir. Daha iyi harmanlama öykünmesi ve tel kafes modu için kullanılır. Hızlı bir GPU gerektirir.</string>
+    <string name="gliden64_enable_softclip_title">Yazılımsal Köşe Kırpma</string>
+    <string name="gliden64_enable_softclip_summary">Köşe kırpmayı yazılımda gerçekleştirir, genellikle daha doğrudur; sorun varsa devre dışı bırakın.</string>
+    <string name="gliden64_enable_legacy_blending_title">Eski harmanlama</string>
+    <string name="gliden64_enable_legacy_blending_summary">Bunu devre dışı bırakmak daha doğru aydınlatma ve sis sağlar, ancak bazı cihazlarda daha yavaştır.</string>
+    <string name="gliden64_enable_fragment_depth_write_title">Parça tabanlı derinlik</string>
+    <string name="gliden64_enable_fragment_depth_write_summary">Parça derinliği yazmayı etkinleştir. Bazı cihazlar uyumlu değildir.</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_title">Daha hızlı gölgelendiriciler kullan</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_summary">Bunu etkinleştirmek özellikle 2B işlemede performansı artırır, ancak dokuları işlerken küçük hatalara yol açabilir.</string>
+    <string name="gliden64_category_2d_title">2B Ayarları</string>
+    <string name="gliden64_correct_texrect_coords_title">Doku dikdörtgeni koordinatlarını sürekli yap</string>
+    <string name="gliden64_correct_texrect_coords_off">Kapalı</string>
+    <string name="gliden64_correct_texrect_coords_auto">Otomatik</string>
+    <string name="gliden64_correct_texrect_coords_force">Zorla</string>
+    <string name="gliden64_enable_native_res_texrects_title">Doku dikdörtgeni hizalama hatalarını düzelt</string>
+    <string name="gliden64_enable_native_res_texrects_summary">Daha doğru 2B grafikler sağlar ancak çok daha yavaştır ve doku iyileştirmelerini devre dışı bırakır.</string>
+    <string name="gliden64_render_backgrounds_mode_title">Arka plan işleme modu (yalnızca HLE)</string>
+    <string name="gliden64_render_backgrounds_mode_one_piece">Tek parça (hızlı)</string>
+    <string name="gliden64_render_backgrounds_mode_stripped">Şeritli (hassas)</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_title">Dokulu dikdörtgen koordinatlarını sınırla</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_summary">Dokulu dikdörtgen koordinatlarını yerel çözünürlükte aldıkları değerlerle sınırlar. Doku sınırları dışından veri okumaktan kaynaklanan bozulmaları önler ancak keskin kenarlara neden olabilir.</string>
+    <string name="gliden64_category_fb_title">Kare Arabelleği Öykünmesi</string>
+    <string name="gliden64_enable_fb_emulation_title">Kare ve/veya derinlik arabelleği öykünmesi</string>
+    <string name="gliden64_swap_frame_buffers_title">Kare arabelleklerini değiştir</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_update">VI güncelleme çağrısında</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_origin_change">VI kaynağı değiştiğinde</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_buffer_update">Arabellek güncellemesinde</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_title">Renk arabelleğini RDRAM\'e kopyala</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_off">Kopyalama</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_sync_mode">Eşzamanlı modda kopyala</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode">Eşzamansız modda kopyala (2 arabellek)</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode_3buffers">Eşzamansız modda kopyala (3 arabellek)</string>
+    <string name="gliden64_enable_copy_auxiliary_to_RDRAM_title">Yardımcı arabellekleri RDRAM\'e kopyala</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_title">Derinlik arabelleğini RDRAM\'e kopyala</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_off">Kopyalama</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_hardware">Donanım işleyici</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_software">Yazılım işleyici</string>
+    <string name="gliden64_enable_color_buffer_from_RDRAM_title">RDRAM\'den renk arabelleği kopyala</string>
+    <string name="gliden64_enable_n64_depth_compare_title">N64 derinlik karşılaştırması</string>
+    <string name="gliden64_enable_force_depth_buffer_clear">Derinlik arabelleği temizlemeyi zorla</string>
+    <string name="gliden64_use_native_resolution_factor_title">Yerel çözünürlük faktörünü kullan</string>
+    <string name="gliden64_use_native_resolution_factor_off">Kapalı</string>
+    <string name="gliden64_use_native_resolution_factor_1x">1x</string>
+    <string name="gliden64_use_native_resolution_factor_2x">2x</string>
+    <string name="gliden64_use_native_resolution_factor_3x">3x</string>
+    <string name="gliden64_use_native_resolution_factor_4x">4x</string>
+    <string name="gliden64_category_texture_filtering_title">Doku Filtreleme</string>
+    <string name="gliden64_tx_filter_mode_title">Doku filtresi modu</string>
+    <string name="gliden64_tx_filter_mode_entry_none">Yok</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth1">Yumuşak 1</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth2">Yumuşak 2</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth3">Yumuşak 3</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp1">Keskin 1</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp2">Keskin 2</string>
+    <string name="gliden64_tx_enhancement_title">Doku İyileştirme</string>
+    <string name="gliden64_tx_enhancement_entry_none">Yok</string>
+    <string name="gliden64_tx_enhancement_entry_store_as_is">Olduğu gibi sakla</string>
+    <string name="gliden64_tx_enhancement_entry_X2">X2</string>
+    <string name="gliden64_tx_enhancement_entry_X2SAI">X2SAI</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2X">HQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2XS">HQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2X">LQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2XS">LQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_HQ4X">HQ4X</string>
+    <string name="gliden64_tx_enhancement_entry_2xBRZ">2xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_3xBRZ">3xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_4xBRZ">4xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_5xBRZ">5xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_6xBRZ">6xBRZ</string>
+    <string name="gliden64_tx_deposterize_title">İyileştirmeden önce dokuyu deposterize et</string>
+    <string name="gliden64_tx_filter_ignore_BG_title">Arka plan dokularını filtreleme</string>
+    <string name="gliden64_tx_cache_size_title">Filtrelenmiş doku önbelleği boyutu (megabayt)</string>
+    <string name="gliden64_tx_hi_res_enable_title">Varsa yüksek çözünürlüklü doku paketlerini kullan</string>
+    <string name="gliden64_tx_hi_res_full_alpha_channel_title">Yüksek çözünürlüklü dokuların alfa kanalının tam kullanımına izin ver</string>
+    <string name="gliden64_tx_hi_res_alt_crc_title">Alternatif CRC hesaplaması kullan</string>
+    <string name="gliden64_tx_cache_compression_title">Doku önbelleğini sıkıştır</string>
+    <string name="gliden64_tx_force_16bpp_title">HD dokular için 16 bit doku biçimini zorla</string>
+    <string name="gliden64_tx_save_cache_title">Doku önbelleğini diske kaydet</string>
+    <string name="gliden64_tx_save_cache_summary">Çıkışta doku önbelleğini diske kaydeder; bu da oyundan çıkarken gecikmeye neden olur.</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_title">İyileştirilmiş doku dosya depolaması</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_summary">İyileştirilmiş dokular için bellek önbelleği yerine dosya depolaması kullan.</string>
+    <string name="gliden64_tx_hires_texture_file_storage_title">Yüksek çözünürlüklü doku dosya depolaması</string>
+    <string name="gliden64_tx_hires_texture_file_storage_summary">Yüksek çözünürlüklü dokular için bellek önbelleği yerine dosya depolaması kullan.</string>
+    <string name="gliden64_tx_dump_title">Dokuları dökümle</string>
+    <string name="gliden64_tx_dump_summary">Oyun içi dokuları karşılaşıldıkça dışa aktar</string>
+    <string name="gliden64_tx_strong_crc_title">Doku dökümü için güçlü CRC kullan</string>
+    <string name="gliden64_tx_strong_crc_summary">Karma çakışmalarını azaltmak için dokuları dışa aktarırken güçlü CRC kullan</string>
+    <string name="gliden64_category_gamma_title">Gama Düzeltmesi</string>
+    <string name="gliden64_force_gamma_correction_title">Gama düzeltmesini zorla</string>
+    <string name="gliden64_gamma_correction_level">Gama düzeltme değeri</string>
+
+    <string name="angrylion_parallel_mode_title">Çok iş parçacıklı mod</string>
+    <string name="angrylion_num_workers_title">Çalışan iş parçacığı sayısı</string>
+    <string name="angrylion_busyloop_title">İş beklerken meşgul döngü</string>
+    <string name="angrylion_vi_mode_title">VI Modu</string>
+    <string name="angrylion_vi_mode_entry_filtered">Filtrelenmiş</string>
+    <string name="angrylion_vi_mode_entry_unfiltered">Filtrelenmemiş</string>
+    <string name="angrylion_vi_mode_entry_depth">Derinlik</string>
+    <string name="angrylion_vi_mode_entry_coverage">Kapsama</string>
+    <string name="angrylion_vi_interpolation_title">VI İnterpolasyonu</string>
+    <string name="angrylion_vi_interpolation_entry_nearest_neighbor">En Yakın Komşu</string>
+    <string name="angrylion_vi_interpolation_entry_linear">Doğrusal</string>
+    <string name="angrylion_vi_interpolation_entry_soft">Yumuşak</string>
+    <string name="angrylion_hide_overscan_title">Aşırı taramayı gizle</string>
+    <string name="angrylion_vi_integer_scaling_title">Tam sayı ölçekleme</string>
+    <string name="angrylion_vi_vsync_title">VSync</string>
+    <string name="angrylion_compatibility_mode_title">Uyumluluk modu</string>
+    <string name="angrylion_compatibility_mode_fast">Hızlı</string>
+    <string name="angrylion_compatibility_mode_moderate">Orta</string>
+    <string name="angrylion_compatibility_mode_slow">Yavaş</string>
+
+    <string name="parallel_upscaling_title">Ölçek büyütme</string>
+    <string name="parallel_upscaling_entry_None">Yok</string>
+    <string name="parallel_upscaling_entry_2x">2x</string>
+    <string name="parallel_upscaling_entry_4x">4x</string>
+    <string name="parallel_upscaling_entry_8x">8x</string>
+    <string name="parallel_superscaling_readbacks_title">Üst örnekleme sırasında geri okumaları süper ölçekle</string>
+    <string name="parallel_superscaling_dithering_title">Üst örnekleme sırasında renk taklidini süper ölçekle</string>
+    <string name="parallel_synchronous_title">RDP ve CPU\'yu senkronize et (yavaş)</string>
+    <string name="parallel_deinterlacing_title">Taramasızlaştırma yöntemi</string>
+    <string name="parallel_deinterlacing_entry_bob">Bob</string>
+    <string name="parallel_deinterlacing_entry_weave">Weave</string>
+    <string name="parallel_overscan_crop_title">Kırpılacak aşırı tarama piksel sayısı</string>
+    <string name="parallel_vi_antialiasing_title">VI kenar yumuşatma</string>
+    <string name="parallel_vi_antialiasing_summary">Poligon kenarlarını yumuşatır</string>
+    <string name="parallel_vi_divot_filter_title">VI divot filtresi</string>
+    <string name="parallel_vi_divot_filter_summary">Başıboş siyah pikselleri temizler</string>
+    <string name="parallel_vi_gamma_dither_title">VI gama renk taklidi</string>
+    <string name="parallel_vi_bilinear_scaling_title">VI iki doğrusal ölçekleme</string>
+    <string name="parallel_vi_dedither_title">VI renk taklidi giderme</string>
+    <string name="parallel_downscale_title">Alt örnekleme faktörü, VI sonrası çıkışı küçültür, SSAA\'ya eşdeğerdir</string>
+    <string name="parallel_downscale_entry_disabled">Devre dışı</string>
+    <string name="parallel_downscale_entry_half">1/2</string>
+    <string name="parallel_downscale_entry_fourth">1/4</string>
+    <string name="parallel_downscale_entry_eight">1/8</string>
+    <string name="parallel_native_texture_lod_title">Yerel doku LOD</string>
+    <string name="parallel_native_texture_lod_summary">Ölçek büyütürken yerel doku LOD hesaplamasını kullanır, etkili bir LOD sapması sağlar</string>
+    <string name="parallel_native_res_text_rect_title">Yerel çözünürlüklü TEX_RECT</string>
+    <string name="parallel_native_res_text_rect_summary">Birleşim çizgilerini önlemek için TEX_RECT temel öğeleri genellikle yerel çözünürlükte işlenmelidir</string>
+
+    <string name="glide64mk2_game_default">Oyun varsayılanı</string>
+    <string name="glide64mk2_disable">Devre dışı bırak</string>
+    <string name="glide64mk2_enable">Etkinleştir</string>
+    <string name="glide64mk2_filtering_title">Filtreleme modu</string>
+    <string name="glide64mk2_filtering_automatic">Otomatik</string>
+    <string name="glide64mk2_filtering_force_bilinear">İki doğrusalı zorla</string>
+    <string name="glide64mk2_filtering_force_point_samples">Nokta örneklemeyi zorla</string>
+    <string name="glide64mk2_fog_title">Sis</string>
+    <string name="glide64mk2_buff_clear_title">Her karede arabelleği temizle</string>
+    <string name="glide64mk2_swapmode_title">Arabellek değiştirme yöntemi</string>
+    <string name="glide64mk2_swapmode_vi_ocurred">Dikey kesme oluştuğunda arabellekleri değiştir</string>
+    <string name="glide64mk2_swapmode_conditional">Koşullar kümesi sağlandığında arabellekleri değiştir. Bazı oyunlarda titremeyi önler</string>
+    <string name="glide64mk2_swapmode_mix">İlk iki yöntemin karışımı</string>
+    <string name="glide64mk2_lodmode_title">LOD hesaplaması</string>
+    <string name="glide64mk2_lodmode_fast">Hızlı</string>
+    <string name="glide64mk2_lodmode_precise">Hassas</string>
+    <string name="glide64mk2_fb_smart_title">Akıllı kare arabelleği</string>
+    <string name="glide64mk2_fb_hires_title">Donanım kare arabelleği öykünmesi</string>
+    <string name="glide64mk2_fb_render_title">Yazılım derinlik işlemeyi etkinleştir</string>
+    <string name="glide64mk2_fb_crc_mode_title">Kare arabelleği CRC modunu ayarla</string>
+    <string name="glide64mk2_fb_crc_mode_disable">CRC hesaplamasını devre dışı bırak</string>
+    <string name="glide64mk2_fb_crc_mode_fast">Hızlı CRC hesaplaması</string>
+    <string name="glide64mk2_fb_crc_mode_safe">Güvenli CRC hesaplaması</string>
+    <string name="glide64mk2_read_back_to_screen_title">N64 kare arabelleğini doku olarak işle</string>
+    <string name="glide64mk2_read_back_to_screen_mode1">Mod 1</string>
+    <string name="glide64mk2_read_back_to_screen_mode2">Mod 2</string>
+    <string name="glide64mk2_detect_cpu_write_title">Doğrudan CPU tarafından yazılan görüntüleri göster</string>
+    <string name="glide64mk2_alt_tex_size_title">Alternatif doku boyutu yöntemi</string>
+    <string name="glide64mk2_use_sts1_only_title">Yalnızca ilk SETTILESIZE komutunu kullan</string>
+    <string name="glide64mk2_fast_crc_title">Hızlı CRC algoritması kullan</string>
+    <string name="glide64mk2_force_microcheck_title">Her karede mikrokodu kontrol et</string>
+    <string name="glide64mk2_force_quad3d_title">0xb5 komutunu 3D çizgi yerine dörtgen olmaya zorla</string>
+    <string name="glide64mk2_optimize_texrect_title">hwfbe ile hızlı texrect işleme</string>
+    <string name="glide64mk2_hires_buf_clear_title">Yardımcı doku kare arabelleklerini temizle</string>
+    <string name="glide64mk2_fb_read_alpha_title">Kare arabelleğinden alfayı oku</string>
+    <string name="glide64mk2_force_calc_sphere_title">Yalnızca küresel eşleme kullan</string>
+    <string name="glide64mk2_texture_correction_title">Perspektif doku düzeltme öykünmesini etkinleştir</string>
+    <string name="glide64mk2_increase_texrect_edge_title">texrect boyutunu tam sayı değerine zorla</string>
+    <string name="glide64mk2_decrease_fillrect_edge_title">fillrect boyutunu 1 azalt</string>
+    <string name="glide64mk2_stipple_mode_title">3DFX renk taklitli alfa öykünme modu</string>
+    <string name="glide64mk2_stipple_mode_disable">Devre dışı bırak</string>
+    <string name="glide64mk2_stipple_mode_pattern">Desen</string>
+    <string name="glide64mk2_stipple_mode_rotate">Döndür</string>
+    <string name="glide64mk2_clip_zmax_title">Uzak düzlem kırpmayı etkinleştir</string>
+    <string name="glide64mk2_clip_zmin_title">Yakın z kırpmayı etkinleştir</string>
+    <string name="glide64mk2_adjust_aspect_title">Geniş ekran modu için ekran en boy oranını ayarla</string>
+    <string name="glide64mk2_correct_viewport_title">Pozitif görünüm alanını zorla</string>
+    <string name="glide64mk2_aspect_title">En boy oranı</string>
+    <string name="glide64mk2_aspect_force_4_3">4:3 zorla</string>
+    <string name="glide64mk2_aspect_force_16_9">16:9 zorla</string>
+    <string name="glide64mk2_aspect_stretch">Uzat</string>
+    <string name="glide64mk2_aspect_original">Orijinal</string>
+    <string name="glide64mk2_zmode_compare_less_title">Derinlik arabelleği testinde katı kontrolü zorla</string>
+    <string name="glide64mk2_old_style_adither_title">alpha_dither_mode\'dan bağımsız olarak alfa renk taklidi uygula</string>
+    <string name="glide64mk2_n64_z_scale_title">Derinlik arabelleğine yazmadan önce köşe z değerini ölçekle</string>
+    <string name="glide64mk2_pal230_title">PAL oyunları için özel ölçek ayarla</string>
+    <string name="glide64mk2_ignore_aux_copy_title">Yardımcı kare arabelleklerini kopyalama</string>
+    <string name="glide64mk2_useless_is_useless_title">Değişmemiş fb\'yi işle</string>
+    <string name="glide64mk2_fb_read_always_title">Her karede kare arabelleğini oku (yavaş olabilir; yalnızca gerektiren efektler için kullanın, örn. Banjo Kazooie, DK64 geçişleri)</string>
+    <string name="glide64mk2_wrpAnisotropic_title">Anizotropik filtreleme ayarı</string>
+    <string name="glide64mk2_wrpAnisotropic_1x">1x</string>
+    <string name="glide64mk2_wrpAnisotropic_2x">2x</string>
+    <string name="glide64mk2_wrpAnisotropic_4x">4x</string>
+    <string name="glide64mk2_wrpAnisotropic_8x">8x</string>
+    <string name="glide64mk2_wrpAnisotropic_16x">16x</string>
+
+    <string name="navigationMode_title">Erişilebilirlik</string>
+    <string name="navigationMode_summary">Menü navigasyon modu: %1$s</string>
+    <string name="navigationMode_entryAuto">Cihaz yapılandırması tarafından otomatik seçilen</string>
+    <string name="navigationMode_entryStandard">Standart mod</string>
+    <string name="navigationMode_entryBigScreen">Büyük ekran modu (dokunmatik ekran yok; sadece oyun kolu ve klavye)</string>
+    <string name="inGameMenuSetting_title">Oyun içi menüyü göster</string>
+    <string name="inGameMenuSetting_entryBackKey">Geri tuşuna basıldığında</string>
+    <string name="inGameMenuSetting_entrySwipe">Kaydırma hareketi kullanıldığında</string>
+
+    <string name="r4300Emulator_title">R4300 Öykünücüsü</string>
+    <string name="r4300Emulator_entryPureInterpreter">Saf yorumlayıcı</string>
+    <string name="r4300Emulator_entryCachedInterpreter">Önbellekli yorumlayıcı</string>
+    <string name="r4300Emulator_entryDynarec">Dinamik derleyici (dynarec)</string>
+    <string name="disableExtraMem_title">Expansion Pak\'i devre dışı bırak</string>
+    <string name="rsp_title">RSP</string>
+    <string name="rsp_hle">HLE</string>
+    <string name="rsp_cxd4_hle">CXD4 HLE Video</string>
+    <string name="rsp_cxd4_lle">CXD4 LLE Video</string>
+    <string name="rsp_parallel">Parallel</string>
+
+    <string name="displayZoom_title">Yakınlaştırma</string>
+    <string name="displayZoomDefault_title">Varsayılan yakınlaştırmayı kullan</string>
+    <string name="displayZoomDefault_summary">Bu oyun için özel bir yakınlaştırma değeri belirtmek üzere bu işareti kaldırın</string>
+
+    <string name="shadersScale_title">Gölgelendirici ölçek faktörü</string>
+    <string name="shadersPasses_title">Gölgelendirici Geçişleri</string>
+    <string name="shadersPass_title">Geçiş</string>
+    <string name="shadersNone_title">Yok</string>
+    <string name="shadersNone_summary">Oyun çıktısında değişiklik yok</string>
+    <string name="shadersScanlines_title">Tarama çizgileri</string>
+    <string name="shadersScanlines_summary">Performansa etkisi düşük basit tarama çizgileri.</string>
+    <string name="shadersTestPattern_title">Test Deseni</string>
+    <string name="shadersTestPattern_summary">Gölgelendirici efektini görmek için Test Deseni; oyun görüntüsü gösterilmez.</string>
+    <string name="shadersBlur9x9_title">Bulanıklaştırma</string>
+    <string name="shadersBlur9x9_summary">Bulanıklaştırma efekti; performans açısından maliyetli olabilir.</string>
+    <string name="shadersN64Dither_title">N64 Dither</string>
+    <string name="shadersN64Dither_summary">N64 VI filtresi yaklaşımı, orta düzeyde performans etkisi.</string>
+    <string name="shadersFxaa_title">FXAA</string>
+    <string name="shadersFxaa_summary">Hızlı yaklaşık kenar yumuşatma, orta düzeyde performans etkisi.</string>
+    <string name="shadersCrtGeom_title">CRT Geometrisi</string>
+    <string name="shadersCrtGeom_summary">CRT görünümüne yaklaşır; performans açısından maliyetli olabilir.</string>
+    <string name="shadersScaleFx_title">ScaleFX</string>
+    <string name="shadersScaleFx_summary">ScaleFX, piksel sanatında uzmanlaşmış bir kenar interpolasyon algoritmasıdır.</string>
+
+    <string name="audioVolume_title">Ses Düzeyi</string>
+    <string name="audioBufferSize_title">Ses Arabelleği Boyutu</string>
+    <string name="audioSamplingType_title">Örnekleme Türü</string>
+    <string name="audioSamplingType_trivial">Basit</string>
+    <string name="audioSamplingType_soundtouch">SoundTouch</string>
+    <string name="audioFloatingPoint_title">Kayan Noktalı Örnekler</string>
+    <string name="audioFloatingPoint_summary">Daha yüksek kaliteli FP ses. Bazı cihazlar uyumlu olmayabilir.</string>
+    <string name="localeOverride_entrySystemDefault">Sistem varsayılanı</string>
+
+    <!-- Seek Bar Preferences (selected value and units will become the summary -->
+    <string name="touchscreenTransparency_title">Dokunmatik ekran şeffaflığı</string>
+    <string name="touchscreenScale_title">Düğme boyutu</string>
+    <string name="touchscreenAutoHide_title">Dokunmatik ekran düğmelerini gizlemeden önceki saniye sayısı</string>
+    <string name="libraryScale_title">Kapak resmi ölçeği</string>
+    <string name="libraryCountryFilter_title">Oyun ülke filtresi</string>
+    <string name="libraryCountryFilterUnknown_title">Bilinmiyor</string>
+    <string name="libraryCountryFilterUsa_title">ABD</string>
+    <string name="libraryCountryFilterJapan_title">Japonya</string>
+    <string name="libraryCountryFilterEurope_title">Avrupa</string>
+    <string name="libraryCountryFilterAustralia_title">Avustralya</string>
+    <string name="libraryCountryFilterKorea_title">Kore</string>
+    <string name="libraryCountryFilterGermany_title">Almanya</string>
+    <string name="libraryCountryFilterFrance_title">Fransa</string>
+    <string name="libraryCountryFilterItaly_title">İtalya</string>
+    <string name="libraryCountryFilterSpain_title">İspanya</string>
+    <string name="displayActionBarTransparency_title">İşlem çubuğu donması</string>
+
+    <!-- Path Preferences (selected path will become the summary) -->
+    <!-- '~' indicates rel path &amp; use storage dir if path doesn't exist -->
+    <!-- '!' indicates rel path &amp; create parent dirs if path doesn't exist -->
+    <string name="support64dd_title">64DD desteği</string>
+    <string name="support64dd_summary">64DD desteğini etkinleştirir</string>
+    <string name="iplRom64ddPath_title">64DD IPL</string>
+    <string name="disk64ddPath_title">64DD Diski (ndd)</string>
+
+    <!-- Player Map Preferences -->
+    <string name="playerMap_title">Çoklu Oyuncu</string>
+    <string name="playerMap_summary">Her oyuncunun kumandasını tanımla</string>
+    <string name="playerMap_needed">Lütfen oyun ayarlarında çok oyunculu kontrolcü eşlemelerini tanımlayın</string>
+    <string name="inputShareController_title">Kumandayı paylaş</string>
+    <string name="inputShareController_summary">Tek bir girdi aygıtının aynı anda birden fazla oyuncuyu kontrol etmesine izin ver</string>
+    <string name="inputShareController_entryYes">Evet</string>
+    <string name="inputShareController_entryNo">Hayır</string>
+    <string name="relativeAnalog_title">Göreli dokunmatik ekran analog çubuğu</string>
+    <string name="relativeAnalog_summary">Dokunmatik ekran analog çubuğuna her dokunulduğunda çubuk yeniden ortalanır</string>
+    <string name="playerMap_useDefaultPlayerMap_title">Varsayılan oyuncu eşlemesini kullan</string>
+    <string name="playerMap_useDefaultPlayerMap_summary">Bu oyun için özel oyuncu eşlemesi belirtmek üzere bu işareti kaldırın</string>
+
+    <!-- Profile Preferences -->
+    <string name="emulationProfile_title">Emülasyon profili</string>
+    <string name="touchscreenProfile_title">Dokunmatik ekran profili</string>
+    <string name="touchscreenProfileDpad_title">Dokunmatik ekran (D-pad) profili</string>
+    <string name="controllerProfile1_title">Kontrolcü 1 profili</string>
+    <string name="controllerProfile2_title">Kontrolcü 2 profili</string>
+    <string name="controllerProfile3_title">Kontrolcü 3 profili</string>
+    <string name="controllerProfile4_title">Kontrolcü 4 profili</string>
+    <string name="default_profile_title">Genel Varsayılan</string>
+
+    <!-- Other Preferences -->
+    <string name="gameDataStorageLocation_title">Oyun verisi depolama konumu</string>
+    <string name="gameDataStorageLocation_entryInternal">Dahili</string>
+    <string name="gameDataStorageLocation_entryExternal">Harici</string>
+    <string name="gameDataStorageExternalPath_title">Harici oyun verisi konumu</string>
+    <string name="GameAutoSavesMax_title">Oyun başına en fazla otomatik kayıt</string>
+    <string name="useFlatGameDataPath_title">Düz oyun verisi klasör yapısını kullan</string>
+    <string name="useFlatGameDataPath_summary">Tüm slot kayıtlarını, ekran görüntülerini ve oyun içi kayıtları aynı klasörde tut</string>
+    <string name="japanIplRom64ddPath_title">64DD IPL (J)</string>
+    <string name="useUpnpToMapPort_title">Harici bağlantı noktalarını otomatik eşle</string>
+    <string name="useUpnpToMapPort_summary">Harici bağlantı noktalarını otomatik olarak eşlemek için UPnP veya NAT/PMP kullan</string>
+    <string name="roomTcpPort_title">Oda TCP Bağlantı Noktası</string>
+    <string name="serverTcpUdpPort_title">Sunucu UDP/TCP Bağlantı Noktası</string>
+
+
+
+    <!-- ************************************************************************** -->
+    <!-- Dialogs and Other Feedback -->
+    <!-- Developers: Use formatting arguments rather than string concatenation: -->
+    <!-- http://developer.android.com/guide/topics/resources/string-resource.html -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Confirmation Dialogs -->
+    <string name="confirm_title">Onaylama</string>
+    <string name="confirmResetGame_message">Oyunu sıfırla? Son kaydınızdan bu yana tüm işlemler kaybedilecek.</string>
+    <string name="confirmExitGame_message">Oynamayı bırakmak istediğinizden emin misiniz?</string>
+    <string name="confirmOverwriteFile_message">Üzerine yazılsınmı %1$s? </string>
+    <string name="confirmUnmapAll_message">%1$s için tüm girdilerin eşlemelerini kaldır?</string>
+    <string name="confirmDeleteProfile_message">\"%1$s\" profili silinsin mi?</string>
+    <string name="clearTexturePack_message">Silinecek bir doku paketi seçin</string>
+    <string name="confirmClearData_message">Seçili yüksek çözünürlüklü doku paketini temizlemek istediğinizden emin misiniz?</string>
+    <string name="confirmRemoveFromLibrary_message">Bu oyunu kitaplıktan kaldırmak istediğinizden emin misiniz?</string>
+
+    <!-- Corrupt Installation Warning -->
+    <string name="invalidInstall_message">Mupen64 Plus AE düzgün yüklenmemiş. Lütfen uygulamayı yeniden yüklemeyi deneyin.</string>
+
+    <!-- Text Editor Hints (start lower-case) -->
+    <string name="hintFileSave">dosya adı</string>
+
+    <!-- Asset Extractor -->
+    <string name="assetExtractor_initializing">Başlatılıyor</string>
+    <string name="assetExtractor_progress">%1$.0f%% tamamlandı: %2$s</string>
+    <string name="assetExtractor_finished">Bitti</string>
+    <string name="assetExtractor_failed">Uygulama verileri çıkarılırken hata oluştu.</string>
+    <string name="assetExtractor_error">Hata</string>
+    <string name="assetExtractor_failed_permissions">Bu uygulama bu izinler olmadan devam edemez</string>
+    <string name="assetExtractor_permissions_title">İzinler</string>
+    <string name="assetExtractor_permissions_rationale">Mupen64Plus AE şu izinlere ihtiyaç duyar: \nROM dosyalarını, kayıt durumlarını ve yapılandırmayı okumak için depolama alanınızı okuma.\nYapılandırma ve kayıt verilerini yazmak için depolama alanınıza yazma.</string>
+    <string name="assetExtractor_permissions_rationale_notifications">Mupen64Plus AE, mevcut ön plan hizmetlerinin durumunu görüntülemek için bildirim gösterebilmelidir.</string>
+
+
+    <!-- Cheats Configuration -->
+    <string name="cheats_defaultName">%1$d Hilesi</string>
+    <string name="cheats_longPress">(tüm yazılar için uzun bas)</string>
+    <string name="cheat_disabled">(devre dışı)</string>
+    <string name="cheatOption_title">Tüm metin</string>
+    <string name="cheatNotes_title">Notlar</string>
+    <string name="cheatNotes_none">(bu hile için notlar mevcut değil)</string>
+
+    <!-- Cheat Editor -->
+    <string name="menuItem_cheatEditor">Hile düzenleyici</string>
     <string name="cheatEditor_confirm">Emin misiniz?</string>
-  <!--Hi-Res Texture Unpacking-->
-  <string name="pathHiResTexturesTask_title">Dokular çıkartılıyor</string>
+    <string name="cheatEditor_edit1">Hileyi düzenle</string>
+    <string name="cheatEditor_edit2">Hileyi gelişmiş düzenle</string>
+    <string name="cheatEditor_invalid_value">Yok</string>
+    <string name="cheatEditor_delete">Hileyi sil</string>
+    <string name="cheatEditor_add">Hile ekle</string>
+    <string name="cheatEditor_add_advanced">Gelişmiş hile ekle</string>
+    <string name="cheatEditor_hint_cheatTitle">Hile Başlığı</string>
+    <string name="cheatEditor_hint_cheatNotes">Hile Notları (isteğe bağlı)</string>
+    <string name="cheatEditor_hint_cheatAddress">Adres</string>
+    <string name="cheatEditor_hint_cheatData">Hile verisini girin</string>
+    <string name="cheatEditor_hint_optionData">Seçenek verisini girin</string>
+    <string name="cheatEditor_hint_value">Değer</string>
+    <string name="cheatEditor_hint_value_description">Açıklama</string>
+    <string name="cheatEditor_add_option">Seçenek ekle</string>
+    <string name="cheatEditor_add_cheats">Hile ekle</string>
+    <string name="cheatEditor_remove_option">Seçeneği kaldır</string>
+
+    <!-- Hi-Res Texture Unpacking -->
+    <string name="pathHiResTexturesTask_select_zip">Yüksek çözünürlüklü doku paketini içeren ZIP, 7Zip, HTS veya HTC dosyasını seçin</string>
+    <string name="pathHiResTexturesTask_start_file_picker">Dosya seç</string>
+    <string name="pathHiResTexturesTask_title">Dokular çıkartılıyor</string>
     <string name="pathHiResTexturesTask_errorMessage">Doku çıkartma sorunu!</string>
-  <!--Scan Roms Dialog-->
-  <!--ROM Scanning-->
-  <string name="scanning_title">Taranıyor...</string>
-  <!--ROM information calculation-->
-  <string name="cacheRomInfo_searching">Aranıyor...</string>
-  <string name="cacheRomInfo_computingMD5">MD5 hesaplanıyor...</string>
-  <string name="cacheRomInfo_refreshingUI">Arayüz yenileniyor...</string>
-  <!--Seek Bar Preference-->
-  <string name="seekBarPreference_summary">%1$d %2$s</string>
-  <!--Path Preference-->
-  <string name="pathPreference_parentFolder">Üst dizin</string>
-  <!--Player Mapping-->
-  <string name="playerMap_deviceWithName">%1$d (%2$s) Aygıtı</string>
-  <string name="playerMap_deviceWithoutName">%1$d Aygıtı</string>
-  <string name="playerMapPreference_popupTitle">Oyuncu %1$d</string>
-  <string name="playerMapPreference_popupUnmap">Eşlemeyi kaldır</string>
-    <!--Touchscreen Profile Activity-->
-  <string name="touchscreenProfileActivity_buttons">Tuşlar</string>
-  <string name="touchscreenProfileActivity_remove">Kaldır</string>
-  <string name="touchscreenProfileActivity_horizontalSlider">Yatay: %1$d %%</string>
-  <string name="touchscreenProfileActivity_verticalSlider">Dikey: %1$d %%</string>
-  <!--Controller button names-->
-  <string name="controller_buttonCr">C-pad →</string>
-  <string name="controller_buttonCl">C-pad ←</string>
-  <string name="controller_buttonCd">C-pad ↓</string>
-  <string name="controller_buttonCu">C-pad ↑</string>
-  <string name="controller_buttonZ">Z buttonu</string>
-  <!--Input Mapping-->
-  <string name="inputMapActivity_popupUnmap">Eşlemeyi kaldır</string>
-  <string name="inputMapActivity_btnA">A</string>
-  <string name="inputMapActivity_btnB">B</string>
-  <string name="inputMapActivity_btnC">C</string>
-  <string name="inputMapActivity_btnL">L</string>
-  <string name="inputMapActivity_btnR">R</string>
-  <string name="inputMapActivity_btnZ">Z</string>
-  <string name="inputMapActivity_btnS">S</string>
-  <string name="inputMapActivity_btnCR">C-pad →</string>
-  <string name="inputMapActivity_btnCL">C-pad ←</string>
-  <string name="inputMapActivity_btnCD">C-pad ↓</string>
-  <string name="inputMapActivity_btnCU">C-pad ↑</string>
-  <string name="inputMapActivity_btnDR">D-pad →</string>
-  <string name="inputMapActivity_btnDL">D-pad ←</string>
-  <string name="inputMapActivity_btnDD">D-pad ↓</string>
-  <string name="inputMapActivity_btnDU">D-pad ↑</string>
-  <string name="inputMapActivity_btnAR">Analog →</string>
-  <string name="inputMapActivity_btnAL">Analog ←</string>
-  <string name="inputMapActivity_btnAD">Analog ↓</string>
-  <string name="inputMapActivity_btnAU">Analog ↑</string>
-  <string name="inputMapActivity_incrementSlot">Artış yuvası</string>
-  <string name="inputMapActivity_reset">Sıfırla</string>
-  <string name="inputMapActivity_pause">Duraklat</string>
-  <string name="inputMapActivity_stop">Durdur</string>
-  <string name="inputMapActivity_frameAdvance">Kare ilerlemesi</string>
-  <string name="inputMapActivity_fastForward">İleri sar</string>
-  <string name="inputMapActivity_speedDown">Hızı azalt</string>
-  <string name="inputMapActivity_speedUp">Hızı arttır</string>
-  <string name="inputMapActivity_gameshark">Gameshark</string>
-  <string name="inputMapActivity_simulateBack">Geri tuşu</string>
-  <string name="inputMapActivity_simulateMenu">Menü tuşu</string>
-  <string name="inputMapActivity_screenshot">Ekran çekimi</string>
-  <!--Controller Diagnostics-->
-  <string name="diagnosticActivity_textKey_text">Düğmeye veya tuşa basın…</string>
-  <string name="diagnosticActivity_textMotion_text">Dokunmatik ekran veya oyun çubuğu…</string>
+    <string name="pathHiResTexturesTask_errorMessageInvalidHTC">Hata: HTC dosyası şu biçimle eşleşmelidir: [GAME_HEADER]__HIRESTEXTURES.htc</string>
+
+    <!-- Scan Roms Dialog -->
+    <string name="scanRomsDialog_selectRom">Taramak için bir ROM dosyası veya tüm klasörü seçin (zip/7zip/n64/z64 dosyaları desteklenir)</string>
+    <string name="scanRomsDialog_select_folder">Klasör Seç</string>
+    <string name="scanRomsDialog_select_file">Dosya Seç</string>
+    <string name="scanRomsDialog_no_saf">Sistem dosya seçicisi algılanmadı, lütfen ROM\'larınızı şu klasöre yerleştirin: </string>
+    <string name="scanRomsDialog_searchZips">Zip dosyalarını ara</string>
+    <string name="scanRomsDialog_downloadArt">Kapak resmini indir</string>
+    <string name="scanRomsDialog_clearGallery">Eklemeden önce galeriyi temizle</string>
+    <string name="scanRomsDialog_scanSubdirectories">Alt dizinleri tara</string>
+    <string name="scanRomsDialog_enter_path">Yol Gir</string>
+    <string name="scanRomsDialog_enter_path_title">Klasör yolunu girin</string>
+    <string name="scanRomsDialog_enter_path_hint">/storage/emulated/0/ROMs</string>
+    <string name="scanRomsDialog_path_not_found">Dizin bulunamadı: %s</string>
+    <string name="scanRomsDialog_storage_permission_title">Depolama İzni Gerekli</string>
+    <string name="scanRomsDialog_storage_permission_message">Uygulama korumalı alanı dışındaki dosyalara göz atmak için \'Tüm dosyalara erişim\' iznini verin.</string>
+
+    <!-- Import/Export Activity -->
+    <string name="importExportActivity_title">Veri İçe/Dışa Aktar</string>
+    <string name="importExportActivity_exportDialogTitle">Veriler Dışa Aktarılıyor</string>
+    <string name="importExportActivity_exportGameData">Oyun Verilerini Dışa Aktar</string>
+    <string name="importExportActivity_exportCheatsAndProfiles">Hileleri ve Profilleri Dışa Aktar</string>
+    <string name="importExportActivity_exportDumpedTextures">Dökümlenen Dokuları Dışa Aktar</string>
+    <string name="importExportActivity_importDialogTitle">Veriler İçe Aktarılıyor</string>
+    <string name="importExportActivity_importGameData">Oyun Verilerini İçe Aktar</string>
+    <string name="importExportActivity_importCheatsAndProfiles">Hileleri ve Profilleri İçe Aktar</string>
+    <string name="importExportActivity_importTouchscreenGraphics">Dokunmatik Ekran Grafiklerini İçe Aktar</string>
+    <string name="importExportActivity_invalidCustomSkinFile">Geçersiz dokunmatik ekran grafik tema dosyası</string>
+    <string name="importExportActivity_invalidGameDataFolder">Geçersiz GameData klasörü; klasör dışa aktarılan GameData klasörü olmalıdır.</string>
+    <string name="importExportActivity_invalidProfilesFolder">Geçersiz Profiles klasörü; klasör dışa aktarılan Profiles klasörü olmalıdır.</string>
+
+    <!-- ROM preparation -->
+    <string name="extractRomTask_title">Oyun verileri hazırlanıyor…</string>
+
+    <!-- Netplay -->
+    <string name="startNetplay_title">Başlat</string>
+    <string name="netplay_enterIp">IP Girin</string>
+    <string name="netplayServers_title">Netplay Sunucuları</string>
+    <string name="netplayServerInfo_title">Sunucu Bilgisi</string>
+    <string name="netplayPlayers_title">Oyuncular</string>
+    <string name="netplayWaitingOnServer_title">Sunucunun oyunu başlatması bekleniyor…</string>
+    <string name="netplay_toastDesyncDetected">Oyuncuların senkronizasyonu bozuldu! Sorun görürseniz lütfen oyundan çıkın.</string>
+    <string name="netplay_romMd5Mismatch">Sunucu oyunu eşleşmiyor!</string>
+    <string name="netplay_serverVersionMismatch">Sunucu netplay sürümü istemciyle eşleşmiyor!</string>
+    <string name="netplay_hostAddress">Adres</string>
+    <string name="netplay_hostPort1">Bağlantı Noktası 1</string>
+    <string name="netplay_hostPort2">Bağlantı Noktası 2</string>
+    <string name="netplay_connect">Bağlan</string>
+    <string name="netplay_getCode">Kod Al</string>
+    <string name="netplay_enterCode">Kod Gir</string>
+    <string name="netplay_code">Kod</string>
+    <string name="netplay_codeNotFound">Kod bulunamadı!</string>
+    <string name="netplay_codeRetrieveFailure">Kod alınamadı!</string>
+    <string name="netplay_advanced">Gelişmiş</string>
+
+    <!-- ROM Scanning -->
+    <string name="scanning_title">Taranıyor...</string>
+
+    <!-- Deleting Files -->
+    <string name="pathDeletingFilesTask_title">Dosyalar siliniyor…</string>
+
+    <!-- Netplay Running-->
+    <string name="netplay_running_title">Netplay çalışıyor</string>
+
+    <!-- ROM information calculation -->
+    <string name="cacheRomInfo_searching">Aranıyor...</string>
+    <string name="cacheRomInfo_searchingZip">Zip dosyası aranıyor…</string>
+    <string name="cacheRomInfo_computingMD5">MD5 hesaplanıyor...</string>
+    <string name="cacheRomInfo_searchingDB">ROM veritabanı aranıyor…</string>
+    <string name="cacheRomInfo_downloadingArt">Kapak resmi indiriliyor…</string>
+    <string name="cacheRomInfo_refreshingUI">Arayüz yenileniyor...</string>
+    <string name="cacheRomInfo_extractingZip">Zip öğesi çıkarılıyor…</string>
+
+    <!-- Seek Bar Preference -->
+    <string name="seekBarPreference_summary">%1$d %2$s</string>
+
+    <!-- Path Preference -->
+    <string name="pathPreference_parentFolder">Üst dizin</string>
+
+    <!-- Player Mapping -->
+    <string name="playerMap_deviceWithName">%1$d (%2$s) Aygıtı</string>
+    <string name="playerMap_deviceWithoutName">%1$d Aygıtı</string>
+    <string name="playerMap_deviceNotConnected">Bağlı Değil</string>
+    <string name="playerMapPreference_popupTitle">Oyuncu %1$d</string>
+    <string name="playerMapPreference_popupMessage">%1$d. Oyuncu, kontrolcünüzde bir düğmeye veya çubuğa basın…\n\nMevcut cihazlar:\n%2$s</string>
+    <string name="playerMapPreference_popupUnmap">Eşlemeyi kaldır</string>
+    <string name="playerMapPreference_button">%1$d. Oyuncu\n%2$s</string>
+
+    <!-- Touchscreen Profile Activity -->
+    <string name="touchscreenProfileActivity_menuTitle">Bir seçenek belirleyin</string>
+    <string name="touchscreenProfileActivity_buttons">Tuşlar</string>
+    <string name="touchscreenProfileActivity_remove">Kaldır</string>
+    <string name="touchscreenProfileActivity_horizontalSlider">Yatay: %1$d %%</string>
+    <string name="touchscreenProfileActivity_verticalSlider">Dikey: %1$d %%</string>
+    <string name="touchscreenProfileActivity_ScaleSlider">Ölçekleme: %1$d %%</string>
+    <string name="touchscreenProfileActivity_autoHoldable">Otomatik basılı tutulabilir</string>
+
+    <!-- Sensor configuration -->
+    <string name="sensorConfig_hideJoystick">Sensör etkinken gizle</string>
+    <string name="sensorConfig_activateOnStart">Oyun başlangıcında etkinleştir</string>
+    <string name="sensorConfig_joystickXEmulation">Analog çubuk X ekseni öykünmesi</string>
+    <string name="sensorConfig_joystickYEmulation">Analog çubuk Y ekseni öykünmesi</string>
+    <string name="sensorConfig_sensorX">İvmeölçerin X eksenini kullan</string>
+    <string name="sensorConfig_sensorY">İvmeölçerin Y eksenini kullan</string>
+    <string name="sensorConfig_angle">Boşta açısı (°)</string>
+    <string name="sensorConfig_invertAxis">Ekseni ters çevir</string>
+    <string name="sensorConfig_axisCustom">Özel</string>
+    <string name="sensorConfig_axisDisabled">Devre dışı</string>
+
+    <!-- Buttons configuration -->
+    <string name="buttonsConfig_buttonsAB">A/B Düğmeleri</string>
+    <string name="buttonsConfig_buttonsC">C Düğmeleri</string>
+    <string name="buttonsConfig_separate">Ayrı düğmeler kullan</string>
+
+    <!-- Controller button names -->
+    <string name="controller_analog">Analog çubuk</string>
+    <string name="controller_dpad">D-pad</string>
+    <string name="controller_groupAB">A/B düğmeleri</string>
+    <string name="controller_buttonA">A düğmesi</string>
+    <string name="controller_buttonB">B düğmesi</string>
+    <string name="controller_groupC">C düğmeleri</string>
+    <string name="controller_buttonCr">C-pad →</string>
+    <string name="controller_buttonCl">C-pad ←</string>
+    <string name="controller_buttonCd">C-pad ↓</string>
+    <string name="controller_buttonCu">C-pad ↑</string>
+    <string name="controller_buttonL">L düğmesi</string>
+    <string name="controller_buttonR">R düğmesi</string>
+    <string name="controller_buttonZ">Z buttonu</string>
+    <string name="controller_buttonS">Start düğmesi</string>
+    <string name="controller_buttonSensor">Sensör aç/kapat düğmesi</string>
+
+    <!-- Input Mapping -->
+    <string name="inputMapActivity_popupMessage">Eşlemek için bir düğmeye, tuşa veya analog çubuğa basın…\n\nMevcut eşlemeler:\n%1$s</string>
+    <string name="inputMapActivity_popupUnmap">Eşlemeyi kaldır</string>
+    <string name="inputMapActivity_btnA">A</string>
+    <string name="inputMapActivity_btnB">B</string>
+    <string name="inputMapActivity_btnC">C</string>
+    <string name="inputMapActivity_btnL">L</string>
+    <string name="inputMapActivity_btnR">R</string>
+    <string name="inputMapActivity_btnZ">Z</string>
+    <string name="inputMapActivity_btnS">S</string>
+    <string name="inputMapActivity_btnCR">C-pad →</string>
+    <string name="inputMapActivity_btnCL">C-pad ←</string>
+    <string name="inputMapActivity_btnCD">C-pad ↓</string>
+    <string name="inputMapActivity_btnCU">C-pad ↑</string>
+    <string name="inputMapActivity_btnDR">D-pad →</string>
+    <string name="inputMapActivity_btnDL">D-pad ←</string>
+    <string name="inputMapActivity_btnDD">D-pad ↓</string>
+    <string name="inputMapActivity_btnDU">D-pad ↑</string>
+    <string name="inputMapActivity_btnAR">Analog →</string>
+    <string name="inputMapActivity_btnAL">Analog ←</string>
+    <string name="inputMapActivity_btnAD">Analog ↓</string>
+    <string name="inputMapActivity_btnAU">Analog ↑</string>
+    <string name="inputMapActivity_incrementSlot">Artış yuvası</string>
+    <string name="inputMapActivity_decrementSlot">Slotu azalt</string>
+    <string name="inputMapActivity_reset">Sıfırla</string>
+    <string name="inputMapActivity_pause">Duraklat</string>
+    <string name="inputMapActivity_stop">Durdur</string>
+    <string name="inputMapActivity_frameAdvance">Kare ilerlemesi</string>
+    <string name="inputMapActivity_fastForward">İleri sar</string>
+    <string name="inputMapActivity_speedDown">Hızı azalt</string>
+    <string name="inputMapActivity_speedUp">Hızı arttır</string>
+    <string name="inputMapActivity_gameshark">Gameshark</string>
+    <string name="inputMapActivity_simulateBack">Geri tuşu</string>
+    <string name="inputMapActivity_simulateMenu">Menü tuşu</string>
+    <string name="inputMapActivity_screenshot">Ekran çekimi</string>
+    <string name="inputMapActivity_toggle_sensor">Sensörü aç/kapat</string>
+
+    <!-- Controller Diagnostics -->
+    <string name="diagnosticActivity_textKey_text">Düğmeye veya tuşa basın…</string>
+    <string name="diagnosticActivity_textMotion_text">Dokunmatik ekran veya oyun çubuğu…</string>
+
+    <!-- Misc -->
+    <string name="coreFragment_sdcard_write_error">Yapılandırma SD karta yazılamadı</string>
+    <string name="actionOpenMenu">Ana menüyü aç</string>
+    <string name="actionSearchRoms">ROM\'ları ara</string>
+
+
 </resources>

@@ -1,533 +1,1060 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?><!--
+    ***********************************************************************************
+    RECOMMENDED PRACTICES FOR DESIGNERS & DEVELOPERS:
+    
+    All strings visible to the user should be defined in this resource file.  Avoid
+    explicitly defining locale-dependent string values in the java code.
+    
+    Please follow the official Android guidelines for writing style:
+        http://developer.android.com/design/style/writing.html
+        http://developer.android.com/design/patterns/settings.html#writing
+    
+    Please follow the official Android guidelines for localization:
+        http://developer.android.com/guide/topics/resources/localization.html
+    Note that localization is easiest when the number of strings is minimized and the
+    strings themselves are concise.  Avoid strings wherever universally-recognized
+    icons will suffice.  Use Android's built-in string resources (@android:string/...)
+    wherever possible to eliminate translation requirements.
+    ***********************************************************************************
+-->
 <resources>
-    <string name="actionCheatEditor_summary">添加、修改和删除自定义的作弊</string>
-    <string name="actionCheatEditor_title">管理作弊码</string>
-    <string name="actionReloadAssets_summary">不影响用户设置、Rom、游戏保存或其他自定义的数据</string>
-    <string name="actionReloadAssets_title">重新加载应用资源</string>
-    <string name="actionResetGamePrefs_popupMessage">重置所有的游戏偏好为默认值？<small>"
-\u0009
-您对配置文件所做的任何手动修改都将被覆盖。"</small></string>
-    <string name="actionResetGamePrefs_summary">恢复默认游戏设置</string>
-    <string name="actionResetGamePrefs_title">默认值</string>
-    <string name="actionResetUserPrefs_popupMessage">重置所有全局设置为默认值？</string>
-    <string name="actionResetUserPrefs_summary">恢复默认全局设置</string>
-    <string name="actionResetUserPrefs_title">默认值</string>
-    <string name="actionResume_summary">如果使用作弊（不可预测）</string>
-    <string name="actionResume_title">继续</string>
-    <string name="actionShare_title">共享</string>
-    <string name="actionWiki_summary">这个游戏的社区帮助</string>
-    <string name="actionWiki_title">维基百科</string>
-    <string name="assetExtractor_initializing">初始化</string>
-    <string name="audioSwapChannels_summary">交换左/右声道</string>
-    <string name="audioSwapChannels_title">交换音频声道</string>
-    <string name="audioSynchronize_summary">尽量减少延迟，但可能会导致某些游戏/设备出现爆裂声</string>
-    <string name="audioSynchronize_title">同步音频和视频</string>
-    <string name="categoryAudio_title">音频</string>
-    <string name="categoryCheats_title">作弊选项（长按注释）</string>
-    <string name="categoryData_title">数据</string>
-    <string name="categoryDisplay_title">显示</string>
-    <string name="categoryGlide64_title">Glide64 设置</string>
-    <string name="categoryGln64_title">Gln64 设置</string>
-    <string name="categoryInput_title">输入</string>
-    <string name="categoryRice_title">Rice 设置</string>
-    <string name="categoryTouchscreen_title">触屏</string>
-    <string name="cheatEditor_confirm">是否确定？</string>
-    <string name="cheatEditor_delete">删除作弊</string>
-    <string name="cheatNotes_none">（没有可用于此作弊的注释）</string>
-    <string name="cheatNotes_title">注释</string>
-    <string name="cheatOption_title">全文</string>
-    <string name="cheat_disabled">（禁用）</string>
-    <string name="cheats_defaultName">作弊 %1$d</string>
-    <string name="cheats_longPress">（长按可查看全文）</string>
-    <string name="confirmResetGame_message">重置游戏？ 自上次保存以来的所有进度将丢失。</string>
-    <string name="confirm_title">确认</string>
-    <string name="controllerProfile1_title">控制器 1 配置</string>
-    <string name="controllerProfile2_title">控制器 2 配置</string>
-    <string name="controllerProfile3_title">控制器 3 配置</string>
-    <string name="controllerProfile4_title">控制器 4 配置</string>
-    <string name="controller_buttonA">A 按钮</string>
-    <string name="controller_buttonB">B 按钮</string>
-    <string name="controller_buttonCr">C-pad →</string>
-    <string name="controller_buttonL">L 按钮</string>
-    <string name="controller_buttonR">R 按钮</string>
-    <string name="controller_buttonS">开始按钮</string>
-    <string name="controller_buttonZ">Z 按钮</string>
-    <string name="controller_groupAB">A/B 按钮</string>
-    <string name="controller_groupC">C 按钮</string>
-    <string name="diagnosticActivity_textKey_text">按下按钮或键...</string>
-    <string name="displayImmersiveMode_summary">完全隐藏导航和状态栏</string>
-    <string name="displayOrientation_entryLandscape">横屏</string>
-    <string name="displayOrientation_entryPortrait">竖屏</string>
-    <string name="displayOrientation_entryReverseLandscape">横屏翻转</string>
-    <string name="displayOrientation_entryReversePortrait">竖屏翻转</string>
-    <string name="displayOrientation_title">屏幕方向</string>
-    <string name="displayResolution_entry160x120">160 x 120（最高帧率）</string>
-    <string name="displayResolution_entry320x240">320 x 240</string>
-    <string name="displayResolution_entry480x360">480 x 360</string>
-    <string name="displayResolution_entry640x480">640 x 480</string>
-    <string name="displayResolution_entry800x600">800 x 600</string>
-    <string name="displayResolution_entry960x720">960 x 720</string>
-    <string name="displayResolution_entryNative">本机（最高质量）</string>
-    <string name="displayResolution_title">渲染分辨率</string>
-    <string name="displayScaling_title">屏幕缩放</string>
-    <string name="emulationProfile_title">模拟配置文件</string>
-    <string name="gln64AlphaTest_summary">禁用速度（导致黑色纹理）</string>
-    <string name="gln64AlphaTest_title">内部测试</string>
-    <string name="gln64Fog_summary">（需要运行）</string>
-    <string name="gln64Fog_title">模糊</string>
-    <string name="gln64Frameskip_entryExactly1">精确 1 帧</string>
-    <string name="gln64Frameskip_entryExactly2">精确 2 帧</string>
-    <string name="gln64Frameskip_entryExactly3">精确 3 帧</string>
-    <string name="gln64Frameskip_entryExactly4">精确 4 帧</string>
-    <string name="gln64Frameskip_entryExactly5">精确 5 帧</string>
-    <string name="gln64Frameskip_entryUpTo1">不超过 1 帧</string>
-    <string name="gln64Frameskip_entryUpTo2">不超过 2 帧</string>
-    <string name="gln64Frameskip_entryUpTo3">不超过 3 帧</string>
-    <string name="gln64Frameskip_entryUpTo4">不超过 4 帧</string>
-    <string name="gln64Frameskip_entryUpTo5">不超过 5 帧</string>
-    <string name="gln64HackDepth_summary">可以修复一些游戏的纹理闪烁</string>
-    <string name="gln64HackDepth_title">Hack 深度坐标</string>
-    <string name="gln64Sai_summary">减少纹理像素化</string>
-    <string name="gln64Sai_title">2xSaI 纹理过滤</string>
-    <string name="gln64ScreenClear_summary">禁用速度（可能会导致视频故障）</string>
-    <string name="gln64ScreenClear_title">强制画面清晰</string>
-    <string name="hintFileSave">文件名</string>
-    <string name="hint_profileComment">说明（可选）</string>
-    <string name="hint_profileName">配置文件名称</string>
-    <string name="inputMapActivity_btnA">A</string>
-    <string name="inputMapActivity_btnAD">模拟 ↓</string>
-    <string name="inputMapActivity_btnAL">模拟 ←</string>
-    <string name="inputMapActivity_btnAR">模拟 →</string>
-    <string name="inputMapActivity_btnAU">模拟 ↑</string>
-    <string name="inputMapActivity_btnB">B</string>
-    <string name="inputMapActivity_btnC">C</string>
-    <string name="inputMapActivity_btnCR">C-pad →</string>
-    <string name="inputMapActivity_btnL">L</string>
-    <string name="inputMapActivity_btnR">R</string>
-    <string name="inputMapActivity_btnS">S</string>
-    <string name="inputMapActivity_btnZ">Z</string>
-    <string name="inputMapActivity_pause">暂停</string>
-    <string name="inputMapActivity_reset">重置</string>
-    <string name="inputMapActivity_screenshot">截图</string>
-    <string name="inputMapActivity_simulateMenu">菜单键</string>
-    <string name="inputMapActivity_speedDown">减速</string>
-    <string name="inputMapActivity_speedUp">加速</string>
-    <string name="inputMapActivity_stop">停止</string>
-    <string name="inputShareController_title">共享控制器</string>
-    <string name="inputVolumeMappable_summary">允许音量键被映射到控制</string>
-    <string name="inputVolumeMappable_title">可映射音量键</string>
-    <string name="listItem_copy">复制</string>
-    <string name="listItem_delete">删除</string>
-    <string name="listItem_disabled">（禁用）</string>
-    <string name="listItem_edit">编辑</string>
-    <string name="listItem_rename">重命名</string>
-    <string name="localeOverride_entrySystemDefault">系统默认值</string>
-    <string name="menuItem_about">关于</string>
-    <string name="menuItem_appVersion">应用版本</string>
-    <string name="menuItem_cheatEditor">作弊编辑</string>
-    <string name="menuItem_controllerDiagnostics">控制器诊断</string>
-    <string name="menuItem_controllerProfiles">控制器配置</string>
-    <string name="menuItem_credits">成就</string>
-    <string name="menuItem_deadzone">盲区</string>
-    <string name="menuItem_disableFramelimiter">不同步音频</string>
-    <string name="menuItem_emulationProfiles">模拟配置</string>
-    <string name="menuItem_enableFramelimiter">同步音频</string>
-    <string name="menuItem_exit">退出</string>
-    <string name="menuItem_faq">FAQ</string>
-    <string name="menuItem_fileLoad">从文件加载...</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Menu Strings -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- In-Game Menu -->
+    <string name="menuItem_toggleSpeed">速度 %1$d %%</string>
+    <string name="menuItem_slotSave">保存插槽</string>
+    <string name="menuItem_slotLoad">加载插槽</string>
+    <string name="menuItem_setSlot">插槽 %1$d</string>
+    <string name="menuItem_selectSlot">选择插槽</string>
     <string name="menuItem_fileSave">保存到文件...</string>
-    <string name="menuItem_globalSettings">全局设置</string>
-    <string name="menuItem_hardwareInfo">硬件信息</string>
-    <string name="menuItem_help">帮助</string>
-    <string name="menuItem_helpForum">帮助论坛</string>
-    <string name="menuItem_hideBuiltins">隐藏内置插件</string>
-    <string name="menuItem_localeOverride">语言</string>
-    <string name="menuItem_logcat">日志</string>
-    <string name="menuItem_new">新建</string>
+    <string name="menuItem_fileLoad">从文件加载...</string>
+    <string name="menuItem_fileLoadAutoSave">从自动保存加载...</string>
+    <string name="menuItem_screenshot">截图</string>
+    <string name="menuItem_setSpeed">游戏速度</string>
+    <string name="menuItem_enableFramelimiter">同步音频</string>
+    <string name="menuItem_disableFramelimiter">不同步音频</string>
+    <string name="menuItem_player_one">玩家 1</string>
+    <string name="menuItem_player_two">玩家 2</string>
+    <string name="menuItem_player_three">玩家 3</string>
+    <string name="menuItem_player_four">玩家 4</string>
     <string name="menuItem_paks">控制器功能</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_empty">空</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_mem">记忆包</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_rumble">振动包</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_transfer">传输扩展卡</string>
+    <string name="menuItem_paks_transfer">传输扩展卡</string>
+    <string name="menuItem_paks_transfer_player1_rom">玩家 1 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player1_ram">玩家 1 Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player2_rom">玩家 2 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player2_ram">玩家 2 Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player3_rom">玩家 3 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player3_ram">玩家 3 Gameboy RAM</string>
+    <string name="menuItem_paks_transfer_player4_rom">玩家 4 Gameboy ROM</string>
+    <string name="menuItem_paks_transfer_player4_ram">玩家 4 Gameboy RAM</string>
+    <string name="menuItem_setIme">更改输入法</string>
+    <string name="menuItem_exit">退出</string>
+
+    <!-- Input Mapping Activity -->
+    <string name="menuItem_deadzone">盲区</string>
+    <string name="menuItem_auto">自动</string>
+    <string name="menuItem_sensitivity">灵敏度</string>
+    <string name="menuItem_sensitivity_x">X-轴灵敏度</string>
+    <string name="menuItem_sensitivity_y">Y-轴灵敏度</string>
+    <string name="menuItem_unmapAll">取消所有映射</string>
+
+    <!-- Menu Activity -->
+    <string name="menuItem_search">搜索</string>
     <string name="menuItem_play">Play</string>
     <string name="menuItem_refreshRoms">刷新 ROMs</string>
-    <string name="menuItem_reportBug">报告 Bug</string>
-    <string name="menuItem_screenshot">截图</string>
-    <string name="menuItem_sensitivity">灵敏度</string>
-    <string name="menuItem_setIme">更改输入法</string>
-    <string name="menuItem_setSlot">插槽 %1$d</string>
-    <string name="menuItem_setSpeed">游戏速度</string>
     <string name="menuItem_settings">设置</string>
+    <string name="menuItem_globalSettings">全局设置</string>
+    <string name="menuItem_sensorConfiguration">传感器配置</string>
+    <string name="menuItem_buttonsConfiguration">按钮配置</string>
+    <string name="menuItem_profiles">配置</string>
+    <string name="menuItem_emulationProfiles">模拟</string>
+    <string name="menuItem_touchscreenProfiles">触屏</string>
+    <string name="menuItem_controllerProfiles">控制器</string>
+    <string name="menuItem_select_profiles">选择配置</string>
+    <string name="menuItem_help">帮助</string>
+    <string name="menuItem_faq">FAQ</string>
+    <string name="menuItem_helpForum">帮助论坛</string>
+    <string name="menuItem_controllerDiagnostics">控制器诊断</string>
+    <string name="menuItem_reportBug">报告 Bug</string>
+    <string name="menuItem_about">关于</string>
+    <string name="menuItem_credits">成就</string>
+    <string name="menuItem_appVersion">应用版本</string>
+    <string name="menuItem_logcat">日志</string>
+    <string name="menuItem_hardwareInfo">硬件信息</string>
+    <string name="menuItem_Tools">工具</string>
+    <string name="menuItem_Extract">添加纹理包</string>
+    <string name="menuItem_Clear">清除纹理包</string>
+    <string name="menuItem_ClearShaderCache">清除着色器缓存</string>
+    <string name="menuItem_ConfirmationClearShaderCache">您确定要清除着色器缓存吗？</string>
+    <string name="menuItem_localeOverride">语言</string>
+
+    <!-- ManageProfilesActivity -->
+    <string name="menuItem_new">新建</string>
+    <string name="menuItem_hideBuiltins">隐藏内置插件</string>
     <string name="menuItem_showBuiltins">显示内置插件</string>
-    <string name="menuItem_slotLoad">加载插槽</string>
-    <string name="menuItem_slotSave">保存插槽</string>
-    <string name="menuItem_toggleSpeed">速度 %1$d %%</string>
-    <string name="menuItem_touchscreenProfiles">触屏配置</string>
-    <string name="menuItem_unmapAll">取消所有映射</string>
-    <string name="navigationMode_entryStandard">标准模式</string>
-    <string name="pathHiResTexturesTask_title">打开纹理...</string>
-    <string name="pathPreference_parentFolder">父文件夹</string>
-    <string name="playShowCheats_title">启用作弊</string>
-    <string name="playerMapPreference_popupTitle">玩家 %1$d</string>
-    <string name="playerMap_deviceWithoutName">设备 %1$d</string>
-    <string name="popup_faq">Mupen64Plus 由志愿者开发和维护。<small>"
-
-若要修复图形故障，请尝试更改 "<i>〖视频插件〗</i>"。
-
-若要修复延迟，请尝试更改 "<i>〖视频跳帧〗</i> 设置或 <i>〖视频插件〗</i>"。
-
-对于无法运行的ROM，试试先解压ROM或尝试不同版本的ROM。
-
-触摸屏控制的问题，请尝试更改 "<i>〖按钮比例〗</i> 或 <i>〖按钮布局〗</i>"。
-
-其他问题，或者如果你仍然被困，请单击 "<i>〖FAQ〗</i> 下面的按钮。对于非特定游戏的 bug，请单击 <i>〖报告 bug〗</i>" 下面的按钮。我们在 24 小时内回复绝大多数的帖子。诚实。
-"</small>感谢您帮助我们改善应用程序！</string>
     <string name="popup_titleBuiltin">%1$s （内置）</string>
     <string name="popup_titleCustom">%1$s</string>
-    <string name="popup_version">"版本： %1$s
-版本代码： %2$d"</string>
-    <string name="profile_manage_profiles">管理配置</string>
     <string name="profile_name_cannot_be_empty">名称不能为空</string>
     <string name="profile_name_cannot_contain_brackets">名称不能包含括号</string>
     <string name="profile_name_must_be_unique">名称必须是唯一的</string>
-    <string name="r4300Emulator_title">R4300 模拟器</string>
-    <string name="riceAutoFrameskip_summary">以帧率为代价提高游戏速度</string>
-    <string name="riceAutoFrameskip_title">自动跳帧</string>
-    <string name="riceFastTexture_summary">修正循环过渡</string>
-    <string name="riceFastTexture_title">快速纹理加载</string>
-    <string name="riceFog_summary">显示模糊效果</string>
-    <string name="riceFog_title">模糊</string>
-    <string name="riceForceTextureFilter_summary">修复在远处物体的纹理闪烁和模糊</string>
-    <string name="riceForceTextureFilter_title">纹理过滤</string>
-    <string name="riceHiResTextures_summary">使用导入的纹理包</string>
-    <string name="riceHiResTextures_title">高分辨率纹理</string>
-    <string name="riceScreenUpdate_entryAfterScreenDrawn">在屏幕绘制后</string>
-    <string name="riceScreenUpdate_entryBeforeScreenClear">在屏幕清晰前</string>
-    <string name="riceScreenUpdate_entryCIChange">CI 更改</string>
-    <string name="riceScreenUpdate_entryRomDefault">ROM 默认</string>
-    <string name="riceScreenUpdate_title">屏幕更新方法</string>
-    <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
-    <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
-    <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
-    <string name="riceTextureEnhancement_entryNone">无</string>
-    <string name="riceTextureEnhancement_entrySharpen">锐化</string>
-    <string name="scanning_title">扫描...</string>
-    <string name="screenCheats_summaryDisabled">禁用</string>
-    <string name="screenCheats_summaryEnabled">启用</string>
-    <string name="screenCheats_title">作弊</string>
-    <string name="seekBarPreference_summary">%1$d %2$s</string>
-    <string name="toast_canceling">取消...</string>
-    <string name="toast_loadingFile">正在加载 %1$s...</string>
+    <string name="profile_manage_profiles">管理配置</string>
+
+    <!-- Popup Dialogs -->
+    <string name="popup_faq">Mupen64Plus AE 由志愿者开发和维护。<small>\n\n要修复图形故障，请尝试更改<i>视频插件</i>。\n\n要修复卡顿，请尝试更改<i>视频跳帧</i>设置或<i>视频插件</i>。\n\n对于无法运行的 ROM，请尝试先解压 ROM 或更换其他版本的 ROM。\n\n对于触屏控制问题，请尝试更改<i>按钮缩放</i>或<i>按钮布局</i>。\n\n对于其他问题，或者如果您仍无法解决，请点击下方的<i>FAQ</i>按钮。对于非特定游戏的错误，请点击下方的<i>报告错误</i>按钮。我们会在 24 小时内回复绝大多数帖子，绝不食言。\n\n</small>感谢您帮助我们改进此应用！</string>
+    <string name="popup_version">"版本： %1$s
+版本代码： %2$d"</string>
+
+    <!-- Lists -->
+    <string name="listItem_edit">编辑</string>
+    <string name="listItem_rename">重命名</string>
+    <string name="listItem_copy">复制</string>
+    <string name="listItem_delete">删除</string>
+    <string name="listItem_disabled">（禁用）</string>
+
+    <!-- ManageProfilesActivity Name/Comment Dialog -->
+    <string name="hint_profileName">配置文件名称</string>
+    <string name="hint_profileComment">说明（可选）</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Toast Messages -->
+    <!-- Developers: Follow punctuation and grammar as shown below -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Something happening (typically use '-ing' and '&#8230;') -->
     <string name="toast_loadingSlot">正在加载插槽 %1$d...</string>
-    <string name="toast_nativeMainFailure07">无法打开 ROM 文件进行读取。</string>
-    <string name="toast_overwritingFile">覆盖 %1$s...</string>
-    <string name="toast_pleaseWait">请稍候...</string>
-    <string name="toast_savingFile">保存 %1$s...</string>
-    <string name="toast_savingScreenshot">保存截图...</string>
     <string name="toast_savingSlot">保存插槽 %1$d...</string>
-    <string name="toast_sdInaccessible">应用数据丢失，尝试重新加载。</string>
+    <string name="toast_movingSlot">正在切换到插槽 %1$d…</string>
+    <string name="toast_loadingFile">正在加载 %1$s...</string>
+    <string name="toast_savingFile">保存 %1$s...</string>
+    <string name="toast_overwritingFile">覆盖 %1$s...</string>
+    <string name="toast_savingScreenshot">保存截图...</string>
+    <string name="toast_canceling">取消...</string>
+    <string name="toast_pleaseWait">请稍候...</string>
+    <string name="toast_paused">已暂停…</string>
+    <string name="toast_running">正在运行…</string>
+    <string name="toast_shutting_down">正在保存纹理缓存…</string>
+    <string name="toast_not_done_shutting_down">请稍候，正在保存纹理缓存</string>
+    <string name="dialog_shutting_down_title">正在关闭…</string>
+    <string name="dialog_shutting_down_message">请等待上一个游戏完成关闭。</string>
+    <string name="dialog_force_exit">强制退出</string>
+
+    <!-- Something happened (use '.') -->
+    <string name="toast_nativeMainFailure07">无法打开 ROM 文件进行读取。</string>
+    <string name="toast_sdInaccessible">应用数据丢失，正在尝试重新加载。</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Preference Menu Strings -->
+    <!-- Developers: Please follow naming conventions described in preferences.xml -->
+    <!-- Developers: In general, capitalize first word only and avoid punctuation -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Actions (simply launch an action, aren't related to persistent data) -->
+    <string name="actionResume_title">继续</string>
+    <string name="actionResume_summary">从上次自动存档开始</string>
+    <string name="actionStart_title">开始</string>
+    <string name="actionStart_summary">重置游戏</string>
+    <string name="actionConnectNetplay_title">连接联机</string>
+    <string name="actionConnectNetplay_summary">使用此游戏连接到联机服务器。</string>
+    <string name="actionStartNetplay_title">联机服务器</string>
+    <string name="actionStartNetplay_summary">使用此游戏启动联机服务器。</string>
+    <string name="actionRemove_title">删除</string>
+    <string name="actionRemove_summary">从库中删除</string>
+    <string name="actionCreateShortcut_title">创建快捷方式</string>
+    <string name="actionCreateShortcut_summary">在默认应用启动器中添加此 ROM 的快捷方式</string>
+    <string name="actionWiki_title">维基百科</string>
+    <string name="actionWiki_summary">这个游戏的社区帮助</string>
+    <string name="actionReloadAssets_title">重新加载应用资源</string>
+    <string name="actionReloadAssets_summary">不影响用户设置、Rom、游戏保存或其他自定义的数据</string>
+    <string name="actionResetUserPrefs_title">默认值</string>
+    <string name="actionResetUserPrefs_summary">恢复默认全局设置</string>
+    <string name="actionResetUserPrefs_popupMessage">重置所有全局设置为默认值？</string>
+    <string name="actionResetGamePrefs_title">默认值</string>
+    <string name="actionResetGamePrefs_summary">恢复默认游戏设置</string>
+    <string name="actionResetGamePrefs_popupMessage">将所有游戏偏好设置重置为默认值？<small>\n\n您对配置文件所做的任何手动修改都将被覆盖。</small></string>
+    <string name="actionCheatEditor_title">管理作弊码</string>
+    <string name="actionCheatEditor_summary">添加、修改和删除自定义的作弊</string>
+    <string name="actionShare_title">共享</string>
+    <string name="actionSetGameCoverArt_title">更改封面图片</string>
+    <string name="actionSetGameCoverArt_summary">将封面图片更改为自定义图像</string>
+    <string name="actionClearGameCoverArt_title">清除封面图片</string>
+    <string name="actionClearGameCoverArt_summary">清除先前设置的自定义封面图片</string>
+    <string name="actionClearGameCoverArt_toast">封面图片已清除</string>
+    <string name="actionDeleteGameData_title">删除数据</string>
+    <string name="actionDeleteGameData_summary">从内部存储中删除此游戏的数据。外部存储中的数据将被保留。</string>
+    <string name="actionDeleteGameData_confirmation">您确定要从内部存储中删除此游戏的所有数据吗？</string>
+
+    <!-- Preference Screens -->
+    <string name="screenCheats_title">作弊</string>
+    <string name="screenCheats_summaryEnabled">启用</string>
+    <string name="screenCheats_summaryDisabled">禁用</string>
+    <string name="screenAdvanced_title">高级</string>
+    <string name="screenAdvanced_CountPerOpDefault_title">使用默认每次操作周期数</string>
+    <string name="screenAdvanced_CountPerOpDefault_summary">修改此项会改变游戏时序，较低的值可对游戏进行超频，但可能导致不稳定。</string>
+    <string name="screenAdvanced_CountPerOp_title">每次操作周期数</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_title">使用默认超频倍率</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_summary">修改此项会在数值每增加 1 时将 R4300 处理器超频 2 倍，0 表示不超频。</string>
+    <string name="screenAdvanced_CountPerOpDen_title">超频倍率</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_title">使用默认 VI 刷新率</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_summary">修改此项会改变游戏时序，可能会影响部分游戏内时钟，需重启游戏才能生效。</string>
+    <string name="screenAdvanced_ViRefreshRate_title">VI 刷新率</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_title">强制 PI DMA 对齐</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_summary">部分改版 ROM 需要此项，保持启用以使用游戏默认设置。</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_title">忽略 TLB 异常</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_summary">部分改版 ROM 或塞尔达系列游戏需要此项，其他情况请保持禁用。</string>
+    <string name="screenAdvanced_RandomizeInterrupts_title">随机化中断</string>
+    <string name="screenAdvanced_RandomizeInterrupts_summary">使中断随机化，以确保包含随机元素的游戏正常运行。</string>
+
+    <!-- Preference Categories -->
+    <string name="categoryCheats_title">作弊选项（长按注释）</string>
+    <string name="categoryGln64_title">Gln64 设置</string>
+    <string name="categoryRice_title">Rice 设置</string>
+    <string name="categoryGlide64_title">Glide64 设置</string>
+    <string name="categoryGlide64Advanced_title">Glide64 高级设置</string>
+    <string name="categoryAngrylion_title">Angrylion RDP Plus 设置</string>
+    <string name="categoryParallel_title">Parallel RDP 设置</string>
+    <string name="categoryLibrary_title">库</string>
+    <string name="categoryDisplay_title">显示</string>
+    <string name="categoryShaders_title">着色器</string>
+    <string name="categoryAudio_title">音频</string>
+    <string name="categoryTouchscreen_title">触屏</string>
+    <string name="categoryInput_title">输入</string>
+
+    <string name="categoryData_title">数据</string>
+    <string name="categoryNetplay_title">网络联机</string>
+    <string name="categoryRetroAchievements_title">RetroAchievements</string>
+
+    <!-- RetroAchievements preferences -->
+    <string name="retroAchievementsEnabled_title">启用 RetroAchievements</string>
+    <string name="retroAchievementsEnabled_summary">在游玩 N64 游戏时解锁成就</string>
+    <string name="retroAchievementsStatus_title">状态</string>
+    <string name="retroAchievementsStatus_loggedIn">已登录：%1$s</string>
+    <string name="retroAchievementsStatus_notLoggedIn">未登录</string>
+    <string name="retroAchievementsUsername_title">用户名</string>
+    <string name="retroAchievementsPassword_title">密码</string>
+    <string name="retroAchievementsPassword_set">密码已保存（点击“登录”进行验证）</string>
+    <string name="retroAchievementsPassword_notset">未设置</string>
+    <string name="retroAchievementsLogin_title">登录</string>
+    <string name="retroAchievementsLogin_summary">连接到 retroachievements.org</string>
+    <string name="retroAchievementsLogin_missingFields">请先输入用户名和密码</string>
+    <string name="retroAchievementsLogin_loggingIn">正在登录…</string>
+    <string name="retroAchievementsLogin_success">已登录：%1$s</string>
+    <string name="retroAchievementsLogin_failed">登录失败</string>
+    <string name="retroAchievementsLogin_error">登录出错：%1$s</string>
+    <string name="retroAchievementsLogout_title">退出登录</string>
+    <string name="retroAchievementsLogout_done">已退出登录</string>
+    <string name="retroAchievementsRichPresence_title">游戏动态状态</string>
+    <string name="retroAchievementsRichPresence_summary">向 RetroAchievements 上报当前游戏进度（例如您所在的关卡）</string>
+    <string name="retroAchievementsUnofficialEnabled_title">测试非官方成就</string>
+    <string name="retroAchievementsUnofficialEnabled_summary">加载并追踪非官方成就（供开发者和测试人员使用）</string>
+    <string name="menuItem_achievements">成就</string>
+    <string name="ra_achievements_title">%1$s — %2$d/%3$d</string>
+    <string name="ra_achievements_not_loaded">此游戏未加载任何成就</string>
+    <string name="ra_achievement_entry_unlocked">✔ %1$s  (%2$d 分)</string>
+    <string name="ra_achievement_entry_locked">○ %1$s  (%2$d 分)</string>
+
+    <!-- Checkbox Preferences -->
+    <string name="playShowCheats_title">启用作弊</string>
+    <string name="touchscreenFeedback_title">触觉反馈</string>
+    <string name="touchscreenFeedback_summary">按下按钮时振动</string>
+    <string name="touchscreenAutoHideEnabled_title">未使用时隐藏按钮</string>
+    <string name="touchscreenAutoHideEnabled_summary">未使用时按指定的秒数隐藏按钮。</string>
+    <string name="useHighPriorityThread_title">使用高优先级线程</string>
+    <string name="useHighPriorityThread_summary">核心将使用高优先级线程运行，这可能会导致某些设备上的卡顿</string>
+    <string name="inputVolumeMappable_title">可映射音量键</string>
+    <string name="inputVolumeMappable_summary">允许音量键被映射到控制</string>
+    <string name="inputBackMappable_title">可映射返回键</string>
+    <string name="inputBackMappable_summary">允许返回键映射到控制，这将强制滑动手势用于游戏中菜单</string>
+    <string name="inputMenuMappable_title">可映射菜单键</string>
+    <string name="inputMenuMappable_summary">允许菜单键映射到控制，这将强制滑动手势用于游戏中菜单</string>
+    <string name="inputUseRaphnetAdapter_title">使用 Raphnet 适配器原始 USB 访问</string>
+    <string name="inputUseRaphnetAdapter_summary">如果检测到 Raphnet 适配器，将以原始 USB 访问模式优先使用它而非其他控制器。</string>
+    <string name="inputHoldControllerMenuKey_title">长按控制器按钮触发功能</string>
+    <string name="inputHoldControllerMenuKey_summary">长按控制器按钮 3 秒以触发某些功能，例如菜单按钮。</string>
+    <string name="displayImmersiveMode_title">沉浸模式</string>
+    <string name="displayImmersiveMode_summary">完全隐藏导航和状态栏</string>
+    <string name="defaultsAutoPlayerMapping_title">自动玩家映射</string>
+    <string name="defaultsAutoPlayerMapping_summary">在游戏中按下按钮即可将控制器映射到下一个可用的 N64 玩家</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_title">始终连接所有模拟控制器</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_summary">启用后，无论实际连接的控制器数量是否足够，所有模拟控制器都会连接到模拟的 N64。</string>
+    <string name="gln64Fog_title">模糊</string>
+    <string name="gln64Fog_summary">（需要运行）</string>
+    <string name="gln64Sai_title">2xSaI 纹理过滤</string>
+    <string name="gln64Sai_summary">减少纹理像素化</string>
+    <string name="gln64ScreenClear_title">强制画面清晰</string>
+    <string name="gln64ScreenClear_summary">禁用速度（可能会导致视频故障）</string>
+    <string name="gln64AlphaTest_title">内部测试</string>
+    <string name="gln64AlphaTest_summary">禁用速度（导致黑色纹理）</string>
+    <string name="gln64HackDepth_title">Hack 深度坐标</string>
+    <string name="gln64HackDepth_summary">可以修复一些游戏的纹理闪烁</string>
+    <string name="riceAutoFrameskip_title">自动跳帧</string>
+    <string name="riceAutoFrameskip_summary">以帧率为代价提高游戏速度</string>
+    <string name="riceFastTexture_title">快速纹理加载</string>
+    <string name="riceFastTexture_summary">修正循环过渡</string>
+    <string name="riceForceTextureFilter_title">纹理过滤</string>
+    <string name="riceForceTextureFilter_summary">修复在远处物体的纹理闪烁和模糊</string>
+    <string name="riceHiResTextures_title">高分辨率纹理</string>
+    <string name="riceHiResTextures_summary">使用导入的纹理包</string>
+    <string name="riceFog_title">模糊</string>
+    <string name="riceFog_summary">显示模糊效果</string>
+    <string name="audioSynchronize_title">同步音频和视频</string>
+    <string name="audioSynchronize_summary">尽量减少延迟，但可能会导致某些游戏/设备出现爆裂声</string>
+    <string name="audioSwapChannels_title">交换音频声道</string>
+    <string name="audioSwapChannels_summary">交换左/右声道</string>
+    <string name="audioTimeStretch_title">时间段音频</string>
+    <string name="audioTimeStretch_summary">启用时间段音频降低爆裂，但引起音频延迟</string>
+    <string name="audioLowPerformanceMode_title">低性能模式</string>
+    <string name="audioLowPerformanceMode_summary">以增加音频延迟为代价获得更好的性能。</string>
+    <string name="showRecentlyPlayed_title">最近游戏</string>
+    <string name="showRecentlyPlayed_summary">显示过去一周内所玩的游戏</string>
+    <string name="showFullNames_title">全名</string>
+    <string name="showFullNames_summary">显示每个游戏的区域和转储信息</string>
+
+    <!-- Gallery sections -->
+    <string name="galleryRecentlyPlayed">最近游戏</string>
+    <string name="galleryLibrary">库</string>
+
+    <!-- List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue") -->
+    <string name="preferenceAdd_title">添加</string>
+    <string name="preferenceRemove_title">移除</string>
+    <string name="gallerySortingMethod_title">排序</string>
+    <string name="gallerySortingMethod_entryRomName">ROM 名称</string>
+    <string name="gallerySortingMethod_entryFileName">文件名</string>
+    <string name="touchscreenAutoHold_title">按钮自动保持</string>
     <string name="touchscreenAutoHold_entryDisabled">禁用</string>
     <string name="touchscreenAutoHold_entryLongPress">长按</string>
-    <string name="touchscreenAutoHold_title">按钮自动保持</string>
-    <string name="touchscreenFeedback_summary">按下按钮时振动</string>
-    <string name="touchscreenFeedback_title">触觉反馈</string>
-    <string name="touchscreenProfileActivity_remove">删除</string>
-    <string name="touchscreenProfile_title">触屏配置</string>
+    <string name="touchscreenAutoHold_entrySlideOut">滑出</string>
+    <string name="touchscreenAnimation_summary">操纵杆动画</string>
+    <string name="touchscreenInvertTouchXAxis_summary">反转X轴</string>
+    <string name="touchscreenInvertTouchYAxis_summary">反转Y轴</string>
+    <string name="touchscreenStyle_title">按钮样式</string>
     <string name="touchscreenStyle_entryOutline">外形</string>
     <string name="touchscreenStyle_entryShaded">阴影</string>
-    <string name="touchscreenStyle_title">按钮样式</string>
-    <string name="videoHardwareType_entryCustom">自定义配置</string>
+    <string name="touchscreenStyle_entryJoshaGibs">JoshaGibs 风格</string>
+    <string name="touchscreenStyle_entryFlat">扁平</string>
+    <string name="touchscreenStyle_entryHiRes">高清</string>
+    <string name="touchscreenStyle_entryNewd">NewD</string>
+    <string name="touchscreenStyle_entry3DSXL">3DS XL 风格</string>
+    <string name="touchscreenStyle_entryGameCube">Gamecube 风格</string>
+    <string name="touchscreenStyle_entrySwitch">Switch 风格</string>
+    <string name="touchscreenStyle_entryWiiU">WiiU 风格</string>
+    <string name="touchscreenStyle_entryColored">彩色</string>
+    <string name="touchscreenStyle_entryBlack">黑色</string>
+    <string name="touchscreenStyle_entryWhite">白色</string>
+    <string name="touchscreenStyle_entryCustom">自定义</string>
+
+    <string name="displayOrientation_title">屏幕方向</string>
+    <string name="displayOrientation_entryLandscape">横屏</string>
+    <string name="displayOrientation_entryReverseLandscape">横屏翻转</string>
+    <string name="displayOrientation_entryPortrait">竖屏</string>
+    <string name="displayOrientation_entryReversePortrait">竖屏翻转</string>
+    <string name="displayOrientation_entryAuto">自动</string>
+    <string name="displayResolution_title">渲染分辨率</string>
+    <string name="displayResolution_entryNative">本机（最高质量）</string>
+    <string name="displayResolution_entry5760x4320">5760 x 4320</string>
+    <string name="displayResolution_entry5120x3840">5120 x 3840</string>
+    <string name="displayResolution_entry4320x3240">4320 x 3240</string>
+    <string name="displayResolution_entry3840x2880">3840 x 2880</string>
+    <string name="displayResolution_entry2880x2160">2880 x 2160</string>
+    <string name="displayResolution_entry2160x1620">2160 x 1620</string>
+    <string name="displayResolution_entry1920x1440">1920 x 1440</string>
+    <string name="displayResolution_entry1440x1080">1440 x 1080</string>
+    <string name="displayResolution_entry960x720">960 x 720</string>
+    <string name="displayResolution_entry800x600">800 x 600</string>
+    <string name="displayResolution_entry640x480">640 x 480</string>
+    <string name="displayResolution_entry480x360">480 x 360</string>
+    <string name="displayResolution_entry320x240">320 x 240</string>
+    <string name="displayResolution_entry160x120">160 x 120（最高帧率）</string>
+    <string name="displayScaling_title">屏幕缩放</string>
+    <string name="displayScaling_entryOriginal">原始\n<small>填充屏幕，不失真（添加黑边）</small></string>
+    <string name="displayScaling_entryStretch">拉伸\n<small>填充屏幕，无黑边（会产生失真）</small></string>
+    <string name="displayScaling_entryStretch169">拉伸至 16:9\n<small>将画面宽高比更改为 16:9（会产生失真）</small></string>
+    <string name="displayFps_title">帧率</string>
+    <string name="displayFps_entryOff">关</string>
+    <string name="displayFps_entryTopLeft">左上方</string>
+    <string name="displayFps_entryTopCenter">顶部中心</string>
+    <string name="displayFps_entryTopRight">右上方</string>
+    <string name="displayFps_entryBottomLeft">左下方</string>
+    <string name="displayFps_entryBottomCenter">底部中心</string>
+    <string name="displayFps_entryBottomRight">右下方</string>
+    <string name="fix_GLideN64_title">修复屏幕倒置</string>
+    <string name="fix_GLideN64_summary">修复了一些设备屏幕显示上下颠倒与 GLideN64 的问题</string>
+    <string name="gliden64_hybrid_filter_title">GLideN64 混合滤镜</string>
+    <string name="gliden64_hybrid_filter_summary">启用 GLideN64 混合整数缩放纹理滤镜。这可能会降低性能。</string>
+    <string name="gliden64_threaded_video_title">GLideN64 多线程视频</string>
+    <string name="gliden64_threaded_video_summary">启用多线程 OpenGL 视频后端</string>
+    <string name="gliden64_async_shader_compilation_title">GLideN64 异步着色器编译</string>
+    <string name="gliden64_async_shader_compilation_summary">在 GPU 驱动支持时异步编译新着色器程序以减少卡顿</string>
+    <string name="videoPlugin_title">视频插件</string>
+    <string name="videoPlugin_entryNone">无（视频禁用）</string>
+    <string name="videoPlugin_entryGln64">gln64\n<small>(适配 GLN64 v0.4.1)</small></string>
+    <string name="videoPlugin_entryRice">rice\n<small>(适配 Rice Video v6.1.0(b))</small></string>
+    <string name="videoPlugin_entryAngrylion">angrylion-rdp-plus\n<small>(angrylion-rdp-plus 软件渲染器)</small></string>
+    <string name="videoPlugin_entryParallel">Parallel\n<small>(Parallel Vulkan 渲染器)</small></string>
+    <string name="videoPlugin_entryGlide64">glide64\n<small>(适配 Glide64 Final（十周年纪念版）)</small></string>
+    <string name="videoPlugin_entryGliden64">gliden64\n<small>(GLideN64 测试版)</small></string>
+    <string name="videoHardwareType_title">减少闪烁</string>
+    <string name="videoHardwareType_entryDisableHack">禁用闪烁减少 hack</string>
+    <string name="videoHardwareType_entryAuto">从手机/平板电脑型号自动检测</string>
+    <string name="videoHardwareType_entryStandard">标准配置</string>
     <string name="videoHardwareType_entryI">我的配置</string>
     <string name="videoHardwareType_entryO1">O-1 配置</string>
     <string name="videoHardwareType_entryO2">O-2 配置</string>
     <string name="videoHardwareType_entryQ">Q 配置</string>
     <string name="videoHardwareType_entryT">T 配置</string>
-    <string name="videoHardwareType_title">减少闪烁</string>
-    <string name="videoPlugin_entryNone">无（视频禁用）</string>
-    <string name="videoPlugin_title">视频插件</string>
-    <string name="assetExtractor_finished">完成</string>
-    <string name="assetExtractor_progress">已完成 %1$.0f%%：%2$s</string>
-    <string name="confirmOverwriteFile_message">覆盖 %1$s吗？</string>
-    <string name="confirmUnmapAll_message">取消映射所有输入的 %1$s？</string>
-    <string name="controller_buttonCd">C-pad ↓</string>
-    <string name="controller_buttonCl">C-pad ←</string>
-    <string name="controller_buttonCu">C-pad ↑</string>
-    <string name="diagnosticActivity_textMotion_text">触屏或操纵杆...</string>
-    <string name="displayActionBarTransparency_title">操作栏透明度</string>
-    <string name="displayImmersiveMode_title">沉浸模式</string>
-    <string name="gln64Frameskip_entryNever">不跳帧</string>
+    <string name="videoHardwareType_entryCustom">自定义配置</string>
+    <string name="videoPolygonOffset_title">多边形位移</string>
+    <string name="videoPolygonOffset_summary">自定义闪烁减少偏差</string>
     <string name="gln64Frameskip_title">跳帧</string>
-    <string name="inputMapActivity_btnCD">C-pad ↓</string>
-    <string name="inputMapActivity_btnCL">C-pad ←</string>
-    <string name="inputMapActivity_btnCU">C-pad ↑</string>
-    <string name="inputMapActivity_btnDD">D-pad ↓</string>
-    <string name="inputMapActivity_btnDL">D-pad ←</string>
-    <string name="inputMapActivity_btnDR">D-pad →</string>
-    <string name="inputMapActivity_btnDU">D-pad ↑</string>
-    <string name="inputMapActivity_fastForward">快进</string>
-    <string name="inputMapActivity_frameAdvance">帧进</string>
-    <string name="inputMapActivity_gameshark">金手指</string>
-    <string name="inputMapActivity_incrementSlot">增加插槽</string>
-    <string name="inputMapActivity_popupUnmap">取消映射</string>
-    <string name="inputMapActivity_simulateBack">返回键</string>
-    <string name="inputShareController_summary">允许单个设备同时控制多个玩家</string>
-    <string name="invalidInstall_message">Mupen64 Plus AE 可能未正确安装。如果你遇到任何崩溃，请尝试重新安装该应用程序。</string>
-    <string name="navigationMode_entryAuto">从设备配置中自动选择</string>
-    <string name="navigationMode_entryBigScreen">大屏模式（无触摸屏;仅限游戏手柄/键盘输入）</string>
-    <string name="navigationMode_summary">菜单导航模式：%1$s</string>
-    <string name="navigationMode_title">辅助功能</string>
-    <string name="pathHiResTexturesTask_errorMessage">打开纹理问题！</string>
-    <string name="playerMapPreference_popupUnmap">取消映射</string>
-    <string name="playerMap_deviceWithName">设备 %1$d (%2$s)</string>
-    <string name="playerMap_summary">定义每个玩家的控制器(s)</string>
-    <string name="playerMap_title">多人游戏</string>
-    <string name="r4300Emulator_entryCachedInterpreter">缓存解释器</string>
-    <string name="r4300Emulator_entryDynarec">动态重编译（dynarec）</string>
-    <string name="r4300Emulator_entryPureInterpreter">纯解释器</string>
+    <string name="gln64Frameskip_entryNever">不跳帧</string>
+    <string name="gln64Frameskip_entryUpTo1">不超过 1 帧</string>
+    <string name="gln64Frameskip_entryUpTo2">不超过 2 帧</string>
+    <string name="gln64Frameskip_entryUpTo3">不超过 3 帧</string>
+    <string name="gln64Frameskip_entryUpTo4">不超过 4 帧</string>
+    <string name="gln64Frameskip_entryUpTo5">不超过 5 帧</string>
+    <string name="gln64Frameskip_entryExactly1">精确 1 帧</string>
+    <string name="gln64Frameskip_entryExactly2">精确 2 帧</string>
+    <string name="gln64Frameskip_entryExactly3">精确 3 帧</string>
+    <string name="gln64Frameskip_entryExactly4">精确 4 帧</string>
+    <string name="gln64Frameskip_entryExactly5">精确 5 帧</string>
+    <string name="riceScreenUpdate_title">屏幕更新方法</string>
+    <string name="riceScreenUpdate_entryRomDefault">ROM 默认</string>
+    <string name="riceScreenUpdate_entryVIOriginUpdate">VI 原点更新</string>
+    <string name="riceScreenUpdate_entryVIOriginChange">VI 原点更改</string>
+    <string name="riceScreenUpdate_entryCIChange">CI 更改</string>
     <string name="riceScreenUpdate_entryFirstCIChange">首先 CI 更改</string>
     <string name="riceScreenUpdate_entryFirstPrimDraw">首先原始绘制</string>
-    <string name="riceScreenUpdate_entryVIOriginChange">VI 原点更改</string>
-    <string name="riceScreenUpdate_entryVIOriginUpdate">VI 原点更新</string>
-    <string name="riceTextureEnhancement_entry2xsai">2x SaI</string>
-    <string name="riceTextureEnhancement_entryScale2x">比例 2x</string>
-    <string name="riceTextureEnhancement_entrySharpen_more">更锐化</string>
+    <string name="riceScreenUpdate_entryBeforeScreenClear">在屏幕清晰前</string>
+    <string name="riceScreenUpdate_entryAfterScreenDrawn">在屏幕绘制后</string>
     <string name="riceTextureEnhancement_title">纹理放大/增强</string>
-    <string name="touchscreenAutoHold_entrySlideOut">滑出</string>
-    <string name="touchscreenScale_title">按钮比例</string>
-    <string name="touchscreenTransparency_title">按钮透明度</string>
-    <string name="videoHardwareType_entryAuto">从手机/平板电脑型号自动检测</string>
-    <string name="videoHardwareType_entryStandard">标准配置</string>
-    <string name="videoPolygonOffset_summary">自定义闪烁减少偏差</string>
-    <string name="videoPolygonOffset_title">多边形位移</string>
-    <string name="assetExtractor_failed">"提取应用数据时出错。"</string>
-    <string name="cacheRomInfo_computingMD5">计算 MD5...</string>
-    <string name="cacheRomInfo_downloadingArt">正在下载封面...</string>
-    <string name="cacheRomInfo_extractingZip">正在解压 zip 项...</string>
-    <string name="cacheRomInfo_refreshingUI">刷新 UI...</string>
-    <string name="cacheRomInfo_searching">正在搜索...</string>
-    <string name="cacheRomInfo_searchingDB">正在搜索 ROM 数据库...</string>
-    <string name="cacheRomInfo_searchingZip">正在搜索 zip 文件...</string>
-    <string name="confirmDeleteProfile_message">删除配置 \"%1$s\"？</string>
-    <string name="controller_analog">模拟摇杆</string>
-    <string name="controller_dpad">方向键</string>
-    <string name="displayFps_title">帧率</string>
-    <string name="displayScaling_entryStretch">"拉伸
-"<small>填充屏幕，无黑条（增加失真）</small></string>
-    <string name="inputMapActivity_popupMessage">"按下任意按钮，键或操纵杆以映射..
+    <string name="riceTextureEnhancement_entryNone">无</string>
+    <string name="riceTextureEnhancement_entryScale2x">比例 2x</string>
+    <string name="riceTextureEnhancement_entry2xsai">2x SaI</string>
+    <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
+    <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
+    <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
+    <string name="riceTextureEnhancement_entrySharpen">锐化</string>
+    <string name="riceTextureEnhancement_entrySharpen_more">更锐化</string>
 
-
-当前映射：
-%1$s"</string>
-    <string name="playerMapPreference_button">"玩家 %1$d
-%2$s"</string>
-    <string name="playerMapPreference_popupMessage">"玩家 %1$d，在你的控制器上按下按钮或操纵杆..
-
-
-当前设备：
-%2$s"</string>
-    <string name="scanRomsDialog_clearGallery">在添加前清除库</string>
-    <string name="scanRomsDialog_downloadArt">下载封面</string>
-    <string name="scanRomsDialog_searchZips">搜索 zip 文件</string>
-    <string name="scanRomsDialog_selectRom">选择要扫描的ROM文件或整个文件夹 (支持 zip/n64/z64 文件)</string>
-    <string name="touchscreenAnimation_summary">操纵杆动画</string>
-    <string name="touchscreenProfileActivity_autoHoldable">自动保持</string>
-    <string name="touchscreenProfileActivity_buttons">按钮</string>
-    <string name="touchscreenProfileActivity_horizontalSlider">水平：%1$d %%</string>
-    <string name="touchscreenProfileActivity_verticalSlider">垂直：%1$d %%</string>
-    <string name="videoHardwareType_entryDisableHack">禁用闪烁减少 hack</string>
-    <string name="videoPlugin_entryGlide64">"glide64
-"<small>(适配 Glide64 最终版 (十周年纪念))</small></string>
-    <string name="videoPlugin_entryGln64">"gln64
-"<small>(适配 GLN64 v0.4.1)</small></string>
-    <string name="videoPlugin_entryRice">"rice
-"<small>(适配 Rice 视频 v6.1.0(b))</small></string>
-    <string name="GameAutoSavesMax_title">每个游戏的最大自动保存</string>
-    <string name="actionRemove_summary">从库中删除</string>
-    <string name="actionRemove_title">删除</string>
-    <string name="actionStart_title">开始</string>
-    <string name="assetExtractor_error">错误</string>
-    <string name="assetExtractor_failed_permissions">如果没有这些权限，此应用程序无法继续</string>
-    <string name="assetExtractor_permissions_rationale">"Mupen64Plus AE 需要能够：
-读取您的存储来读取 ROM 文件，保存状态和配置。
-写入到您的存储来写入配置和保存数据。"</string>
-    <string name="assetExtractor_permissions_title">权限</string>
-    <string name="audioFloatingPoint_summary">更高质量的 FP 音频。某些设备可能不兼容。</string>
-    <string name="audioFloatingPoint_title">浮点采样</string>
-    <string name="audioTimeStretch_summary">启用时间段音频降低爆裂，但引起音频延迟</string>
-    <string name="audioTimeStretch_title">时间段音频</string>
-    <string name="categoryLibrary_title">库</string>
-    <string name="confirmClearData_message">您确定要清除所有已安装的高分辨率纹理包和高速缓存吗？</string>
-    <string name="confirmExitGame_message">您确定要停止运行吗？</string>
-    <string name="confirmRemoveFromLibrary_message">您确定要将此游戏从库中移除吗？</string>
-    <string name="default_profile_title">全局默认</string>
-    <string name="disableExtraMem_title">禁用扩展包</string>
-    <string name="displayFps_entryBottomCenter">底部中心</string>
-    <string name="displayFps_entryBottomLeft">左下方</string>
-    <string name="displayFps_entryBottomRight">右下方</string>
-    <string name="displayFps_entryOff">关</string>
-    <string name="displayFps_entryTopCenter">顶部中心</string>
-    <string name="displayFps_entryTopLeft">左上方</string>
-    <string name="displayFps_entryTopRight">右上方</string>
-    <string name="fix_GLideN64_summary">修复了一些设备屏幕显示上下颠倒与 GLideN64 的问题</string>
-    <string name="fix_GLideN64_title">修复屏幕倒置</string>
-    <string name="galleryLibrary">库</string>
-    <string name="galleryRecentlyPlayed">最近游戏</string>
+    <string name="gliden64_category_texture_title">纹理</string>
+    <string name="gliden64_fxaa_title">FXAA</string>
+    <string name="gliden64_fxaa_summary">快速近似抗锯齿 (FXAA)</string>
+    <string name="gliden64_bilinear_mode_title">双线性过滤模式</string>
     <string name="gliden64_bilinear_mode_entry_n64_3point">N64 3-点</string>
     <string name="gliden64_bilinear_mode_entry_standard">标准</string>
-    <string name="gliden64_bilinear_mode_title">双线性过滤模式</string>
-    <string name="gliden64_category_fb_title">帧缓冲区模拟</string>
-    <string name="gliden64_category_gamma_title">伽玛校正</string>
+    <string name="gliden64_enable_halos_removal_title">移除过滤纹理周围的光晕</string>
+    <string name="gliden64_enable_halos_removal_summary">可以清除文字周围的异常杂色，但可能会破坏其他纹理。</string>
+    <string name="gliden64_max_anisotropic_filtering_title">各向异性过滤最高水平</string>
     <string name="gliden64_category_general_title">普通</string>
-    <string name="gliden64_category_texture_filtering_title">纹理过滤</string>
-    <string name="gliden64_category_texture_title">纹理</string>
-    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode">在异步模式下复制</string>
-    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_off">不复制</string>
-    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_sync_mode">在同步模式下复制</string>
-    <string name="gliden64_color_buffer_copy_to_RDRAM_title">复制颜色缓冲区到 RDRAM</string>
+    <string name="gliden64_widescreen_hack_title">宽屏修改</string>
+    <string name="gliden64_dithering_pattern_title">抖动图案</string>
+    <string name="gliden64_dithering_pattern_summary">在输出图像上启用抖动图案。</string>
+    <string name="gliden64_hires_noise_dithering_title">高分辨率噪点抖动</string>
+    <string name="gliden64_hires_noise_dithering_summary">启用高分辨率噪点抖动。</string>
+    <string name="gliden64_dithering_quantization_title">抖动量化</string>
+    <string name="gliden64_dithering_quantization_summary">使用色彩量化进行抖动处理。</string>
+    <string name="gliden64_dithering_mode_rdram_title">RDRAM 图像抖动模式</string>
+    <string name="gliden64_dithering_mode_rdram_entry_disable">禁用</string>
+    <string name="gliden64_dithering_mode_rdram_entry_bayer">拜耳</string>
+    <string name="gliden64_dithering_mode_rdram_entry_magic_square">幻方</string>
+    <string name="gliden64_dithering_mode_rdram_entry_blue_noise">蓝噪点</string>
+    <string name="gliden64_enable_lod_title">启用 LOD 模拟</string>
+    <string name="gliden64_enable_hw_lighting_title">启用硬件每像素采光</string>
+    <string name="gliden64_enable_coverage_title">覆盖率模拟</string>
+    <string name="gliden64_enable_coverage_summary">启用像素覆盖率计算，用于改善混合模拟效果和线框模式。需要高性能 GPU。</string>
+    <string name="gliden64_enable_softclip_title">软件顶点裁剪</string>
+    <string name="gliden64_enable_softclip_summary">以软件方式执行顶点裁剪，通常更精确，如遇问题请禁用。</string>
+    <string name="gliden64_enable_legacy_blending_title">启用旧式混合</string>
+    <string name="gliden64_enable_legacy_blending_summary">禁用此功能会产生更正确的采光和模糊，但在某些设备上速度较慢。</string>
+    <string name="gliden64_enable_fragment_depth_write_title">启用基于片段深度</string>
+    <string name="gliden64_enable_fragment_depth_write_summary">启用片段深度写入。某些设备不兼容。</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_title">使用更快的着色器</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_summary">启用此项可提升性能（尤其是 2D 渲染），但渲染纹理时可能出现轻微误差。</string>
+    <string name="gliden64_category_2d_title">2D 设置</string>
+    <string name="gliden64_correct_texrect_coords_title">使 texrect 坐标连续</string>
+    <string name="gliden64_correct_texrect_coords_off">关闭</string>
     <string name="gliden64_correct_texrect_coords_auto">自动</string>
     <string name="gliden64_correct_texrect_coords_force">强制</string>
-    <string name="gliden64_correct_texrect_coords_off">关闭</string>
-    <string name="gliden64_correct_texrect_coords_title">使 texrect 坐标连续</string>
-    <string name="gliden64_enable_color_buffer_from_RDRAM_title">启用颜色缓冲区复制从 RDRAM</string>
-    <string name="gliden64_enable_copy_auxiliary_to_RDRAM_title">启用复制辅助缓冲区到 RDRAM</string>
-    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_hardware">硬件渲染器</string>
-    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_off">不复制</string>
-    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_software">软件渲染器</string>
-    <string name="gliden64_enable_copy_depth_to_RDRAM_title">复制深度缓冲区到 RDRAM</string>
-    <string name="gliden64_enable_fb_emulation_title">启用帧和/或深度缓冲区模拟</string>
-    <string name="gliden64_enable_fragment_depth_write_summary">启用片段深度写入。某些设备不兼容。</string>
-    <string name="gliden64_enable_fragment_depth_write_title">启用基于片段深度</string>
-    <string name="gliden64_enable_hw_lighting_title">启用硬件每像素采光</string>
-    <string name="gliden64_enable_legacy_blending_summary">禁用此功能会产生更正确的采光和模糊，但在某些设备上速度较慢。</string>
-    <string name="gliden64_enable_legacy_blending_title">启用旧式混合</string>
-    <string name="gliden64_enable_lod_title">启用 LOD 模拟</string>
-    <string name="gliden64_enable_n64_depth_compare_title">启用 N64 深度比较</string>
-    <string name="gliden64_enable_native_res_texrects_summary">更准确的 2D 图形，但速度更慢，并禁用纹理增强。</string>
     <string name="gliden64_enable_native_res_texrects_title">修复 texrect 图像错位</string>
-    <string name="gliden64_force_gamma_correction_title">强制伽玛校正</string>
-    <string name="gliden64_gamma_correction_level">伽玛校正值</string>
-    <string name="gliden64_max_anisotropic_filtering_title">各向异性过滤最高水平</string>
-    <string name="gliden64_swap_frame_buffers_entry_on_buffer_update">在缓冲区更新</string>
-    <string name="gliden64_swap_frame_buffers_entry_on_vi_origin_change">在 VI 原点更改</string>
-    <string name="gliden64_swap_frame_buffers_entry_on_vi_update">在 VI 更新调用</string>
+    <string name="gliden64_enable_native_res_texrects_summary">更准确的 2D 图形，但速度更慢，并禁用纹理增强。</string>
+    <string name="gliden64_render_backgrounds_mode_title">背景渲染模式（仅限 HLE）</string>
+    <string name="gliden64_render_backgrounds_mode_one_piece">整块渲染（快速）</string>
+    <string name="gliden64_render_backgrounds_mode_stripped">分条渲染（精确）</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_title">限制纹理矩形坐标</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_summary">将纹理矩形坐标限制在原生分辨率下的取值范围内。可防止超出纹理边界读取导致的杂乱画面，但可能产生生硬边缘。</string>
+    <string name="gliden64_category_fb_title">帧缓冲区模拟</string>
+    <string name="gliden64_enable_fb_emulation_title">启用帧和/或深度缓冲区模拟</string>
     <string name="gliden64_swap_frame_buffers_title">交换帧缓冲区</string>
-    <string name="gliden64_tx_cache_compression_title">Zip 纹理缓存</string>
-    <string name="gliden64_tx_cache_size_title">过滤纹理缓存的大小（以 MB 为单位）</string>
-    <string name="gliden64_tx_deposterize_title">Deposterize 纹理增强前</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_update">在 VI 更新调用</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_origin_change">在 VI 原点更改</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_buffer_update">在缓冲区更新</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_title">复制颜色缓冲区到 RDRAM</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_off">不复制</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_sync_mode">在同步模式下复制</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode">在异步模式下复制（2 个缓冲区）</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode_3buffers">在异步模式下复制（3 个缓冲区）</string>
+    <string name="gliden64_enable_copy_auxiliary_to_RDRAM_title">启用复制辅助缓冲区到 RDRAM</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_title">复制深度缓冲区到 RDRAM</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_off">不复制</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_hardware">硬件渲染器</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_software">软件渲染器</string>
+    <string name="gliden64_enable_color_buffer_from_RDRAM_title">启用颜色缓冲区复制从 RDRAM</string>
+    <string name="gliden64_enable_n64_depth_compare_title">N64 深度比较</string>
+    <string name="gliden64_enable_force_depth_buffer_clear">强制清除深度缓冲区</string>
+    <string name="gliden64_use_native_resolution_factor_title">使用本机分辨率</string>
+    <string name="gliden64_use_native_resolution_factor_off">关闭</string>
+    <string name="gliden64_use_native_resolution_factor_1x">1x</string>
+    <string name="gliden64_use_native_resolution_factor_2x">2x</string>
+    <string name="gliden64_use_native_resolution_factor_3x">3x</string>
+    <string name="gliden64_use_native_resolution_factor_4x">4x</string>
+    <string name="gliden64_category_texture_filtering_title">纹理过滤</string>
+    <string name="gliden64_tx_filter_mode_title">纹理过滤模式</string>
+    <string name="gliden64_tx_filter_mode_entry_none">无</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth1">平滑 1</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth2">平滑 2</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth3">平滑 3</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp1">尖锐 1</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp2">尖锐 2</string>
+    <string name="gliden64_tx_enhancement_title">纹理增强</string>
+    <string name="gliden64_tx_enhancement_entry_none">无</string>
+    <string name="gliden64_tx_enhancement_entry_store_as_is">存储为</string>
+    <string name="gliden64_tx_enhancement_entry_X2">X2</string>
+    <string name="gliden64_tx_enhancement_entry_X2SAI">X2SAI</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2X">HQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2XS">HQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2X">LQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2XS">LQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_HQ4X">HQ4X</string>
     <string name="gliden64_tx_enhancement_entry_2xBRZ">2xBRZ</string>
     <string name="gliden64_tx_enhancement_entry_3xBRZ">3xBRZ</string>
     <string name="gliden64_tx_enhancement_entry_4xBRZ">4xBRZ</string>
     <string name="gliden64_tx_enhancement_entry_5xBRZ">5xBRZ</string>
     <string name="gliden64_tx_enhancement_entry_6xBRZ">6xBRZ</string>
-    <string name="gliden64_tx_enhancement_entry_HQ2X">HQ2X</string>
-    <string name="gliden64_tx_enhancement_entry_HQ2XS">HQ2XS</string>
-    <string name="gliden64_tx_enhancement_entry_HQ4X">HQ4X</string>
-    <string name="gliden64_tx_enhancement_entry_LQ2X">LQ2X</string>
-    <string name="gliden64_tx_enhancement_entry_LQ2XS">LQ2XS</string>
-    <string name="gliden64_tx_enhancement_entry_X2">X2</string>
-    <string name="gliden64_tx_enhancement_entry_X2SAI">X2SAI</string>
-    <string name="gliden64_tx_enhancement_entry_none">无</string>
-    <string name="gliden64_tx_enhancement_entry_store_as_is">存储为</string>
-    <string name="gliden64_tx_enhancement_title">纹理增强</string>
+    <string name="gliden64_tx_deposterize_title">Deposterize 纹理增强前</string>
     <string name="gliden64_tx_filter_ignore_BG_title">不过滤背景纹理</string>
-    <string name="gliden64_tx_filter_mode_entry_none">无</string>
-    <string name="gliden64_tx_filter_mode_entry_sharp1">尖锐 1</string>
-    <string name="gliden64_tx_filter_mode_entry_sharp2">尖锐 2</string>
-    <string name="gliden64_tx_filter_mode_entry_smooth1">平滑 1</string>
-    <string name="gliden64_tx_filter_mode_entry_smooth2">平滑 2</string>
-    <string name="gliden64_tx_filter_mode_entry_smooth3">平滑 3</string>
-    <string name="gliden64_tx_filter_mode_title">纹理过滤模式</string>
-    <string name="gliden64_tx_force_16bpp_title">强制 16位 纹理格式高清纹理</string>
-    <string name="gliden64_tx_hi_res_alt_crc_title">使用替代的 CRC 计算</string>
+    <string name="gliden64_tx_cache_size_title">过滤纹理缓存的大小（以 MB 为单位）</string>
     <string name="gliden64_tx_hi_res_enable_title">如果可用，请使用高分辨率纹理包</string>
     <string name="gliden64_tx_hi_res_full_alpha_channel_title">允许充分利用 alpha 通道的高分辨率纹理</string>
-    <string name="gliden64_tx_save_cache_summary">退出时将纹理缓存保存到磁盘，导致退出游戏时出现延迟。</string>
+    <string name="gliden64_tx_hi_res_alt_crc_title">使用替代的 CRC 计算</string>
+    <string name="gliden64_tx_cache_compression_title">Zip 纹理缓存</string>
+    <string name="gliden64_tx_force_16bpp_title">强制 16位 纹理格式高清纹理</string>
     <string name="gliden64_tx_save_cache_title">将纹理缓存保存到磁盘</string>
-    <string name="gliden64_use_native_resolution_factor_1x">1x</string>
-    <string name="gliden64_use_native_resolution_factor_2x">2x</string>
-    <string name="gliden64_use_native_resolution_factor_3x">3x</string>
-    <string name="gliden64_use_native_resolution_factor_4x">4x</string>
-    <string name="gliden64_use_native_resolution_factor_off">关闭</string>
-    <string name="gliden64_use_native_resolution_factor_title">使用本机分辨率</string>
-    <string name="gliden64_widescreen_hack_title">宽屏修改</string>
+    <string name="gliden64_tx_save_cache_summary">退出时将纹理缓存保存到磁盘，导致退出游戏时出现延迟。</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_title">增强纹理文件存储</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_summary">使用文件存储而非内存缓存来保存增强纹理。</string>
+    <string name="gliden64_tx_hires_texture_file_storage_title">高分辨率纹理文件存储</string>
+    <string name="gliden64_tx_hires_texture_file_storage_summary">使用文件存储而非内存缓存来保存高分辨率纹理。</string>
+    <string name="gliden64_tx_dump_title">转储纹理</string>
+    <string name="gliden64_tx_dump_summary">在遇到游戏内纹理时将其转储</string>
+    <string name="gliden64_tx_strong_crc_title">对纹理转储使用强 CRC</string>
+    <string name="gliden64_tx_strong_crc_summary">转储纹理时使用强 CRC 以减少哈希冲突</string>
+    <string name="gliden64_category_gamma_title">伽玛校正</string>
+    <string name="gliden64_force_gamma_correction_title">强制伽玛校正</string>
+    <string name="gliden64_gamma_correction_level">伽玛校正值</string>
+
+    <string name="angrylion_parallel_mode_title">多线程模式</string>
+    <string name="angrylion_num_workers_title">工作线程数</string>
+    <string name="angrylion_busyloop_title">等待任务时忙循环</string>
+    <string name="angrylion_vi_mode_title">VI 模式</string>
+    <string name="angrylion_vi_mode_entry_filtered">已过滤</string>
+    <string name="angrylion_vi_mode_entry_unfiltered">未过滤</string>
+    <string name="angrylion_vi_mode_entry_depth">深度</string>
+    <string name="angrylion_vi_mode_entry_coverage">覆盖率</string>
+    <string name="angrylion_vi_interpolation_title">VI 插值</string>
+    <string name="angrylion_vi_interpolation_entry_nearest_neighbor">最近邻</string>
+    <string name="angrylion_vi_interpolation_entry_linear">线性</string>
+    <string name="angrylion_vi_interpolation_entry_soft">柔和</string>
+    <string name="angrylion_hide_overscan_title">隐藏过扫描</string>
+    <string name="angrylion_vi_integer_scaling_title">整数缩放</string>
+    <string name="angrylion_vi_vsync_title">垂直同步</string>
+    <string name="angrylion_compatibility_mode_title">兼容模式</string>
+    <string name="angrylion_compatibility_mode_fast">快速</string>
+    <string name="angrylion_compatibility_mode_moderate">适中</string>
+    <string name="angrylion_compatibility_mode_slow">慢速</string>
+
+    <string name="parallel_upscaling_title">画面放大</string>
+    <string name="parallel_upscaling_entry_None">无</string>
+    <string name="parallel_upscaling_entry_2x">2x</string>
+    <string name="parallel_upscaling_entry_4x">4x</string>
+    <string name="parallel_upscaling_entry_8x">8x</string>
+    <string name="parallel_superscaling_readbacks_title">上采样时对回读进行超采样</string>
+    <string name="parallel_superscaling_dithering_title">上采样时对抖动进行超采样</string>
+    <string name="parallel_synchronous_title">同步 RDP 与 CPU（较慢）</string>
+    <string name="parallel_deinterlacing_title">去隔行方式</string>
+    <string name="parallel_deinterlacing_entry_bob">Bob</string>
+    <string name="parallel_deinterlacing_entry_weave">Weave</string>
+    <string name="parallel_overscan_crop_title">裁剪的过扫描像素数</string>
+    <string name="parallel_vi_antialiasing_title">VI 抗锯齿</string>
+    <string name="parallel_vi_antialiasing_summary">平滑多边形边缘</string>
+    <string name="parallel_vi_divot_filter_title">VI 杂点滤镜</string>
+    <string name="parallel_vi_divot_filter_summary">清除多余的黑色像素</string>
+    <string name="parallel_vi_gamma_dither_title">VI 伽马抖动</string>
+    <string name="parallel_vi_bilinear_scaling_title">VI 双线性缩放</string>
+    <string name="parallel_vi_dedither_title">VI 去抖动</string>
+    <string name="parallel_downscale_title">降采样倍率（在 VI 之后缩小输出，相当于 SSAA）</string>
+    <string name="parallel_downscale_entry_disabled">已禁用</string>
+    <string name="parallel_downscale_entry_half">1/2</string>
+    <string name="parallel_downscale_entry_fourth">1/4</string>
+    <string name="parallel_downscale_entry_eight">1/8</string>
+    <string name="parallel_native_texture_lod_title">原生纹理 LOD</string>
+    <string name="parallel_native_texture_lod_summary">放大时使用原生纹理 LOD 计算，相当于 LOD 偏移</string>
+    <string name="parallel_native_res_text_rect_title">原生分辨率 TEX_RECT</string>
+    <string name="parallel_native_res_text_rect_summary">TEX_RECT 图元通常应以原生分辨率渲染以避免接缝</string>
+
+    <string name="glide64mk2_game_default">游戏默认</string>
+    <string name="glide64mk2_disable">禁用</string>
+    <string name="glide64mk2_enable">启用</string>
+    <string name="glide64mk2_filtering_title">过滤模式</string>
+    <string name="glide64mk2_filtering_automatic">自动</string>
+    <string name="glide64mk2_filtering_force_bilinear">强制双线性过滤</string>
+    <string name="glide64mk2_filtering_force_point_samples">强制点采样</string>
+    <string name="glide64mk2_fog_title">雾效</string>
+    <string name="glide64mk2_buff_clear_title">每帧清除缓冲区</string>
+    <string name="glide64mk2_swapmode_title">缓冲区交换方式</string>
+    <string name="glide64mk2_swapmode_vi_ocurred">发生垂直中断时交换缓冲区</string>
+    <string name="glide64mk2_swapmode_conditional">满足一组条件时交换缓冲区，可防止部分游戏闪烁</string>
+    <string name="glide64mk2_swapmode_mix">混合前两种方式</string>
+    <string name="glide64mk2_lodmode_title">LOD 计算</string>
+    <string name="glide64mk2_lodmode_fast">快速</string>
+    <string name="glide64mk2_lodmode_precise">精确</string>
+    <string name="glide64mk2_fb_smart_title">智能帧缓冲区</string>
+    <string name="glide64mk2_fb_hires_title">硬件帧缓冲区模拟</string>
+    <string name="glide64mk2_fb_render_title">启用软件深度渲染</string>
+    <string name="glide64mk2_fb_crc_mode_title">设置帧缓冲区 CRC 模式</string>
+    <string name="glide64mk2_fb_crc_mode_disable">禁用 CRC 计算</string>
+    <string name="glide64mk2_fb_crc_mode_fast">快速 CRC 计算</string>
+    <string name="glide64mk2_fb_crc_mode_safe">安全 CRC 计算</string>
+    <string name="glide64mk2_read_back_to_screen_title">将 N64 帧缓冲区渲染为纹理</string>
+    <string name="glide64mk2_read_back_to_screen_mode1">模式 1</string>
+    <string name="glide64mk2_read_back_to_screen_mode2">模式 2</string>
+    <string name="glide64mk2_detect_cpu_write_title">显示由 CPU 直接写入的图像</string>
+    <string name="glide64mk2_alt_tex_size_title">备用纹理尺寸计算方式</string>
+    <string name="glide64mk2_use_sts1_only_title">仅使用第一个 SETTILESIZE</string>
+    <string name="glide64mk2_fast_crc_title">使用快速 CRC 算法</string>
+    <string name="glide64mk2_force_microcheck_title">每帧检查微码</string>
+    <string name="glide64mk2_force_quad3d_title">强制将 0xb5 命令作为四边形而非 3D 线段处理</string>
+    <string name="glide64mk2_optimize_texrect_title">使用 HWFBE 快速渲染 texrect</string>
+    <string name="glide64mk2_hires_buf_clear_title">清除辅助纹理帧缓冲区</string>
+    <string name="glide64mk2_fb_read_alpha_title">从帧缓冲区读取 Alpha 通道</string>
+    <string name="glide64mk2_force_calc_sphere_title">仅使用球面映射</string>
+    <string name="glide64mk2_texture_correction_title">启用透视纹理校正模拟</string>
+    <string name="glide64mk2_increase_texrect_edge_title">强制将 texrect 尺寸设为整数值</string>
+    <string name="glide64mk2_decrease_fillrect_edge_title">将 fillrect 尺寸减 1</string>
+    <string name="glide64mk2_stipple_mode_title">3DFX 抖动 Alpha 模拟模式</string>
+    <string name="glide64mk2_stipple_mode_disable">禁用</string>
+    <string name="glide64mk2_stipple_mode_pattern">图案</string>
+    <string name="glide64mk2_stipple_mode_rotate">旋转</string>
+    <string name="glide64mk2_clip_zmax_title">启用远平面裁剪</string>
+    <string name="glide64mk2_clip_zmin_title">启用近 Z 平面裁剪</string>
+    <string name="glide64mk2_adjust_aspect_title">为宽屏模式调整屏幕宽高比</string>
+    <string name="glide64mk2_correct_viewport_title">强制正值视口</string>
+    <string name="glide64mk2_aspect_title">宽高比</string>
+    <string name="glide64mk2_aspect_force_4_3">强制 4:3</string>
+    <string name="glide64mk2_aspect_force_16_9">强制 16:9</string>
+    <string name="glide64mk2_aspect_stretch">拉伸</string>
+    <string name="glide64mk2_aspect_original">原始</string>
+    <string name="glide64mk2_zmode_compare_less_title">在深度缓冲区测试中强制严格检查</string>
+    <string name="glide64mk2_old_style_adither_title">忽略 alpha_dither_mode 始终应用 Alpha 抖动</string>
+    <string name="glide64mk2_n64_z_scale_title">写入深度缓冲区前缩放顶点 Z 值</string>
+    <string name="glide64mk2_pal230_title">为 PAL 游戏设置特殊缩放</string>
+    <string name="glide64mk2_ignore_aux_copy_title">不复制辅助帧缓冲区</string>
+    <string name="glide64mk2_useless_is_useless_title">处理未更改的帧缓冲区</string>
+    <string name="glide64mk2_fb_read_always_title">每帧读取帧缓冲区（可能较慢，仅在需要特殊效果时使用，例如 Banjo Kazooie、DK64 的过场转场）</string>
+    <string name="glide64mk2_wrpAnisotropic_title">各向异性过滤设置</string>
+    <string name="glide64mk2_wrpAnisotropic_1x">1x</string>
+    <string name="glide64mk2_wrpAnisotropic_2x">2x</string>
+    <string name="glide64mk2_wrpAnisotropic_4x">4x</string>
+    <string name="glide64mk2_wrpAnisotropic_8x">8x</string>
+    <string name="glide64mk2_wrpAnisotropic_16x">16x</string>
+
+    <string name="navigationMode_title">辅助功能</string>
+    <string name="navigationMode_summary">菜单导航模式：%1$s</string>
+    <string name="navigationMode_entryAuto">从设备配置中自动选择</string>
+    <string name="navigationMode_entryStandard">标准模式</string>
+    <string name="navigationMode_entryBigScreen">大屏模式（无触摸屏;仅限游戏手柄/键盘输入）</string>
+    <string name="inGameMenuSetting_title">显示在游戏菜单</string>
     <string name="inGameMenuSetting_entryBackKey">当按下返回键时</string>
     <string name="inGameMenuSetting_entrySwipe">使用滑动手势时</string>
-    <string name="inGameMenuSetting_title">显示在游戏菜单</string>
-    <string name="inputBackMappable_summary">允许返回键映射到控制，这将强制滑动手势用于游戏中菜单</string>
-    <string name="inputBackMappable_title">可映射返回键</string>
-    <string name="inputMenuMappable_summary">允许菜单键映射到控制，这将强制滑动手势用于游戏中菜单</string>
-    <string name="inputMenuMappable_title">可映射菜单键</string>
+
+    <string name="r4300Emulator_title">R4300 模拟器</string>
+    <string name="r4300Emulator_entryPureInterpreter">纯解释器</string>
+    <string name="r4300Emulator_entryCachedInterpreter">缓存解释器</string>
+    <string name="r4300Emulator_entryDynarec">动态重编译（dynarec）</string>
+    <string name="disableExtraMem_title">禁用扩展包</string>
+    <string name="rsp_title">RSP</string>
+    <string name="rsp_hle">HLE</string>
+    <string name="rsp_cxd4_hle">CXD4 HLE 视频</string>
+    <string name="rsp_cxd4_lle">CXD4 LLE 视频</string>
+    <string name="rsp_parallel">Parallel</string>
+
+    <string name="displayZoom_title">缩放</string>
+    <string name="displayZoomDefault_title">使用默认缩放</string>
+    <string name="displayZoomDefault_summary">取消勾选以为此游戏指定自定义缩放值</string>
+
+    <string name="shadersScale_title">着色器缩放倍率</string>
+    <string name="shadersPasses_title">着色器通道</string>
+    <string name="shadersPass_title">通道</string>
+    <string name="shadersNone_title">无</string>
+    <string name="shadersNone_summary">不更改游戏画面输出</string>
+    <string name="shadersScanlines_title">扫描线</string>
+    <string name="shadersScanlines_summary">简单的扫描线效果，对性能影响较小。</string>
+    <string name="shadersTestPattern_title">测试图案</string>
+    <string name="shadersTestPattern_summary">用于查看着色器效果的测试图案，不会显示游戏画面。</string>
+    <string name="shadersBlur9x9_title">模糊</string>
+    <string name="shadersBlur9x9_summary">模糊效果，可能会消耗较多性能。</string>
+    <string name="shadersN64Dither_title">N64 抖动</string>
+    <string name="shadersN64Dither_summary">近似 N64 VI 滤镜效果，对性能有中等影响。</string>
+    <string name="shadersFxaa_title">FXAA</string>
+    <string name="shadersFxaa_summary">快速近似抗锯齿，对性能有中等影响。</string>
+    <string name="shadersCrtGeom_title">CRT 几何曲面</string>
+    <string name="shadersCrtGeom_summary">近似模拟 CRT 显示器外观，可能会消耗较多性能。</string>
+    <string name="shadersScaleFx_title">ScaleFX</string>
+    <string name="shadersScaleFx_summary">ScaleFX 是一种专为像素画设计的边缘插值算法。</string>
+
+    <string name="audioVolume_title">音频音量</string>
+    <string name="audioBufferSize_title">音频缓冲区大小</string>
+    <string name="audioSamplingType_title">采样类型</string>
+    <string name="audioSamplingType_trivial">简单</string>
+    <string name="audioSamplingType_soundtouch">SoundTouch</string>
+    <string name="audioFloatingPoint_title">浮点采样</string>
+    <string name="audioFloatingPoint_summary">更高质量的 FP 音频。某些设备可能不兼容。</string>
+    <string name="localeOverride_entrySystemDefault">系统默认值</string>
+
+    <!-- Seek Bar Preferences (selected value and units will become the summary -->
+    <string name="touchscreenTransparency_title">按钮透明度</string>
+    <string name="touchscreenScale_title">按钮比例</string>
+    <string name="touchscreenAutoHide_title">未使用时隐藏按钮</string>
     <string name="libraryScale_title">封面比例</string>
-    <string name="menuItem_Clear">清除纹理包/缓存</string>
-    <string name="menuItem_Extract">添加纹理包</string>
-    <string name="menuItem_Tools">工具</string>
-    <string name="menuItem_fileLoadAutoSave">从自动保存加载...</string>
-    <string name="menuItem_player_four">玩家 4</string>
-    <string name="menuItem_player_one">玩家 1</string>
-    <string name="menuItem_player_three">玩家 3</string>
-    <string name="menuItem_player_two">玩家 2</string>
-    <string name="menuItem_profiles">配置</string>
-    <string name="menuItem_search">搜索</string>
-    <string name="menuItem_selectSlot">选择插槽</string>
-    <string name="menuItem_sensitivity_x">X-轴灵敏度</string>
-    <string name="menuItem_sensitivity_y">Y-轴灵敏度</string>
-    <string name="menuItem_sensorConfiguration">传感器配置</string>
-    <string name="pathHiResTexturesTask_errorMessageInvalidHTC">错误：HTC文件必须与此格式匹配 [GAME_HEADER]__HIRESTEXTURES.htc</string>
+    <string name="libraryCountryFilter_title">游戏地区筛选</string>
+    <string name="libraryCountryFilterUnknown_title">未知</string>
+    <string name="libraryCountryFilterUsa_title">美国</string>
+    <string name="libraryCountryFilterJapan_title">日本</string>
+    <string name="libraryCountryFilterEurope_title">欧洲</string>
+    <string name="libraryCountryFilterAustralia_title">澳大利亚</string>
+    <string name="libraryCountryFilterKorea_title">韩国</string>
+    <string name="libraryCountryFilterGermany_title">德国</string>
+    <string name="libraryCountryFilterFrance_title">法国</string>
+    <string name="libraryCountryFilterItaly_title">意大利</string>
+    <string name="libraryCountryFilterSpain_title">西班牙</string>
+    <string name="displayActionBarTransparency_title">操作栏透明度</string>
+
+    <!-- Path Preferences (selected path will become the summary) -->
+    <!-- '~' indicates rel path &amp; use storage dir if path doesn't exist -->
+    <!-- '!' indicates rel path &amp; create parent dirs if path doesn't exist -->
+    <string name="support64dd_title">支持 64DD</string>
+    <string name="support64dd_summary">启用对 64DD 的支持</string>
+    <string name="iplRom64ddPath_title">64DD IPL</string>
+    <string name="disk64ddPath_title">64DD 磁盘 (ndd)</string>
+
+    <!-- Player Map Preferences -->
+    <string name="playerMap_title">多人游戏</string>
+    <string name="playerMap_summary">定义每个玩家的控制器(s)</string>
     <string name="playerMap_needed">请在游戏设置中定义多玩家控制器映射</string>
-    <string name="playerMap_useDefaultPlayerMap_summary">取消复选，指定该游戏自定义玩家映射</string>
+    <string name="inputShareController_title">共享控制器</string>
+    <string name="inputShareController_summary">允许单个设备同时控制多个玩家</string>
+    <string name="inputShareController_entryYes">是</string>
+    <string name="inputShareController_entryNo">否</string>
+    <string name="relativeAnalog_title">相对位置触屏摇杆</string>
+    <string name="relativeAnalog_summary">每次触摸屏幕模拟摇杆时，都会以触摸点重新居中</string>
     <string name="playerMap_useDefaultPlayerMap_title">使用默认玩家映射</string>
+    <string name="playerMap_useDefaultPlayerMap_summary">取消复选，指定该游戏自定义玩家映射</string>
+
+    <!-- Profile Preferences -->
+    <string name="emulationProfile_title">模拟配置文件</string>
+    <string name="touchscreenProfile_title">触屏配置</string>
+    <string name="touchscreenProfileDpad_title">触屏（方向键）配置</string>
+    <string name="controllerProfile1_title">控制器 1 配置</string>
+    <string name="controllerProfile2_title">控制器 2 配置</string>
+    <string name="controllerProfile3_title">控制器 3 配置</string>
+    <string name="controllerProfile4_title">控制器 4 配置</string>
+    <string name="default_profile_title">全局默认</string>
+
+    <!-- Other Preferences -->
+    <string name="gameDataStorageLocation_title">游戏数据存储位置</string>
+    <string name="gameDataStorageLocation_entryInternal">内部存储</string>
+    <string name="gameDataStorageLocation_entryExternal">外部存储</string>
+    <string name="gameDataStorageExternalPath_title">外部游戏数据位置</string>
+    <string name="GameAutoSavesMax_title">每个游戏的最大自动保存</string>
+    <string name="useFlatGameDataPath_title">使用扁平游戏数据文件夹结构</string>
+    <string name="useFlatGameDataPath_summary">将所有插槽存档、截图和游戏内存档保存在同一文件夹中</string>
+    <string name="japanIplRom64ddPath_title">64DD IPL（日版）</string>
+    <string name="useUpnpToMapPort_title">自动映射外部端口</string>
+    <string name="useUpnpToMapPort_summary">使用 UPnP 或 NAT/PMP 自动映射外部端口</string>
+    <string name="roomTcpPort_title">房间 TCP 端口</string>
+    <string name="serverTcpUdpPort_title">服务器 UDP/TCP 端口</string>
+
+
+
+    <!-- ************************************************************************** -->
+    <!-- Dialogs and Other Feedback -->
+    <!-- Developers: Use formatting arguments rather than string concatenation: -->
+    <!-- http://developer.android.com/guide/topics/resources/string-resource.html -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Confirmation Dialogs -->
+    <string name="confirm_title">确认</string>
+    <string name="confirmResetGame_message">重置游戏？ 自上次保存以来的所有进度将丢失。</string>
+    <string name="confirmExitGame_message">您确定要停止运行吗？</string>
+    <string name="confirmOverwriteFile_message">覆盖 %1$s吗？</string>
+    <string name="confirmUnmapAll_message">取消映射所有输入的 %1$s？</string>
+    <string name="confirmDeleteProfile_message">删除配置 \"%1$s\"？</string>
+    <string name="clearTexturePack_message">选择要删除的纹理包</string>
+    <string name="confirmClearData_message">您确定要清除所选的高分辨率纹理包吗？</string>
+    <string name="confirmRemoveFromLibrary_message">您确定要将此游戏从库中移除吗？</string>
+
+    <!-- Corrupt Installation Warning -->
+    <string name="invalidInstall_message">Mupen64 Plus AE 未正确安装。请尝试重新安装此应用。</string>
+
+    <!-- Text Editor Hints (start lower-case) -->
+    <string name="hintFileSave">文件名</string>
+
+    <!-- Asset Extractor -->
+    <string name="assetExtractor_initializing">初始化</string>
+    <string name="assetExtractor_progress">已完成 %1$.0f%%：%2$s</string>
+    <string name="assetExtractor_finished">完成</string>
+    <string name="assetExtractor_failed">提取应用数据时出错。</string>
+    <string name="assetExtractor_error">错误</string>
+    <string name="assetExtractor_failed_permissions">如果没有这些权限，此应用程序无法继续</string>
+    <string name="assetExtractor_permissions_title">权限</string>
+    <string name="assetExtractor_permissions_rationale">"Mupen64Plus AE 需要能够：
+读取您的存储来读取 ROM 文件，保存状态和配置。
+写入到您的存储来写入配置和保存数据。"</string>
+    <string name="assetExtractor_permissions_rationale_notifications">Mupen64Plus AE 需要显示通知权限以展示当前前台服务的状态。</string>
+
+
+    <!-- Cheats Configuration -->
+    <string name="cheats_defaultName">作弊 %1$d</string>
+    <string name="cheats_longPress">（长按可查看全文）</string>
+    <string name="cheat_disabled">（禁用）</string>
+    <string name="cheatOption_title">全文</string>
+    <string name="cheatNotes_title">注释</string>
+    <string name="cheatNotes_none">（没有可用于此作弊的注释）</string>
+
+    <!-- Cheat Editor -->
+    <string name="menuItem_cheatEditor">作弊编辑</string>
+    <string name="cheatEditor_confirm">是否确定？</string>
+    <string name="cheatEditor_edit1">编辑作弊</string>
+    <string name="cheatEditor_edit2">编辑高级作弊</string>
+    <string name="cheatEditor_invalid_value">N/A</string>
+    <string name="cheatEditor_delete">删除作弊</string>
+    <string name="cheatEditor_add">添加作弊</string>
+    <string name="cheatEditor_add_advanced">添加高级作弊</string>
+    <string name="cheatEditor_hint_cheatTitle">作弊标题</string>
+    <string name="cheatEditor_hint_cheatNotes">作弊注释（可选）</string>
+    <string name="cheatEditor_hint_cheatAddress">地址</string>
+    <string name="cheatEditor_hint_cheatData">输入作弊数据</string>
+    <string name="cheatEditor_hint_optionData">输入选项数据</string>
+    <string name="cheatEditor_hint_value">值</string>
+    <string name="cheatEditor_hint_value_description">说明</string>
+    <string name="cheatEditor_add_option">添加选项</string>
+    <string name="cheatEditor_add_cheats">添加作弊</string>
+    <string name="cheatEditor_remove_option">删除选项</string>
+
+    <!-- Hi-Res Texture Unpacking -->
+    <string name="pathHiResTexturesTask_select_zip">选择包含高分辨率纹理包的 ZIP、7Zip、HTS 或 HTC 文件</string>
+    <string name="pathHiResTexturesTask_start_file_picker">选择文件</string>
+    <string name="pathHiResTexturesTask_title">打开纹理...</string>
+    <string name="pathHiResTexturesTask_errorMessage">打开纹理问题！</string>
+    <string name="pathHiResTexturesTask_errorMessageInvalidHTC">错误：HTC文件必须与此格式匹配 [GAME_HEADER]__HIRESTEXTURES.htc</string>
+
+    <!-- Scan Roms Dialog -->
+    <string name="scanRomsDialog_selectRom">选择要扫描的 ROM 文件或整个文件夹（支持 zip/7zip/n64/z64 文件）</string>
+    <string name="scanRomsDialog_select_folder">选择文件夹</string>
+    <string name="scanRomsDialog_select_file">选择文件</string>
+    <string name="scanRomsDialog_no_saf">未检测到系统文件选择器，请将您的 ROM 放入以下文件夹：</string>
+    <string name="scanRomsDialog_searchZips">搜索 zip 文件</string>
+    <string name="scanRomsDialog_downloadArt">下载封面</string>
+    <string name="scanRomsDialog_clearGallery">在添加前清除库</string>
     <string name="scanRomsDialog_scanSubdirectories">扫描子目录</string>
-    <string name="sensorConfig_activateOnStart">在游戏开始时激活</string>
-    <string name="sensorConfig_angle">IDLE 角度 (°)</string>
-    <string name="sensorConfig_axisCustom">自定义</string>
-    <string name="sensorConfig_axisDisabled">禁用</string>
+    <string name="scanRomsDialog_enter_path">输入路径</string>
+    <string name="scanRomsDialog_enter_path_title">输入文件夹路径</string>
+    <string name="scanRomsDialog_enter_path_hint">/storage/emulated/0/ROMs</string>
+    <string name="scanRomsDialog_path_not_found">未找到目录：%s</string>
+    <string name="scanRomsDialog_storage_permission_title">需要存储权限</string>
+    <string name="scanRomsDialog_storage_permission_message">要浏览应用沙盒以外的文件，请授予“所有文件访问权限”。</string>
+
+    <!-- Import/Export Activity -->
+    <string name="importExportActivity_title">导入/导出数据</string>
+    <string name="importExportActivity_exportDialogTitle">正在导出数据</string>
+    <string name="importExportActivity_exportGameData">导出游戏数据</string>
+    <string name="importExportActivity_exportCheatsAndProfiles">导出作弊码和配置</string>
+    <string name="importExportActivity_exportDumpedTextures">导出已转储纹理</string>
+    <string name="importExportActivity_importDialogTitle">正在导入数据</string>
+    <string name="importExportActivity_importGameData">导入游戏数据</string>
+    <string name="importExportActivity_importCheatsAndProfiles">导入作弊码和配置</string>
+    <string name="importExportActivity_importTouchscreenGraphics">导入触屏图形</string>
+    <string name="importExportActivity_invalidCustomSkinFile">无效的触屏图形皮肤文件</string>
+    <string name="importExportActivity_invalidGameDataFolder">无效的 GameData 文件夹，该文件夹必须是导出的 GameData 文件夹。</string>
+    <string name="importExportActivity_invalidProfilesFolder">无效的 Profiles 文件夹，该文件夹必须是导出的 Profiles 文件夹。</string>
+
+    <!-- ROM preparation -->
+    <string name="extractRomTask_title">正在准备游戏数据…</string>
+
+    <!-- Netplay -->
+    <string name="startNetplay_title">开始</string>
+    <string name="netplay_enterIp">输入 IP</string>
+    <string name="netplayServers_title">联机服务器</string>
+    <string name="netplayServerInfo_title">服务器信息</string>
+    <string name="netplayPlayers_title">玩家</string>
+    <string name="netplayWaitingOnServer_title">正在等待主机开始游戏…</string>
+    <string name="netplay_toastDesyncDetected">玩家之间已失去同步！如发现异常请退出游戏。</string>
+    <string name="netplay_romMd5Mismatch">服务器游戏不匹配！</string>
+    <string name="netplay_serverVersionMismatch">服务器联机版本与客户端不匹配！</string>
+    <string name="netplay_hostAddress">地址</string>
+    <string name="netplay_hostPort1">端口 1</string>
+    <string name="netplay_hostPort2">端口 2</string>
+    <string name="netplay_connect">连接</string>
+    <string name="netplay_getCode">获取联机码</string>
+    <string name="netplay_enterCode">输入联机码</string>
+    <string name="netplay_code">联机码</string>
+    <string name="netplay_codeNotFound">未找到该联机码！</string>
+    <string name="netplay_codeRetrieveFailure">无法获取联机码！</string>
+    <string name="netplay_advanced">高级</string>
+
+    <!-- ROM Scanning -->
+    <string name="scanning_title">扫描...</string>
+
+    <!-- Deleting Files -->
+    <string name="pathDeletingFilesTask_title">正在删除文件…</string>
+
+    <!-- Netplay Running-->
+    <string name="netplay_running_title">联机正在运行</string>
+
+    <!-- ROM information calculation -->
+    <string name="cacheRomInfo_searching">正在搜索...</string>
+    <string name="cacheRomInfo_searchingZip">正在搜索 zip 文件...</string>
+    <string name="cacheRomInfo_computingMD5">计算 MD5...</string>
+    <string name="cacheRomInfo_searchingDB">正在搜索 ROM 数据库...</string>
+    <string name="cacheRomInfo_downloadingArt">正在下载封面...</string>
+    <string name="cacheRomInfo_refreshingUI">刷新 UI...</string>
+    <string name="cacheRomInfo_extractingZip">正在解压 zip 项...</string>
+
+    <!-- Seek Bar Preference -->
+    <string name="seekBarPreference_summary">%1$d %2$s</string>
+
+    <!-- Path Preference -->
+    <string name="pathPreference_parentFolder">父文件夹</string>
+
+    <!-- Player Mapping -->
+    <string name="playerMap_deviceWithName">设备 %1$d (%2$s)</string>
+    <string name="playerMap_deviceWithoutName">设备 %1$d</string>
+    <string name="playerMap_deviceNotConnected">未连接</string>
+    <string name="playerMapPreference_popupTitle">玩家 %1$d</string>
+    <string name="playerMapPreference_popupMessage">"玩家 %1$d，在你的控制器上按下按钮或操纵杆..
+
+
+当前设备：
+%2$s"</string>
+    <string name="playerMapPreference_popupUnmap">取消映射</string>
+    <string name="playerMapPreference_button">"玩家 %1$d
+%2$s"</string>
+
+    <!-- Touchscreen Profile Activity -->
+    <string name="touchscreenProfileActivity_menuTitle">选择一个选项</string>
+    <string name="touchscreenProfileActivity_buttons">按钮</string>
+    <string name="touchscreenProfileActivity_remove">删除</string>
+    <string name="touchscreenProfileActivity_horizontalSlider">水平：%1$d %%</string>
+    <string name="touchscreenProfileActivity_verticalSlider">垂直：%1$d %%</string>
+    <string name="touchscreenProfileActivity_ScaleSlider">缩放：%1$d %%</string>
+    <string name="touchscreenProfileActivity_autoHoldable">自动保持</string>
+
+    <!-- Sensor configuration -->
     <string name="sensorConfig_hideJoystick">传感器激活时隐藏</string>
-    <string name="sensorConfig_invertAxis">反转轴</string>
+    <string name="sensorConfig_activateOnStart">在游戏开始时激活</string>
     <string name="sensorConfig_joystickXEmulation">操纵杆 X 轴模拟</string>
     <string name="sensorConfig_joystickYEmulation">操纵杆 Y 轴模拟</string>
     <string name="sensorConfig_sensorX">使用加速度传感器的 X 轴</string>
     <string name="sensorConfig_sensorY">使用加速度传感器的 Y 轴</string>
-    <string name="showFullNames_summary">显示每个游戏的区域和转储信息</string>
-    <string name="showFullNames_title">全名</string>
-    <string name="showRecentlyPlayed_summary">显示过去一周内所玩的游戏</string>
-    <string name="showRecentlyPlayed_title">最近游戏</string>
-    <string name="touchscreenAutoHideEnabled_summary">未使用时按指定的秒数隐藏按钮。</string>
-    <string name="touchscreenAutoHideEnabled_title">未使用时隐藏按钮</string>
-    <string name="touchscreenAutoHide_title">未使用时隐藏按钮</string>
-    <string name="touchscreenInvertTouchXAxis_summary">反转X轴</string>
-    <string name="touchscreenInvertTouchYAxis_summary">反转Y轴</string>
-    <string name="touchscreenStyle_entryJoshaGibs">JoshaGibs 风格</string>
-    <string name="useHighPriorityThread_summary">核心将使用高优先级线程运行，这可能会导致某些设备上的卡顿</string>
-    <string name="useHighPriorityThread_title">使用高优先级线程</string>
+    <string name="sensorConfig_angle">IDLE 角度 (°)</string>
+    <string name="sensorConfig_invertAxis">反转轴</string>
+    <string name="sensorConfig_axisCustom">自定义</string>
+    <string name="sensorConfig_axisDisabled">禁用</string>
+
+    <!-- Buttons configuration -->
+    <string name="buttonsConfig_buttonsAB">A/B 按钮</string>
+    <string name="buttonsConfig_buttonsC">C 按钮</string>
+    <string name="buttonsConfig_separate">使用分离式按钮</string>
+
+    <!-- Controller button names -->
+    <string name="controller_analog">模拟摇杆</string>
+    <string name="controller_dpad">方向键</string>
+    <string name="controller_groupAB">A/B 按钮</string>
+    <string name="controller_buttonA">A 按钮</string>
+    <string name="controller_buttonB">B 按钮</string>
+    <string name="controller_groupC">C 按钮</string>
+    <string name="controller_buttonCr">C-pad →</string>
+    <string name="controller_buttonCl">C-pad ←</string>
+    <string name="controller_buttonCd">C-pad ↓</string>
+    <string name="controller_buttonCu">C-pad ↑</string>
+    <string name="controller_buttonL">L 按钮</string>
+    <string name="controller_buttonR">R 按钮</string>
+    <string name="controller_buttonZ">Z 按钮</string>
+    <string name="controller_buttonS">开始按钮</string>
     <string name="controller_buttonSensor">切换传感器按钮</string>
-    <string name="inputMapActivity_toggle_sensor">切换传感器</string>getView().findViewById
-    <string name="touchscreenStyle_entryCustom">自定义</string>
-    <string name="categoryAngrylion_title">Angrylion 设置</string>
-    <string name="cheatEditor_add">添加作弊</string>
-    <string name="cheatEditor_add_advanced">添加高级作弊</string>
-    <string name="cheatEditor_add_cheats">添加作弊</string>
-    <string name="cheatEditor_add_option">添加选项</string>
-    <string name="cheatEditor_edit1">编辑作弊</string>
-    <string name="cheatEditor_edit2">编辑高级作弊</string>
-    <string name="cheatEditor_hint_cheatAddress">地址</string>
-    <string name="cheatEditor_hint_cheatData">输入作弊数据</string>
-    <string name="cheatEditor_hint_cheatNotes">作弊注释（可选）</string>
-    <string name="cheatEditor_hint_cheatTitle">作弊标题</string>
-    <string name="cheatEditor_hint_optionData">输入选项数据</string>
-    <string name="cheatEditor_hint_value">值</string>
-    <string name="cheatEditor_hint_value_description">说明</string>
-    <string name="cheatEditor_invalid_value">N/A</string>
-    <string name="cheatEditor_remove_option">删除选项</string>
-    <string name="displayScaling_entryOriginal">"原始
-"<small>填充屏幕，不失真（添加黑条）</small></string>
-    <string name="displayZoom_title">缩放</string>
-    <string name="menuItem_pak_empty">空</string>
-    <string name="menuItem_pak_mem">记忆包</string>
-    <string name="menuItem_pak_rumble">振动包</string>
-    <string name="pathHiResTexturesTask_select_zip">选择包含高分辨率纹理包的 ZIP 或 HTC 文件</string>
-    <string name="playerMap_deviceNotConnected">未连接</string>
-    <string name="rsp_cxd4_hle">CXD4 HLE 视频</string>
-    <string name="rsp_cxd4_lle">CXD4 LLE 视频</string>
-    <string name="rsp_hle">HLE</string>
-    <string name="rsp_title">RSP</string>
-    <string name="touchscreenProfileActivity_ScaleSlider">缩放：%1$d %%</string>
-    <string name="touchscreenProfileActivity_menuTitle">选择一个选项</string>
-    <string name="videoPlugin_entryAngrylion">"angrylion
-"<small>(angrylion 软件渲染器)</small></string>
+
+    <!-- Input Mapping -->
+    <string name="inputMapActivity_popupMessage">"按下任意按钮，键或操纵杆以映射..
+
+
+当前映射：
+%1$s"</string>
+    <string name="inputMapActivity_popupUnmap">取消映射</string>
+    <string name="inputMapActivity_btnA">A</string>
+    <string name="inputMapActivity_btnB">B</string>
+    <string name="inputMapActivity_btnC">C</string>
+    <string name="inputMapActivity_btnL">L</string>
+    <string name="inputMapActivity_btnR">R</string>
+    <string name="inputMapActivity_btnZ">Z</string>
+    <string name="inputMapActivity_btnS">S</string>
+    <string name="inputMapActivity_btnCR">C-pad →</string>
+    <string name="inputMapActivity_btnCL">C-pad ←</string>
+    <string name="inputMapActivity_btnCD">C-pad ↓</string>
+    <string name="inputMapActivity_btnCU">C-pad ↑</string>
+    <string name="inputMapActivity_btnDR">D-pad →</string>
+    <string name="inputMapActivity_btnDL">D-pad ←</string>
+    <string name="inputMapActivity_btnDD">D-pad ↓</string>
+    <string name="inputMapActivity_btnDU">D-pad ↑</string>
+    <string name="inputMapActivity_btnAR">模拟 →</string>
+    <string name="inputMapActivity_btnAL">模拟 ←</string>
+    <string name="inputMapActivity_btnAD">模拟 ↓</string>
+    <string name="inputMapActivity_btnAU">模拟 ↑</string>
+    <string name="inputMapActivity_incrementSlot">增加插槽</string>
+    <string name="inputMapActivity_decrementSlot">递减插槽</string>
+    <string name="inputMapActivity_reset">重置</string>
+    <string name="inputMapActivity_pause">暂停</string>
+    <string name="inputMapActivity_stop">停止</string>
+    <string name="inputMapActivity_frameAdvance">帧进</string>
+    <string name="inputMapActivity_fastForward">快进</string>
+    <string name="inputMapActivity_speedDown">减速</string>
+    <string name="inputMapActivity_speedUp">加速</string>
+    <string name="inputMapActivity_gameshark">金手指</string>
+    <string name="inputMapActivity_simulateBack">返回键</string>
+    <string name="inputMapActivity_simulateMenu">菜单键</string>
+    <string name="inputMapActivity_screenshot">截图</string>
+    <string name="inputMapActivity_toggle_sensor">切换传感器</string>
+
+    <!-- Controller Diagnostics -->
+    <string name="diagnosticActivity_textKey_text">按下按钮或键...</string>
+    <string name="diagnosticActivity_textMotion_text">触屏或操纵杆...</string>
+
+    <!-- Misc -->
+    <string name="coreFragment_sdcard_write_error">无法将配置写入 SD 卡</string>
+    <string name="actionOpenMenu">打开主菜单</string>
+    <string name="actionSearchRoms">搜索 ROM</string>
+
+
 </resources>

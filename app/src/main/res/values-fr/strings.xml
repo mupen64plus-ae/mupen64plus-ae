@@ -1,394 +1,1048 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="utf-8"?><!--
+    ***********************************************************************************
+    RECOMMENDED PRACTICES FOR DESIGNERS & DEVELOPERS:
+    
+    All strings visible to the user should be defined in this resource file.  Avoid
+    explicitly defining locale-dependent string values in the java code.
+    
+    Please follow the official Android guidelines for writing style:
+        http://developer.android.com/design/style/writing.html
+        http://developer.android.com/design/patterns/settings.html#writing
+    
+    Please follow the official Android guidelines for localization:
+        http://developer.android.com/guide/topics/resources/localization.html
+    Note that localization is easiest when the number of strings is minimized and the
+    strings themselves are concise.  Avoid strings wherever universally-recognized
+    icons will suffice.  Use Android's built-in string resources (@android:string/...)
+    wherever possible to eliminate translation requirements.
+    ***********************************************************************************
+-->
 <resources>
-  <!--**************************************************************************-->
-  <!--Menu Strings-->
-  <!--**************************************************************************-->
-  <!--In-Game Menu-->
-  <string name="menuItem_toggleSpeed">Vitesse %1$d %%</string>
-  <string name="menuItem_slotSave">Emplacement de sauvegarde</string>
-  <string name="menuItem_slotLoad">Emplacement à charger</string>
-  <string name="menuItem_setSlot">Emplacement %1$d</string>
-  <string name="menuItem_fileSave">Enregistrer sous…</string>
-  <string name="menuItem_fileLoad">Ouvrir…</string>
-  <string name="menuItem_screenshot">Capture d\'écran</string>
-  <string name="menuItem_setSpeed">Vitesse de jeu</string>
-  <string name="menuItem_enableFramelimiter">Synchronisation audio</string>
-  <string name="menuItem_disableFramelimiter">Désynchronisation audio</string>
-  <string name="menuItem_paks">Paks d\'extension</string>
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <!--capitalize since trademark-->
-  <string name="menuItem_setIme">Changer la méthode d\'entrée (IME)</string>
-  <string name="menuItem_exit">Quitter</string>
-  <!--Input Mapping Activity-->
-  <string name="menuItem_deadzone">Zone inactive</string>
-  <string name="menuItem_sensitivity">Sensibilité</string>
-  <string name="menuItem_unmapAll">Désassigner toutes les touches</string>
-  <!--Menu Activity-->
-  <string name="menuItem_play">Jouer</string>
-  <string name="menuItem_refreshRoms">Rafraîchir les ROMs</string>
-  <string name="menuItem_settings">Paramètres</string>
-  <string name="menuItem_globalSettings">Paramètres généraux</string>
-  <string name="menuItem_sensorConfiguration">Configurer l\'accéléromètre</string>
-  <string name="menuItem_emulationProfiles">Profiles d\'émulation</string>
-  <string name="menuItem_touchscreenProfiles">Profiles d\'écran tactile</string>
-  <string name="menuItem_controllerProfiles">Profiles de manette</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Menu Strings -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- In-Game Menu -->
+    <string name="menuItem_toggleSpeed">Vitesse %1$d %%</string>
+    <string name="menuItem_slotSave">Emplacement de sauvegarde</string>
+    <string name="menuItem_slotLoad">Emplacement à charger</string>
+    <string name="menuItem_setSlot">Emplacement %1$d</string>
+    <string name="menuItem_selectSlot">Sélectionner un emplacement</string>
+    <string name="menuItem_fileSave">Enregistrer sous…</string>
+    <string name="menuItem_fileLoad">Ouvrir…</string>
+    <string name="menuItem_fileLoadAutoSave">Charger la sauvegarde auto…</string>
+    <string name="menuItem_screenshot">Capture d\'écran</string>
+    <string name="menuItem_setSpeed">Vitesse de jeu</string>
+    <string name="menuItem_enableFramelimiter">Synchronisation audio</string>
+    <string name="menuItem_disableFramelimiter">Désynchronisation audio</string>
+    <string name="menuItem_player_one">Joueur 1</string>
+    <string name="menuItem_player_two">Joueur 2</string>
+    <string name="menuItem_player_three">Joueur 3</string>
+    <string name="menuItem_player_four">Joueur 4</string>
+    <string name="menuItem_paks">Paks d\'extension</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_empty">Vide</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_mem">Memory Pak</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_rumble">Rumble Pak</string>
+    <!-- capitalize since trademark -->
+    <string name="menuItem_pak_transfer">Transfer Pak</string>
+    <string name="menuItem_paks_transfer">Transfer Paks</string>
+    <string name="menuItem_paks_transfer_player1_rom">ROM Gameboy joueur 1</string>
+    <string name="menuItem_paks_transfer_player1_ram">RAM Gameboy joueur 1</string>
+    <string name="menuItem_paks_transfer_player2_rom">ROM Gameboy joueur 2</string>
+    <string name="menuItem_paks_transfer_player2_ram">RAM Gameboy joueur 2</string>
+    <string name="menuItem_paks_transfer_player3_rom">ROM Gameboy joueur 3</string>
+    <string name="menuItem_paks_transfer_player3_ram">RAM Gameboy joueur 3</string>
+    <string name="menuItem_paks_transfer_player4_rom">ROM Gameboy joueur 4</string>
+    <string name="menuItem_paks_transfer_player4_ram">RAM Gameboy joueur 4</string>
+    <string name="menuItem_setIme">Changer la méthode d\'entrée (IME)</string>
+    <string name="menuItem_exit">Quitter</string>
+
+    <!-- Input Mapping Activity -->
+    <string name="menuItem_deadzone">Zone inactive</string>
+    <string name="menuItem_auto">Auto</string>
+    <string name="menuItem_sensitivity">Sensibilité</string>
+    <string name="menuItem_sensitivity_x">Sensibilité axe X</string>
+    <string name="menuItem_sensitivity_y">Sensibilité axe Y</string>
+    <string name="menuItem_unmapAll">Désassigner toutes les touches</string>
+
+    <!-- Menu Activity -->
+    <string name="menuItem_search">Rechercher</string>
+    <string name="menuItem_play">Jouer</string>
+    <string name="menuItem_refreshRoms">Rafraîchir les ROMs</string>
+    <string name="menuItem_settings">Paramètres</string>
+    <string name="menuItem_globalSettings">Paramètres généraux</string>
+    <string name="menuItem_sensorConfiguration">Configurer l\'accéléromètre</string>
+    <string name="menuItem_buttonsConfiguration">Configuration des boutons</string>
+    <string name="menuItem_profiles">Profils</string>
+    <string name="menuItem_emulationProfiles">Émulation</string>
+    <string name="menuItem_touchscreenProfiles">Écran tactile</string>
+    <string name="menuItem_controllerProfiles">Manette</string>
+    <string name="menuItem_select_profiles">Sélectionner des profils</string>
     <string name="menuItem_help">Aide</string>
-  <string name="menuItem_faq">FAQ</string>
-  <string name="menuItem_helpForum">Forum d\'aide</string>
-  <string name="menuItem_controllerDiagnostics">Diagnostiquer la manette</string>
-  <string name="menuItem_reportBug">Signaler un bug</string>
-  <string name="menuItem_about">À propos</string>
-  <string name="menuItem_credits">Équipe de Mupen64Plus</string>
-  <string name="menuItem_appVersion">Version de l\'application</string>
-  <string name="menuItem_logcat">Logcat</string>
-  <string name="menuItem_hardwareInfo">Informations matériel</string>
-  <string name="menuItem_localeOverride">Langue</string>
-  <!--ManageProfilesActivity-->
-  <string name="menuItem_new">Nouveau</string>
-  <string name="menuItem_hideBuiltins">Masquer les built-ins</string>
-  <string name="menuItem_showBuiltins">Afficher les built-ins</string>
-  <string name="popup_titleBuiltin">%1$s (built-in)</string>
-  <string name="popup_titleCustom">%1$s</string>
-  <string name="profile_name_cannot_be_empty">Le nom ne peut être vide</string>
-  <string name="profile_name_cannot_contain_brackets">Le nom ne peut contenir de crochets</string>
-  <string name="profile_name_must_be_unique">Le nom doit être unique</string>
-  <string name="profile_manage_profiles">Gérer les profiles</string>
-  <!--Popup Dialogs-->
-  <string name="popup_faq">Mupen64Plus est développé et entretenu par des bénévoles.<small>\n\nSi vous rencontrez des bugs graphiques, essayez de changer le  <i>plugin vidéo </i>. Si vous rencontrez des problèmes de lag, essayez de changer le <i>saut d\'images vidéo</i> ou le <i>plugin vidéo</i>.\n\nSi les ROMs ne se lancent pas, essayez de dézipper la ROM ou essayez une version différente de la ROM.\n\nEn cas de problèmes de contrôles à l\'écran tactile, essayez de changer <i>l\'échelle des boutons</i> ou la <i>disposition des boutons</i>.\n\nPour d\'autres problèmes, ou si vous êtes bloqué, merci d\'utiliser le bouton <i>FAQ</i> ci-dessous.Pour des bugs non liés à un jeu particulier, utilisez le bouton <i>Signaler un bug</i> ci-dessous. Nous répondons à la vaste majorité des messages en moins de 24 heures. Promis.\n\n</small>Merci de nous aider à améliorer l\'application !</string>
-  <string name="popup_version">Version : %1$s\nCode de version: %2$d</string>
-  <!--Lists-->
+    <string name="menuItem_faq">FAQ</string>
+    <string name="menuItem_helpForum">Forum d\'aide</string>
+    <string name="menuItem_controllerDiagnostics">Diagnostiquer la manette</string>
+    <string name="menuItem_reportBug">Signaler un bug</string>
+    <string name="menuItem_about">À propos</string>
+    <string name="menuItem_credits">Équipe de Mupen64Plus</string>
+    <string name="menuItem_appVersion">Version de l\'application</string>
+    <string name="menuItem_logcat">Logcat</string>
+    <string name="menuItem_hardwareInfo">Informations matériel</string>
+    <string name="menuItem_Tools">Outils</string>
+    <string name="menuItem_Extract">Ajouter un pack de textures</string>
+    <string name="menuItem_Clear">Effacer les packs de textures</string>
+    <string name="menuItem_ClearShaderCache">Vider le cache des shaders</string>
+    <string name="menuItem_ConfirmationClearShaderCache">Voulez-vous vraiment vider le cache des shaders ?</string>
+    <string name="menuItem_localeOverride">Langue</string>
+
+    <!-- ManageProfilesActivity -->
+    <string name="menuItem_new">Nouveau</string>
+    <string name="menuItem_hideBuiltins">Masquer les built-ins</string>
+    <string name="menuItem_showBuiltins">Afficher les built-ins</string>
+    <string name="popup_titleBuiltin">%1$s (built-in)</string>
+    <string name="popup_titleCustom">%1$s</string>
+    <string name="profile_name_cannot_be_empty">Le nom ne peut être vide</string>
+    <string name="profile_name_cannot_contain_brackets">Le nom ne peut contenir de crochets</string>
+    <string name="profile_name_must_be_unique">Le nom doit être unique</string>
+    <string name="profile_manage_profiles">Gérer les profiles</string>
+
+    <!-- Popup Dialogs -->
+    <string name="popup_faq">Mupen64Plus AE est développé et entretenu par des bénévoles.<small>\n\nPour corriger les bugs graphiques, essayez de changer le <i>plugin vidéo</i>.\n\nPour corriger les ralentissements, essayez de modifier le paramètre <i>saut d\'images vidéo</i> ou le <i>plugin vidéo</i>.\n\nSi les ROMs ne se lancent pas, essayez d\'abord de décompresser la ROM ou d\'utiliser une autre version de la ROM.\n\nEn cas de problèmes avec les commandes tactiles, essayez de modifier l\'<i>échelle des boutons</i> ou la <i>disposition des boutons</i>.\n\nPour d\'autres problèmes, ou si vous êtes toujours bloqué, appuyez sur le bouton <i>FAQ</i> ci-dessous. Pour les bugs non spécifiques à un jeu, appuyez sur le bouton <i>Signaler un bug</i> ci-dessous. Nous répondons à la grande majorité des messages en moins de 24 heures. Promis.\n\n</small>Merci de nous aider à améliorer l\'application !</string>
+    <string name="popup_version">Version : %1$s\nCode de version: %2$d</string>
+
+    <!-- Lists -->
     <string name="listItem_edit">Modifier</string>
-  <string name="listItem_rename">Renommer</string>
-  <string name="listItem_copy">Copier</string>
-  <string name="listItem_delete">Supprimer</string>
-  <string name="listItem_disabled">(Désactivé)</string>
-  <!--ManageProfilesActivity Name/Comment Dialog-->
-  <string name="hint_profileName">Nom de profile</string>
-  <string name="hint_profileComment">Description (facultatif)</string>
-  <!--**************************************************************************-->
-  <!--Toast Messages-->
-  <!--Developers: Follow punctuation and grammar as shown below-->
-  <!--**************************************************************************-->
-  <!--Something happening (typically use '-ing' and '…')-->
+    <string name="listItem_rename">Renommer</string>
+    <string name="listItem_copy">Copier</string>
+    <string name="listItem_delete">Supprimer</string>
+    <string name="listItem_disabled">(Désactivé)</string>
+
+    <!-- ManageProfilesActivity Name/Comment Dialog -->
+    <string name="hint_profileName">Nom de profile</string>
+    <string name="hint_profileComment">Description (facultatif)</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Toast Messages -->
+    <!-- Developers: Follow punctuation and grammar as shown below -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Something happening (typically use '-ing' and '&#8230;') -->
     <string name="toast_loadingSlot">Chargement de l\'emplacement %1$d…</string>
-  <string name="toast_savingSlot">Sauvegarde sur l\'emplacement %1$d…</string>
-  <string name="toast_loadingFile">Chargement %1$s…</string>
-  <string name="toast_savingFile">Sauvegarde %1$s…</string>
-  <string name="toast_overwritingFile">Écrasement %1$s…</string>
+    <string name="toast_savingSlot">Sauvegarde sur l\'emplacement %1$d…</string>
+    <string name="toast_movingSlot">Passage à l\'emplacement %1$d…</string>
+    <string name="toast_loadingFile">Chargement %1$s…</string>
+    <string name="toast_savingFile">Sauvegarde %1$s…</string>
+    <string name="toast_overwritingFile">Écrasement %1$s…</string>
     <string name="toast_savingScreenshot">Sauvegarde de la capture d\'écran...</string>
-  <string name="toast_canceling">Annulation...</string>
-  <string name="toast_pleaseWait">Veuillez patienter...</string>
-  <!--Something happened (use '.')-->
+    <string name="toast_canceling">Annulation...</string>
+    <string name="toast_pleaseWait">Veuillez patienter...</string>
+    <string name="toast_paused">En pause…</string>
+    <string name="toast_running">En cours…</string>
+    <string name="toast_shutting_down">Sauvegarde du cache de textures…</string>
+    <string name="toast_not_done_shutting_down">Veuillez patienter, sauvegarde du cache de textures</string>
+    <string name="dialog_shutting_down_title">Arrêt en cours…</string>
+    <string name="dialog_shutting_down_message">Veuillez patienter pendant que le jeu précédent termine son arrêt.</string>
+    <string name="dialog_force_exit">Forcer la fermeture</string>
+
+    <!-- Something happened (use '.') -->
     <string name="toast_nativeMainFailure07">Erreur lors de l\'ouverture du fichier ROM en lecture.</string>
-    <string name="toast_sdInaccessible">Carte SD indisponible (veuillez déconnecter le cable USB puis réessayer)</string>
-  <!--**************************************************************************-->
-  <!--Preference Menu Strings-->
-  <!--Developers: Please follow naming conventions described in preferences.xml-->
-  <!--Developers: In general, capitalize first word only and avoid punctuation-->
-  <!--**************************************************************************-->
-  <!--Actions (simply launch an action, aren't related to persistent data)-->
-  <string name="actionResume_title">Reprendre</string>
-  <string name="actionResume_summary">Déconseillé en cas d\'utilisation de cheat codes</string>
+    <string name="toast_sdInaccessible">Données de l\'application manquantes, tentative de rechargement.</string>
+
+    <!-- ************************************************************************** -->
+    <!-- Preference Menu Strings -->
+    <!-- Developers: Please follow naming conventions described in preferences.xml -->
+    <!-- Developers: In general, capitalize first word only and avoid punctuation -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Actions (simply launch an action, aren't related to persistent data) -->
+    <string name="actionResume_title">Reprendre</string>
+    <string name="actionResume_summary">Reprendre à partir de la dernière sauvegarde automatique</string>
+    <string name="actionStart_title">Démarrer</string>
+    <string name="actionStart_summary">Réinitialiser le jeu</string>
+    <string name="actionConnectNetplay_title">Connexion Netplay</string>
+    <string name="actionConnectNetplay_summary">Se connecter à un serveur Netplay avec ce jeu.</string>
+    <string name="actionStartNetplay_title">Serveur Netplay</string>
+    <string name="actionStartNetplay_summary">Démarrer un serveur Netplay avec ce jeu.</string>
+    <string name="actionRemove_title">Retirer</string>
+    <string name="actionRemove_summary">Retirer de la bibliothèque</string>
+    <string name="actionCreateShortcut_title">Créer un raccourci</string>
+    <string name="actionCreateShortcut_summary">Ajouter un raccourci vers cette ROM dans le lanceur d\'applications par défaut</string>
     <string name="actionWiki_title">Wiki</string>
-  <string name="actionWiki_summary">Aide de la communauté pour ce jeu</string>
-  <string name="actionReloadAssets_title">Recharger les ressources de l\'application</string>
-  <string name="actionReloadAssets_summary">N\'affecte PAS les paramètres utilisateurs, ROMs, sauvegardes ou autres données personnalisées</string>
-  <string name="actionResetUserPrefs_title">Par défaut</string>
-  <string name="actionResetUserPrefs_summary">Restaurer les paramètres généraux par défaut</string>
-  <string name="actionResetUserPrefs_popupMessage">Voulez-vous réinitialiser tous les paramètres généraux par défaut ?</string>
-  <string name="actionResetGamePrefs_title">Par défaut</string>
-  <string name="actionResetGamePrefs_summary">Restaure les réglages de jeu par défaut</string>
-  <string name="actionResetGamePrefs_popupMessage">Êtes vous sûr de vouloir régler toutes les préférences de jeu par défaut ?<small>\n\nToute modification de configuration effectuée sera perdue.</small></string>
-  <string name="actionCheatEditor_title">Gérer les cheat codes</string>
-  <string name="actionCheatEditor_summary">Ajouter, modifier et supprimer les cheats personalisés.</string>
-  <string name="actionShare_title">Partager</string>
-  <!--Preference Screens-->
+    <string name="actionWiki_summary">Aide de la communauté pour ce jeu</string>
+    <string name="actionReloadAssets_title">Recharger les ressources de l\'application</string>
+    <string name="actionReloadAssets_summary">N\'affecte PAS les paramètres utilisateurs, ROMs, sauvegardes ou autres données personnalisées</string>
+    <string name="actionResetUserPrefs_title">Par défaut</string>
+    <string name="actionResetUserPrefs_summary">Restaurer les paramètres généraux par défaut</string>
+    <string name="actionResetUserPrefs_popupMessage">Voulez-vous réinitialiser tous les paramètres généraux par défaut ?</string>
+    <string name="actionResetGamePrefs_title">Par défaut</string>
+    <string name="actionResetGamePrefs_summary">Restaure les réglages de jeu par défaut</string>
+    <string name="actionResetGamePrefs_popupMessage">Êtes vous sûr de vouloir régler toutes les préférences de jeu par défaut ?<small>\n\nToute modification de configuration effectuée sera perdue.</small></string>
+    <string name="actionCheatEditor_title">Gérer les cheat codes</string>
+    <string name="actionCheatEditor_summary">Ajouter, modifier et supprimer les cheats personalisés.</string>
+    <string name="actionShare_title">Partager</string>
+    <string name="actionSetGameCoverArt_title">Changer la jaquette</string>
+    <string name="actionSetGameCoverArt_summary">Remplacer la jaquette par une image personnalisée</string>
+    <string name="actionClearGameCoverArt_title">Effacer la jaquette</string>
+    <string name="actionClearGameCoverArt_summary">Effacer la jaquette personnalisée définie précédemment</string>
+    <string name="actionClearGameCoverArt_toast">La jaquette a été effacée</string>
+    <string name="actionDeleteGameData_title">Supprimer les données</string>
+    <string name="actionDeleteGameData_summary">Supprimer les données de ce jeu du stockage interne. Les données du stockage externe seront conservées.</string>
+    <string name="actionDeleteGameData_confirmation">Voulez-vous vraiment supprimer toutes les données de ce jeu du stockage interne ?</string>
+
+    <!-- Preference Screens -->
     <string name="screenCheats_title">Cheats</string>
-  <string name="screenCheats_summaryEnabled">Activé</string>
-  <string name="screenCheats_summaryDisabled">Désactivé</string>
-  <!--Preference Categories-->
-  <string name="categoryCheats_title">Options de cheats (appui long pour les notes)</string>
-  <string name="categoryGln64_title">Paramètres Gln64</string>
-  <string name="categoryRice_title">Paramètres Rice</string>
-  <string name="categoryGlide64_title">Paramètres Glide64</string>
-  <string name="categoryLibrary_title">Bibliothèque</string>
-  <string name="categoryDisplay_title">Affichage</string>
-  <string name="categoryAudio_title">Audio</string>
-  <string name="categoryTouchscreen_title">Commandes virtuelles</string>
-  <string name="categoryInput_title">Contrôles</string>
-  <string name="categoryData_title">Données</string>
-    <!--Checkbox Preferences-->
-  <string name="playShowCheats_title">Activer les cheat codes</string>
-  <string name="touchscreenFeedback_title">Retour physique</string>
-  <string name="touchscreenFeedback_summary">Vibre lorsqu\'un bouton est touché</string>
-  <string name="inputVolumeMappable_title">Boutons de volume assignables</string>
-  <string name="inputVolumeMappable_summary">Permet d\'utiliser les boutons de volume comme contrôles</string>
-  <string name="inputShareController_title">Partager la manette</string>
-  <string name="inputShareController_summary">Autorise une unique manette à contrôler plusieurs joueurs à la fois</string>
-  <string name="displayImmersiveMode_title">Mode immersif</string>
-  <string name="displayImmersiveMode_summary">Masquer complètement les barres d\'état et de navigation</string>
-  <string name="gln64Fog_title">Brouillard</string>
-  <string name="gln64Fog_summary">(fonction en cours de développement)</string>
-  <string name="gln64Sai_title">Filtre à textures 2XSal</string>
-  <string name="gln64Sai_summary">Réduit la pixellisation des textures</string>
-  <string name="gln64ScreenClear_title">Forcer le nettoyage de l\'écran</string>
-  <string name="gln64ScreenClear_summary">Désactivez pour obtenir un gain de vitesse (peut causer les bugs d\'affichage)</string>
-  <string name="gln64AlphaTest_title">Test alpha</string>
-  <string name="gln64AlphaTest_summary">Désactivez pour obtenir un gain de vitesse (entraine l\'apparition de textures noires)</string>
-  <string name="gln64HackDepth_title">Hack des coordonnées de profondeur</string>
-  <string name="gln64HackDepth_summary">Peut régler les problèmes de textures clignotantes dans certains jeux</string>
-  <string name="riceAutoFrameskip_title">Saut d\'images automatique</string>
-  <string name="riceAutoFrameskip_summary">Améliore la vitesse du jeu au détriment de la cadence d\'affichage</string>
-  <string name="riceFastTexture_title">Chargement rapide des textures</string>
-  <string name="riceFastTexture_summary">Corrige les transitions en cercle</string>
-  <string name="riceForceTextureFilter_title">Forcer le filtre des textures</string>
-  <string name="riceForceTextureFilter_summary">Corrige la pixellisation des textures</string>
-  <string name="riceHiResTextures_title">Textures haute résolution</string>
-  <string name="riceHiResTextures_summary">Utilise des packs de textures importés</string>
-  <string name="riceFog_title">Brouillard</string>
-  <string name="riceFog_summary">Montrer les effets de brouillard</string>
-  <string name="audioSynchronize_title">Synchronisation audio et vidéo</string>
-  <string name="audioSynchronize_summary">Minimise la latence, mais peut occasionner du crackling sur certains jeux/appareils</string>
-  <string name="audioSwapChannels_title">Inversion des voies audio</string>
-  <string name="audioSwapChannels_summary">Inverse le canal audio droit et le canal audio gauche</string>
-  <!--Gallery sections-->
-  <string name="galleryLibrary">Bibliothèque</string>
-  <!--List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue")-->
-  <string name="touchscreenAutoHold_title">Appui continu automatique</string>
-  <string name="touchscreenAutoHold_entryDisabled">Désactivé</string>
-  <string name="touchscreenAutoHold_entryLongPress">Lors de l\'appui-long</string>
-  <string name="touchscreenAutoHold_entrySlideOut">Lors du slide-off</string>
+    <string name="screenCheats_summaryEnabled">Activé</string>
+    <string name="screenCheats_summaryDisabled">Désactivé</string>
+    <string name="screenAdvanced_title">Avancé</string>
+    <string name="screenAdvanced_CountPerOpDefault_title">Utiliser le compteur par opération par défaut</string>
+    <string name="screenAdvanced_CountPerOpDefault_summary">Modifier cette valeur change la synchronisation du jeu ; des valeurs plus basses peuvent overclocker le jeu mais causer de l\'instabilité.</string>
+    <string name="screenAdvanced_CountPerOp_title">Compteur par opération</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_title">Utiliser le facteur d\'overclocking par défaut</string>
+    <string name="screenAdvanced_CountPerOpDenDefault_summary">Modifier cette valeur overclocke le processeur R4300 d\'un facteur 2 à chaque incrément ; 0 désactive l\'overclocking.</string>
+    <string name="screenAdvanced_CountPerOpDen_title">Facteur d\'overclocking</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_title">Utiliser la fréquence de rafraîchissement VI par défaut</string>
+    <string name="screenAdvanced_ViRefreshRateDefault_summary">Modifier cette valeur change la synchronisation du jeu et peut affecter certaines horloges en jeu. Un redémarrage du jeu est nécessaire pour appliquer ce changement.</string>
+    <string name="screenAdvanced_ViRefreshRate_title">Fréquence de rafraîchissement VI</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_title">Forcer l\'alignement PI DMA</string>
+    <string name="screenAdvanced_ForceAlignmentOfPiDma_summary">Nécessaire pour certains ROM hacks ; laissez activé pour utiliser le comportement par défaut du jeu.</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_title">Ignorer les exceptions TLB</string>
+    <string name="screenAdvanced_IgnoreTlbExceptions_summary">Nécessaire pour certains ROM hacks ou jeux Zelda. Laissez désactivé dans le cas contraire.</string>
+    <string name="screenAdvanced_RandomizeInterrupts_title">Randomiser les interruptions</string>
+    <string name="screenAdvanced_RandomizeInterrupts_summary">Randomise les interruptions afin que les jeux comportant des éléments aléatoires fonctionnent correctement.</string>
+
+    <!-- Preference Categories -->
+    <string name="categoryCheats_title">Options de cheats (appui long pour les notes)</string>
+    <string name="categoryGln64_title">Paramètres Gln64</string>
+    <string name="categoryRice_title">Paramètres Rice</string>
+    <string name="categoryGlide64_title">Paramètres Glide64</string>
+    <string name="categoryGlide64Advanced_title">Paramètres avancés Glide64</string>
+    <string name="categoryAngrylion_title">Paramètres Angrylion RDP Plus</string>
+    <string name="categoryParallel_title">Paramètres Parallel RDP</string>
+    <string name="categoryLibrary_title">Bibliothèque</string>
+    <string name="categoryDisplay_title">Affichage</string>
+    <string name="categoryShaders_title">Shaders</string>
+    <string name="categoryAudio_title">Audio</string>
+    <string name="categoryTouchscreen_title">Commandes virtuelles</string>
+    <string name="categoryInput_title">Contrôles</string>
+
+    <string name="categoryData_title">Données</string>
+    <string name="categoryNetplay_title">Netplay</string>
+    <string name="categoryRetroAchievements_title">RetroAchievements</string>
+
+    <!-- RetroAchievements preferences -->
+    <string name="retroAchievementsEnabled_title">Activer RetroAchievements</string>
+    <string name="retroAchievementsEnabled_summary">Débloquer des succès en jouant aux jeux N64</string>
+    <string name="retroAchievementsStatus_title">État</string>
+    <string name="retroAchievementsStatus_loggedIn">Connecté en tant que %1$s</string>
+    <string name="retroAchievementsStatus_notLoggedIn">Non connecté</string>
+    <string name="retroAchievementsUsername_title">Nom d\'utilisateur</string>
+    <string name="retroAchievementsPassword_title">Mot de passe</string>
+    <string name="retroAchievementsPassword_set">Mot de passe enregistré (appuyez sur Connexion pour vous authentifier)</string>
+    <string name="retroAchievementsPassword_notset">Non défini</string>
+    <string name="retroAchievementsLogin_title">Connexion</string>
+    <string name="retroAchievementsLogin_summary">Se connecter à retroachievements.org</string>
+    <string name="retroAchievementsLogin_missingFields">Saisissez d\'abord le nom d\'utilisateur et le mot de passe</string>
+    <string name="retroAchievementsLogin_loggingIn">Connexion en cours…</string>
+    <string name="retroAchievementsLogin_success">Connecté en tant que %1$s</string>
+    <string name="retroAchievementsLogin_failed">Échec de la connexion</string>
+    <string name="retroAchievementsLogin_error">Erreur de connexion : %1$s</string>
+    <string name="retroAchievementsLogout_title">Déconnexion</string>
+    <string name="retroAchievementsLogout_done">Déconnecté</string>
+    <string name="retroAchievementsRichPresence_title">Rich Presence</string>
+    <string name="retroAchievementsRichPresence_summary">Signaler l\'activité de jeu en cours à RetroAchievements (ex. : le niveau dans lequel vous êtes)</string>
+    <string name="retroAchievementsUnofficialEnabled_title">Tester les succès non officiels</string>
+    <string name="retroAchievementsUnofficialEnabled_summary">Charger et suivre les succès non officiels (pour les développeurs et testeurs)</string>
+    <string name="menuItem_achievements">Succès</string>
+    <string name="ra_achievements_title">%1$s — %2$d/%3$d</string>
+    <string name="ra_achievements_not_loaded">Aucun succès chargé pour ce jeu</string>
+    <string name="ra_achievement_entry_unlocked">✔ %1$s  (%2$d pts)</string>
+    <string name="ra_achievement_entry_locked">○ %1$s  (%2$d pts)</string>
+
+    <!-- Checkbox Preferences -->
+    <string name="playShowCheats_title">Activer les cheat codes</string>
+    <string name="touchscreenFeedback_title">Retour physique</string>
+    <string name="touchscreenFeedback_summary">Vibre lorsqu\'un bouton est touché</string>
+    <string name="touchscreenAutoHideEnabled_title">Masquer les boutons inutilisés</string>
+    <string name="touchscreenAutoHideEnabled_summary">Masque les boutons après le nombre de secondes d\'inactivité spécifié.</string>
+    <string name="useHighPriorityThread_title">Utiliser un thread haute priorité</string>
+    <string name="useHighPriorityThread_summary">Le cœur s\'exécutera sur un thread haute priorité ; cela peut causer des saccades sur certains appareils</string>
+    <string name="inputVolumeMappable_title">Boutons de volume assignables</string>
+    <string name="inputVolumeMappable_summary">Permet d\'utiliser les boutons de volume comme contrôles</string>
+    <string name="inputBackMappable_title">Touche Retour assignable</string>
+    <string name="inputBackMappable_summary">Autoriser l\'assignation de la touche Retour aux contrôles ; le geste de balayage sera alors requis pour ouvrir le menu en jeu</string>
+    <string name="inputMenuMappable_title">Touche Menu assignable</string>
+    <string name="inputMenuMappable_summary">Autoriser l\'assignation de la touche Menu aux contrôles ; le geste de balayage sera alors requis pour ouvrir le menu en jeu</string>
+    <string name="inputUseRaphnetAdapter_title">Utiliser l\'accès USB brut pour l\'adaptateur Raphnet</string>
+    <string name="inputUseRaphnetAdapter_summary">Si un adaptateur Raphnet est détecté, il sera utilisé en priorité sur les autres manettes en mode d\'accès USB brut.</string>
+    <string name="inputHoldControllerMenuKey_title">Maintenir les boutons de la manette pour les fonctions</string>
+    <string name="inputHoldControllerMenuKey_summary">Maintenir les boutons de la manette pendant 3 secondes pour activer certaines fonctions, comme le bouton Menu.</string>
+    <string name="displayImmersiveMode_title">Mode immersif</string>
+    <string name="displayImmersiveMode_summary">Masquer complètement les barres d\'état et de navigation</string>
+    <string name="defaultsAutoPlayerMapping_title">Assignation automatique des joueurs</string>
+    <string name="defaultsAutoPlayerMapping_summary">Assigner une manette au prochain joueur N64 disponible en jeu en appuyant sur un bouton</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_title">Toujours connecter toutes les manettes émulées</string>
+    <string name="defaultsAllEmulatedControllersAlwaysAttached_summary">Si activé, toutes les manettes émulées seront connectées à la N64 émulée, quel que soit le nombre de manettes réelles connectées.</string>
+    <string name="gln64Fog_title">Brouillard</string>
+    <string name="gln64Fog_summary">(fonction en cours de développement)</string>
+    <string name="gln64Sai_title">Filtre à textures 2XSal</string>
+    <string name="gln64Sai_summary">Réduit la pixellisation des textures</string>
+    <string name="gln64ScreenClear_title">Forcer le nettoyage de l\'écran</string>
+    <string name="gln64ScreenClear_summary">Désactivez pour obtenir un gain de vitesse (peut causer les bugs d\'affichage)</string>
+    <string name="gln64AlphaTest_title">Test alpha</string>
+    <string name="gln64AlphaTest_summary">Désactivez pour obtenir un gain de vitesse (entraine l\'apparition de textures noires)</string>
+    <string name="gln64HackDepth_title">Hack des coordonnées de profondeur</string>
+    <string name="gln64HackDepth_summary">Peut régler les problèmes de textures clignotantes dans certains jeux</string>
+    <string name="riceAutoFrameskip_title">Saut d\'images automatique</string>
+    <string name="riceAutoFrameskip_summary">Améliore la vitesse du jeu au détriment de la cadence d\'affichage</string>
+    <string name="riceFastTexture_title">Chargement rapide des textures</string>
+    <string name="riceFastTexture_summary">Corrige les transitions en cercle</string>
+    <string name="riceForceTextureFilter_title">Forcer le filtre des textures</string>
+    <string name="riceForceTextureFilter_summary">Corrige la pixellisation des textures</string>
+    <string name="riceHiResTextures_title">Textures haute résolution</string>
+    <string name="riceHiResTextures_summary">Utilise des packs de textures importés</string>
+    <string name="riceFog_title">Brouillard</string>
+    <string name="riceFog_summary">Montrer les effets de brouillard</string>
+    <string name="audioSynchronize_title">Synchronisation audio et vidéo</string>
+    <string name="audioSynchronize_summary">Minimise la latence, mais peut occasionner du crackling sur certains jeux/appareils</string>
+    <string name="audioSwapChannels_title">Inversion des voies audio</string>
+    <string name="audioSwapChannels_summary">Inverse le canal audio droit et le canal audio gauche</string>
+    <string name="audioTimeStretch_title">Étirement temporel audio</string>
+    <string name="audioTimeStretch_summary">Active l\'étirement temporel audio pour réduire les grésillements, mais introduit de la latence audio</string>
+    <string name="audioLowPerformanceMode_title">Mode basse performance</string>
+    <string name="audioLowPerformanceMode_summary">Meilleures performances au prix d\'une latence audio accrue.</string>
+    <string name="showRecentlyPlayed_title">Joués récemment</string>
+    <string name="showRecentlyPlayed_summary">Afficher les jeux lancés au cours de la semaine écoulée</string>
+    <string name="showFullNames_title">Noms complets</string>
+    <string name="showFullNames_summary">Afficher la région et les informations de dump pour chaque jeu</string>
+
+    <!-- Gallery sections -->
+    <string name="galleryRecentlyPlayed">Joués récemment</string>
+    <string name="galleryLibrary">Bibliothèque</string>
+
+    <!-- List Preferences (in this app, most ListPreferences use android:summary="@string/selectedValue") -->
+    <string name="preferenceAdd_title">Ajouter</string>
+    <string name="preferenceRemove_title">Retirer</string>
+    <string name="gallerySortingMethod_title">Trier</string>
+    <string name="gallerySortingMethod_entryRomName">Nom de la ROM</string>
+    <string name="gallerySortingMethod_entryFileName">Nom du fichier</string>
+    <string name="touchscreenAutoHold_title">Appui continu automatique</string>
+    <string name="touchscreenAutoHold_entryDisabled">Désactivé</string>
+    <string name="touchscreenAutoHold_entryLongPress">Lors de l\'appui-long</string>
+    <string name="touchscreenAutoHold_entrySlideOut">Lors du slide-off</string>
     <string name="touchscreenAnimation_summary">Animer le joystick</string>
-  <string name="touchscreenStyle_title">Apparence des boutons</string>
-  <string name="touchscreenStyle_entryOutline">Contours</string>
-  <string name="touchscreenStyle_entryShaded">Ombres</string>
-  <string name="displayOrientation_title">Orientation de l\'écran</string>
-  <string name="displayOrientation_entryLandscape">Paysage</string>
-  <string name="displayOrientation_entryReverseLandscape">Paysage inversé</string>
-  <string name="displayOrientation_entryPortrait">Portrait</string>
-  <string name="displayOrientation_entryReversePortrait">Portrait inversé</string>
+    <string name="touchscreenInvertTouchXAxis_summary">Inverser l\'axe X</string>
+    <string name="touchscreenInvertTouchYAxis_summary">Inverser l\'axe Y</string>
+    <string name="touchscreenStyle_title">Apparence des boutons</string>
+    <string name="touchscreenStyle_entryOutline">Contours</string>
+    <string name="touchscreenStyle_entryShaded">Ombres</string>
+    <string name="touchscreenStyle_entryJoshaGibs">Style JoshaGibs</string>
+    <string name="touchscreenStyle_entryFlat">Plat</string>
+    <string name="touchscreenStyle_entryHiRes">HiRes</string>
+    <string name="touchscreenStyle_entryNewd">NewD</string>
+    <string name="touchscreenStyle_entry3DSXL">Style 3DS XL</string>
+    <string name="touchscreenStyle_entryGameCube">Style Gamecube</string>
+    <string name="touchscreenStyle_entrySwitch">Style Switch</string>
+    <string name="touchscreenStyle_entryWiiU">Style WiiU</string>
+    <string name="touchscreenStyle_entryColored">Coloré</string>
+    <string name="touchscreenStyle_entryBlack">Noir</string>
+    <string name="touchscreenStyle_entryWhite">Blanc</string>
+    <string name="touchscreenStyle_entryCustom">Personnalisé</string>
+
+    <string name="displayOrientation_title">Orientation de l\'écran</string>
+    <string name="displayOrientation_entryLandscape">Paysage</string>
+    <string name="displayOrientation_entryReverseLandscape">Paysage inversé</string>
+    <string name="displayOrientation_entryPortrait">Portrait</string>
+    <string name="displayOrientation_entryReversePortrait">Portrait inversé</string>
+    <string name="displayOrientation_entryAuto">Auto</string>
     <string name="displayResolution_title">Résolution du rendu</string>
-  <string name="displayResolution_entryNative">Native (meilleure qualité)</string>
-  <string name="displayResolution_entry960x720">960 x 720</string>
-  <string name="displayResolution_entry800x600">800 x 600</string>
-  <string name="displayResolution_entry640x480">640 x 480</string>
-  <string name="displayResolution_entry480x360">480 x 360</string>
-  <string name="displayResolution_entry320x240">320 x 240</string>
-  <string name="displayResolution_entry160x120">160 x 120 (meilleures performances)</string>
-  <string name="displayScaling_title">Mise à l\'échelle de l\'écran</string>
+    <string name="displayResolution_entryNative">Native (meilleure qualité)</string>
+    <string name="displayResolution_entry5760x4320">5760 x 4320</string>
+    <string name="displayResolution_entry5120x3840">5120 x 3840</string>
+    <string name="displayResolution_entry4320x3240">4320 x 3240</string>
+    <string name="displayResolution_entry3840x2880">3840 x 2880</string>
+    <string name="displayResolution_entry2880x2160">2880 x 2160</string>
+    <string name="displayResolution_entry2160x1620">2160 x 1620</string>
+    <string name="displayResolution_entry1920x1440">1920 x 1440</string>
+    <string name="displayResolution_entry1440x1080">1440 x 1080</string>
+    <string name="displayResolution_entry960x720">960 x 720</string>
+    <string name="displayResolution_entry800x600">800 x 600</string>
+    <string name="displayResolution_entry640x480">640 x 480</string>
+    <string name="displayResolution_entry480x360">480 x 360</string>
+    <string name="displayResolution_entry320x240">320 x 240</string>
+    <string name="displayResolution_entry160x120">160 x 120 (meilleures performances)</string>
+    <string name="displayScaling_title">Mise à l\'échelle de l\'écran</string>
+    <string name="displayScaling_entryOriginal">Original\n<small>Remplir l\'écran, sans déformation (ajoute des bandes noires)</small></string>
     <string name="displayScaling_entryStretch">Étirement\n<small>Plein écran, sans bandes noires (ajout de déformation)</small></string>
-  <string name="displayFps_title">Images par seconde</string>
-  <string name="videoPlugin_title">Plugin vidéo</string>
-  <string name="videoPlugin_entryNone">Sans (vidéo désactivée)</string>
-  <string name="videoPlugin_entryGln64">gln64\n<small>(adaptation de GLN64 v0.4.1)</small></string>
-  <string name="videoPlugin_entryRice">rice\n<small>(adaptation de Rice Video v6.1.0(b))</small></string>
-  <string name="videoPlugin_entryGlide64">glide64\n<small>(adaptation de Glide64 Final (10ème Anniversaire))</small></string>
-  <string name="videoHardwareType_title">Réduction du tremblement</string>
-  <string name="videoHardwareType_entryDisableHack">Désactive le hack de réduction du clignotement</string>
-  <string name="videoHardwareType_entryAuto">Détection automatique du mode : téléphone/tablette</string>
-  <string name="videoHardwareType_entryStandard">Profile standard</string>
-  <string name="videoHardwareType_entryI">Profile I</string>
-  <string name="videoHardwareType_entryO1">Profile O-1</string>
-  <string name="videoHardwareType_entryO2">Profile O-2</string>
-  <string name="videoHardwareType_entryQ">Profile Q</string>
-  <string name="videoHardwareType_entryT">Profile T</string>
-  <string name="videoHardwareType_entryCustom">Profil personnalisé</string>
-  <string name="videoPolygonOffset_title">Polygon offset</string>
-  <string name="videoPolygonOffset_summary">Biais de réduction du clignotement personnalisé</string>
-  <string name="gln64Frameskip_title">Saut d\'images</string>
-  <string name="gln64Frameskip_entryNever">Ne jamais sauter d\'image</string>
-  <string name="gln64Frameskip_entryUpTo1">Pas plus d\'une image</string>
-  <string name="gln64Frameskip_entryUpTo2">Pas plus de 2 images</string>
-  <string name="gln64Frameskip_entryUpTo3">Pas plus de 3 images</string>
-  <string name="gln64Frameskip_entryUpTo4">Pas plus de 4 images</string>
-  <string name="gln64Frameskip_entryUpTo5">Pas plus de 5 images</string>
-  <string name="gln64Frameskip_entryExactly1">Exactement 1 image</string>
-  <string name="gln64Frameskip_entryExactly2">Exactement 2 images</string>
-  <string name="gln64Frameskip_entryExactly3">Exactement 3 images</string>
-  <string name="gln64Frameskip_entryExactly4">Exactement 4 images</string>
-  <string name="gln64Frameskip_entryExactly5">Exactement 5 images</string>
-  <string name="riceScreenUpdate_title">Méthode d\'update d\'écran</string>
-  <string name="riceScreenUpdate_entryRomDefault">Par défaut de la ROM</string>
-  <string name="riceScreenUpdate_entryVIOriginUpdate">À la mise à jour de la VI origin</string>
-  <string name="riceScreenUpdate_entryVIOriginChange">Au changement de la VI origin</string>
-  <string name="riceScreenUpdate_entryCIChange">Au changement CI</string>
-  <string name="riceScreenUpdate_entryFirstCIChange">Au premier changement CI</string>
-  <string name="riceScreenUpdate_entryFirstPrimDraw">Au premier dessin de primitive</string>
-  <string name="riceScreenUpdate_entryBeforeScreenClear">Avant nettoyage de l\'écran</string>
-  <string name="riceScreenUpdate_entryAfterScreenDrawn">Après nettoyage de l\'écran</string>
-  <string name="riceTextureEnhancement_title">Upscalling/amélioration des textures</string>
-  <string name="riceTextureEnhancement_entryNone">Aucun</string>
-  <string name="riceTextureEnhancement_entryScale2x">Mise à l\'échelle 2x</string>
-  <string name="riceTextureEnhancement_entry2xsai">2x SaI</string>
-  <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
-  <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
-  <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
-  <string name="riceTextureEnhancement_entrySharpen">Affiner </string>
-  <string name="riceTextureEnhancement_entrySharpen_more">Affiner plus</string>
-  <string name="navigationMode_title">Accessibilité</string>
-  <string name="navigationMode_summary">Mode de navigation de menu : %1$s</string>
-  <string name="navigationMode_entryAuto">Choix automatique selon la configuration de l\'appareil</string>
-  <string name="navigationMode_entryStandard">Mode standard</string>
-  <string name="navigationMode_entryBigScreen">Mode télé (écran tactile désactivé : contrôles à la manette ou au clavier uniquement)</string>
-  <string name="r4300Emulator_title">Émulateur R4300</string>
-  <string name="r4300Emulator_entryPureInterpreter">Interpréteur pur</string>
-  <string name="r4300Emulator_entryCachedInterpreter">Interpréteur en cache</string>
-  <string name="r4300Emulator_entryDynarec">Recompileur dynamique (dynarec)</string>
-  <string name="localeOverride_entrySystemDefault">Système par défaut</string>
-  <!--Seek Bar Preferences (selected value and units will become the summary-->
-  <string name="touchscreenTransparency_title">Transparence des commandes virtuelles</string>
-  <string name="touchscreenScale_title">Échelle des boutons</string>
-  <string name="displayActionBarTransparency_title">Opacité de la barre d\'action</string>
-  <!--Path Preferences (selected path will become the summary)-->
-  <!--'~' indicates rel path & use storage dir if path doesn't exist-->
-  <!--'!' indicates rel path & create parent dirs if path doesn't exist-->
-    <!--Player Map Preferences-->
-  <string name="playerMap_title">Multijoueur</string>
-  <string name="playerMap_summary">Définir la manette de chaque joueur</string>
-  <!--Profile Preferences-->
-  <string name="emulationProfile_title">Profil d\'émulation</string>
-  <string name="touchscreenProfile_title">Profile de commandes virtuelles</string>
+    <string name="displayScaling_entryStretch169">Étirer en 16:9\n<small>Modifie le format d\'image en 16:9 (ajoute une déformation)</small></string>
+    <string name="displayFps_title">Images par seconde</string>
+    <string name="displayFps_entryOff">Désactivé</string>
+    <string name="displayFps_entryTopLeft">En haut à gauche</string>
+    <string name="displayFps_entryTopCenter">En haut au centre</string>
+    <string name="displayFps_entryTopRight">En haut à droite</string>
+    <string name="displayFps_entryBottomLeft">En bas à gauche</string>
+    <string name="displayFps_entryBottomCenter">En bas au centre</string>
+    <string name="displayFps_entryBottomRight">En bas à droite</string>
+    <string name="fix_GLideN64_title">Corriger l\'écran inversé</string>
+    <string name="fix_GLideN64_summary">Corrige les problèmes sur certains appareils affichant l\'écran à l\'envers avec GLideN64</string>
+    <string name="gliden64_hybrid_filter_title">Filtre hybride GLideN64</string>
+    <string name="gliden64_hybrid_filter_summary">Active le filtre de texture hybride à mise à l\'échelle entière de GLideN64. Peut réduire les performances.</string>
+    <string name="gliden64_threaded_video_title">Vidéo multithread GLideN64</string>
+    <string name="gliden64_threaded_video_summary">Activer le moteur vidéo OpenGL multithread</string>
+    <string name="gliden64_async_shader_compilation_title">Compilation asynchrone des shaders GLideN64</string>
+    <string name="gliden64_async_shader_compilation_summary">Compile les nouveaux shaders de manière asynchrone pour réduire les saccades lorsque le pilote GPU le prend en charge</string>
+    <string name="videoPlugin_title">Plugin vidéo</string>
+    <string name="videoPlugin_entryNone">Sans (vidéo désactivée)</string>
+    <string name="videoPlugin_entryGln64">gln64\n<small>(adaptation de GLN64 v0.4.1)</small></string>
+    <string name="videoPlugin_entryRice">rice\n<small>(adaptation de Rice Video v6.1.0(b))</small></string>
+    <string name="videoPlugin_entryAngrylion">angrylion-rdp-plus\n<small>(moteur de rendu logiciel angrylion-rdp-plus)</small></string>
+    <string name="videoPlugin_entryParallel">Parallel\n<small>(moteur de rendu Vulkan Parallel)</small></string>
+    <string name="videoPlugin_entryGlide64">glide64\n<small>(adaptation de Glide64 Final (10ème Anniversaire))</small></string>
+    <string name="videoPlugin_entryGliden64">gliden64\n<small>(GLideN64 bêta)</small></string>
+    <string name="videoHardwareType_title">Réduction du tremblement</string>
+    <string name="videoHardwareType_entryDisableHack">Désactive le hack de réduction du clignotement</string>
+    <string name="videoHardwareType_entryAuto">Détection automatique du mode : téléphone/tablette</string>
+    <string name="videoHardwareType_entryStandard">Profile standard</string>
+    <string name="videoHardwareType_entryI">Profile I</string>
+    <string name="videoHardwareType_entryO1">Profile O-1</string>
+    <string name="videoHardwareType_entryO2">Profile O-2</string>
+    <string name="videoHardwareType_entryQ">Profile Q</string>
+    <string name="videoHardwareType_entryT">Profile T</string>
+    <string name="videoHardwareType_entryCustom">Profil personnalisé</string>
+    <string name="videoPolygonOffset_title">Polygon offset</string>
+    <string name="videoPolygonOffset_summary">Biais de réduction du clignotement personnalisé</string>
+    <string name="gln64Frameskip_title">Saut d\'images</string>
+    <string name="gln64Frameskip_entryNever">Ne jamais sauter d\'image</string>
+    <string name="gln64Frameskip_entryUpTo1">Pas plus d\'une image</string>
+    <string name="gln64Frameskip_entryUpTo2">Pas plus de 2 images</string>
+    <string name="gln64Frameskip_entryUpTo3">Pas plus de 3 images</string>
+    <string name="gln64Frameskip_entryUpTo4">Pas plus de 4 images</string>
+    <string name="gln64Frameskip_entryUpTo5">Pas plus de 5 images</string>
+    <string name="gln64Frameskip_entryExactly1">Exactement 1 image</string>
+    <string name="gln64Frameskip_entryExactly2">Exactement 2 images</string>
+    <string name="gln64Frameskip_entryExactly3">Exactement 3 images</string>
+    <string name="gln64Frameskip_entryExactly4">Exactement 4 images</string>
+    <string name="gln64Frameskip_entryExactly5">Exactement 5 images</string>
+    <string name="riceScreenUpdate_title">Méthode d\'update d\'écran</string>
+    <string name="riceScreenUpdate_entryRomDefault">Par défaut de la ROM</string>
+    <string name="riceScreenUpdate_entryVIOriginUpdate">À la mise à jour de la VI origin</string>
+    <string name="riceScreenUpdate_entryVIOriginChange">Au changement de la VI origin</string>
+    <string name="riceScreenUpdate_entryCIChange">Au changement CI</string>
+    <string name="riceScreenUpdate_entryFirstCIChange">Au premier changement CI</string>
+    <string name="riceScreenUpdate_entryFirstPrimDraw">Au premier dessin de primitive</string>
+    <string name="riceScreenUpdate_entryBeforeScreenClear">Avant nettoyage de l\'écran</string>
+    <string name="riceScreenUpdate_entryAfterScreenDrawn">Après nettoyage de l\'écran</string>
+    <string name="riceTextureEnhancement_title">Upscalling/amélioration des textures</string>
+    <string name="riceTextureEnhancement_entryNone">Aucun</string>
+    <string name="riceTextureEnhancement_entryScale2x">Mise à l\'échelle 2x</string>
+    <string name="riceTextureEnhancement_entry2xsai">2x SaI</string>
+    <string name="riceTextureEnhancement_entryHq2x">HQ2x</string>
+    <string name="riceTextureEnhancement_entryLq2x">LQ2x</string>
+    <string name="riceTextureEnhancement_entryHq4x">HQ4x</string>
+    <string name="riceTextureEnhancement_entrySharpen">Affiner </string>
+    <string name="riceTextureEnhancement_entrySharpen_more">Affiner plus</string>
+
+    <string name="gliden64_category_texture_title">Texture</string>
+    <string name="gliden64_fxaa_title">FXAA</string>
+    <string name="gliden64_fxaa_summary">Anticrénelage rapide approximatif FXAA</string>
+    <string name="gliden64_bilinear_mode_title">Mode de filtrage bilinéaire</string>
+    <string name="gliden64_bilinear_mode_entry_n64_3point">N64 3 points</string>
+    <string name="gliden64_bilinear_mode_entry_standard">Standard</string>
+    <string name="gliden64_enable_halos_removal_title">Supprimer les halos autour des textures filtrées</string>
+    <string name="gliden64_enable_halos_removal_summary">Permet d\'éliminer les couleurs parasites autour du texte, mais peut altérer d\'autres textures.</string>
+    <string name="gliden64_max_anisotropic_filtering_title">Filtrage anisotrope maximal</string>
+    <string name="gliden64_category_general_title">Général</string>
+    <string name="gliden64_widescreen_hack_title">Hack écran large (16:9)</string>
+    <string name="gliden64_dithering_pattern_title">Motif de tramage</string>
+    <string name="gliden64_dithering_pattern_summary">Active le motif de tramage sur l\'image de sortie.</string>
+    <string name="gliden64_hires_noise_dithering_title">Tramage de bruit haute résolution</string>
+    <string name="gliden64_hires_noise_dithering_summary">Active le tramage de bruit haute résolution.</string>
+    <string name="gliden64_dithering_quantization_title">Quantification du tramage</string>
+    <string name="gliden64_dithering_quantization_summary">Applique un tramage avec quantification des couleurs.</string>
+    <string name="gliden64_dithering_mode_rdram_title">Mode de tramage pour l\'image en RDRAM</string>
+    <string name="gliden64_dithering_mode_rdram_entry_disable">Désactiver</string>
+    <string name="gliden64_dithering_mode_rdram_entry_bayer">Bayer</string>
+    <string name="gliden64_dithering_mode_rdram_entry_magic_square">Carré magique</string>
+    <string name="gliden64_dithering_mode_rdram_entry_blue_noise">Bruit bleu</string>
+    <string name="gliden64_enable_lod_title">Émulation LOD</string>
+    <string name="gliden64_enable_hw_lighting_title">Éclairage matériel par pixel</string>
+    <string name="gliden64_enable_coverage_title">Émulation de couverture</string>
+    <string name="gliden64_enable_coverage_summary">Active le calcul de couverture des pixels. Utilisé pour une meilleure émulation du mélange et le mode filaire. Nécessite un GPU rapide.</string>
+    <string name="gliden64_enable_softclip_title">Découpage logiciel des sommets</string>
+    <string name="gliden64_enable_softclip_summary">Effectue le découpage des sommets par logiciel, généralement plus précis ; désactivez en cas de problèmes.</string>
+    <string name="gliden64_enable_legacy_blending_title">Mélange hérité</string>
+    <string name="gliden64_enable_legacy_blending_summary">Désactiver cette option produit un éclairage et un brouillard plus fidèles, mais peut être plus lent sur certains appareils.</string>
+    <string name="gliden64_enable_fragment_depth_write_title">Profondeur par fragment</string>
+    <string name="gliden64_enable_fragment_depth_write_summary">Active l\'écriture de la profondeur par fragment. Certains appareils ne sont pas compatibles.</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_title">Utiliser des shaders plus rapides</string>
+    <string name="gliden64_enable_fast_inaccurate_shaders_summary">Améliore les performances, surtout pour le rendu 2D, mais peut entraîner de légères imprécisions sur les textures.</string>
+    <string name="gliden64_category_2d_title">Paramètres 2D</string>
+    <string name="gliden64_correct_texrect_coords_title">Rendre les coordonnées texrect continues</string>
+    <string name="gliden64_correct_texrect_coords_off">Désactivé</string>
+    <string name="gliden64_correct_texrect_coords_auto">Auto</string>
+    <string name="gliden64_correct_texrect_coords_force">Forcer</string>
+    <string name="gliden64_enable_native_res_texrects_title">Corriger le désalignement d\'image texrect</string>
+    <string name="gliden64_enable_native_res_texrects_summary">Graphismes 2D plus fidèles, mais beaucoup plus lent et désactive les améliorations de textures.</string>
+    <string name="gliden64_render_backgrounds_mode_title">Mode de rendu des arrière-plans (HLE uniquement)</string>
+    <string name="gliden64_render_backgrounds_mode_one_piece">En une pièce (rapide)</string>
+    <string name="gliden64_render_backgrounds_mode_stripped">Par bandes (précis)</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_title">Borner les coordonnées des rectangles texturés</string>
+    <string name="gliden64_bound_texture_rectangle_coordinates_summary">Borne les coordonnées des rectangles texturés aux valeurs de la résolution native. Évite les artefacts dus aux lectures hors limites de texture, mais peut créer des bords nets.</string>
+    <string name="gliden64_category_fb_title">Émulation du tampon d\'image</string>
+    <string name="gliden64_enable_fb_emulation_title">Émulation du tampon d\'image et/ou de profondeur</string>
+    <string name="gliden64_swap_frame_buffers_title">Permutation des tampons d\'image</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_update">À l\'appel de mise à jour VI</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_vi_origin_change">Au changement d\'origine VI</string>
+    <string name="gliden64_swap_frame_buffers_entry_on_buffer_update">À la mise à jour du tampon</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_title">Copier le tampon de couleur vers la RDRAM</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_off">Ne pas copier</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_sync_mode">Copier en mode synchrone</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode">Copier en mode asynchrone (2 tampons)</string>
+    <string name="gliden64_color_buffer_copy_to_RDRAM_entry_async_mode_3buffers">Copier en mode asynchrone (3 tampons)</string>
+    <string name="gliden64_enable_copy_auxiliary_to_RDRAM_title">Copier les tampons auxiliaires vers la RDRAM</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_title">Copier le tampon de profondeur vers la RDRAM</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_off">Ne pas copier</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_hardware">Rendu matériel</string>
+    <string name="gliden64_enable_copy_depth_to_RDRAM_entry_software">Rendu logiciel</string>
+    <string name="gliden64_enable_color_buffer_from_RDRAM_title">Copie du tampon de couleur depuis la RDRAM</string>
+    <string name="gliden64_enable_n64_depth_compare_title">Comparaison de profondeur N64</string>
+    <string name="gliden64_enable_force_depth_buffer_clear">Forcer l\'effacement du tampon de profondeur</string>
+    <string name="gliden64_use_native_resolution_factor_title">Utiliser le facteur de résolution native</string>
+    <string name="gliden64_use_native_resolution_factor_off">Désactivé</string>
+    <string name="gliden64_use_native_resolution_factor_1x">1x</string>
+    <string name="gliden64_use_native_resolution_factor_2x">2x</string>
+    <string name="gliden64_use_native_resolution_factor_3x">3x</string>
+    <string name="gliden64_use_native_resolution_factor_4x">4x</string>
+    <string name="gliden64_category_texture_filtering_title">Filtrage des textures</string>
+    <string name="gliden64_tx_filter_mode_title">Mode de filtrage des textures</string>
+    <string name="gliden64_tx_filter_mode_entry_none">Aucun</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth1">Lissage 1</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth2">Lissage 2</string>
+    <string name="gliden64_tx_filter_mode_entry_smooth3">Lissage 3</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp1">Netteté 1</string>
+    <string name="gliden64_tx_filter_mode_entry_sharp2">Netteté 2</string>
+    <string name="gliden64_tx_enhancement_title">Amélioration des textures</string>
+    <string name="gliden64_tx_enhancement_entry_none">Aucune</string>
+    <string name="gliden64_tx_enhancement_entry_store_as_is">Stocker tel quel</string>
+    <string name="gliden64_tx_enhancement_entry_X2">X2</string>
+    <string name="gliden64_tx_enhancement_entry_X2SAI">X2SAI</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2X">HQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_HQ2XS">HQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2X">LQ2X</string>
+    <string name="gliden64_tx_enhancement_entry_LQ2XS">LQ2XS</string>
+    <string name="gliden64_tx_enhancement_entry_HQ4X">HQ4X</string>
+    <string name="gliden64_tx_enhancement_entry_2xBRZ">2xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_3xBRZ">3xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_4xBRZ">4xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_5xBRZ">5xBRZ</string>
+    <string name="gliden64_tx_enhancement_entry_6xBRZ">6xBRZ</string>
+    <string name="gliden64_tx_deposterize_title">Dépostériser les textures avant amélioration</string>
+    <string name="gliden64_tx_filter_ignore_BG_title">Ne pas filtrer les textures d\'arrière-plan</string>
+    <string name="gliden64_tx_cache_size_title">Taille du cache de textures filtrées (en Mo)</string>
+    <string name="gliden64_tx_hi_res_enable_title">Utiliser les packs de textures haute résolution si disponibles</string>
+    <string name="gliden64_tx_hi_res_full_alpha_channel_title">Autoriser l\'utilisation complète du canal alpha des textures HD</string>
+    <string name="gliden64_tx_hi_res_alt_crc_title">Utiliser le calcul CRC alternatif</string>
+    <string name="gliden64_tx_cache_compression_title">Compresser le cache de textures (ZIP)</string>
+    <string name="gliden64_tx_force_16bpp_title">Forcer le format de texture 16 bits pour les textures HD</string>
+    <string name="gliden64_tx_save_cache_title">Enregistrer le cache de textures sur le disque</string>
+    <string name="gliden64_tx_save_cache_summary">Enregistre le cache de textures sur le disque à la fermeture, ce qui ajoute un délai en quittant un jeu.</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_title">Stockage fichier des textures améliorées</string>
+    <string name="gliden64_tx_enhanced_texture_file_storage_summary">Utilise le stockage fichier au lieu du cache mémoire pour les textures améliorées.</string>
+    <string name="gliden64_tx_hires_texture_file_storage_title">Stockage fichier des textures HD</string>
+    <string name="gliden64_tx_hires_texture_file_storage_summary">Utilise le stockage fichier au lieu du cache mémoire pour les textures HD.</string>
+    <string name="gliden64_tx_dump_title">Extraire les textures</string>
+    <string name="gliden64_tx_dump_summary">Extrait les textures du jeu au fur et à mesure qu\'elles apparaissent</string>
+    <string name="gliden64_tx_strong_crc_title">Utiliser un CRC fort pour l\'extraction des textures</string>
+    <string name="gliden64_tx_strong_crc_summary">Utilise un CRC fort lors de l\'extraction des textures pour réduire les collisions de hachage</string>
+    <string name="gliden64_category_gamma_title">Correction gamma</string>
+    <string name="gliden64_force_gamma_correction_title">Forcer la correction gamma</string>
+    <string name="gliden64_gamma_correction_level">Valeur de correction gamma</string>
+
+    <string name="angrylion_parallel_mode_title">Mode multithread</string>
+    <string name="angrylion_num_workers_title">Nombre de threads de travail</string>
+    <string name="angrylion_busyloop_title">Attente active entre les tâches</string>
+    <string name="angrylion_vi_mode_title">Mode VI</string>
+    <string name="angrylion_vi_mode_entry_filtered">Filtré</string>
+    <string name="angrylion_vi_mode_entry_unfiltered">Non filtré</string>
+    <string name="angrylion_vi_mode_entry_depth">Profondeur</string>
+    <string name="angrylion_vi_mode_entry_coverage">Couverture</string>
+    <string name="angrylion_vi_interpolation_title">Interpolation VI</string>
+    <string name="angrylion_vi_interpolation_entry_nearest_neighbor">Plus proche voisin</string>
+    <string name="angrylion_vi_interpolation_entry_linear">Linéaire</string>
+    <string name="angrylion_vi_interpolation_entry_soft">Douce</string>
+    <string name="angrylion_hide_overscan_title">Masquer l\'overscan</string>
+    <string name="angrylion_vi_integer_scaling_title">Mise à l\'échelle entière</string>
+    <string name="angrylion_vi_vsync_title">VSync</string>
+    <string name="angrylion_compatibility_mode_title">Mode de compatibilité</string>
+    <string name="angrylion_compatibility_mode_fast">Rapide</string>
+    <string name="angrylion_compatibility_mode_moderate">Modéré</string>
+    <string name="angrylion_compatibility_mode_slow">Lent</string>
+
+    <string name="parallel_upscaling_title">Mise à l\'échelle supérieure</string>
+    <string name="parallel_upscaling_entry_None">Aucune</string>
+    <string name="parallel_upscaling_entry_2x">2x</string>
+    <string name="parallel_upscaling_entry_4x">4x</string>
+    <string name="parallel_upscaling_entry_8x">8x</string>
+    <string name="parallel_superscaling_readbacks_title">Super-mise à l\'échelle des lectures lors du suréchantillonnage</string>
+    <string name="parallel_superscaling_dithering_title">Super-mise à l\'échelle du tramage lors du suréchantillonnage</string>
+    <string name="parallel_synchronous_title">Synchroniser RDP et CPU (lent)</string>
+    <string name="parallel_deinterlacing_title">Méthode de désentrelacement</string>
+    <string name="parallel_deinterlacing_entry_bob">Bob</string>
+    <string name="parallel_deinterlacing_entry_weave">Weave</string>
+    <string name="parallel_overscan_crop_title">Nombre de pixels d\'overscan à rogner</string>
+    <string name="parallel_vi_antialiasing_title">Anticrénelage VI</string>
+    <string name="parallel_vi_antialiasing_summary">Lisse les bords des polygones</string>
+    <string name="parallel_vi_divot_filter_title">Filtre divot VI</string>
+    <string name="parallel_vi_divot_filter_summary">Nettoie les pixels noirs isolés</string>
+    <string name="parallel_vi_gamma_dither_title">Tramage gamma VI</string>
+    <string name="parallel_vi_bilinear_scaling_title">Mise à l\'échelle bilinéaire VI</string>
+    <string name="parallel_vi_dedither_title">Détramage VI</string>
+    <string name="parallel_downscale_title">Facteur de sous-échantillonnage (réduit la sortie après VI, équivalent au SSAA)</string>
+    <string name="parallel_downscale_entry_disabled">Désactivé</string>
+    <string name="parallel_downscale_entry_half">1/2</string>
+    <string name="parallel_downscale_entry_fourth">1/4</string>
+    <string name="parallel_downscale_entry_eight">1/8</string>
+    <string name="parallel_native_texture_lod_title">LOD de texture natif</string>
+    <string name="parallel_native_texture_lod_summary">Utilise le calcul LOD de texture natif lors de la mise à l\'échelle supérieure (équivalent à un biais LOD)</string>
+    <string name="parallel_native_res_text_rect_title">TEX_RECT en résolution native</string>
+    <string name="parallel_native_res_text_rect_summary">Les primitives TEX_RECT doivent généralement être rendues en résolution native pour éviter les coutures</string>
+
+    <string name="glide64mk2_game_default">Par défaut du jeu</string>
+    <string name="glide64mk2_disable">Désactiver</string>
+    <string name="glide64mk2_enable">Activer</string>
+    <string name="glide64mk2_filtering_title">Mode de filtrage</string>
+    <string name="glide64mk2_filtering_automatic">Automatique</string>
+    <string name="glide64mk2_filtering_force_bilinear">Forcer bilinéaire</string>
+    <string name="glide64mk2_filtering_force_point_samples">Forcer l\'échantillonnage par points</string>
+    <string name="glide64mk2_fog_title">Brouillard</string>
+    <string name="glide64mk2_buff_clear_title">Effacement du tampon à chaque image</string>
+    <string name="glide64mk2_swapmode_title">Méthode de permutation des tampons</string>
+    <string name="glide64mk2_swapmode_vi_ocurred">Permuter les tampons lorsqu\'une interruption verticale survient</string>
+    <string name="glide64mk2_swapmode_conditional">Permuter les tampons lorsqu\'un ensemble de conditions est rempli. Évite le scintillement dans certains jeux</string>
+    <string name="glide64mk2_swapmode_mix">Mélange des deux premières méthodes</string>
+    <string name="glide64mk2_lodmode_title">Calcul LOD</string>
+    <string name="glide64mk2_lodmode_fast">Rapide</string>
+    <string name="glide64mk2_lodmode_precise">Précis</string>
+    <string name="glide64mk2_fb_smart_title">Tampon d\'image intelligent</string>
+    <string name="glide64mk2_fb_hires_title">Émulation matérielle du tampon d\'image</string>
+    <string name="glide64mk2_fb_render_title">Activer le rendu logiciel de la profondeur</string>
+    <string name="glide64mk2_fb_crc_mode_title">Mode CRC du tampon d\'image</string>
+    <string name="glide64mk2_fb_crc_mode_disable">Désactiver le calcul CRC</string>
+    <string name="glide64mk2_fb_crc_mode_fast">Calcul CRC rapide</string>
+    <string name="glide64mk2_fb_crc_mode_safe">Calcul CRC sûr</string>
+    <string name="glide64mk2_read_back_to_screen_title">Rendre le tampon d\'image N64 en tant que texture</string>
+    <string name="glide64mk2_read_back_to_screen_mode1">Mode 1</string>
+    <string name="glide64mk2_read_back_to_screen_mode2">Mode 2</string>
+    <string name="glide64mk2_detect_cpu_write_title">Afficher les images écrites directement par le CPU</string>
+    <string name="glide64mk2_alt_tex_size_title">Méthode alternative de taille de texture</string>
+    <string name="glide64mk2_use_sts1_only_title">Utiliser uniquement le premier SETTILESIZE</string>
+    <string name="glide64mk2_fast_crc_title">Utiliser l\'algorithme CRC rapide</string>
+    <string name="glide64mk2_force_microcheck_title">Vérifier le microcode à chaque image</string>
+    <string name="glide64mk2_force_quad3d_title">Forcer la commande 0xb5 en quad au lieu de ligne 3D</string>
+    <string name="glide64mk2_optimize_texrect_title">Rendu rapide des texrect avec hwfbe</string>
+    <string name="glide64mk2_hires_buf_clear_title">Effacer les tampons d\'image auxiliaires de texture</string>
+    <string name="glide64mk2_fb_read_alpha_title">Lire l\'alpha depuis le tampon d\'image</string>
+    <string name="glide64mk2_force_calc_sphere_title">Utiliser uniquement le mappage sphérique</string>
+    <string name="glide64mk2_texture_correction_title">Activer l\'émulation de la correction de perspective des textures</string>
+    <string name="glide64mk2_increase_texrect_edge_title">Forcer la taille texrect à une valeur entière</string>
+    <string name="glide64mk2_decrease_fillrect_edge_title">Réduire la taille de fillrect de 1</string>
+    <string name="glide64mk2_stipple_mode_title">Mode d\'émulation alpha tramé 3DFX</string>
+    <string name="glide64mk2_stipple_mode_disable">Désactiver</string>
+    <string name="glide64mk2_stipple_mode_pattern">Motif</string>
+    <string name="glide64mk2_stipple_mode_rotate">Rotation</string>
+    <string name="glide64mk2_clip_zmax_title">Activer le découpage du plan éloigné</string>
+    <string name="glide64mk2_clip_zmin_title">Activer le découpage z proche</string>
+    <string name="glide64mk2_adjust_aspect_title">Ajuster le format d\'écran pour le mode écran large</string>
+    <string name="glide64mk2_correct_viewport_title">Forcer une fenêtre d\'affichage positive</string>
+    <string name="glide64mk2_aspect_title">Format d\'image</string>
+    <string name="glide64mk2_aspect_force_4_3">Forcer 4:3</string>
+    <string name="glide64mk2_aspect_force_16_9">Forcer 16:9</string>
+    <string name="glide64mk2_aspect_stretch">Étirer</string>
+    <string name="glide64mk2_aspect_original">Original</string>
+    <string name="glide64mk2_zmode_compare_less_title">Forcer une vérification stricte du tampon de profondeur</string>
+    <string name="glide64mk2_old_style_adither_title">Appliquer le tramage alpha quel que soit alpha_dither_mode</string>
+    <string name="glide64mk2_n64_z_scale_title">Mettre à l\'échelle la valeur z des sommets avant écriture dans le tampon de profondeur</string>
+    <string name="glide64mk2_pal230_title">Appliquer une échelle spéciale pour les jeux PAL</string>
+    <string name="glide64mk2_ignore_aux_copy_title">Ne pas copier les tampons d\'image auxiliaires</string>
+    <string name="glide64mk2_useless_is_useless_title">Gérer les tampons d\'image inchangés</string>
+    <string name="glide64mk2_fb_read_always_title">Lire le tampon d\'image à chaque image (peut être lent, à utiliser uniquement pour les effets qui le nécessitent, ex. : Banjo Kazooie, transitions de DK64)</string>
+    <string name="glide64mk2_wrpAnisotropic_title">Paramètre de filtrage anisotrope</string>
+    <string name="glide64mk2_wrpAnisotropic_1x">1x</string>
+    <string name="glide64mk2_wrpAnisotropic_2x">2x</string>
+    <string name="glide64mk2_wrpAnisotropic_4x">4x</string>
+    <string name="glide64mk2_wrpAnisotropic_8x">8x</string>
+    <string name="glide64mk2_wrpAnisotropic_16x">16x</string>
+
+    <string name="navigationMode_title">Accessibilité</string>
+    <string name="navigationMode_summary">Mode de navigation de menu : %1$s</string>
+    <string name="navigationMode_entryAuto">Choix automatique selon la configuration de l\'appareil</string>
+    <string name="navigationMode_entryStandard">Mode standard</string>
+    <string name="navigationMode_entryBigScreen">Mode télé (écran tactile désactivé : contrôles à la manette ou au clavier uniquement)</string>
+    <string name="inGameMenuSetting_title">Afficher le menu en jeu</string>
+    <string name="inGameMenuSetting_entryBackKey">À l\'appui sur la touche Retour</string>
+    <string name="inGameMenuSetting_entrySwipe">Lors d\'un geste de balayage</string>
+
+    <string name="r4300Emulator_title">Émulateur R4300</string>
+    <string name="r4300Emulator_entryPureInterpreter">Interpréteur pur</string>
+    <string name="r4300Emulator_entryCachedInterpreter">Interpréteur en cache</string>
+    <string name="r4300Emulator_entryDynarec">Recompileur dynamique (dynarec)</string>
+    <string name="disableExtraMem_title">Désactiver l\'Expansion Pak</string>
+    <string name="rsp_title">RSP</string>
+    <string name="rsp_hle">HLE</string>
+    <string name="rsp_cxd4_hle">Vidéo CXD4 HLE</string>
+    <string name="rsp_cxd4_lle">Vidéo CXD4 LLE</string>
+    <string name="rsp_parallel">Parallel</string>
+
+    <string name="displayZoom_title">Zoom</string>
+    <string name="displayZoomDefault_title">Utiliser le zoom par défaut</string>
+    <string name="displayZoomDefault_summary">Décochez pour définir une valeur de zoom personnalisée pour ce jeu</string>
+
+    <string name="shadersScale_title">Facteur d\'échelle des shaders</string>
+    <string name="shadersPasses_title">Passes de shaders</string>
+    <string name="shadersPass_title">Passe</string>
+    <string name="shadersNone_title">Aucun</string>
+    <string name="shadersNone_summary">Aucune modification de la sortie du jeu</string>
+    <string name="shadersScanlines_title">Lignes de balayage (scanlines)</string>
+    <string name="shadersScanlines_summary">Lignes de balayage simples à faible impact sur les performances.</string>
+    <string name="shadersTestPattern_title">Mire de test</string>
+    <string name="shadersTestPattern_summary">Mire de test pour voir l\'effet du shader ; la sortie du jeu ne sera pas affichée.</string>
+    <string name="shadersBlur9x9_title">Flou</string>
+    <string name="shadersBlur9x9_summary">Effet de flou ; peut être coûteux en performances.</string>
+    <string name="shadersN64Dither_title">Tramage N64</string>
+    <string name="shadersN64Dither_summary">Approximation du filtre VI de la N64, impact moyen sur les performances.</string>
+    <string name="shadersFxaa_title">FXAA</string>
+    <string name="shadersFxaa_summary">Anticrénelage rapide approximatif, impact moyen sur les performances.</string>
+    <string name="shadersCrtGeom_title">Géométrie CRT</string>
+    <string name="shadersCrtGeom_summary">Reproduit l\'apparence d\'un écran CRT ; peut être coûteux en performances.</string>
+    <string name="shadersScaleFx_title">ScaleFX</string>
+    <string name="shadersScaleFx_summary">ScaleFX est un algorithme d\'interpolation de contours spécialisé dans le pixel art.</string>
+
+    <string name="audioVolume_title">Volume audio</string>
+    <string name="audioBufferSize_title">Taille du tampon audio</string>
+    <string name="audioSamplingType_title">Type d\'échantillonnage</string>
+    <string name="audioSamplingType_trivial">Trivial</string>
+    <string name="audioSamplingType_soundtouch">SoundTouch</string>
+    <string name="audioFloatingPoint_title">Échantillons en virgule flottante</string>
+    <string name="audioFloatingPoint_summary">Audio en virgule flottante de meilleure qualité. Certains appareils peuvent ne pas être compatibles.</string>
+    <string name="localeOverride_entrySystemDefault">Système par défaut</string>
+
+    <!-- Seek Bar Preferences (selected value and units will become the summary -->
+    <string name="touchscreenTransparency_title">Transparence des commandes virtuelles</string>
+    <string name="touchscreenScale_title">Échelle des boutons</string>
+    <string name="touchscreenAutoHide_title">Nombre de secondes avant de masquer les boutons tactiles</string>
+    <string name="libraryScale_title">Échelle des jaquettes</string>
+    <string name="libraryCountryFilter_title">Filtre par pays du jeu</string>
+    <string name="libraryCountryFilterUnknown_title">Inconnu</string>
+    <string name="libraryCountryFilterUsa_title">États-Unis</string>
+    <string name="libraryCountryFilterJapan_title">Japon</string>
+    <string name="libraryCountryFilterEurope_title">Europe</string>
+    <string name="libraryCountryFilterAustralia_title">Australie</string>
+    <string name="libraryCountryFilterKorea_title">Corée</string>
+    <string name="libraryCountryFilterGermany_title">Allemagne</string>
+    <string name="libraryCountryFilterFrance_title">France</string>
+    <string name="libraryCountryFilterItaly_title">Italie</string>
+    <string name="libraryCountryFilterSpain_title">Espagne</string>
+    <string name="displayActionBarTransparency_title">Opacité de la barre d\'action</string>
+
+    <!-- Path Preferences (selected path will become the summary) -->
+    <!-- '~' indicates rel path &amp; use storage dir if path doesn't exist -->
+    <!-- '!' indicates rel path &amp; create parent dirs if path doesn't exist -->
+    <string name="support64dd_title">Prise en charge 64DD</string>
+    <string name="support64dd_summary">Active la prise en charge du 64DD</string>
+    <string name="iplRom64ddPath_title">IPL 64DD</string>
+    <string name="disk64ddPath_title">Disque 64DD (ndd)</string>
+
+    <!-- Player Map Preferences -->
+    <string name="playerMap_title">Multijoueur</string>
+    <string name="playerMap_summary">Définir la manette de chaque joueur</string>
+    <string name="playerMap_needed">Veuillez définir l\'assignation des manettes multijoueur dans les paramètres du jeu</string>
+    <string name="inputShareController_title">Partager la manette</string>
+    <string name="inputShareController_summary">Autorise une unique manette à contrôler plusieurs joueurs à la fois</string>
+    <string name="inputShareController_entryYes">Oui</string>
+    <string name="inputShareController_entryNo">Non</string>
+    <string name="relativeAnalog_title">Stick tactile relatif</string>
+    <string name="relativeAnalog_summary">À chaque contact avec le stick analogique tactile, celui-ci est recentré</string>
+    <string name="playerMap_useDefaultPlayerMap_title">Utiliser l\'assignation des joueurs par défaut</string>
+    <string name="playerMap_useDefaultPlayerMap_summary">Décochez pour définir une assignation personnalisée des joueurs pour ce jeu</string>
+
+    <!-- Profile Preferences -->
+    <string name="emulationProfile_title">Profil d\'émulation</string>
+    <string name="touchscreenProfile_title">Profile de commandes virtuelles</string>
+    <string name="touchscreenProfileDpad_title">Profil écran tactile (croix directionnelle)</string>
     <string name="controllerProfile1_title">Profile de manette 1</string>
-  <string name="controllerProfile2_title">Profile de manette 2</string>
-  <string name="controllerProfile3_title">Profile de manette 3</string>
-  <string name="controllerProfile4_title">Profile de manette 4</string>
-  <!--**************************************************************************-->
-  <!--Dialogs and Other Feedback-->
-  <!--Developers: Use formatting arguments rather than string concatenation:-->
-  <!--http://developer.android.com/guide/topics/resources/string-resource.html-->
-  <!--**************************************************************************-->
-  <!--Confirmation Dialogs-->
-  <string name="confirm_title">Confirmation</string>
-  <string name="confirmResetGame_message">Réinitialiser le jeu ? Toute progression non sauvegardée sera perdue.</string>
-  <string name="confirmOverwriteFile_message">Écraser %1$s ?</string>
-  <string name="confirmUnmapAll_message">Désassigner toutes les touches de %1$s ?</string>
-  <string name="confirmDeleteProfile_message">Supprimer le profil \"%1$s\" ?</string>
-  <!--Change Log-->
-  <!--Corrupt Installation Warning-->
-    <string name="invalidInstall_message">Mupen64 Plus AE pourrait ne pas avoir été installé correctement. Veuillez réinstaller l\'application en cas de plantages.</string>
-  <!--Text Editor Hints (start lower-case)-->
-  <string name="hintFileSave">nomdefichier</string>
-  <!--Asset Extractor-->
-  <string name="assetExtractor_initializing">Initialisation</string>
-  <string name="assetExtractor_progress">%1$.0f%% effectué : %2$s</string>
-  <string name="assetExtractor_finished">Terminé</string>
-  <string name="assetExtractor_failed">Erreur lors de l\'extraction des données de l\'application.</string>
-  <!--Cheats Configuration-->
-  <string name="cheats_defaultName">Cheat %1$d</string>
-  <string name="cheats_longPress">(appui long pour obtenir le texte complet)</string>
-  <string name="cheat_disabled">(désactivé)</string>
-  <string name="cheatOption_title">Texte complet</string>
-  <string name="cheatNotes_title">Remarques</string>
-  <string name="cheatNotes_none">(Aucune remarque n\'est disponible pour ce cheat)</string>
-  <!--Cheat Editor-->
-  <string name="menuItem_cheatEditor">Éditeur de cheat</string>cheatEditor_empty
+    <string name="controllerProfile2_title">Profile de manette 2</string>
+    <string name="controllerProfile3_title">Profile de manette 3</string>
+    <string name="controllerProfile4_title">Profile de manette 4</string>
+    <string name="default_profile_title">Par défaut global</string>
+
+    <!-- Other Preferences -->
+    <string name="gameDataStorageLocation_title">Emplacement de stockage des données de jeu</string>
+    <string name="gameDataStorageLocation_entryInternal">Interne</string>
+    <string name="gameDataStorageLocation_entryExternal">Externe</string>
+    <string name="gameDataStorageExternalPath_title">Emplacement externe des données de jeu</string>
+    <string name="GameAutoSavesMax_title">Nombre max de sauvegardes auto par jeu</string>
+    <string name="useFlatGameDataPath_title">Structure de dossier plate pour les données de jeu</string>
+    <string name="useFlatGameDataPath_summary">Conserver tous les emplacements de sauvegarde, captures d\'écran et sauvegardes en jeu dans le même dossier</string>
+    <string name="japanIplRom64ddPath_title">IPL 64DD (J)</string>
+    <string name="useUpnpToMapPort_title">Rediriger automatiquement les ports externes</string>
+    <string name="useUpnpToMapPort_summary">Utiliser UPnP ou NAT/PMP pour rediriger automatiquement les ports externes</string>
+    <string name="roomTcpPort_title">Port TCP du salon</string>
+    <string name="serverTcpUdpPort_title">Port UDP/TCP du serveur</string>
+
+
+
+    <!-- ************************************************************************** -->
+    <!-- Dialogs and Other Feedback -->
+    <!-- Developers: Use formatting arguments rather than string concatenation: -->
+    <!-- http://developer.android.com/guide/topics/resources/string-resource.html -->
+    <!-- ************************************************************************** -->
+
+
+    <!-- Confirmation Dialogs -->
+    <string name="confirm_title">Confirmation</string>
+    <string name="confirmResetGame_message">Réinitialiser le jeu ? Toute progression non sauvegardée sera perdue.</string>
+    <string name="confirmExitGame_message">Voulez-vous vraiment arrêter de jouer ?</string>
+    <string name="confirmOverwriteFile_message">Écraser %1$s ?</string>
+    <string name="confirmUnmapAll_message">Désassigner toutes les touches de %1$s ?</string>
+    <string name="confirmDeleteProfile_message">Supprimer le profil \"%1$s\" ?</string>
+    <string name="clearTexturePack_message">Sélectionnez un pack de textures à supprimer</string>
+    <string name="confirmClearData_message">Voulez-vous vraiment effacer le pack de textures haute résolution sélectionné ?</string>
+    <string name="confirmRemoveFromLibrary_message">Voulez-vous vraiment retirer ce jeu de la bibliothèque ?</string>
+
+    <!-- Corrupt Installation Warning -->
+    <string name="invalidInstall_message">Mupen64 Plus AE n\'est pas installé correctement. Veuillez essayer de réinstaller l\'application.</string>
+
+    <!-- Text Editor Hints (start lower-case) -->
+    <string name="hintFileSave">nomdefichier</string>
+
+    <!-- Asset Extractor -->
+    <string name="assetExtractor_initializing">Initialisation</string>
+    <string name="assetExtractor_progress">%1$.0f%% effectué : %2$s</string>
+    <string name="assetExtractor_finished">Terminé</string>
+    <string name="assetExtractor_failed">Erreur lors de l\'extraction des données de l\'application.</string>
+    <string name="assetExtractor_error">Erreur</string>
+    <string name="assetExtractor_failed_permissions">Cette application ne peut pas continuer sans ces autorisations</string>
+    <string name="assetExtractor_permissions_title">Autorisations</string>
+    <string name="assetExtractor_permissions_rationale">Mupen64Plus AE doit pouvoir :\nLire votre stockage pour charger les fichiers ROM, les sauvegardes d\'état et la configuration.\nÉcrire sur votre stockage pour enregistrer la configuration et les sauvegardes.</string>
+    <string name="assetExtractor_permissions_rationale_notifications">Mupen64Plus AE doit pouvoir afficher des notifications pour indiquer l\'état des services en premier plan.</string>
+
+
+    <!-- Cheats Configuration -->
+    <string name="cheats_defaultName">Cheat %1$d</string>
+    <string name="cheats_longPress">(appui long pour obtenir le texte complet)</string>
+    <string name="cheat_disabled">(désactivé)</string>
+    <string name="cheatOption_title">Texte complet</string>
+    <string name="cheatNotes_title">Remarques</string>
+    <string name="cheatNotes_none">(Aucune remarque n\'est disponible pour ce cheat)</string>
+
+    <!-- Cheat Editor -->
+    <string name="menuItem_cheatEditor">Éditeur de cheat</string>
+    <string name="cheatEditor_confirm">Êtes-vous sûr ?</string>
+    <string name="cheatEditor_edit1">Modifier le code de triche</string>
+    <string name="cheatEditor_edit2">Modification avancée du code de triche</string>
+    <string name="cheatEditor_invalid_value">N/A</string>
     <string name="cheatEditor_delete">Supprimer cheat</string>
-  <string name="cheatEditor_confirm">Êtes-vous sûr ?</string>
-    <!--Hi-Res Texture Unpacking-->
-  <string name="pathHiResTexturesTask_title">Décompresser les textures</string>
+    <string name="cheatEditor_add">Ajouter un code de triche</string>
+    <string name="cheatEditor_add_advanced">Ajouter un code de triche avancé</string>
+    <string name="cheatEditor_hint_cheatTitle">Titre du code de triche</string>
+    <string name="cheatEditor_hint_cheatNotes">Notes du code de triche (facultatif)</string>
+    <string name="cheatEditor_hint_cheatAddress">Adresse</string>
+    <string name="cheatEditor_hint_cheatData">Saisir les données du code de triche</string>
+    <string name="cheatEditor_hint_optionData">Saisir les données de l\'option</string>
+    <string name="cheatEditor_hint_value">Valeur</string>
+    <string name="cheatEditor_hint_value_description">Description</string>
+    <string name="cheatEditor_add_option">Ajouter une option</string>
+    <string name="cheatEditor_add_cheats">Ajouter un code de triche</string>
+    <string name="cheatEditor_remove_option">Supprimer l\'option</string>
+
+    <!-- Hi-Res Texture Unpacking -->
+    <string name="pathHiResTexturesTask_select_zip">Sélectionnez le fichier ZIP, 7Zip, HTS ou HTC contenant le pack de textures haute résolution</string>
+    <string name="pathHiResTexturesTask_start_file_picker">Sélectionner un fichier</string>
+    <string name="pathHiResTexturesTask_title">Décompresser les textures</string>
     <string name="pathHiResTexturesTask_errorMessage">Une erreur est survenue durant la décompression des textures !</string>
-  <!--Scan Roms Dialog-->
-  <string name="scanRomsDialog_selectRom">Sélectionnez un fichier ROM ou un dossier entier à scanner</string>
-  <string name="scanRomsDialog_searchZips">Rechercher des fichiers zip</string>
-  <string name="scanRomsDialog_downloadArt">Télécharger la pochette</string>
-  <string name="scanRomsDialog_clearGallery">Effacer la galerie avant ajout</string>
-  <!--ROM Scanning-->
-  <string name="scanning_title">Scan en cours...</string>
-  <!--ROM information calculation-->
-  <string name="cacheRomInfo_searching">Recherche en cours...</string>
-  <string name="cacheRomInfo_searchingZip">Recherche de fichier zip...</string>
-  <string name="cacheRomInfo_computingMD5">Calcul MD5</string>
-  <string name="cacheRomInfo_searchingDB">Recherche dans la base de donnée de ROM...</string>
-  <string name="cacheRomInfo_downloadingArt">Téléchargement de la pochette...</string>
-  <string name="cacheRomInfo_refreshingUI">Mise à jour de l\'interface...</string>
-  <string name="cacheRomInfo_extractingZip">Extraction de l\'entrée zip...</string>
-  <!--Seek Bar Preference-->
-  <string name="seekBarPreference_summary">%1$d %2$s</string>
-  <!--Path Preference-->
-  <string name="pathPreference_parentFolder">Dossier parent</string>
-  <!--Player Mapping-->
-  <string name="playerMap_deviceWithName">Appareil %1$d (%2$s)</string>
-  <string name="playerMap_deviceWithoutName">Appareil %1$d</string>
-  <string name="playerMapPreference_popupTitle">Joueur %1$d</string>
-  <string name="playerMapPreference_popupMessage">Joueur %1$d, veuillez appuyer sur un bouton ou stick de votre manette…\n\nAppareil actuel :\n%2$s</string>
-  <string name="playerMapPreference_popupUnmap">Désassigner</string>
-  <string name="playerMapPreference_button">Joueur %1$d\n%2$s</string>
-    <!--Touchscreen Profile Activity-->
-  <string name="touchscreenProfileActivity_buttons">Boutons</string>
-  <string name="touchscreenProfileActivity_remove">Supprimer</string>
-  <string name="touchscreenProfileActivity_horizontalSlider">Horizontal : %1$d %%</string>
-  <string name="touchscreenProfileActivity_verticalSlider">Vertical : %1$d %%</string>
-  <string name="touchscreenProfileActivity_autoHoldable">Auto-maintenable</string>
-  <!-- Sensor configuration -->
-  <string name="sensorConfig_hideJoystick">Masquer quand l\'accéléromètre est activé</string>
-  <string name="sensorConfig_activateOnStart">Activer au lancement d\'un jeu</string>
-  <string name="sensorConfig_joystickXEmulation">Émulation de l\'axe X du joystick</string>
-  <string name="sensorConfig_joystickYEmulation">Émulation de l\'axe Y du joystick</string>
-  <string name="sensorConfig_sensorX">Axe X de l\'accéléromètre en mode paysage</string>
-  <string name="sensorConfig_sensorY">Axe Y de l\'accéléromètre en mode paysage</string>
-  <string name="sensorConfig_angle">Angle au repos (°)</string>
-  <string name="sensorConfig_invertAxis">Inverser l\'axe</string>
-  <string name="sensorConfig_axisCustom">Personnalisé</string>
-  <string name="sensorConfig_axisDisabled">Désactivé</string>
-  <!--Controller button names-->
-  <string name="controller_analog">Stick analogique</string>
-  <string name="controller_dpad">Flèches directionelles</string>
-  <string name="controller_groupAB">Boutons A/B</string>
-  <string name="controller_buttonA">Bouton A</string>
-  <string name="controller_buttonB">Bouton B</string>
-  <string name="controller_groupC">Boutons C</string>
-  <string name="controller_buttonCr">Bouton-C droit</string>
-  <string name="controller_buttonCl">Bouton-C gauche</string>
-  <string name="controller_buttonCd">Bouton-C bas</string>
-  <string name="controller_buttonCu">Bouton-C haut</string>
-  <string name="controller_buttonL">Bouton L</string>
-  <string name="controller_buttonR">Bouton R</string>
-  <string name="controller_buttonZ">Bouton Z</string>
-  <string name="controller_buttonS">Bouton start</string>
-  <string name="controller_buttonSensor">Bouton (dés)activer l\'accéléromètre</string>
-    <!--Input Mapping-->
-  <string name="inputMapActivity_popupMessage">Veuillez appuyer sur un bouton, une touche ou le joystick pour assigner cette fonction…\n\nTouche(s) actuellement assignée(s) :\n%1$s</string>
-  <string name="inputMapActivity_popupUnmap">Désassigner</string>
-  <string name="inputMapActivity_btnA">A</string>
-  <string name="inputMapActivity_btnB">B</string>
-  <string name="inputMapActivity_btnC">C</string>
-  <string name="inputMapActivity_btnL">L</string>
-  <string name="inputMapActivity_btnR">R</string>
-  <string name="inputMapActivity_btnZ">Z</string>
-  <string name="inputMapActivity_btnS">S</string>
-  <string name="inputMapActivity_btnCR">Bouton-C droit</string>
-  <string name="inputMapActivity_btnCL">Bouton-C gauche</string>
-  <string name="inputMapActivity_btnCD">Bouton-C bas</string>
-  <string name="inputMapActivity_btnCU">Bouton-C haut</string>
-  <string name="inputMapActivity_btnDR">Flèche directionnelle droite</string>
-  <string name="inputMapActivity_btnDL">Flèche directionnelle gauche</string>
-  <string name="inputMapActivity_btnDD">Flèche directionnelle bas</string>
-  <string name="inputMapActivity_btnDU">Flèche directionnelle haut</string>
-  <string name="inputMapActivity_btnAR">Stick analogique vers la droite</string>
-  <string name="inputMapActivity_btnAL">Stick analogique vers la gauche</string>
-  <string name="inputMapActivity_btnAD">Stick analogique vers le bas</string>
-  <string name="inputMapActivity_btnAU">Stick analogique vers le haut</string>
-  <string name="inputMapActivity_incrementSlot">Incrémenter l\'emplacement</string>
-  <string name="inputMapActivity_reset">Réinitialiser</string>
-  <string name="inputMapActivity_pause">Pause</string>
-  <string name="inputMapActivity_stop">Stop</string>
-  <string name="inputMapActivity_frameAdvance">Image suivante</string>
-  <string name="inputMapActivity_fastForward">Avance rapide</string>
-  <string name="inputMapActivity_speedDown">Réduire la vitesse</string>
-  <string name="inputMapActivity_speedUp">Augmenter la vitesse</string>
-  <string name="inputMapActivity_gameshark">Gameshark</string>
-  <string name="inputMapActivity_simulateBack">Touche retour</string>
-  <string name="inputMapActivity_simulateMenu">Touche menu</string>
-  <string name="inputMapActivity_screenshot">Capture d\'écran</string>
-  <string name="inputMapActivity_toggle_sensor">(Dés)Activer l\'accéléromètre</string>
-  <!--Controller Diagnostics-->
-  <string name="diagnosticActivity_textKey_text">Appuyez sur un bouton ou une touche…</string>
-  <string name="diagnosticActivity_textMotion_text">Touchez l\'écran ou un joystick…</string>
+    <string name="pathHiResTexturesTask_errorMessageInvalidHTC">Erreur : le fichier HTC doit respecter ce format [GAME_HEADER]__HIRESTEXTURES.htc</string>
+
+    <!-- Scan Roms Dialog -->
+    <string name="scanRomsDialog_selectRom">Sélectionnez un fichier ROM ou un dossier entier à analyser (fichiers zip/7zip/n64/z64 pris en charge)</string>
+    <string name="scanRomsDialog_select_folder">Sélectionner un dossier</string>
+    <string name="scanRomsDialog_select_file">Sélectionner un fichier</string>
+    <string name="scanRomsDialog_no_saf">Aucun sélecteur de fichiers système détecté, veuillez placer vos ROMs dans le dossier suivant : </string>
+    <string name="scanRomsDialog_searchZips">Rechercher des fichiers zip</string>
+    <string name="scanRomsDialog_downloadArt">Télécharger la pochette</string>
+    <string name="scanRomsDialog_clearGallery">Effacer la galerie avant ajout</string>
+    <string name="scanRomsDialog_scanSubdirectories">Analyser les sous-dossiers</string>
+    <string name="scanRomsDialog_enter_path">Saisir un chemin</string>
+    <string name="scanRomsDialog_enter_path_title">Saisir le chemin du dossier</string>
+    <string name="scanRomsDialog_enter_path_hint">/storage/emulated/0/ROMs</string>
+    <string name="scanRomsDialog_path_not_found">Dossier introuvable : %s</string>
+    <string name="scanRomsDialog_storage_permission_title">Autorisation de stockage requise</string>
+    <string name="scanRomsDialog_storage_permission_message">Pour parcourir les fichiers en dehors du bac à sable de l\'application, accordez l\'autorisation « Accès à tous les fichiers ».</string>
+
+    <!-- Import/Export Activity -->
+    <string name="importExportActivity_title">Importer/Exporter des données</string>
+    <string name="importExportActivity_exportDialogTitle">Exportation des données</string>
+    <string name="importExportActivity_exportGameData">Exporter les données de jeu</string>
+    <string name="importExportActivity_exportCheatsAndProfiles">Exporter les codes de triche et profils</string>
+    <string name="importExportActivity_exportDumpedTextures">Exporter les textures extraites</string>
+    <string name="importExportActivity_importDialogTitle">Importation des données</string>
+    <string name="importExportActivity_importGameData">Importer les données de jeu</string>
+    <string name="importExportActivity_importCheatsAndProfiles">Importer les codes de triche et profils</string>
+    <string name="importExportActivity_importTouchscreenGraphics">Importer les graphismes de l\'écran tactile</string>
+    <string name="importExportActivity_invalidCustomSkinFile">Fichier de thème graphique tactile invalide</string>
+    <string name="importExportActivity_invalidGameDataFolder">Dossier GameData invalide ; le dossier doit être le dossier GameData exporté.</string>
+    <string name="importExportActivity_invalidProfilesFolder">Dossier Profiles invalide ; le dossier doit être le dossier Profiles exporté.</string>
+
+    <!-- ROM preparation -->
+    <string name="extractRomTask_title">Préparation des données du jeu…</string>
+
+    <!-- Netplay -->
+    <string name="startNetplay_title">Démarrer</string>
+    <string name="netplay_enterIp">Saisir l\'adresse IP</string>
+    <string name="netplayServers_title">Serveurs Netplay</string>
+    <string name="netplayServerInfo_title">Infos du serveur</string>
+    <string name="netplayPlayers_title">Joueurs</string>
+    <string name="netplayWaitingOnServer_title">En attente du démarrage de la partie par l\'hôte…</string>
+    <string name="netplay_toastDesyncDetected">Les joueurs sont désynchronisés ! Veuillez quitter le jeu si vous rencontrez des problèmes.</string>
+    <string name="netplay_romMd5Mismatch">Le jeu du serveur ne correspond pas !</string>
+    <string name="netplay_serverVersionMismatch">La version Netplay du serveur ne correspond pas au client !</string>
+    <string name="netplay_hostAddress">Adresse</string>
+    <string name="netplay_hostPort1">Port 1</string>
+    <string name="netplay_hostPort2">Port 2</string>
+    <string name="netplay_connect">Se connecter</string>
+    <string name="netplay_getCode">Obtenir un code</string>
+    <string name="netplay_enterCode">Saisir un code</string>
+    <string name="netplay_code">Code</string>
+    <string name="netplay_codeNotFound">Code introuvable !</string>
+    <string name="netplay_codeRetrieveFailure">Impossible d\'obtenir le code !</string>
+    <string name="netplay_advanced">Avancé</string>
+
+    <!-- ROM Scanning -->
+    <string name="scanning_title">Scan en cours...</string>
+
+    <!-- Deleting Files -->
+    <string name="pathDeletingFilesTask_title">Suppression des fichiers…</string>
+
+    <!-- Netplay Running-->
+    <string name="netplay_running_title">Netplay est en cours d\'exécution</string>
+
+    <!-- ROM information calculation -->
+    <string name="cacheRomInfo_searching">Recherche en cours...</string>
+    <string name="cacheRomInfo_searchingZip">Recherche de fichier zip...</string>
+    <string name="cacheRomInfo_computingMD5">Calcul MD5</string>
+    <string name="cacheRomInfo_searchingDB">Recherche dans la base de donnée de ROM...</string>
+    <string name="cacheRomInfo_downloadingArt">Téléchargement de la pochette...</string>
+    <string name="cacheRomInfo_refreshingUI">Mise à jour de l\'interface...</string>
+    <string name="cacheRomInfo_extractingZip">Extraction de l\'entrée zip...</string>
+
+    <!-- Seek Bar Preference -->
+    <string name="seekBarPreference_summary">%1$d %2$s</string>
+
+    <!-- Path Preference -->
+    <string name="pathPreference_parentFolder">Dossier parent</string>
+
+    <!-- Player Mapping -->
+    <string name="playerMap_deviceWithName">Appareil %1$d (%2$s)</string>
+    <string name="playerMap_deviceWithoutName">Appareil %1$d</string>
+    <string name="playerMap_deviceNotConnected">Non connecté</string>
+    <string name="playerMapPreference_popupTitle">Joueur %1$d</string>
+    <string name="playerMapPreference_popupMessage">Joueur %1$d, veuillez appuyer sur un bouton ou stick de votre manette…\n\nAppareil actuel :\n%2$s</string>
+    <string name="playerMapPreference_popupUnmap">Désassigner</string>
+    <string name="playerMapPreference_button">Joueur %1$d\n%2$s</string>
+
+    <!-- Touchscreen Profile Activity -->
+    <string name="touchscreenProfileActivity_menuTitle">Choisir une option</string>
+    <string name="touchscreenProfileActivity_buttons">Boutons</string>
+    <string name="touchscreenProfileActivity_remove">Supprimer</string>
+    <string name="touchscreenProfileActivity_horizontalSlider">Horizontal : %1$d %%</string>
+    <string name="touchscreenProfileActivity_verticalSlider">Vertical : %1$d %%</string>
+    <string name="touchscreenProfileActivity_ScaleSlider">Échelle : %1$d %%</string>
+    <string name="touchscreenProfileActivity_autoHoldable">Auto-maintenable</string>
+
+    <!-- Sensor configuration -->
+    <string name="sensorConfig_hideJoystick">Masquer quand l\'accéléromètre est activé</string>
+    <string name="sensorConfig_activateOnStart">Activer au lancement d\'un jeu</string>
+    <string name="sensorConfig_joystickXEmulation">Émulation de l\'axe X du joystick</string>
+    <string name="sensorConfig_joystickYEmulation">Émulation de l\'axe Y du joystick</string>
+    <string name="sensorConfig_sensorX">Axe X de l\'accéléromètre en mode paysage</string>
+    <string name="sensorConfig_sensorY">Axe Y de l\'accéléromètre en mode paysage</string>
+    <string name="sensorConfig_angle">Angle au repos (°)</string>
+    <string name="sensorConfig_invertAxis">Inverser l\'axe</string>
+    <string name="sensorConfig_axisCustom">Personnalisé</string>
+    <string name="sensorConfig_axisDisabled">Désactivé</string>
+
+    <!-- Buttons configuration -->
+    <string name="buttonsConfig_buttonsAB">Boutons A/B</string>
+    <string name="buttonsConfig_buttonsC">Boutons C</string>
+    <string name="buttonsConfig_separate">Utiliser des boutons séparés</string>
+
+    <!-- Controller button names -->
+    <string name="controller_analog">Stick analogique</string>
+    <string name="controller_dpad">Flèches directionelles</string>
+    <string name="controller_groupAB">Boutons A/B</string>
+    <string name="controller_buttonA">Bouton A</string>
+    <string name="controller_buttonB">Bouton B</string>
+    <string name="controller_groupC">Boutons C</string>
+    <string name="controller_buttonCr">Bouton-C droit</string>
+    <string name="controller_buttonCl">Bouton-C gauche</string>
+    <string name="controller_buttonCd">Bouton-C bas</string>
+    <string name="controller_buttonCu">Bouton-C haut</string>
+    <string name="controller_buttonL">Bouton L</string>
+    <string name="controller_buttonR">Bouton R</string>
+    <string name="controller_buttonZ">Bouton Z</string>
+    <string name="controller_buttonS">Bouton start</string>
+    <string name="controller_buttonSensor">Bouton (dés)activer l\'accéléromètre</string>
+
+    <!-- Input Mapping -->
+    <string name="inputMapActivity_popupMessage">Veuillez appuyer sur un bouton, une touche ou le joystick pour assigner cette fonction…\n\nTouche(s) actuellement assignée(s) :\n%1$s</string>
+    <string name="inputMapActivity_popupUnmap">Désassigner</string>
+    <string name="inputMapActivity_btnA">A</string>
+    <string name="inputMapActivity_btnB">B</string>
+    <string name="inputMapActivity_btnC">C</string>
+    <string name="inputMapActivity_btnL">L</string>
+    <string name="inputMapActivity_btnR">R</string>
+    <string name="inputMapActivity_btnZ">Z</string>
+    <string name="inputMapActivity_btnS">S</string>
+    <string name="inputMapActivity_btnCR">Bouton-C droit</string>
+    <string name="inputMapActivity_btnCL">Bouton-C gauche</string>
+    <string name="inputMapActivity_btnCD">Bouton-C bas</string>
+    <string name="inputMapActivity_btnCU">Bouton-C haut</string>
+    <string name="inputMapActivity_btnDR">Flèche directionnelle droite</string>
+    <string name="inputMapActivity_btnDL">Flèche directionnelle gauche</string>
+    <string name="inputMapActivity_btnDD">Flèche directionnelle bas</string>
+    <string name="inputMapActivity_btnDU">Flèche directionnelle haut</string>
+    <string name="inputMapActivity_btnAR">Stick analogique vers la droite</string>
+    <string name="inputMapActivity_btnAL">Stick analogique vers la gauche</string>
+    <string name="inputMapActivity_btnAD">Stick analogique vers le bas</string>
+    <string name="inputMapActivity_btnAU">Stick analogique vers le haut</string>
+    <string name="inputMapActivity_incrementSlot">Incrémenter l\'emplacement</string>
+    <string name="inputMapActivity_decrementSlot">Décrémenter l\'emplacement</string>
+    <string name="inputMapActivity_reset">Réinitialiser</string>
+    <string name="inputMapActivity_pause">Pause</string>
+    <string name="inputMapActivity_stop">Stop</string>
+    <string name="inputMapActivity_frameAdvance">Image suivante</string>
+    <string name="inputMapActivity_fastForward">Avance rapide</string>
+    <string name="inputMapActivity_speedDown">Réduire la vitesse</string>
+    <string name="inputMapActivity_speedUp">Augmenter la vitesse</string>
+    <string name="inputMapActivity_gameshark">Gameshark</string>
+    <string name="inputMapActivity_simulateBack">Touche retour</string>
+    <string name="inputMapActivity_simulateMenu">Touche menu</string>
+    <string name="inputMapActivity_screenshot">Capture d\'écran</string>
+    <string name="inputMapActivity_toggle_sensor">(Dés)Activer l\'accéléromètre</string>
+
+    <!-- Controller Diagnostics -->
+    <string name="diagnosticActivity_textKey_text">Appuyez sur un bouton ou une touche…</string>
+    <string name="diagnosticActivity_textMotion_text">Touchez l\'écran ou un joystick…</string>
+
+    <!-- Misc -->
+    <string name="coreFragment_sdcard_write_error">Impossible d\'écrire la configuration sur la carte SD</string>
+    <string name="actionOpenMenu">Ouvrir le menu principal</string>
+    <string name="actionSearchRoms">Rechercher des ROMs</string>
+
+
 </resources>
