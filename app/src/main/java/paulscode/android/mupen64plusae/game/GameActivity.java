@@ -277,12 +277,6 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     protected void onNewIntent( Intent intent )
     {
         Log.i(TAG, "onNewIntent");
-        // If the activity is already running and is launched again (e.g. from a file manager app),
-        // the existing instance will be reused rather than a new one created. This behavior is
-        // specified in the manifest (launchMode = singleTask). In that situation, any activities
-        // above this on the stack (e.g. GameActivity, GamePrefsActivity) will be destroyed
-        // gracefully and onNewIntent() will be called on this instance. onCreate() will NOT be
-        // called again on this instance.
         super.onNewIntent( intent );
 
         // Only remember the last intent used
@@ -292,16 +286,13 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         if(extras != null)
         {
             mShouldExit = extras.getBoolean(ActivityHelper.Keys.EXIT_GAME);
-
             Log.i(TAG, "mShouldExit=" + mShouldExit);
 
             mForceExit = extras.getBoolean(ActivityHelper.Keys.FORCE_EXIT_GAME);
             Log.i(TAG, "forceExit=" + mForceExit);
 
-            if(mShouldExit && mCoreFragment != null)
-            {
-                mCoreFragment.shutdownEmulator();
-                finish();
+            if (mCoreFragment != null && mCoreFragment.hasServiceStarted()) {
+                handleExitIntent();
             }
         }
     }
@@ -604,13 +595,10 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         mOverlay.setOnKeyListener(this);
         mOverlay.requestFocus();
 
-        // Check periodically for touch input to determine if we should
-        // hide the controls
+        // Check periodically for controller unplugs and (if enabled) touchscreen auto-hide
         mHandler = new Handler(Looper.getMainLooper());
         mLastTouchTime = System.currentTimeMillis() / 1000L;
-
-        if(mGlobalPrefs.touchscreenAutoHideEnabled)
-            mHandler.postDelayed(mPeriodicChecker, 500);
+        mHandler.postDelayed(mPeriodicChecker, 500);
 
         mDrawerLayout.setOnHoverListener((v, event) -> {
             if (mDrawerLayout.isDrawerOpen(GravityCompat.START)) {
@@ -936,6 +924,11 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
             runOnUiThread(() -> Notifier.showToast( getApplicationContext(), R.string.toast_not_done_shutting_down ));
 
             finishActivity();
+            return;
+        }
+
+        if (handleExitIntent())
+        {
             return;
         }
 
@@ -1615,10 +1608,8 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
             mGameSurface.setSurfaceTexture(mCoreFragment.getSurfaceTexture());
         }
 
-        if(mShouldExit)
+        if (handleExitIntent())
         {
-            mCoreFragment.shutdownEmulator();
-            finish();
             return;
         }
 
@@ -1909,6 +1900,51 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         }
     }
 
+    private boolean handleExitIntent()
+    {
+        if (mForceExit) {
+            Log.w(TAG, "Force exit requested");
+            mForceExit = false;
+            mShouldExit = false;
+            forceShutdownEmulator();
+            return true;
+        }
+
+        if (mShouldExit) {
+            Log.i(TAG, "Graceful exit requested via intent");
+            mShouldExit = false;
+            shutdownEmulator();
+            return true;
+        }
+
+        return false;
+    }
+
+    private void forceShutdownEmulator()
+    {
+        Log.w(TAG, "forceShutdownEmulator");
+
+        if (mIsExiting) {
+            return;
+        }
+        mIsExiting = true;
+
+        if (mCoreFragment != null && mCoreFragment.hasServiceStarted()) {
+            if (mNetplayFragment != null) {
+                mNetplayFragment.onFinish();
+            }
+
+            mCoreFragment.forceExit();
+
+            if (mHandler != null) {
+                mHandler.removeCallbacks(mExitFallbackRunnable);
+                mHandler.postDelayed(mExitFallbackRunnable, 3000);
+            }
+        } else {
+            finishActivity();
+        }
+    }
+
     private void shutdownEmulator()
     {
         Log.i( TAG, "shutdownEmulator" );
@@ -1953,11 +1989,13 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         public void run() {
 
             //Check for touchscreen activity
-            long seconds = System.currentTimeMillis() / 1000L;
+            if (mGlobalPrefs.touchscreenAutoHideEnabled && mOverlay != null) {
+                long seconds = System.currentTimeMillis() / 1000L;
 
-            if(seconds - mLastTouchTime > mGlobalPrefs.touchscreenAutoHideSeconds)
-            {
-                mOverlay.onTouchControlsHide();
+                if(seconds - mLastTouchTime > mGlobalPrefs.touchscreenAutoHideSeconds)
+                {
+                    mOverlay.onTouchControlsHide();
+                }
             }
 
             if (mCoreFragment != null && !mGamePrefs.isControllerShared) {
@@ -1978,14 +2016,6 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
             }
 
             mHandler.postDelayed(mPeriodicChecker, 500);
-
-            if (mForceExit) {
-                Log.w(TAG, "Exit forced");
-
-                if (mCoreFragment != null) {
-                    mCoreFragment.forceExit();
-                }
-            }
         }
     };
 
