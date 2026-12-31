@@ -801,8 +801,14 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         // This apparently can happen on rare occasion, not sure how, so protect against it
         if(mHandler != null)
         {
-            mHandler.removeCallbacks(mPeriodicChecker);
-            mHandler.removeCallbacks(mExitFallbackRunnable);
+            mHandler.removeCallbacksAndMessages(null);
+        }
+
+        if (mAchievementsDialog != null) {
+            if (mAchievementsDialog.isShowing()) {
+                mAchievementsDialog.dismiss();
+            }
+            mAchievementsDialog = null;
         }
 
         if (mOverlay != null) {

@@ -127,7 +127,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
 
     private static final String SAVE_STATE_FILE_CONFIRM_DIALOG_STATE = "SAVE_STATE_FILE_CONFIRM_DIALOG_STATE";
     private static final String RESTART_CONFIRM_DIALOG_STATE = "RESTART_CONFIRM_DIALOG_STATE";
-    private static final String EXIT_CONFIRM_DIALOG_STATE = "RESTART_CONFIRM_DIALOG_STATE";
+    private static final String EXIT_CONFIRM_DIALOG_STATE = "EXIT_CONFIRM_DIALOG_STATE";
 
     private static final int SAVE_STATE_FILE_CONFIRM_DIALOG_ID = 3;
     private static final int RESET_CONFIRM_DIALOG_ID = 4;

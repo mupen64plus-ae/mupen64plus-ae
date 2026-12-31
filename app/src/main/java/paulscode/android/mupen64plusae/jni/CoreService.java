@@ -235,8 +235,8 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
             boolean resumeMessage = intent.getBooleanExtra(SERVICE_RESUME, false);
             boolean quitMessage = intent.getBooleanExtra(SERVICE_QUIT, false);
 
-            if (!mIsShuttingDown && mIsRunning) {
-                if (resumeMessage) {
+            if (!mIsShuttingDown) {
+                if (resumeMessage && mIsRunning) {
                     ActivityHelper.startGameActivity( getBaseContext(), mRomPath, mZipPath, mRomMd5, mRomCrc,
                             mRomHeaderName, mRomCountryCode, mArtPath, mRomGoodName, mRomDisplayName, mIsRestarting);
                 }
@@ -362,6 +362,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
             mFpsCangedHandler.postDelayed(mLastFpsChangedChecker, 3000);
 
             mIsShuttingDown = true;
+            updateNotification();
 
             mCoreInterface.setVolume(0);
 
@@ -1117,7 +1118,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                 this,
                 mMessageReceiver,
                 new IntentFilter(SERVICE_EVENT),
-                ContextCompat.RECEIVER_EXPORTED);
+                ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     public void initChannels(Context context) {
@@ -1361,9 +1362,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         } catch (IllegalArgumentException ignored) {
         }
 
-        if (mUseRaphnetDevicesIfAvailable && mRaphnetHandler != null) {
-            mRaphnetHandler.shutdownAccess();
-        }
+        shutdownRaphnetHandler();
 
         if (mPixelBuffer != null) {
             unsetSurface();
@@ -1423,14 +1422,20 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         }
         mPausePendingAfterSave = false;
 
-        if (mUseRaphnetDevicesIfAvailable && mRaphnetHandler != null) {
-            mRaphnetHandler.shutdownAccess();
-        }
+        shutdownRaphnetHandler();
 
         //Stop the service
         mIsForeground = false;
         stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelf();
+        stopSelf(mStartId);
+    }
+
+    private synchronized void shutdownRaphnetHandler()
+    {
+        if (mUseRaphnetDevicesIfAvailable && mRaphnetHandler != null) {
+            mRaphnetHandler.shutdownAccess();
+            mRaphnetHandler = null;
+        }
     }
 
     @Override
