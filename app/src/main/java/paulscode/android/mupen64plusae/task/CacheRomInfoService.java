@@ -98,7 +98,7 @@ public class CacheRomInfoService extends Service
     private boolean mClearGallery;
     private boolean mSearchSubdirectories;
     private boolean mSearchSingleFile;
-    private boolean mbStopped;
+    private volatile boolean mbStopped;
     private int mCurrentProgress = 0;
     private int mCurrentMaxProgress = 0;
     private String mCurrentDialogText = "";
@@ -112,7 +112,7 @@ public class CacheRomInfoService extends Service
     private ServiceHandler mServiceHandler;
     
     private final IBinder mBinder = new LocalBinder();
-    private CacheRomInfoListener mListener = null;
+    private volatile CacheRomInfoListener mListener = null;
 
     final static int ONGOING_NOTIFICATION_ID = 2;
 
@@ -240,9 +240,10 @@ public class CacheRomInfoService extends Service
 
             config.save();
             
-            if (mListener != null)
+            CacheRomInfoListener listener = mListener;
+            if (listener != null)
             {
-                mListener.onCacheRomInfoFinished();
+                listener.onCacheRomInfoFinished();
             }
 
             // Stop the service using the startId, so that we don't stop
@@ -675,9 +676,11 @@ public class CacheRomInfoService extends Service
             mHandlerThread = null;
         }
 
-        if (mListener != null)
+        CacheRomInfoListener listener = mListener;
+        mListener = null;
+        if (listener != null)
         {
-            mListener.onCacheRomInfoServiceDestroyed();
+            listener.onCacheRomInfoServiceDestroyed();
         }
     }
 
@@ -700,6 +703,13 @@ public class CacheRomInfoService extends Service
             Message msg = mServiceHandler.obtainMessage();
             msg.arg1 = mStartId;
             mServiceHandler.sendMessage(msg);
+        }
+    }
+
+    public void clearListener(CacheRomInfoListener listener)
+    {
+        if (mListener == listener) {
+            mListener = null;
         }
     }
 
@@ -895,11 +905,14 @@ public class CacheRomInfoService extends Service
 
     void updateDialog()
     {
-        mListener.GetProgressDialog().setMessage(mCurrentDialogMessage);
-        mListener.GetProgressDialog().setSubtext(mCurrentDialogSubText);
-        mListener.GetProgressDialog().setText(mCurrentDialogText);
-        mListener.GetProgressDialog().setMaxProgress(mCurrentMaxProgress);
-        mListener.GetProgressDialog().setProgress(mCurrentProgress);
-
+        CacheRomInfoListener listener = mListener;
+        ProgressDialog dialog = listener != null ? listener.GetProgressDialog() : null;
+        if (dialog != null) {
+            dialog.setMessage(mCurrentDialogMessage);
+            dialog.setSubtext(mCurrentDialogSubText);
+            dialog.setText(mCurrentDialogText);
+            dialog.setMaxProgress(mCurrentMaxProgress);
+            dialog.setProgress(mCurrentProgress);
+        }
     }
 }

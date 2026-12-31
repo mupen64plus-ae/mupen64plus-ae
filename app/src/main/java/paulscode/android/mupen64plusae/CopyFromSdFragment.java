@@ -26,7 +26,9 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.ServiceConnection;
 import android.net.Uri;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
@@ -83,10 +85,12 @@ public class CopyFromSdFragment extends Fragment implements CopyFilesListener
             unbindServiceSafely();
         }
 
+        final Handler mMainHandler = new Handler(Looper.getMainLooper());
         Uri mSource = null;
         File mDestination = null;
 
         boolean mInProgress = false;
+        boolean mNotifyFinishedOnAttach = false;
         CopyFromSdFragment mCurrentFragment = null;
     }
 
@@ -99,7 +103,13 @@ public class CopyFromSdFragment extends Fragment implements CopyFilesListener
         mViewModel = new ViewModelProvider(requireActivity()).get(DataViewModel.class);
         mViewModel.mCurrentFragment = this;
 
-        if(mViewModel.mInProgress)
+        if (mViewModel.mNotifyFinishedOnAttach) {
+            mViewModel.mNotifyFinishedOnAttach = false;
+            Activity activity = requireActivity();
+            if (activity instanceof OnFinishListener) {
+                ((OnFinishListener) activity).onFinish();
+            }
+        } else if(mViewModel.mInProgress)
         {
             Activity activity = requireActivity();
             CharSequence title = getString(R.string.importExportActivity_importDialogTitle);
@@ -120,6 +130,15 @@ public class CopyFromSdFragment extends Fragment implements CopyFilesListener
         if(mProgress != null)
         {
             mProgress.dismiss();
+            mProgress = null;
+        }
+        if (mViewModel != null) {
+            if (mViewModel.mBinder != null) {
+                mViewModel.mBinder.getService().clearListener(this);
+            }
+            if (mViewModel.mCurrentFragment == this) {
+                mViewModel.mCurrentFragment = null;
+            }
         }
         
         super.onDetach();
@@ -128,24 +147,35 @@ public class CopyFromSdFragment extends Fragment implements CopyFilesListener
     @Override
     public void onCopyFromSdFinished()
     {
-        try {
-            Activity activity = requireActivity();
-            if (activity instanceof OnFinishListener) {
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
+
+        vm.mMainHandler.post(() -> {
+            CopyFromSdFragment current = vm.mCurrentFragment;
+            Activity activity = current != null ? current.getActivity() : null;
+            if (activity instanceof OnFinishListener && !activity.isFinishing() && !activity.isDestroyed()) {
                 ((OnFinishListener) activity).onFinish();
+            } else if (activity == null) {
+                vm.mNotifyFinishedOnAttach = true;
             }
-        } catch (java.lang.IllegalStateException e) {
-            e.printStackTrace();
-        }
+        });
     }
     
     @Override
     public void onCopyFromSdServiceDestroyed()
     {
-        if (mViewModel != null) {
-            mViewModel.mInProgress = false;
-            mViewModel.unbindServiceSafely();
-        }
-        mProgress.dismiss();
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
+
+        vm.mMainHandler.post(() -> {
+            vm.mInProgress = false;
+            vm.unbindServiceSafely();
+            CopyFromSdFragment current = vm.mCurrentFragment;
+            if (current != null && current.mProgress != null) {
+                current.mProgress.dismiss();
+                current.mProgress = null;
+            }
+        });
     }
 
     @Override
@@ -186,8 +216,11 @@ public class CopyFromSdFragment extends Fragment implements CopyFilesListener
 
                 // We've bound to LocalService, cast the IBinder and get LocalService instance
                 mViewModel.mBinder = (LocalBinder) service;
-                CopyFromSdService copyFromSdService = mViewModel.mBinder.getService();
-                copyFromSdService.setCopyFromSdListener(mViewModel.mCurrentFragment);
+                CopyFromSdFragment current = mViewModel.mCurrentFragment;
+                if (current != null) {
+                    CopyFromSdService copyFromSdService = mViewModel.mBinder.getService();
+                    copyFromSdService.setCopyFromSdListener(current);
+                }
             }
 
             @Override

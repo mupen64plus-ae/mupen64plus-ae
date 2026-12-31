@@ -26,7 +26,9 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.ServiceConnection;
 import android.net.Uri;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.documentfile.provider.DocumentFile;
@@ -83,8 +85,10 @@ public class ExtractTexturesFragment extends Fragment implements ExtractTextures
             unbindServiceSafely();
         }
 
+        final Handler mMainHandler = new Handler(Looper.getMainLooper());
         private Uri mTexturesFile = null;
         private boolean mInProgress = false;
+        private boolean mNotifyFinishedOnAttach = false;
         ExtractTexturesFragment mCurrentFragment = null;
     }
 
@@ -97,13 +101,19 @@ public class ExtractTexturesFragment extends Fragment implements ExtractTextures
         mViewModel = new ViewModelProvider(requireActivity()).get(DataViewModel.class);
         mViewModel.mCurrentFragment = this;
 
-        if(mViewModel.mInProgress)
+        if (mViewModel.mNotifyFinishedOnAttach) {
+            mViewModel.mNotifyFinishedOnAttach = false;
+            Activity activity = requireActivity();
+            if (activity instanceof OnFinishListener) {
+                ((OnFinishListener) activity).onFinish();
+            }
+        } else if(mViewModel.mInProgress)
         {
             Activity activity = requireActivity();
             CharSequence title = getString(R.string.pathHiResTexturesTask_title);
             CharSequence message = getString(R.string.toast_pleaseWait);
             DocumentFile file = FileUtil.getDocumentFileSingle(activity, mViewModel.mTexturesFile);
-            mProgress = new ProgressDialog(mProgress, activity, title, file == null ? "" : file.getName(), message, true);
+            mProgress = new ProgressDialog(mProgress, activity, title, file == null ? "" : file.getName(), message, false);
             mProgress.show();
 
             if (mViewModel.mBinder != null) {
@@ -119,6 +129,15 @@ public class ExtractTexturesFragment extends Fragment implements ExtractTextures
         if(mProgress != null)
         {
             mProgress.dismiss();
+            mProgress = null;
+        }
+        if (mViewModel != null) {
+            if (mViewModel.mBinder != null) {
+                mViewModel.mBinder.getService().clearListener(this);
+            }
+            if (mViewModel.mCurrentFragment == this) {
+                mViewModel.mCurrentFragment = null;
+            }
         }
         
         super.onDetach();
@@ -127,22 +146,35 @@ public class ExtractTexturesFragment extends Fragment implements ExtractTextures
     @Override
     public void onExtractTexturesFinished()
     {
-        try {
-            Activity activity = requireActivity();
-            if (activity instanceof OnFinishListener) {
-                ((OnFinishListener)activity).onFinish();
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
+
+        vm.mMainHandler.post(() -> {
+            ExtractTexturesFragment current = vm.mCurrentFragment;
+            Activity activity = current != null ? current.getActivity() : null;
+            if (activity instanceof OnFinishListener && !activity.isFinishing() && !activity.isDestroyed()) {
+                ((OnFinishListener) activity).onFinish();
+            } else {
+                vm.mNotifyFinishedOnAttach = true;
             }
-        } catch (IllegalStateException e) {
-            e.printStackTrace();
-        }
+        });
     }
     
     @Override
     public void onExtractTexturesServiceDestroyed()
     {
-        mViewModel.mInProgress = false;
-        mViewModel.unbindServiceSafely();
-        mProgress.dismiss();
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
+
+        vm.mMainHandler.post(() -> {
+            vm.mInProgress = false;
+            vm.unbindServiceSafely();
+            ExtractTexturesFragment current = vm.mCurrentFragment;
+            if (current != null && current.mProgress != null) {
+                current.mProgress.dismiss();
+                current.mProgress = null;
+            }
+        });
     }
 
     @Override
@@ -171,7 +203,7 @@ public class ExtractTexturesFragment extends Fragment implements ExtractTextures
         CharSequence title = getString( R.string.pathHiResTexturesTask_title );
         CharSequence message = getString( R.string.toast_pleaseWait );
         DocumentFile file = FileUtil.getDocumentFileSingle(activity, mViewModel.mTexturesFile);
-        mProgress = new ProgressDialog( mProgress, activity, title, file == null ? "" : file.getName(), message, true );
+        mProgress = new ProgressDialog( mProgress, activity, title, file == null ? "" : file.getName(), message, false );
         mProgress.show();
         
         mViewModel.unbindServiceSafely();
@@ -184,8 +216,11 @@ public class ExtractTexturesFragment extends Fragment implements ExtractTextures
 
                 // We've bound to LocalService, cast the IBinder and get LocalService instance
                 mViewModel.mBinder = (LocalBinder) service;
-                ExtractTexturesService extractTexturesService = mViewModel.mBinder.getService();
-                extractTexturesService.setExtractTexturesListener(mViewModel.mCurrentFragment);
+                ExtractTexturesFragment current = mViewModel.mCurrentFragment;
+                if (current != null) {
+                    ExtractTexturesService extractTexturesService = mViewModel.mBinder.getService();
+                    extractTexturesService.setExtractTexturesListener(current);
+                }
             }
 
             @Override

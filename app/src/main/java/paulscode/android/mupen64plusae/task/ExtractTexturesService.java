@@ -73,7 +73,7 @@ public class ExtractTexturesService extends Service
     private ServiceHandler mServiceHandler;
 
     private final IBinder mBinder = new LocalBinder();
-    private ExtractTexturesListener mListener = null;
+    private volatile ExtractTexturesListener mListener = null;
 
     final static int ONGOING_NOTIFICATION_ID = 3;
 
@@ -115,9 +115,10 @@ public class ExtractTexturesService extends Service
             //Check for error conditions
             if( mFileUri == null )
             {
-                if (mListener != null)
+                ExtractTexturesListener listener = mListener;
+                if (listener != null)
                 {
-                    mListener.onExtractTexturesFinished();
+                    listener.onExtractTexturesFinished();
                 }
 
                 mIsForeground = false;
@@ -182,9 +183,10 @@ public class ExtractTexturesService extends Service
                 handler.post(() -> Toast.makeText(ExtractTexturesService.this.getApplicationContext(),text,Toast.LENGTH_SHORT).show());
             }
             
-            if (mListener != null)
+            ExtractTexturesListener listener = mListener;
+            if (listener != null)
             {
-                mListener.onExtractTexturesFinished();
+                listener.onExtractTexturesFinished();
             }
 
             // Stop the service using the startId, so that we don't stop
@@ -292,9 +294,11 @@ public class ExtractTexturesService extends Service
             mHandlerThread = null;
         }
 
-        if (mListener != null)
+        ExtractTexturesListener listener = mListener;
+        mListener = null;
+        if (listener != null)
         {
-            mListener.onExtractTexturesServiceDestroyed();
+            listener.onExtractTexturesServiceDestroyed();
         }
     }
 
@@ -306,11 +310,6 @@ public class ExtractTexturesService extends Service
     public void setExtractTexturesListener(ExtractTexturesListener extractTexturesListener)
     {
         mListener = extractTexturesListener;
-        if (mListener != null && mListener.GetProgressDialog() != null) {
-            mListener.GetProgressDialog().setOnCancelListener(() -> {
-
-            });
-        }
 
         // Only enqueue work once per startId so reattaching on rotation does not duplicate extraction
         if (mStartedId != mStartId) {
@@ -318,6 +317,13 @@ public class ExtractTexturesService extends Service
             Message msg = mServiceHandler.obtainMessage();
             msg.arg1 = mStartId;
             mServiceHandler.sendMessage(msg);
+        }
+    }
+
+    public void clearListener(ExtractTexturesListener listener)
+    {
+        if (mListener == listener) {
+            mListener = null;
         }
     }
 }

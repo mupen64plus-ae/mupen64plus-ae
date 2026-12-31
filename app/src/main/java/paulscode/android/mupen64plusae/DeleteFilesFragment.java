@@ -25,7 +25,9 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.ServiceConnection;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
@@ -79,9 +81,11 @@ public class DeleteFilesFragment extends Fragment implements DeleteFilesListener
             unbindServiceSafely();
         }
 
+        final Handler mMainHandler = new Handler(Looper.getMainLooper());
         private ArrayList<String> mDeleteFilesPath = new ArrayList<>();
         private ArrayList<String> mFilter = new ArrayList<>();
         private boolean mInProgress = false;
+        private boolean mNotifyFinishedOnAttach = false;
         DeleteFilesFragment mCurrentFragment = null;
     }
 
@@ -94,7 +98,13 @@ public class DeleteFilesFragment extends Fragment implements DeleteFilesListener
         mViewModel = new ViewModelProvider(requireActivity()).get(DataViewModel.class);
         mViewModel.mCurrentFragment = this;
 
-        if (mViewModel.mInProgress) {
+        if (mViewModel.mNotifyFinishedOnAttach) {
+            mViewModel.mNotifyFinishedOnAttach = false;
+            Activity activity = requireActivity();
+            if (activity instanceof DeleteFilesFinishedListener) {
+                ((DeleteFilesFinishedListener) activity).onDeleteFilesFinished();
+            }
+        } else if (mViewModel.mInProgress) {
             Activity activity = requireActivity();
             CharSequence title = getString(R.string.pathDeletingFilesTask_title);
             CharSequence message = getString(R.string.toast_pleaseWait);
@@ -113,6 +123,15 @@ public class DeleteFilesFragment extends Fragment implements DeleteFilesListener
         //This can be null if this fragment is never utilized and this will be called on shutdown
         if (mProgress != null) {
             mProgress.dismiss();
+            mProgress = null;
+        }
+        if (mViewModel != null) {
+            if (mViewModel.mBinder != null) {
+                mViewModel.mBinder.getService().clearListener(this);
+            }
+            if (mViewModel.mCurrentFragment == this) {
+                mViewModel.mCurrentFragment = null;
+            }
         }
 
         super.onDetach();
@@ -120,21 +139,34 @@ public class DeleteFilesFragment extends Fragment implements DeleteFilesListener
 
     @Override
     public void onDeleteFilesFinished() {
-        try {
-            Activity activity = requireActivity();
-            if (activity instanceof DeleteFilesFinishedListener) {
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
+
+        vm.mMainHandler.post(() -> {
+            DeleteFilesFragment current = vm.mCurrentFragment;
+            Activity activity = current != null ? current.getActivity() : null;
+            if (activity instanceof DeleteFilesFinishedListener && !activity.isFinishing() && !activity.isDestroyed()) {
                 ((DeleteFilesFinishedListener) activity).onDeleteFilesFinished();
+            } else {
+                vm.mNotifyFinishedOnAttach = true;
             }
-        } catch (java.lang.IllegalStateException e) {
-            e.printStackTrace();
-        }
+        });
     }
 
     @Override
     public void onDeleteFilesServiceDestroyed() {
-        mViewModel.mInProgress = false;
-        mViewModel.unbindServiceSafely();
-        mProgress.dismiss();
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
+
+        vm.mMainHandler.post(() -> {
+            vm.mInProgress = false;
+            vm.unbindServiceSafely();
+            DeleteFilesFragment current = vm.mCurrentFragment;
+            if (current != null && current.mProgress != null) {
+                current.mProgress.dismiss();
+                current.mProgress = null;
+            }
+        });
     }
 
     @Override
@@ -176,8 +208,11 @@ public class DeleteFilesFragment extends Fragment implements DeleteFilesListener
 
                 // We've bound to LocalService, cast the IBinder and get LocalService instance
                 mViewModel.mBinder = (LocalBinder) service;
-                DeleteFilesService deleteFilesService = mViewModel.mBinder.getService();
-                deleteFilesService.setDeleteFilesListener(mViewModel.mCurrentFragment);
+                DeleteFilesFragment current = mViewModel.mCurrentFragment;
+                if (current != null) {
+                    DeleteFilesService deleteFilesService = mViewModel.mBinder.getService();
+                    deleteFilesService.setDeleteFilesListener(current);
+                }
             }
 
             @Override

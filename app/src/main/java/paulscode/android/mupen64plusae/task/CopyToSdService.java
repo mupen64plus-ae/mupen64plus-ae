@@ -62,7 +62,7 @@ public class CopyToSdService extends Service
 {
     private File mSourcePath = null;
     private Uri mDestinationPath = null;
-    private boolean mCancelled = false;
+    private volatile boolean mCancelled = false;
     
     private int mStartId;
     private int mStartedId = -1;
@@ -72,7 +72,7 @@ public class CopyToSdService extends Service
     private ServiceHandler mServiceHandler;
 
     private final IBinder mBinder = new LocalBinder();
-    private CopyFilesListener mListener = null;
+    private volatile CopyFilesListener mListener = null;
 
     final static int ONGOING_NOTIFICATION_ID = 6;
     final static String LEGACY_NOTIFICATION_CHANNEL_ID = "CopyFilesServiceChannel";
@@ -109,14 +109,13 @@ public class CopyToSdService extends Service
         
         @Override
         public void handleMessage(@NonNull Message msg) {
-            mCancelled = false;
-
             //Check for error conditions
             if( mSourcePath == null || mDestinationPath == null)
             {
-                if (mListener != null)
+                CopyFilesListener listener = mListener;
+                if (listener != null)
                 {
-                    mListener.onCopyToSdFinished();
+                    listener.onCopyToSdFinished();
                 }
 
                 mIsForeground = false;
@@ -134,9 +133,10 @@ public class CopyToSdService extends Service
                 }
             }
             
-            if (mListener != null)
+            CopyFilesListener listener = mListener;
+            if (listener != null)
             {
-                mListener.onCopyToSdFinished();
+                listener.onCopyToSdFinished();
             }
 
             // Stop the service using the startId, so that we don't stop
@@ -336,9 +336,11 @@ public class CopyToSdService extends Service
             mHandlerThread = null;
         }
 
-        if (mListener != null)
+        CopyFilesListener listener = mListener;
+        mListener = null;
+        if (listener != null)
         {
-            mListener.onCopyToSdServiceDestroyed();
+            listener.onCopyToSdServiceDestroyed();
         }
     }
 
@@ -361,6 +363,13 @@ public class CopyToSdService extends Service
             Message msg = mServiceHandler.obtainMessage();
             msg.arg1 = mStartId;
             mServiceHandler.sendMessage(msg);
+        }
+    }
+
+    public void clearListener(CopyFilesListener listener)
+    {
+        if (mListener == listener) {
+            mListener = null;
         }
     }
 }

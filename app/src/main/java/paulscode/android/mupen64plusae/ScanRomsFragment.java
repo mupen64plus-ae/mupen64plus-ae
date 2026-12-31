@@ -26,7 +26,9 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.ServiceConnection;
 import android.net.Uri;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -89,7 +91,9 @@ public class ScanRomsFragment extends Fragment implements CacheRomInfoListener
         boolean mSearchSubdirectories = false;
         boolean mSearchSingleFile = false;
 
+        final Handler mMainHandler = new Handler(Looper.getMainLooper());
         boolean mInProgress = false;
+        boolean mNotifyFinishedOnAttach = false;
 
         boolean mScanRomsOnActivityCreated = false;
         ScanRomsFragment mCurrentFragment = null;
@@ -103,7 +107,13 @@ public class ScanRomsFragment extends Fragment implements CacheRomInfoListener
         mViewModel = new ViewModelProvider(requireActivity()).get(ScanRomsFragment.DataViewModel.class);
         mViewModel.mCurrentFragment = this;
 
-        if (mViewModel.mScanRomsOnActivityCreated) {
+        if (mViewModel.mNotifyFinishedOnAttach) {
+            mViewModel.mNotifyFinishedOnAttach = false;
+            Activity activity = requireActivity();
+            if (activity instanceof GalleryActivity) {
+                ((GalleryActivity) activity).reloadCacheAndRefreshGrid();
+            }
+        } else if (mViewModel.mScanRomsOnActivityCreated) {
             mViewModel.mScanRomsOnActivityCreated = false;
             ActuallyRefreshRoms(requireActivity());
         } else if(mViewModel.mInProgress) {
@@ -131,6 +141,15 @@ public class ScanRomsFragment extends Fragment implements CacheRomInfoListener
         //This can be null if this fragment is never utilized and this will be called on shutdown
         if(mProgress != null) {
             mProgress.dismiss();
+            mProgress = null;
+        }
+        if (mViewModel != null) {
+            if (mViewModel.mBinder != null) {
+                mViewModel.mBinder.getService().clearListener(this);
+            }
+            if (mViewModel.mCurrentFragment == this) {
+                mViewModel.mCurrentFragment = null;
+            }
         }
         super.onDetach();
     }
@@ -143,17 +162,29 @@ public class ScanRomsFragment extends Fragment implements CacheRomInfoListener
     @Override
     public void onCacheRomInfoServiceDestroyed()
     {
-        mViewModel.mInProgress = false;
-        mViewModel.unbindServiceSafely();
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
 
-        try {
-            Activity activity = requireActivity();
-            activity.runOnUiThread(((GalleryActivity) activity)::reloadCacheAndRefreshGrid);
-        } catch (java.lang.IllegalStateException e) {
-            e.printStackTrace();
-        }
+        vm.mMainHandler.post(() -> {
+            vm.mInProgress = false;
+            vm.unbindServiceSafely();
 
-        mProgress.dismiss();
+            ScanRomsFragment current = vm.mCurrentFragment;
+            if (current != null) {
+                if (current.mProgress != null) {
+                    current.mProgress.dismiss();
+                    current.mProgress = null;
+                }
+                Activity activity = current.getActivity();
+                if (activity instanceof GalleryActivity && !activity.isFinishing() && !activity.isDestroyed()) {
+                    ((GalleryActivity) activity).reloadCacheAndRefreshGrid();
+                } else {
+                    vm.mNotifyFinishedOnAttach = true;
+                }
+            } else {
+                vm.mNotifyFinishedOnAttach = true;
+            }
+        });
     }
 
     @Override
@@ -205,8 +236,11 @@ public class ScanRomsFragment extends Fragment implements CacheRomInfoListener
             public void onServiceConnected(ComponentName className, IBinder service) {
                 // We've bound to LocalService, cast the IBinder and get LocalService instance
                 mViewModel.mBinder = (LocalBinder) service;
-                CacheRomInfoService cacheRomInfoService = mViewModel.mBinder.getService();
-                cacheRomInfoService.SetCacheRomInfoListener(mViewModel.mCurrentFragment);
+                ScanRomsFragment current = mViewModel.mCurrentFragment;
+                if (current != null) {
+                    CacheRomInfoService cacheRomInfoService = mViewModel.mBinder.getService();
+                    cacheRomInfoService.SetCacheRomInfoListener(current);
+                }
             }
 
             @Override

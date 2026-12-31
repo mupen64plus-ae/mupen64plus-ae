@@ -63,7 +63,7 @@ public class DeleteFilesService extends Service {
     private ServiceHandler mServiceHandler;
 
     private final IBinder mBinder = new LocalBinder();
-    private DeleteFilesListener mListener = null;
+    private volatile DeleteFilesListener mListener = null;
 
     final static int ONGOING_NOTIFICATION_ID = 4;
 
@@ -103,8 +103,9 @@ public class DeleteFilesService extends Service {
 
             //Check for error conditions
             if (mDeletePath == null) {
-                if (mListener != null) {
-                    mListener.onDeleteFilesFinished();
+                DeleteFilesListener listener = mListener;
+                if (listener != null) {
+                    listener.onDeleteFilesFinished();
                 }
 
                 mIsForeground = false;
@@ -123,8 +124,9 @@ public class DeleteFilesService extends Service {
                 }
             }
 
-            if (mListener != null) {
-                mListener.onDeleteFilesFinished();
+            DeleteFilesListener listener = mListener;
+            if (listener != null) {
+                listener.onDeleteFilesFinished();
             }
 
             // Stop the service using the startId, so that we don't stop
@@ -230,8 +232,10 @@ public class DeleteFilesService extends Service {
             mHandlerThread = null;
         }
 
-        if (mListener != null) {
-            mListener.onDeleteFilesServiceDestroyed();
+        DeleteFilesListener listener = mListener;
+        mListener = null;
+        if (listener != null) {
+            listener.onDeleteFilesServiceDestroyed();
         }
     }
 
@@ -242,11 +246,6 @@ public class DeleteFilesService extends Service {
 
     public void setDeleteFilesListener(DeleteFilesListener deleteFilesListener) {
         mListener = deleteFilesListener;
-        if (mListener != null && mListener.GetProgressDialog() != null) {
-            mListener.GetProgressDialog().setOnCancelListener(() -> {
-
-            });
-        }
 
         // Only enqueue work once per startId so reattaching on rotation does not duplicate deletion
         if (mStartedId != mStartId) {
@@ -254,6 +253,12 @@ public class DeleteFilesService extends Service {
             Message msg = mServiceHandler.obtainMessage();
             msg.arg1 = mStartId;
             mServiceHandler.sendMessage(msg);
+        }
+    }
+
+    public void clearListener(DeleteFilesListener listener) {
+        if (mListener == listener) {
+            mListener = null;
         }
     }
 }
