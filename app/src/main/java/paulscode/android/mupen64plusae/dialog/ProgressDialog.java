@@ -48,12 +48,16 @@ public class ProgressDialog implements OnClickListener
         Builder builder = getBuilder( activity, title, subtitle, message, cancelable, layout );
         mDialog = builder.create();
         
-        // Create canceling dialog
-        subtitle = mActivity.getString( R.string.toast_canceling );
-        message = mActivity.getString( R.string.toast_pleaseWait );
-        layout = View.inflate( activity, R.layout.progress_dialog, null );
-        builder = getBuilder( activity, title, subtitle, message, false, layout );
-        mAbortDialog = builder.create();
+        // Create canceling dialog only if this progress dialog can be canceled
+        if (cancelable) {
+            subtitle = mActivity.getString( R.string.toast_canceling );
+            message = mActivity.getString( R.string.toast_pleaseWait );
+            layout = View.inflate( activity, R.layout.progress_dialog, null );
+            builder = getBuilder( activity, title, subtitle, message, false, layout );
+            mAbortDialog = builder.create();
+        } else {
+            mAbortDialog = null;
+        }
     }
     
     public ProgressDialog(ProgressDialog original, Activity activity, CharSequence title,
@@ -80,8 +84,10 @@ public class ProgressDialog implements OnClickListener
     
     public void show()
     {
+        if (mActivity.isFinishing() || mActivity.isDestroyed()) {
+            return;
+        }
         try {
-            mAbortDialog.show();
             mDialog.show();
         } catch (android.view.WindowManager.BadTokenException e) {
             e.printStackTrace();
@@ -90,12 +96,18 @@ public class ProgressDialog implements OnClickListener
     
     public void dismiss()
     {
-        try {
-            mAbortDialog.dismiss();
-            mDialog.dismiss();
-        } catch (android.view.WindowManager.BadTokenException e) {
-            e.printStackTrace();
-        }
+        mActivity.runOnUiThread(() -> {
+            try {
+                if (mAbortDialog != null && mAbortDialog.isShowing()) {
+                    mAbortDialog.dismiss();
+                }
+                if (mDialog.isShowing()) {
+                    mDialog.dismiss();
+                }
+            } catch (android.view.WindowManager.BadTokenException | IllegalArgumentException e) {
+                e.printStackTrace();
+            }
+        });
     }
     
     public void setOnCancelListener(OnCancelListener onCancelListener)
@@ -106,9 +118,18 @@ public class ProgressDialog implements OnClickListener
     @Override
     public void onClick( DialogInterface dlg, int which )
     {
-        if( which == DialogInterface.BUTTON_NEGATIVE  && mOnCancelListener != null)
+        if( which == DialogInterface.BUTTON_NEGATIVE )
         {
-            mOnCancelListener.OnCancel();
+            if (mAbortDialog != null && !mActivity.isFinishing() && !mActivity.isDestroyed()) {
+                try {
+                    mAbortDialog.show();
+                } catch (android.view.WindowManager.BadTokenException e) {
+                    e.printStackTrace();
+                }
+            }
+            if (mOnCancelListener != null) {
+                mOnCancelListener.OnCancel();
+            }
         }
     }
     

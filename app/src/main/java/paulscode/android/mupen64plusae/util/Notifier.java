@@ -21,10 +21,8 @@
 package paulscode.android.mupen64plusae.util;
 
 import android.app.Activity;
-import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.Context;
-import android.view.Gravity;
 import android.widget.Toast;
 
 /**
@@ -43,8 +41,8 @@ public final class Notifier
      */
     public static void initialize( Activity activity )
     {
-        if( mManager == null )
-            mManager = (NotificationManager) activity
+        if( mManager == null && activity != null )
+            mManager = (NotificationManager) activity.getApplicationContext()
                     .getSystemService( Context.NOTIFICATION_SERVICE );
         clear();
     }
@@ -56,17 +54,6 @@ public final class Notifier
     {
         if( mManager != null )
             mManager.cancel( NOTIFICATION_ID );
-    }
-    
-    /**
-     * Place a notification in the status bar.
-     * 
-     * @param notification the notification to place in the status bar
-     */
-    public static void notify( Notification notification )
-    {
-        if( mManager != null )
-            mManager.notify( NOTIFICATION_ID, notification );
     }
     
     /**
