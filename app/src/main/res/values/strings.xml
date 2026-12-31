@@ -146,6 +146,9 @@
     <string name="toast_running">Running&#8230;</string>
     <string name="toast_shutting_down">Saving texture cache&#8230;</string>
     <string name="toast_not_done_shutting_down">Please wait, saving texture cache</string>
+    <string name="dialog_shutting_down_title">Shutting down&#8230;</string>
+    <string name="dialog_shutting_down_message">Please wait while the previous game finishes shutting down.</string>
+    <string name="dialog_force_exit">Force exit</string>
 
     <!-- Something happened (use '.') -->
     <string name="toast_nativeMainFailure07">Failed to open ROM file for reading.</string>

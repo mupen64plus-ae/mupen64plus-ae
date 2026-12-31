@@ -182,9 +182,52 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
     private static final java.util.concurrent.atomic.AtomicBoolean sIsServiceRunning =
             new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final java.util.concurrent.atomic.AtomicBoolean sIsCoreActive =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final java.util.concurrent.CopyOnWriteArrayList<Runnable> sIdleListeners =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
 
     public static boolean isServiceRunning() {
         return sIsServiceRunning.get();
+    }
+
+    public static boolean isBusy() {
+        return sIsServiceRunning.get() || sIsCoreActive.get();
+    }
+
+    public static void addIdleListener(Runnable listener) {
+        if (listener != null) {
+            sIdleListeners.addIfAbsent(listener);
+            if (!isBusy()) {
+                notifyIdleListeners();
+            }
+        }
+    }
+
+    public static void removeIdleListener(Runnable listener) {
+        if (listener != null) {
+            sIdleListeners.remove(listener);
+        }
+    }
+
+    private static void notifyIdleListeners() {
+        if (!isBusy()) {
+            for (Runnable listener : sIdleListeners) {
+                listener.run();
+            }
+        }
+    }
+
+    public static void requestForceExit(Context context) {
+        Intent intent = new Intent(context, CoreService.class);
+        intent.setAction(ACTION_FORCE_EXIT);
+        try {
+            context.startService(intent);
+        } catch (IllegalStateException e) {
+            Log.w(TAG, "Unable to deliver force exit to CoreService; killing process directly", e);
+            Process.killProcess(Process.myPid());
+            System.exit(0);
+        }
     }
 
     private final ArrayList<CoreInterface.OnStateCallbackListener> mOwnedStateListeners = new ArrayList<>();
@@ -660,6 +703,17 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
         @Override
         public void handleMessage(@NonNull Message msg)
+        {
+            sIsCoreActive.set(true);
+            try {
+                runCoreSession();
+            } finally {
+                sIsCoreActive.set(false);
+                notifyIdleListeners();
+            }
+        }
+
+        private void runCoreSession()
         {
             // Only increase priority if we have more than one processor. The call to check the number of
             // processors is only available in API level 17
@@ -1408,6 +1462,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         mCoreStarted = false;
         mIsForeground = false;
         sIsServiceRunning.set(false);
+        notifyIdleListeners();
     }
 
     public void killCoreProcess()
@@ -1423,6 +1478,8 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         mCoreStarted = false;
         mServiceHandlerStarted = false;
         mIsForeground = false;
+        sIsCoreActive.set(false);
+        sIsServiceRunning.set(false);
 
         stopForeground(STOP_FOREGROUND_REMOVE);
         NotificationManager notificationManager =

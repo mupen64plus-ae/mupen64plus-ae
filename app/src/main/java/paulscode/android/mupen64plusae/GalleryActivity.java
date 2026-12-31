@@ -49,6 +49,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.SearchView.OnQueryTextListener;
@@ -162,7 +163,10 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
     private ConfigFile mConfig;
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
-    private Runnable mPendingCoreStopRunnable = null;
+    private AlertDialog mWaitingForCoreDialog = null;
+    private Runnable mCoreIdleListener = null;
+    private Runnable mPendingLaunchAction = null;
+    private Runnable mShowWaitingDialogRunnable = null;
 
     List<GalleryItem> mItemsCache = new ArrayList<>();
     List<GalleryItem> mAllItems = new ArrayList<>();
@@ -219,13 +223,47 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
                 }
             });
 
-    private void waitForCoreServiceStopThenRun(Runnable action) {
-        if (mPendingCoreStopRunnable != null) {
-            mHandler.removeCallbacks(mPendingCoreStopRunnable);
-            mPendingCoreStopRunnable = null;
+    private void dismissWaitingForCoreDialog() {
+        if (mShowWaitingDialogRunnable != null) {
+            mHandler.removeCallbacks(mShowWaitingDialogRunnable);
+            mShowWaitingDialogRunnable = null;
         }
+        if (mCoreIdleListener != null) {
+            CoreService.removeIdleListener(mCoreIdleListener);
+            mCoreIdleListener = null;
+        }
+        mPendingLaunchAction = null;
+        if (mWaitingForCoreDialog != null) {
+            if (mWaitingForCoreDialog.isShowing()) {
+                mWaitingForCoreDialog.dismiss();
+            }
+            mWaitingForCoreDialog = null;
+        }
+    }
 
-        if (!CoreService.isServiceRunning()) {
+    private void showWaitingForCoreDialog() {
+        if (isFinishing() || isDestroyed() || !CoreService.isBusy() || mPendingLaunchAction == null) {
+            return;
+        }
+        if (mWaitingForCoreDialog != null && mWaitingForCoreDialog.isShowing()) {
+            return;
+        }
+        mWaitingForCoreDialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.dialog_shutting_down_title)
+                .setMessage(R.string.dialog_shutting_down_message)
+                .setCancelable(false)
+                .setNegativeButton(android.R.string.cancel, (dialog, which) -> dismissWaitingForCoreDialog())
+                .setNeutralButton(R.string.dialog_force_exit, (dialog, which) -> {
+                    dismissWaitingForCoreDialog();
+                    CoreService.requestForceExit(this);
+                })
+                .show();
+    }
+
+    private void waitForCoreServiceStopThenRun(Runnable action) {
+        dismissWaitingForCoreDialog();
+
+        if (!CoreService.isBusy()) {
             action.run();
             return;
         }
@@ -235,28 +273,23 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
         intent.putExtra(CoreService.SERVICE_QUIT, true);
         sendBroadcast(intent);
 
-        // Poll asynchronously on the main handler so CoreService's receiver and
-        // onDestroy() can actually run on the shared main thread.
-        final int maxAttempts = 200;
-        mPendingCoreStopRunnable = new Runnable() {
-            int attempt = 0;
-
-            @Override
-            public void run() {
-                if (isFinishing() || isDestroyed()) {
-                    mPendingCoreStopRunnable = null;
-                    return;
-                }
-                if (CoreService.isServiceRunning() && attempt++ < maxAttempts) {
-                    Log.i("GalleryActivity", "Waiting on previous instance to exit");
-                    mHandler.postDelayed(this, 25);
-                } else {
-                    mPendingCoreStopRunnable = null;
-                    action.run();
-                }
+        mPendingLaunchAction = action;
+        mCoreIdleListener = () -> mHandler.post(() -> {
+            if (isFinishing() || isDestroyed() || CoreService.isBusy()) {
+                return;
             }
-        };
-        mHandler.postDelayed(mPendingCoreStopRunnable, 25);
+            Runnable pending = mPendingLaunchAction;
+            dismissWaitingForCoreDialog();
+            if (pending != null) {
+                pending.run();
+            }
+        });
+
+        // Delay showing the blocking dialog briefly so fast normal shutdowns don't flicker
+        mShowWaitingDialogRunnable = this::showWaitingForCoreDialog;
+        mHandler.postDelayed(mShowWaitingDialogRunnable, 250);
+
+        CoreService.addIdleListener(mCoreIdleListener);
     }
 
     private void loadGameFromExtras( Bundle extras) {
@@ -631,6 +664,7 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        dismissWaitingForCoreDialog();
         mHandler.removeCallbacksAndMessages(null);
         if (mGridView != null && mGridView.getAdapter() instanceof GalleryItem.Adapter) {
             ((GalleryItem.Adapter) mGridView.getAdapter()).shutdown();

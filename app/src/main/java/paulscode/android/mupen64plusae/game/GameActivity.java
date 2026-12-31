@@ -99,6 +99,7 @@ import paulscode.android.mupen64plusae.input.provider.KeyProvider;
 import paulscode.android.mupen64plusae.input.provider.KeyProvider.ImeFormula;
 import paulscode.android.mupen64plusae.jni.CoreFragment;
 import paulscode.android.mupen64plusae.jni.CoreFragment.CoreEventListener;
+import paulscode.android.mupen64plusae.jni.CoreService;
 import paulscode.android.mupen64plusae.netplay.NetplayFragment;
 import paulscode.android.mupen64plusae.netplay.room.NetplayClientSetupDialog;
 import paulscode.android.mupen64plusae.netplay.room.NetplayServerSetupDialog;
@@ -179,6 +180,9 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     private androidx.appcompat.app.AlertDialog mAchievementsDialog;
     private android.widget.ArrayAdapter<AchievementItem> mAchievementsAdapter;
     private ArrayList<AchievementItem> mAchievementItems;
+
+    // Blocking shutdown dialog shown if exiting takes more than a brief moment
+    private androidx.appcompat.app.AlertDialog mShutdownDialog;
 
 
     // Activity and views
@@ -650,9 +654,11 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
             }
 
             if (mIsExiting) {
-                if (!mCoreFragment.hasServiceStarted()) {
+                if (!mCoreFragment.hasServiceStarted() && !CoreService.isBusy()) {
                     finishActivity();
                 } else if (mHandler != null) {
+                    mHandler.removeCallbacks(mShowShutdownDialogRunnable);
+                    mHandler.postDelayed(mShowShutdownDialogRunnable, SHUTDOWN_DIALOG_DELAY_MS);
                     mHandler.removeCallbacks(mExitFallbackRunnable);
                     mHandler.postDelayed(mExitFallbackRunnable, EXIT_FALLBACK_TIMEOUT_MS);
                 }
@@ -788,6 +794,8 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
             }
             mAchievementsDialog = null;
         }
+
+        dismissShutdownDialog();
 
         if (mOverlay != null) {
             mOverlay.onDestroy();
@@ -1657,14 +1665,56 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         }
     }
 
+    private static final long SHUTDOWN_DIALOG_DELAY_MS = 500L;
     private static final long EXIT_FALLBACK_TIMEOUT_MS = 10000L;
-    private final Runnable mExitFallbackRunnable = this::finishActivity;
+    private final Runnable mShowShutdownDialogRunnable = this::showShutdownDialog;
+    private final Runnable mExitFallbackRunnable = () -> {
+        if (!CoreService.isBusy()) {
+            finishActivity();
+        } else {
+            // Core is still shutting down or hung; keep the shutdown dialog with Force Exit
+            // visible so the user doesn't get dropped back into GalleryActivity mid-shutdown.
+            showShutdownDialog();
+        }
+    };
+
+    private void showShutdownDialog()
+    {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (mShutdownDialog != null && mShutdownDialog.isShowing()) {
+            return;
+        }
+        mShutdownDialog = new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.dialog_shutting_down_title)
+                .setMessage(R.string.dialog_shutting_down_message)
+                .setCancelable(false)
+                .setNegativeButton(R.string.dialog_force_exit, (dialog, which) -> {
+                    dismissShutdownDialog();
+                    CoreService.requestForceExit(this);
+                })
+                .show();
+    }
+
+    private void dismissShutdownDialog()
+    {
+        if (mShutdownDialog != null) {
+            if (mShutdownDialog.isShowing()) {
+                mShutdownDialog.dismiss();
+            }
+            mShutdownDialog = null;
+        }
+    }
 
     public void finishActivity()
     {
         if (mHandler != null) {
+            mHandler.removeCallbacks(mShowShutdownDialogRunnable);
             mHandler.removeCallbacks(mExitFallbackRunnable);
         }
+
+        dismissShutdownDialog();
 
         if (mGameSurface != null) {
             if (mGameSurface.isDirectSurfaceMode()) {
@@ -1915,8 +1965,11 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
                 mCoreFragment.shutdownEmulator();
             }
 
-            // Safety fallback in case the core hangs during shutdown
+            // Show a shutdown dialog with a Force Exit escape hatch if teardown takes >500ms,
+            // and check whether CoreService already went idle if onFinish() was somehow missed.
             if (mHandler != null) {
+                mHandler.removeCallbacks(mShowShutdownDialogRunnable);
+                mHandler.postDelayed(mShowShutdownDialogRunnable, SHUTDOWN_DIALOG_DELAY_MS);
                 mHandler.removeCallbacks(mExitFallbackRunnable);
                 mHandler.postDelayed(mExitFallbackRunnable, EXIT_FALLBACK_TIMEOUT_MS);
             }
