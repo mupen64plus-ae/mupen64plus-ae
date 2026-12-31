@@ -29,6 +29,7 @@ import android.util.SparseArray;
 import android.view.Surface;
 
 import com.sun.jna.Callback;
+import com.sun.jna.CallbackThreadInitializer;
 import com.sun.jna.JNIEnv;
 import com.sun.jna.Library;
 import com.sun.jna.Memory;
@@ -564,6 +565,8 @@ class CoreInterface
         int returnValue = mMupen64PlusLibrary.CoreStartup(CoreLibrary.coreAPIVersion, configDirPath,
                 dataDirPath, mCoreContext, debugCallback, null, mStateCallBack);
         mAeBridgeLibrary.overrideAeVidExtFuncs();
+        Native.setCallbackThreadInitializer(mFpsCounterCallback,
+                new CallbackThreadInitializer(true, false, "GLRenderThread"));
         mAeBridgeLibrary.registerFpsCounterCallback(mFpsCounterCallback);
         return returnValue;
     }

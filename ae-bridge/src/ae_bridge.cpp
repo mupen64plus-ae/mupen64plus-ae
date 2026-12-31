@@ -1018,20 +1018,47 @@ extern "C" DECLSPEC void registerFpsCounterCallback(void (*callback)(int))
 	fpsCounterCallback = callback;
 }
 
+static void detachFpsThreadIfAttached()
+{
+	if (mJavaVM == nullptr)
+		return;
+	JNIEnv *env = nullptr;
+	if (mJavaVM->GetEnv((void**)&env, JNI_VERSION_1_6) == JNI_OK) {
+		mJavaVM->DetachCurrentThread();
+	}
+}
+
+struct FpsThreadAutoDetach {
+	bool attachedByBridge = false;
+	~FpsThreadAutoDetach() {
+		if (attachedByBridge) {
+			attachedByBridge = false;
+			if (detachOnQuitCore && pthread_equal(pthread_self(), attachedFpsThread))
+				detachOnQuitCore = false;
+			detachFpsThreadIfAttached();
+		}
+	}
+};
+
+static thread_local FpsThreadAutoDetach tlsFpsThreadDetach;
+
 void FPSCounter(int fps)
 {
-	JNIEnv *env;
-	if (mJavaVM->GetEnv((void**) &env, JNI_VERSION_1_6) != JNI_OK) {
-		if (mJavaVM->AttachCurrentThread(&env, nullptr) == JNI_OK) {
-			attachedFpsThread = pthread_self();
-			detachOnQuitCore = true;
-		}
+	if (!fpsCounterCallback)
 		return;
+
+	JNIEnv *env = nullptr;
+	if (mJavaVM->GetEnv((void**) &env, JNI_VERSION_1_6) != JNI_OK) {
+		JavaVMAttachArgs args = { JNI_VERSION_1_6, "GLRenderThread", nullptr };
+		if (mJavaVM->AttachCurrentThread(&env, &args) != JNI_OK) {
+			return;
+		}
+		attachedFpsThread = pthread_self();
+		detachOnQuitCore = true;
+		tlsFpsThreadDetach.attachedByBridge = true;
 	}
 
-	if (fpsCounterCallback) {
-		fpsCounterCallback(fps);
-	}
+	fpsCounterCallback(fps);
 }
 
 extern DECLSPEC m64p_error VidExtFuncGLSwapBuf()
@@ -1276,10 +1303,8 @@ extern DECLSPEC m64p_error VidExtFuncQuit()
 
 	if (detachOnQuitCore && pthread_equal(pthread_self(), attachedFpsThread)) {
 		detachOnQuitCore = false;
-		JNIEnv *env = nullptr;
-		if (mJavaVM != nullptr && mJavaVM->GetEnv((void**)&env, JNI_VERSION_1_6) == JNI_OK) {
-			mJavaVM->DetachCurrentThread();
-		}
+		tlsFpsThreadDetach.attachedByBridge = false;
+		detachFpsThreadIfAttached();
 	}
 
 	return M64ERR_SUCCESS;
