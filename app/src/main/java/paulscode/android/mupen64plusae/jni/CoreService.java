@@ -150,6 +150,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     private boolean mIsRestarting = false;
     private boolean mUseRaphnetDevicesIfAvailable = false;
     private volatile boolean mIsRunning = false;
+    private volatile boolean mServiceHandlerStarted = false;
     private volatile boolean mIsPaused = false;
     private String mArtPath = null;
     private String mRomMd5 = null;
@@ -244,13 +245,27 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
     void shutdownEmulator()
     {
-        mLastFpsChangedTime = System.currentTimeMillis() / 1000L;
-        tryShutdown();
-
         synchronized (mWaitForNetPlay) {
             mNetplayReady = true;
-            mWaitForNetPlay.notify();
+            mWaitForNetPlay.notifyAll();
         }
+
+        if (!mServiceHandlerStarted) {
+            // Core thread hasn't started yet (e.g., waiting on Raphnet USB permission)
+            mIsShuttingDown = true;
+            mIsRunning = false;
+            CoreServiceListener finishListener = mListener;
+            mListener = null;
+            if (finishListener != null) {
+                finishListener.onFinish();
+            }
+            mIsShuttingDown = false;
+            exitGracefully();
+            return;
+        }
+
+        mLastFpsChangedTime = System.currentTimeMillis() / 1000L;
+        tryShutdown();
     }
 
     private void tryShutdown()
@@ -644,8 +659,15 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
             if(!NativeConfigFiles.syncConfigFiles( getApplicationContext(), mGamePrefs, mGlobalPrefs, mAppData,
                     mVideoRenderWidth, mVideoRenderHeight, mUsingNetplay, mCoreInterface.getAeBridgeLibrary())) {
-                //Stop the service
-                forceExit();
+                LoadingDataListener loadingFailedListener = mLoadingDataListener;
+                if (loadingFailedListener != null) {
+                    loadingFailedListener.loadingFinished();
+                }
+                mIsRunning = false;
+                mServiceHandlerStarted = false;
+                notifyFinish(false);
+                mIsShuttingDown = false;
+                exitGracefully();
                 return;
             }
 
@@ -748,7 +770,9 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
                             Log.i(TAG, "Netplay is ready!");
 
-                            if (mNetplayInitSuccess) {
+                            if (mIsShuttingDown) {
+                                loadingSuccess = false;
+                            } else if (mNetplayInitSuccess) {
                                 pluginsAttached = true;
                                 mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_GFX, netplayVideoPlugin, true);
                                 mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_AUDIO, mGamePrefs.audioPluginLib.getPluginLib(), true);
@@ -847,34 +871,40 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                 }
 
                 mIsRunning = false;
+                mServiceHandlerStarted = false;
             }
 
-            CoreServiceListener finishListener = mListener;
-            if (finishListener != null)
-            {
-                if (!loadingSuccess && !mIsShuttingDown)
-                {
-                    finishListener.onFailure(1);
-                    try {
-                        Thread.sleep(2000);
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-                    // Re-read listener in case Activity/Fragment rotated during the delay
-                    CoreServiceListener latestListener = mListener;
-                    if (latestListener != null) {
-                        finishListener = latestListener;
-                    }
-                }
-
-                finishListener.onFinish();
-                mListener = null;
-            }
+            notifyFinish(loadingSuccess);
 
             mIsShuttingDown = false;
 
             //Stop the service
             exitGracefully();
+        }
+    }
+
+    private void notifyFinish(boolean loadingSuccess)
+    {
+        CoreServiceListener finishListener = mListener;
+        if (finishListener != null)
+        {
+            if (!loadingSuccess && !mIsShuttingDown)
+            {
+                finishListener.onFailure(1);
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+                // Re-read listener in case Activity/Fragment rotated during the delay
+                CoreServiceListener latestListener = mListener;
+                if (latestListener != null) {
+                    finishListener = latestListener;
+                }
+            }
+
+            finishListener.onFinish();
+            mListener = null;
         }
     }
 
@@ -1272,9 +1302,14 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
     public void forceExit()
     {
-        if (mIsRunning) {
+        if (mIsRunning || mServiceHandlerStarted) {
             shutdownEmulator();
         } else {
+            CoreServiceListener finishListener = mListener;
+            mListener = null;
+            if (finishListener != null) {
+                finishListener.onFinish();
+            }
             exitGracefully();
         }
     }
@@ -1314,6 +1349,18 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         mListener = coreServiceListener;
     }
 
+    private void dispatchServiceHandlerStart()
+    {
+        if (!mServiceHandlerStarted && !mIsShuttingDown && mServiceHandler != null) {
+            mServiceHandlerStarted = true;
+            // For each start request, send a message to start a job and deliver the
+            // start ID so we know which request we're stopping when we finish the job
+            Message msg = mServiceHandler.obtainMessage();
+            msg.arg1 = mStartId;
+            mServiceHandler.sendMessage(msg);
+        }
+    }
+
     public void startEmulationIfNeeded()
     {
         if (!mIsRunning && !mIsShuttingDown)
@@ -1323,11 +1370,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
             // Don't start yet unless the Raphnet device is ready or we are not using a
             // Raphnet device
             if (!mUseRaphnetDevicesIfAvailable || (mRaphnetHandler != null && mRaphnetHandler.isReady())) {
-                // For each start request, send a message to start a job and deliver the
-                // start ID so we know which request we're stopping when we finish the job
-                Message msg = mServiceHandler.obtainMessage();
-                msg.arg1 = mStartId;
-                mServiceHandler.sendMessage(msg);
+                dispatchServiceHandlerStart();
             }
         }
     }
@@ -1352,11 +1395,9 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     public void onDeviceReady() {
 
         // Raphnet device is ready, start if we have been requested to start running
-        if(mIsRunning)
+        if(mIsRunning && !mIsShuttingDown)
         {
-            Message msg = mServiceHandler.obtainMessage();
-            msg.arg1 = mStartId;
-            mServiceHandler.sendMessage(msg);
+            dispatchServiceHandlerStart();
         }
     }
 
@@ -1387,18 +1428,24 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         public void run() {
             long seconds = System.currentTimeMillis() / 1000L;
 
-            //Use a 60 second timeout to save before killing the core process
+            // Use a 60 second timeout before giving up on a hung core
             if(seconds - mLastFpsChangedTime > 60)
             {
-                Log.e(TAG, "Killing Core due to no response");
-                forceExit();
+                Log.e(TAG, "Core unresponsive during shutdown for >60s; forcing service teardown");
+                mFpsCangedHandler.removeCallbacks(mLastFpsChangedChecker);
+                mIsRunning = false;
+                mServiceHandlerStarted = false;
+                CoreServiceListener finishListener = mListener;
+                mListener = null;
+                if (finishListener != null) {
+                    finishListener.onFinish();
+                }
+                exitGracefully();
+                return;
             }
 
-            // Call shutdown if it has not been done already
+            // Retry emuStop() without resetting mLastFpsChangedTime
             tryShutdown();
-
-            mFpsCangedHandler.removeCallbacks(mLastFpsChangedChecker);
-            mFpsCangedHandler.postDelayed(mLastFpsChangedChecker, 500);
         }
     };
 
