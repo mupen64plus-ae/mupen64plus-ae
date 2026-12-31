@@ -57,6 +57,7 @@ public class DeleteFilesService extends Service {
     private ArrayList<String> mDeleteFilter;
 
     private int mStartId;
+    private int mStartedId = -1;
     private ServiceHandler mServiceHandler;
 
     private final IBinder mBinder = new LocalBinder();
@@ -211,14 +212,18 @@ public class DeleteFilesService extends Service {
 
     public void setDeleteFilesListener(DeleteFilesListener deleteFilesListener) {
         mListener = deleteFilesListener;
-        mListener.GetProgressDialog().setOnCancelListener(() -> {
+        if (mListener != null && mListener.GetProgressDialog() != null) {
+            mListener.GetProgressDialog().setOnCancelListener(() -> {
 
-        });
+            });
+        }
 
-        // For each start request, send a message to start a job and deliver the
-        // start ID so we know which request we're stopping when we finish the job
-        Message msg = mServiceHandler.obtainMessage();
-        msg.arg1 = mStartId;
-        mServiceHandler.sendMessage(msg);
+        // Only enqueue work once per startId so reattaching on rotation does not duplicate deletion
+        if (mStartedId != mStartId) {
+            mStartedId = mStartId;
+            Message msg = mServiceHandler.obtainMessage();
+            msg.arg1 = mStartId;
+            mServiceHandler.sendMessage(msg);
+        }
     }
 }

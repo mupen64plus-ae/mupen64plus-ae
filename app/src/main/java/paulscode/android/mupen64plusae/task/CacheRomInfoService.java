@@ -106,6 +106,7 @@ public class CacheRomInfoService extends Service
     private String mCurrentDialogMessage = "";
 
     private int mStartId;
+    private int mStartedId = -1;
     private ServiceHandler mServiceHandler;
     
     private final IBinder mBinder = new LocalBinder();
@@ -658,14 +659,18 @@ public class CacheRomInfoService extends Service
     public void SetCacheRomInfoListener(CacheRomInfoListener cacheRomInfoListener)
     {
         mListener = cacheRomInfoListener;
-        mListener.GetProgressDialog().setOnCancelListener(this::stop);
+        if (mListener != null && mListener.GetProgressDialog() != null) {
+            mListener.GetProgressDialog().setOnCancelListener(this::stop);
+        }
         updateDialog();
 
-        // For each start request, send a message to start a job and deliver the
-        // start ID so we know which request we're stopping when we finish the job
-        Message msg = mServiceHandler.obtainMessage();
-        msg.arg1 = mStartId;
-        mServiceHandler.sendMessage(msg);
+        // Only enqueue work once per startId so reattaching on rotation does not duplicate the scan
+        if (mStartedId != mStartId) {
+            mStartedId = mStartId;
+            Message msg = mServiceHandler.obtainMessage();
+            msg.arg1 = mStartId;
+            mServiceHandler.sendMessage(msg);
+        }
     }
 
     public void stop()

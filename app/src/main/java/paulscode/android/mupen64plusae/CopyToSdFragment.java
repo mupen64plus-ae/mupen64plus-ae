@@ -106,7 +106,9 @@ public class CopyToSdFragment extends Fragment implements CopyFilesListener
             mProgress = new ProgressDialog(mProgress, activity, title, "", message, true);
             mProgress.show();
 
-            mViewModel.mBinder.getService().setCopyToSdListener(mViewModel.mCurrentFragment);
+            if (mViewModel.mBinder != null) {
+                mViewModel.mBinder.getService().setCopyToSdListener(mViewModel.mCurrentFragment);
+            }
         }
     }
     

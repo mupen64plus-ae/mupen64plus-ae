@@ -66,6 +66,7 @@ public class ExtractTexturesService extends Service
     private Uri mFileUri;
     
     private int mStartId;
+    private int mStartedId = -1;
     private Looper mServiceLooper;
     private ServiceHandler mServiceHandler;
 
@@ -274,14 +275,18 @@ public class ExtractTexturesService extends Service
     public void setExtractTexturesListener(ExtractTexturesListener extractTexturesListener)
     {
         mListener = extractTexturesListener;
-        mListener.GetProgressDialog().setOnCancelListener(() -> {
+        if (mListener != null && mListener.GetProgressDialog() != null) {
+            mListener.GetProgressDialog().setOnCancelListener(() -> {
 
-        });
-        
-        // For each start request, send a message to start a job and deliver the
-        // start ID so we know which request we're stopping when we finish the job
-        Message msg = mServiceHandler.obtainMessage();
-        msg.arg1 = mStartId;
-        mServiceHandler.sendMessage(msg);
+            });
+        }
+
+        // Only enqueue work once per startId so reattaching on rotation does not duplicate extraction
+        if (mStartedId != mStartId) {
+            mStartedId = mStartId;
+            Message msg = mServiceHandler.obtainMessage();
+            msg.arg1 = mStartId;
+            mServiceHandler.sendMessage(msg);
+        }
     }
 }

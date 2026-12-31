@@ -65,6 +65,7 @@ public class CopyToSdService extends Service
     private boolean mCancelled = false;
     
     private int mStartId;
+    private int mStartedId = -1;
     private Looper mServiceLooper;
     private ServiceHandler mServiceHandler;
 
@@ -311,15 +312,18 @@ public class CopyToSdService extends Service
     
     public void setCopyToSdListener(CopyFilesListener copyFilesListener)
     {
-        mCancelled = false;
-
         mListener = copyFilesListener;
-        mListener.GetProgressDialog().setOnCancelListener(() -> mCancelled = true);
-        
-        // For each start request, send a message to start a job and deliver the
-        // start ID so we know which request we're stopping when we finish the job
-        Message msg = mServiceHandler.obtainMessage();
-        msg.arg1 = mStartId;
-        mServiceHandler.sendMessage(msg);
+        if (mListener != null && mListener.GetProgressDialog() != null) {
+            mListener.GetProgressDialog().setOnCancelListener(() -> mCancelled = true);
+        }
+
+        // Only enqueue work once per startId so reattaching on rotation does not duplicate export
+        if (mStartedId != mStartId) {
+            mStartedId = mStartId;
+            mCancelled = false;
+            Message msg = mServiceHandler.obtainMessage();
+            msg.arg1 = mStartId;
+            mServiceHandler.sendMessage(msg);
+        }
     }
 }
