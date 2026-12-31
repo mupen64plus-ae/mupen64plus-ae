@@ -791,6 +791,10 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         if (mOverlay != null) {
             mOverlay.onDestroy();
         }
+
+        if (mCoreFragment != null) {
+            mCoreFragment.setCoreEventListener(null);
+        }
     }
 
     @Override

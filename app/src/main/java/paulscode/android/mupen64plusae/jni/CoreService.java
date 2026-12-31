@@ -149,8 +149,8 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     private ArrayList<CheatUtils.Cheat> mCheats = null;
     private boolean mIsRestarting = false;
     private boolean mUseRaphnetDevicesIfAvailable = false;
-    private boolean mIsRunning = false;
-    private boolean mIsPaused = false;
+    private volatile boolean mIsRunning = false;
+    private volatile boolean mIsPaused = false;
     private String mArtPath = null;
     private String mRomMd5 = null;
     private String mRomCrc = null;
@@ -174,7 +174,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     private HandlerThread mHandlerThread = null;
     private ServiceHandler mServiceHandler;
     private volatile boolean mIsShuttingDown = false;
-    private boolean mIsForeground = false;
+    private volatile boolean mIsForeground = false;
 
     private static final java.util.concurrent.atomic.AtomicBoolean sIsServiceRunning =
             new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -186,8 +186,8 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     private final ArrayList<CoreInterface.OnStateCallbackListener> mOwnedStateListeners = new ArrayList<>();
 
     private final IBinder mBinder = new LocalBinder();
-    private CoreServiceListener mListener = null;
-    private LoadingDataListener mLoadingDataListener = null;
+    private volatile CoreServiceListener mListener = null;
+    private volatile LoadingDataListener mLoadingDataListener = null;
     private RaphnetControllerHandler mRaphnetHandler = null;
     private AppData mAppData = null;
     private GlobalPrefs mGlobalPrefs = null;
@@ -201,7 +201,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
      * Last time we received an FPS changed callback. This is used to determine if the core
      * is locked up since these won't happen if it is.
      */
-    private long mLastFpsChangedTime;
+    private volatile long mLastFpsChangedTime;
     private final Handler mFpsCangedHandler = new Handler(Looper.getMainLooper());
     private final Handler mPeriodicActionHandler = new Handler(Looper.getMainLooper());
     private final Handler mShutdownHandler = new Handler(Looper.getMainLooper());
@@ -591,7 +591,8 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
             String workingDir = getApplicationContext().getCacheDir().getAbsolutePath() + "/" + AppData.CORE_WORKING_DIR_NAME;
 
-            if (mLoadingDataListener != null) mLoadingDataListener.loadingStarted();
+            LoadingDataListener loadingListener = mLoadingDataListener;
+            if (loadingListener != null) loadingListener.loadingStarted();
 
             // Clean up the working directory
             FileUtil.deleteFolder(new File(workingDir));
@@ -707,7 +708,8 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                     romOpened = loadingSuccess;
                 }
 
-                if (mLoadingDataListener != null) mLoadingDataListener.loadingFinished();
+                LoadingDataListener loadingFinishedListener = mLoadingDataListener;
+                if (loadingFinishedListener != null) loadingFinishedListener.loadingFinished();
 
                 if (loadingSuccess)
                 {
@@ -728,8 +730,9 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                             mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_RSP, mGamePrefs.rspPluginLib.getPluginLib(), false);
 
                         } else {
-                            if (mListener != null) {
-                                mListener.onNetplayReady();
+                            CoreServiceListener netplayListener = mListener;
+                            if (netplayListener != null) {
+                                netplayListener.onNetplayReady();
                             }
 
                             synchronized (mWaitForNetPlay) {
@@ -789,8 +792,9 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                         }
                     }
 
-                    if (mListener != null) {
-                        mListener.onCoreServiceStarted();
+                    CoreServiceListener startedListener = mListener;
+                    if (startedListener != null) {
+                        startedListener.onCoreServiceStarted();
                     }
 
                     if (!mIsShuttingDown) {
@@ -845,19 +849,25 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                 mIsRunning = false;
             }
 
-            if (mListener != null)
+            CoreServiceListener finishListener = mListener;
+            if (finishListener != null)
             {
                 if (!loadingSuccess && !mIsShuttingDown)
                 {
-                    mListener.onFailure(1);
+                    finishListener.onFailure(1);
                     try {
                         Thread.sleep(2000);
                     } catch (InterruptedException e) {
                         e.printStackTrace();
                     }
+                    // Re-read listener in case Activity/Fragment rotated during the delay
+                    CoreServiceListener latestListener = mListener;
+                    if (latestListener != null) {
+                        finishListener = latestListener;
+                    }
                 }
 
-                mListener.onFinish();
+                finishListener.onFinish();
                 mListener = null;
             }
 
@@ -1249,6 +1259,13 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
             mHandlerThread = null;
         }
 
+        CoreServiceListener listener = mListener;
+        mListener = null;
+        mLoadingDataListener = null;
+        if (listener != null) {
+            listener.onCoreServiceDestroyed();
+        }
+
         mIsForeground = false;
         sIsServiceRunning.set(false);
     }
@@ -1295,20 +1312,33 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     {
         Log.i(TAG, "setCoreServiceListener");
         mListener = coreServiceListener;
+    }
 
-        if(!mIsRunning)
+    public void startEmulationIfNeeded()
+    {
+        if (!mIsRunning && !mIsShuttingDown)
         {
             mIsRunning = true;
 
             // Don't start yet unless the Raphnet device is ready or we are not using a
             // Raphnet device
-            if (!mUseRaphnetDevicesIfAvailable || mRaphnetHandler.isReady()) {
+            if (!mUseRaphnetDevicesIfAvailable || (mRaphnetHandler != null && mRaphnetHandler.isReady())) {
                 // For each start request, send a message to start a job and deliver the
                 // start ID so we know which request we're stopping when we finish the job
                 Message msg = mServiceHandler.obtainMessage();
                 msg.arg1 = mStartId;
                 mServiceHandler.sendMessage(msg);
             }
+        }
+    }
+
+    public void clearListeners(CoreServiceListener coreServiceListener, LoadingDataListener loadingDataListener)
+    {
+        if (mListener == coreServiceListener) {
+            mListener = null;
+        }
+        if (mLoadingDataListener == loadingDataListener) {
+            mLoadingDataListener = null;
         }
     }
 
@@ -1376,8 +1406,9 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     public void onFpsChanged(int newValue) {
         mLastFpsChangedTime = System.currentTimeMillis() / 1000L;
 
-        if (mListener != null) {
-            mListener.onFpsChanged(newValue);
+        CoreServiceListener listener = mListener;
+        if (listener != null) {
+            listener.onFpsChanged(newValue);
         }
     }
 }

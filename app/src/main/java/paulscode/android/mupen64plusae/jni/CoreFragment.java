@@ -196,9 +196,9 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
 
     DataViewModel mViewModel;
 
-    private CoreService mCoreService = null;
+    private volatile CoreService mCoreService = null;
 
-    private CoreEventListener mCoreEventListener = null;
+    private volatile CoreEventListener mCoreEventListener = null;
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -232,6 +232,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
             mCoreService = mViewModel.mBinder.getService();
             mCoreService.setCoreServiceListener(mViewModel.mCurrentFragment);
             mCoreService.setLoadingDataListener(mViewModel.mCurrentFragment);
+            mCoreService.startEmulationIfNeeded();
         }
     }
 
@@ -244,7 +245,18 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         if(mProgress != null)
         {
             mProgress.dismiss();
+            mProgress = null;
         }
+
+        if (mCoreService != null) {
+            mCoreService.clearListeners(this, this);
+        }
+
+        if (mViewModel != null && mViewModel.mCurrentFragment == this) {
+            mViewModel.mCurrentFragment = null;
+        }
+
+        mCoreEventListener = null;
 
         super.onDetach();
     }
@@ -442,13 +454,19 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
                 Log.i(TAG, "onServiceConnected");
                 // We've bound to LocalService, cast the IBinder and get LocalService instance
                 mViewModel.mBinder = (LocalBinder) service;
-                mViewModel.mCurrentFragment.mCoreService = mViewModel.mBinder.getService();
+                CoreFragment currentFragment = mViewModel.mCurrentFragment;
+                if (currentFragment == null) {
+                    return;
+                }
+                currentFragment.mCoreService = mViewModel.mBinder.getService();
 
-                mViewModel.mCurrentFragment.mCoreService.setCoreServiceListener(mViewModel.mCurrentFragment);
-                mViewModel.mCurrentFragment.mCoreService.setLoadingDataListener(mViewModel.mCurrentFragment);
+                currentFragment.mCoreService.setCoreServiceListener(currentFragment);
+                currentFragment.mCoreService.setLoadingDataListener(currentFragment);
+                currentFragment.mCoreService.startEmulationIfNeeded();
 
-                if (mViewModel.mCurrentFragment.mCoreEventListener != null) {
-                    mViewModel.mCurrentFragment.mCoreEventListener.onBindService();
+                CoreEventListener eventListener = currentFragment.mCoreEventListener;
+                if (eventListener != null) {
+                    eventListener.onBindService();
                 }
             }
 
