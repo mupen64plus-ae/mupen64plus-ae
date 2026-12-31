@@ -63,7 +63,7 @@ public class DeleteFilesService extends Service {
     private final IBinder mBinder = new LocalBinder();
     private DeleteFilesListener mListener = null;
 
-    final static int ONGOING_NOTIFICATION_ID = 1;
+    final static int ONGOING_NOTIFICATION_ID = 4;
 
     final static String NOTIFICATION_CHANNEL_ID = "DeleteFilesServiceChannel";
     final static String NOTIFICATION_CHANNEL_ID_V2 = "DeleteFilesServiceChannelV2";

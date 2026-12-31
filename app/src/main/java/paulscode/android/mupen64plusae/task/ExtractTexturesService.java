@@ -73,7 +73,7 @@ public class ExtractTexturesService extends Service
     private final IBinder mBinder = new LocalBinder();
     private ExtractTexturesListener mListener = null;
 
-    final static int ONGOING_NOTIFICATION_ID = 1;
+    final static int ONGOING_NOTIFICATION_ID = 3;
 
     final static String NOTIFICATION_CHANNEL_ID = "ExtractTexturesServiceChannel";
     final static String NOTIFICATION_CHANNEL_ID_V2 = "ExtractTexturesServiceChannelV2";

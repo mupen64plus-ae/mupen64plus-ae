@@ -72,8 +72,9 @@ public class CopyToSdService extends Service
     private final IBinder mBinder = new LocalBinder();
     private CopyFilesListener mListener = null;
 
-    final static int ONGOING_NOTIFICATION_ID = 1;
-    final static String NOTIFICATION_CHANNEL_ID = "CopyFilesServiceChannel";
+    final static int ONGOING_NOTIFICATION_ID = 6;
+    final static String LEGACY_NOTIFICATION_CHANNEL_ID = "CopyFilesServiceChannel";
+    final static String NOTIFICATION_CHANNEL_ID = "CopyToSdServiceChannel";
     
     public interface CopyFilesListener
     {
@@ -232,6 +233,7 @@ public class CopyToSdService extends Service
             channel.enableVibration(false);
             channel.setSound(null,null);
 
+            notificationManager.deleteNotificationChannel(LEGACY_NOTIFICATION_CHANNEL_ID);
             notificationManager.createNotificationChannel(channel);
         }
     }

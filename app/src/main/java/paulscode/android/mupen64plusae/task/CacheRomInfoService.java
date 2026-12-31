@@ -112,7 +112,7 @@ public class CacheRomInfoService extends Service
     private final IBinder mBinder = new LocalBinder();
     private CacheRomInfoListener mListener = null;
 
-    final static int ONGOING_NOTIFICATION_ID = 1;
+    final static int ONGOING_NOTIFICATION_ID = 2;
 
     final static String NOTIFICATION_CHANNEL_ID_V2 = "CacheRomInfoServiceChannelV2";
 
