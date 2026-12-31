@@ -162,6 +162,7 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
     private ConfigFile mConfig;
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
+    private Runnable mPendingCoreStopRunnable = null;
 
     List<GalleryItem> mItemsCache = new ArrayList<>();
     List<GalleryItem> mAllItems = new ArrayList<>();
@@ -218,42 +219,55 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
                 }
             });
 
-    private void loadGameFromExtras( Bundle extras) {
+    private void waitForCoreServiceStopThenRun(Runnable action) {
+        if (mPendingCoreStopRunnable != null) {
+            mHandler.removeCallbacks(mPendingCoreStopRunnable);
+            mPendingCoreStopRunnable = null;
+        }
+
+        if (!CoreService.isServiceRunning()) {
+            action.run();
+            return;
+        }
 
         Intent intent = new Intent(CoreService.SERVICE_EVENT);
         intent.setPackage(getPackageName());
+        intent.putExtra(CoreService.SERVICE_QUIT, true);
+        sendBroadcast(intent);
+
+        // Poll asynchronously on the main handler so CoreService's receiver and
+        // onDestroy() can actually run on the shared main thread.
+        final int maxAttempts = 200;
+        mPendingCoreStopRunnable = new Runnable() {
+            int attempt = 0;
+
+            @Override
+            public void run() {
+                if (isFinishing() || isDestroyed()) {
+                    mPendingCoreStopRunnable = null;
+                    return;
+                }
+                if (CoreService.isServiceRunning() && attempt++ < maxAttempts) {
+                    Log.i("GalleryActivity", "Waiting on previous instance to exit");
+                    mHandler.postDelayed(this, 25);
+                } else {
+                    mPendingCoreStopRunnable = null;
+                    action.run();
+                }
+            }
+        };
+        mHandler.postDelayed(mPendingCoreStopRunnable, 25);
+    }
+
+    private void loadGameFromExtras( Bundle extras) {
+
         if (extras != null) {
             final Bundle pendingExtras = new Bundle(extras);
             getIntent().replaceExtras((Bundle)null);
-
-            if (CoreService.isServiceRunning()) {
-                intent.putExtra(CoreService.SERVICE_QUIT, true);
-                sendBroadcast(intent);
-
-                // Poll asynchronously on the main handler so CoreService's receiver and
-                // onDestroy() can actually run on the shared main thread.
-                final int maxAttempts = 200;
-                final Runnable waitForStop = new Runnable() {
-                    int attempt = 0;
-
-                    @Override
-                    public void run() {
-                        if (isFinishing() || isDestroyed()) {
-                            return;
-                        }
-                        if (CoreService.isServiceRunning() && attempt++ < maxAttempts) {
-                            Log.i("GalleryActivity", "Waiting on previous instance to exit");
-                            mHandler.postDelayed(this, 25);
-                        } else {
-                            launchGameFromResolvedExtras(pendingExtras);
-                        }
-                    }
-                };
-                mHandler.postDelayed(waitForStop, 25);
-            } else {
-                launchGameFromResolvedExtras(pendingExtras);
-            }
+            waitForCoreServiceStopThenRun(() -> launchGameFromResolvedExtras(pendingExtras));
         } else {
+            Intent intent = new Intent(CoreService.SERVICE_EVENT);
+            intent.setPackage(getPackageName());
             // You can also include some extra data.
             intent.putExtra(CoreService.SERVICE_RESUME, true);
             sendBroadcast(intent);
@@ -1267,9 +1281,10 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
         tagForRefreshNeeded();
 
         mSelectedItem = null;
-        // Launch the game activity
-        startGameActivity(romPath, zipPath, romMd5, romCrc, romHeaderName, romCountryCode,
-                romArtPath, romGoodName, romDisplayName, isRestarting, isNetplayEnabled, isNetplayServer);
+        // Wait for any previous CoreService teardown to finish before launching the new game
+        waitForCoreServiceStopThenRun(() -> startGameActivity(romPath, zipPath, romMd5, romCrc,
+                romHeaderName, romCountryCode, romArtPath, romGoodName, romDisplayName,
+                isRestarting, isNetplayEnabled, isNetplayServer));
     }
 
     void startGameActivity(String romPath, String zipPath, String romMd5, String romCrc,

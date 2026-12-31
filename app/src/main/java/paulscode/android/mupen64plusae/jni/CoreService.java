@@ -1321,6 +1321,22 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     }
 
     @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        Log.i(TAG, "onTaskRemoved");
+        super.onTaskRemoved(rootIntent);
+
+        if (mIsShuttingDown) {
+            return;
+        }
+
+        if (mCoreStarted && mGlobalPrefs != null && mGlobalPrefs.maxAutoSaves != 0 && !mUsingNetplay) {
+            autoSaveState(true);
+        } else {
+            forceExit();
+        }
+    }
+
+    @Override
     public void onDestroy()
     {
         Log.i(TAG, "onDestroy");

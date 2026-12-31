@@ -676,7 +676,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
                     finishActivity();
                 } else if (mHandler != null) {
                     mHandler.removeCallbacks(mExitFallbackRunnable);
-                    mHandler.postDelayed(mExitFallbackRunnable, 3000);
+                    mHandler.postDelayed(mExitFallbackRunnable, EXIT_FALLBACK_TIMEOUT_MS);
                 }
                 return;
             }
@@ -1683,6 +1683,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         }
     }
 
+    private static final long EXIT_FALLBACK_TIMEOUT_MS = 10000L;
     private final Runnable mExitFallbackRunnable = this::finishActivity;
 
     public void finishActivity()
@@ -1948,7 +1949,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
 
             if (mHandler != null) {
                 mHandler.removeCallbacks(mExitFallbackRunnable);
-                mHandler.postDelayed(mExitFallbackRunnable, 3000);
+                mHandler.postDelayed(mExitFallbackRunnable, EXIT_FALLBACK_TIMEOUT_MS);
             }
         } else {
             finishActivity();
@@ -1984,7 +1985,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
             // Safety fallback in case the core hangs during shutdown
             if (mHandler != null) {
                 mHandler.removeCallbacks(mExitFallbackRunnable);
-                mHandler.postDelayed(mExitFallbackRunnable, 3000);
+                mHandler.postDelayed(mExitFallbackRunnable, EXIT_FALLBACK_TIMEOUT_MS);
             }
         }
         else
