@@ -490,7 +490,7 @@ public class GlobalPrefs
         touchscreenCustomSkinsDir = context.getFilesDir().getAbsolutePath() + "/CustomSkins";
 
         File externalRomsDir = context.getExternalFilesDir(null);
-        if (externalRomsDir != null && !externalRomsDir.mkdirs()) {
+        if (externalRomsDir != null && !externalRomsDir.exists() && !externalRomsDir.mkdirs()) {
             Log.e("GlobalPrefs", "Unable to make path " + externalRomsDir.getAbsolutePath());
         }
 
@@ -709,20 +709,29 @@ public class GlobalPrefs
 
         useFlatGameDataPath = mPreferences.getBoolean( "useFlatGameDataPath", false );
 
-        // Initialise storage type — default to "external" on first launch
-        String storageType = mPreferences.getString(GAME_DATA_STORAGE_TYPE, "");
-        if (storageType.isEmpty()) {
-            storageType = "external";
-            mPreferences.edit().putString(GAME_DATA_STORAGE_TYPE, storageType).apply();
-        }
-
+        // Default game data storage to internal so Android 11+ scoped storage works without MANAGE_EXTERNAL_STORAGE.
+        String storageType = mPreferences.getString(GAME_DATA_STORAGE_TYPE, "internal");
         String savedPath = mPreferences.getString(PATH_GAME_SAVES, "");
-        if (storageType.equals("external") && savedPath.isEmpty()) {
-            // Default save location: /sdcard/M64Plus
-            File m64PlusDir = new File(Environment.getExternalStorageDirectory(), "M64Plus");
-            if (!m64PlusDir.exists()) m64PlusDir.mkdirs();
-            savedPath = Uri.fromFile(m64PlusDir).toString();
-            mPreferences.edit().putString(PATH_GAME_SAVES, savedPath).apply();
+        if (storageType.equals("external") && !TextUtils.isEmpty(savedPath)) {
+            Uri savedUri = Uri.parse(savedPath);
+            if ("file".equals(savedUri.getScheme())) {
+                boolean hasAllFilesAccess = Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+                        || Environment.isExternalStorageManager();
+                String filePath = savedUri.getPath();
+                File dir = filePath != null ? new File(filePath) : null;
+                boolean writable = hasAllFilesAccess && dir != null
+                        && ((dir.exists() && dir.canWrite()) || (!dir.exists() && dir.mkdirs()));
+                if (!writable) {
+                    Log.w("GlobalPrefs", "External file:// save path is not writable under scoped storage ("
+                            + savedPath + "); resetting game data storage to internal");
+                    storageType = "internal";
+                    savedPath = "";
+                    mPreferences.edit()
+                            .putString(GAME_DATA_STORAGE_TYPE, storageType)
+                            .remove(PATH_GAME_SAVES)
+                            .apply();
+                }
+            }
         }
         externalFileStoragePath = savedPath;
 

@@ -202,7 +202,7 @@ public class DataPrefsActivity extends AppCompatPreferenceActivity implements On
 
             if (!TextUtils.isEmpty(uri)) {
                 DocumentFile file = FileUtil.getDocumentFileTree(this, Uri.parse(uri));
-                currentPreference.setSummary(file.getName());
+                currentPreference.setSummary(file == null ? "" : file.getName());
             }
         }
 
@@ -226,7 +226,7 @@ public class DataPrefsActivity extends AppCompatPreferenceActivity implements On
     private void refreshViews()
     {
         PrefUtil.enablePreference(this, GlobalPrefs.PATH_GAME_SAVES,
-                mPrefs.getString(GlobalPrefs.GAME_DATA_STORAGE_TYPE, "external").equals("external"));
+                mPrefs.getString(GlobalPrefs.GAME_DATA_STORAGE_TYPE, "internal").equals("external"));
     }
 
     private void startFolderPicker()
