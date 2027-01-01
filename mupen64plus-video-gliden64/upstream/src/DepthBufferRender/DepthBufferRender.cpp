@@ -225,17 +225,25 @@ void Rasterize(vertexi * vtx, int vertices, int dzdx)
 		return;
 
 	const u16 * const zLUT = depthBufferList().getZLUT();
-	const s32 depthBufferWidth = static_cast<s32>(depthBufferList().getCurrent()->m_width);
+	// On real N64 RDP hardware, SET_DEPTH_IMAGE has no width register; row
+	// stride is always the active color image width.
+	const s32 depthBufferWidth = static_cast<s32>(gDP.colorImage.width != 0 ?
+		gDP.colorImage.width : depthBufferList().getCurrent()->m_width);
+	if (depthBufferWidth <= 0)
+		return;
+	const s32 maxX = std::min(static_cast<s32>(gDP.scissor.lrx), depthBufferWidth);
 
 	for (;;) {
 		int x1 = iceil(left_x);
 		if (x1 < (int)gDP.scissor.ulx)
 			x1 = (int)gDP.scissor.ulx;
 		int width = iceil(right_x) - x1;
-		if (x1 + width >= (int)gDP.scissor.lrx)
-			width = (int)(gDP.scissor.lrx - x1 - 1);
+		if (x1 + width > maxX)
+			width = maxX - x1;
 
 		if (width > 0 && y1 >= (int)gDP.scissor.uly) {
+			if (gDP.depthImageAddress + static_cast<u32>((y1 + 1) * depthBufferWidth) * 2u > RDRAMSize + 1u)
+				return;
 
 			// Prestep initial z
 

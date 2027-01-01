@@ -398,6 +398,7 @@ bool CheckForFrameBufferTexture(u32 _address, u32 _width, u32 _bytes)
 	FrameBufferList & fbList = frameBufferList();
 	FrameBuffer *pBuffer = fbList.findBuffer(_address);
 	bool bRes = pBuffer != nullptr && pBuffer->m_readable;
+	bool bFlushAuxToRdram = false;
 	while (bRes) {
 		if ((config.generalEmulation.hacks & hack_blurPauseScreen) != 0) {
 			if (gDP.colorImage.address == gDP.depthImageAddress && pBuffer->m_copiedToRdram) {
@@ -430,11 +431,31 @@ bool CheckForFrameBufferTexture(u32 _address, u32 _width, u32 _bytes)
 			break;
 		}
 
+		if (pBuffer->m_rdramDirectCopy) {
+			bRes = false;
+			break;
+		}
+
+		// When software depth rendering is active and a depth buffer has never
+		// been drawn to as a color buffer, its GPU color FBO texture is empty
+		// while RDRAM holds the software-rendered 16-bit depth values. If the
+		// current color image is not the depth buffer itself (so getTexture()
+		// would sample the empty color FBO rather than the depth texture), let
+		// TextureCache load the exact RDRAM depth data instead.
+		if (config.frameBufferEmulation.copyDepthToRDRAM == Config::cdSoftwareRender &&
+			pBuffer->m_isDepthBuffer &&
+			!pBuffer->m_hasNonCopyDraw &&
+			gDP.colorImage.address != gDP.depthImageAddress) {
+			bRes = false;
+			break;
+		}
+
 		const u32 texEndAddress = _address + _bytes - 1;
 		if (_address > pBuffer->m_startAddress &&
 			std::abs(static_cast<s32>(pBuffer->m_width) - static_cast<s32>(_width)) > 1 &&
 			texEndAddress > (pBuffer->m_endAddress + (pBuffer->m_width << pBuffer->m_size >> 1))) {
 			//fbList.removeBuffer(pBuffer->m_startAddress);
+			bFlushAuxToRdram = true;
 			bRes = false;
 			break;
 		}
@@ -443,6 +464,7 @@ bool CheckForFrameBufferTexture(u32 _address, u32 _width, u32 _bytes)
 			gDP.textureImage.width != pBuffer->m_width &&
 			gDP.textureImage.size != pBuffer->m_size) {
 			//fbList.removeBuffer(pBuffer->m_startAddress); // Does not work with Zelda MM
+			bFlushAuxToRdram = true;
 			bRes = false;
 			break;
 		}
@@ -459,6 +481,13 @@ bool CheckForFrameBufferTexture(u32 _address, u32 _width, u32 _bytes)
 		gDP.loadTile->frameBufferAddress = pBuffer->m_startAddress;
 		gDP.loadTile->textureMode = TEXTUREMODE_FRAMEBUFFER;
 		break;
+	}
+
+	if (!bRes && bFlushAuxToRdram &&
+		config.frameBufferEmulation.copyAuxToRDRAM != 0 &&
+		pBuffer->isAuxiliary() && !pBuffer->m_isDepthBuffer &&
+		!pBuffer->m_copiedToRdram && pBuffer->m_changed) {
+		FrameBuffer_CopyToRDRAM(pBuffer, true);
 	}
 
 	for (u32 nTile = 0; nTile < 6; ++nTile) {
@@ -940,12 +969,27 @@ void gDPFillRectangle( s32 ulx, s32 uly, s32 lrx, s32 lry )
 	} else if (gDP.fillColor.color == DepthClearColor && gDP.otherMode.cycleType == G_CYC_FILL) {
 		depthBuffer = dbFound;
 		depthBufferList().saveBuffer(gDP.colorImage.address);
-		if (config.generalEmulation.enableFragmentDepthWrite == 0 ||
-			(config.generalEmulation.hacks & hack_Snap) != 0) {
+		if (config.generalEmulation.enableFragmentDepthWrite == 0) {
 			drawer.clearDepthBuffer();
 			depthBuffer = dbCleared;
 		} else
 			depthBufferList().setCleared(true);
+	}
+
+	if (depthBuffer == dbFound)
+		gDP.changed |= CHANGED_RENDERMODE;
+
+	if (depthBuffer != dbNone && gDP.otherMode.cycleType == G_CYC_FILL) {
+		const s32 clampedUly = static_cast<s32>(min(max(static_cast<f32>(uly), gDP.scissor.uly), gDP.scissor.lry));
+		const s32 clampedLry = static_cast<s32>(min(max(static_cast<f32>(lry), gDP.scissor.uly), gDP.scissor.lry));
+		const u32 stride = gDP.colorImage.width << gDP.colorImage.size >> 1;
+		if (clampedLry > clampedUly && stride > 0) {
+			const u32 rangeStart = gDP.colorImage.address + static_cast<u32>(clampedUly) * stride;
+			const u32 rangeEnd = min(RDRAMSize, gDP.colorImage.address + static_cast<u32>(clampedLry) * stride - 1);
+			const u32 subStart = rangeStart == gDP.colorImage.address ? rangeStart + 1 : rangeStart;
+			if (rangeEnd >= subStart)
+				depthBufferList().markNeedsClearInRange(subStart, rangeEnd);
+		}
 	}
 
 	if (depthBuffer != dbCleared) {
@@ -1003,6 +1047,124 @@ void gDPSetKeyGB(u32 cG, u32 sG, u32 wG, u32 cB, u32 sB, u32 wB )
 			  cG, sG, wG, cB, sB, wB );
 }
 
+static bool tryDirectRdramCopyTexRect(f32 ulx, f32 uly, f32 lrx, f32 lry,
+	s32 tile, s16 s, s16 t, f32 dsdx, f32 dtdy, bool flip)
+{
+	if (config.frameBufferEmulation.enable == 0 ||
+		config.frameBufferEmulation.copyAuxToRDRAM == 0 ||
+		gDP.otherMode.cycleType != G_CYC_COPY ||
+		gDP.otherMode.alphaCompare != G_AC_NONE ||
+		gDP.otherMode.textureLUT != G_TT_NONE ||
+		flip || dsdx != 1.0f || dtdy != 1.0f)
+		return false;
+
+	FrameBuffer * pCurBuf = frameBufferList().getCurrent();
+	if (pCurBuf == nullptr || !pCurBuf->isAuxiliary() ||
+		pCurBuf->m_isDepthBuffer || pCurBuf->m_hasNonCopyDraw)
+		return false;
+
+	// If this buffer already had prior GPU-only draws, stay on GPU for exact ordering.
+	if (pCurBuf->m_changed && !pCurBuf->m_rdramDirectCopy)
+		return false;
+
+	const gDPTile & srcTile = gDP.tiles[tile];
+	if (srcTile.textureMode != TEXTUREMODE_NORMAL ||
+		srcTile.loadType != LOADTYPE_BLOCK ||
+		srcTile.format != gDP.colorImage.format ||
+		srcTile.size != gDP.colorImage.size ||
+		srcTile.size != G_IM_SIZ_16b ||
+		srcTile.masks != 0 || srcTile.maskt != 0 ||
+		srcTile.shifts != 0 || srcTile.shiftt != 0 ||
+		srcTile.line == 0)
+		return false;
+
+	const gDPLoadTileInfo & loadInfo = gDP.loadInfo[srcTile.tmem];
+	if (loadInfo.loadType != LOADTYPE_BLOCK ||
+		loadInfo.texAddress == 0 ||
+		loadInfo.uls != 0 || loadInfo.ult != 0)
+		return false;
+
+	if (ulx != floorf(ulx) || uly != floorf(uly) ||
+		lrx != floorf(lrx) || lry != floorf(lry) ||
+		(s & 0x1f) != 0 || (t & 0x1f) != 0)
+		return false;
+
+	const s32 dstUlx = static_cast<s32>(max(ulx, gDP.scissor.ulx));
+	const s32 dstUly = static_cast<s32>(max(uly, gDP.scissor.uly));
+	const s32 dstLrx = static_cast<s32>(min(min(lrx, gDP.scissor.lrx), static_cast<f32>(gDP.colorImage.width)));
+	const s32 dstLry = static_cast<s32>(min(lry, gDP.scissor.lry));
+	if (dstLrx <= dstUlx || dstLry <= dstUly)
+		return false;
+
+	const s32 copyW = dstLrx - dstUlx;
+	const s32 copyH = dstLry - dstUly;
+	const s32 srcX0 = (s >> 5) - static_cast<s32>(srcTile.uls) + (dstUlx - static_cast<s32>(ulx));
+	const s32 srcY0 = (t >> 5) - static_cast<s32>(srcTile.ult) + (dstUly - static_cast<s32>(uly));
+	const s32 srcStridePx = static_cast<s32>(srcTile.line) << 2;
+	const s32 tileW = static_cast<s32>(srcTile.lrs) - static_cast<s32>(srcTile.uls) + 1;
+	const s32 tileH = static_cast<s32>(srcTile.lrt) - static_cast<s32>(srcTile.ult) + 1;
+	if (srcX0 < 0 || srcY0 < 0 ||
+		srcX0 + copyW > srcStridePx ||
+		srcX0 + copyW > tileW ||
+		srcY0 + copyH > tileH)
+		return false;
+
+	const u32 srcStrideBytes = static_cast<u32>(srcStridePx) << 1;
+	const u32 dstStrideBytes = gDP.colorImage.width << 1;
+	const u32 neededSrcBytes = static_cast<u32>(srcY0 + copyH) * srcStrideBytes;
+	if (neededSrcBytes > loadInfo.bytes)
+		return false;
+
+	const u32 srcStart = loadInfo.texAddress + static_cast<u32>(srcY0) * srcStrideBytes;
+	const u32 srcEnd = loadInfo.texAddress + neededSrcBytes;
+	const u32 dstStart = gDP.colorImage.address + static_cast<u32>(dstUly) * dstStrideBytes;
+	const u32 dstEnd = gDP.colorImage.address + static_cast<u32>(dstLry) * dstStrideBytes;
+	if (srcEnd > RDRAMSize + 1u || dstEnd > RDRAMSize + 1u)
+		return false;
+	if (srcStart < dstEnd && dstStart < srcEnd)
+		return false;
+
+	const bool alignedEven = ((loadInfo.texAddress & 3u) == 0) &&
+		((gDP.colorImage.address & 3u) == 0) &&
+		((srcStrideBytes & 3u) == 0) &&
+		((dstStrideBytes & 3u) == 0) &&
+		((srcX0 & 1) == 0) && ((dstUlx & 1) == 0) && ((copyW & 1) == 0);
+
+	if (alignedEven) {
+		if (srcX0 == 0 && dstUlx == 0 && srcStrideBytes == dstStrideBytes &&
+			copyW == static_cast<s32>(gDP.colorImage.width)) {
+			memcpy(RDRAM + dstStart, RDRAM + srcStart, static_cast<size_t>(copyH) * dstStrideBytes);
+		} else {
+			const size_t rowBytes = static_cast<size_t>(copyW) << 1;
+			for (s32 row = 0; row < copyH; ++row) {
+				memcpy(RDRAM + gDP.colorImage.address + static_cast<u32>(dstUly + row) * dstStrideBytes + static_cast<u32>(dstUlx << 1),
+					RDRAM + loadInfo.texAddress + static_cast<u32>(srcY0 + row) * srcStrideBytes + static_cast<u32>(srcX0 << 1),
+					rowBytes);
+			}
+		}
+	} else {
+		const u16 * src16 = reinterpret_cast<const u16 *>(RDRAM + loadInfo.texAddress);
+		u16 * dst16 = reinterpret_cast<u16 *>(RDRAM + gDP.colorImage.address);
+		for (s32 row = 0; row < copyH; ++row) {
+			const u32 srcRowBase = static_cast<u32>(srcY0 + row) * static_cast<u32>(srcStridePx) + static_cast<u32>(srcX0);
+			const u32 dstRowBase = static_cast<u32>(dstUly + row) * gDP.colorImage.width + static_cast<u32>(dstUlx);
+			for (s32 col = 0; col < copyW; ++col) {
+				dst16[(dstRowBase + col) ^ 1u] = src16[(srcRowBase + col) ^ 1u];
+			}
+		}
+	}
+
+	gDP.colorImage.changed = TRUE;
+	gDP.colorImage.height = max(gDP.colorImage.height, static_cast<u32>(dstLry));
+	pCurBuf->m_height = max(pCurBuf->m_height, gDP.colorImage.height);
+	pCurBuf->m_cfb = false;
+	pCurBuf->m_rdramDirectCopy = true;
+	pCurBuf->m_copiedToRdram = true;
+	pCurBuf->m_changed = false;
+	gSP.tri_num += 2;
+	return true;
+}
+
 void gDPTextureRectangle(f32 ulx, f32 uly, f32 lrx, f32 lry, s32 tile, s16 s, s16 t, f32 dsdx, f32 dtdy , bool flip)
 {
 	if (gDP.otherMode.cycleType == G_CYC_COPY) {
@@ -1012,6 +1174,9 @@ void gDPTextureRectangle(f32 ulx, f32 uly, f32 lrx, f32 lry, s32 tile, s16 s, s1
 	} else if (lry - uly < 1.0f) {
 		lry = ceil(lry);
 	}
+
+	if (tryDirectRdramCopyTexRect(ulx, uly, lrx, lry, tile, s, t, dsdx, dtdy, flip))
+		return;
 
 	gDPTile *textureTileOrg[2];
 	textureTileOrg[0] = gSP.textureTile[0];
@@ -1089,19 +1254,28 @@ void gDPFullSync()
 		DPC_STATUS_START_VALID = 0x400,		// Bit 10: Start valid
 	};
 
-	if (config.frameBufferEmulation.copyAuxToRDRAM != 0) {
-		frameBufferList().copyAux();
-		frameBufferList().removeAux();
-	}
-
 	dwnd().getDrawer().flush();
 	dwnd().getDrawer().dropRenderState();
 
 	frameBufferList().updateCurrentBufferEndAddress();
 
+	if (config.frameBufferEmulation.copyAuxToRDRAM != 0) {
+		frameBufferList().copyAux();
+		frameBufferList().removeAux();
+	}
+
 	FrameBuffer * pCurrentBuffer = frameBufferList().getCurrent();
-	if (pCurrentBuffer != nullptr)
+	if (pCurrentBuffer != nullptr) {
+		if (!pCurrentBuffer->m_isDepthBuffer &&
+			!pCurrentBuffer->m_copiedToRdram &&
+			!pCurrentBuffer->m_cfb &&
+			!pCurrentBuffer->m_cleared &&
+			pCurrentBuffer->m_RdramCopy.empty() &&
+			pCurrentBuffer->m_height > 1) {
+			pCurrentBuffer->copyRdram();
+		}
 		pCurrentBuffer->copyDepthTexture();
+	}
 	if ((config.frameBufferEmulation.copyToRDRAM != Config::ctDisable || (config.generalEmulation.hacks & hack_subscreen) != 0) &&
 		!FBInfo::fbInfo.isSupported() &&
 		pCurrentBuffer != nullptr &&

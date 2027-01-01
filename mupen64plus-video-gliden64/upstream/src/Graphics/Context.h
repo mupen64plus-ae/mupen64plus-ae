@@ -224,7 +224,7 @@ namespace graphics {
 
 		PixelReadBuffer * createPixelReadBuffer(size_t _sizeInBytes);
 
-		ColorBufferReader * createColorBufferReader(CachedTexture * _pTexture);
+		ColorBufferReader * createColorBufferReader(CachedTexture * _pTexture, bool _useColorFb = true);
 
 		/*---------------Shaders-------------*/
 

@@ -897,6 +897,7 @@ void GraphicsDrawer::drawTriangles()
 		return;
 	}
 
+	frameBufferList().syncDirectCopyToGPU();
 	_prepareDrawTriangle(DrawingState::Triangle);
 	Context::DrawTriangleParameters triParams;
 	triParams.mode = drawmode::TRIANGLES;
@@ -959,6 +960,7 @@ void GraphicsDrawer::drawScreenSpaceTriangle(u32 _numVtx, graphics::DrawModePara
 	m_modifyVertices = MODIFY_ALL;
 
 	gSP.changed &= ~CHANGED_GEOMETRYMODE; // Don't update cull mode
+	frameBufferList().syncDirectCopyToGPU();
 	_prepareDrawTriangle(DrawingState::ScreenSpaceTriangle);
 	gfxContext.enable(enable::CULL_FACE, false);
 
@@ -994,6 +996,7 @@ void GraphicsDrawer::drawDMATriangles(u32 _numVtx)
 {
 	if (_numVtx == 0 || !_canDraw())
 		return;
+	frameBufferList().syncDirectCopyToGPU();
 	_prepareDrawTriangle(DrawingState::Triangle);
 
 	Context::DrawTriangleParameters triParams;
@@ -1163,6 +1166,7 @@ void GraphicsDrawer::drawRect(int _ulx, int _uly, int _lrx, int _lry)
 	if (!_canDraw())
 		return;
 
+	frameBufferList().syncDirectCopyToGPU();
 	gSP.changed &= ~CHANGED_GEOMETRYMODE; // Don't update cull mode
 	gSP.changed &= ~CHANGED_VIEWPORT; // Don't update viewport
 	if (gSP.changed || gDP.changed)
@@ -1385,6 +1389,8 @@ void GraphicsDrawer::drawTexturedRect(const TexturedRectParams & _params)
 			m_texrectDrawer.draw();
 		gSP.changed &= ~CHANGED_GEOMETRYMODE; // Don't update cull mode
 		gSP.changed &= ~CHANGED_VIEWPORT; // Don't update viewport
+		if (_params.texrectCmd)
+			frameBufferList().syncDirectCopyToGPU();
 		if (_params.texrectCmd && (gSP.changed | gDP.changed) != 0)
 			_updateStates(DrawingState::TexRect);
 		gfxContext.enable(enable::CULL_FACE, false);

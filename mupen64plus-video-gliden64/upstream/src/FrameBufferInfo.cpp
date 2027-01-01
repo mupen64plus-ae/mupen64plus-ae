@@ -46,9 +46,10 @@ namespace FBInfo {
 	void FBInfo::Write(u32 addr, u32 size)
 	{
 		const u32 address = RSP_SegmentToPhysical(addr);
-		const FrameBuffer* writeBuffer = frameBufferList().findBuffer(address);
+		FrameBuffer* writeBuffer = frameBufferList().findBuffer(address);
 		if (writeBuffer == nullptr)
 			return;
+		writeBuffer->m_fbInfoGpuDirty = false;
 		const auto findRes = _findBuffer(m_writeBuffers, writeBuffer);
 		if (!findRes.first && findRes.second < m_writeBuffers.size())
 			m_writeBuffers[findRes.second] = writeBuffer;
@@ -68,6 +69,15 @@ namespace FBInfo {
 		if (pBuffer == nullptr || _findBuffer(m_writeBuffers, pBuffer).first)
 			return;
 
+		if (!pBuffer->m_isDepthBuffer) {
+			if (!pBuffer->m_fbInfoGpuDirty || pBuffer->m_copiedToRdram)
+				return;
+			if (!pBuffer->isValid(true)) {
+				pBuffer->m_fbInfoGpuDirty = false;
+				return;
+			}
+		}
+
 		const auto findRes = _findBuffer(m_readBuffers, pBuffer);
 		if (pBuffer->m_isDepthBuffer) {
 			if (config.frameBufferEmulation.fbInfoReadDepthChunk != 0)
@@ -77,8 +87,10 @@ namespace FBInfo {
 		} else {
 			if (config.frameBufferEmulation.fbInfoReadColorChunk != 0)
 				FrameBuffer_CopyChunkToRDRAM(address);
-			else if (!findRes.first)
+			else if (!findRes.first) {
 				FrameBuffer_CopyToRDRAM(address, true);
+				pBuffer->m_fbInfoGpuDirty = false;
+			}
 		}
 
 		if (!findRes.first && findRes.second < m_readBuffers.size())
@@ -100,7 +112,10 @@ namespace FBInfo {
 
 		u32 idx = 0;
 		DepthBuffer * pDepthBuffer = depthBufferList().getCurrent();
-		if (pDepthBuffer != nullptr) {
+		if ((config.frameBufferEmulation.copyDepthToRDRAM == Config::cdCopyFromVRam ||
+			 frameBufferList().getCopyBuffer() != nullptr) &&
+			pDepthBuffer != nullptr && pDepthBuffer->m_address != 0 &&
+			pDepthBuffer->m_width != 0 && VI.real_height != 0) {
 			pFBInfo[idx].addr = pDepthBuffer->m_address;
 			pFBInfo[idx].width = pDepthBuffer->m_width;
 			pFBInfo[idx].height = VI.real_height;
@@ -111,5 +126,29 @@ namespace FBInfo {
 		m_writeBuffers.fill(nullptr);
 		m_readBuffers.fill(nullptr);
 		m_supported = true;
+	}
+
+	void FBInfo::SyncToRDRAM()
+	{
+		if (config.frameBufferEmulation.enable == 0)
+			return;
+		frameBufferList().syncAllToRDRAM();
+	}
+
+	void FBInfo::onBufferRemoved(const FrameBuffer * _pBuffer)
+	{
+		if (_pBuffer == nullptr)
+			return;
+		auto compactRemove = [_pBuffer](BuffersArray& _buffers) {
+			u32 writeIdx = 0;
+			for (u32 i = 0; i < _buffers.size() && _buffers[i] != nullptr; ++i) {
+				if (_buffers[i] != _pBuffer)
+					_buffers[writeIdx++] = _buffers[i];
+			}
+			for (u32 i = writeIdx; i < _buffers.size(); ++i)
+				_buffers[i] = nullptr;
+		};
+		compactRemove(m_writeBuffers);
+		compactRemove(m_readBuffers);
 	}
 }

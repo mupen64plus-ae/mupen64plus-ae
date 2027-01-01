@@ -357,8 +357,6 @@ void RSP_Init()
 	else if (strstr(RSP.romname, (const char *)"WIN BACK") != nullptr ||
 		strstr(RSP.romname, (const char *)"OPERATION WINBACK") != nullptr)
 		config.generalEmulation.hacks |= hack_WinBack;
-	else if (strstr(RSP.romname, (const char *)"POKEMON SNAP") != nullptr)
-		config.generalEmulation.hacks |= hack_Snap;
 	else if (strstr(RSP.romname, (const char *)"MARIOKART64") != nullptr)
 		config.generalEmulation.hacks |= hack_MK64;
 	else if (strstr(RSP.romname, (const char *)"Resident Evil II") ||

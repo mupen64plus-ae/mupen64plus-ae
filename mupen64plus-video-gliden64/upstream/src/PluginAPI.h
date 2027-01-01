@@ -78,6 +78,7 @@ public:
 	void FBWList(FrameBufferModifyEntry *plist, unsigned int size);
 	void FBRead(unsigned int addr);
 	void FBGetFrameBufferInfo(void *pinfo);
+	void FBSyncToRDRAM();
 #else
 	// MupenPlus
 	void ResizeVideoOutput(int _Width, int _Height);
@@ -101,6 +102,7 @@ public:
 	void FBWrite(unsigned int addr, unsigned int size);
 	void FBRead(unsigned int addr);
 	void FBGetFrameBufferInfo(void *pinfo);
+	void FBSyncToRDRAM();
 #endif
 
 	static PluginAPI & get();

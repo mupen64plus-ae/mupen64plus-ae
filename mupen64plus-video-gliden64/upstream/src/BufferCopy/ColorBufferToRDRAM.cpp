@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <algorithm>
+#include <cstring>
 
 #include "ColorBufferToRDRAM.h"
 #include "WriteToRDRAM.h"
@@ -40,20 +41,102 @@ void ColorBufferToRDRAM::init()
 }
 
 void ColorBufferToRDRAM::destroy() {
+	_destroyAuxAtlas();
+}
 
+void ColorBufferToRDRAM::_destroyAuxAtlas()
+{
+	m_auxAtlasReader.reset();
+	if (m_pAuxAtlasTexture != nullptr) {
+		textureCache().removeFrameBufferTexture(m_pAuxAtlasTexture);
+		m_pAuxAtlasTexture = nullptr;
+	}
+	if (m_auxAtlasFBO.isNotNull()) {
+		gfxContext.deleteFramebuffer(m_auxAtlasFBO);
+		m_auxAtlasFBO.reset();
+	}
+	m_auxAtlasTempRowBuf.clear();
+	m_auxAtlasTempRowBuf.shrink_to_fit();
+}
+
+bool ColorBufferToRDRAM::_ensureAuxAtlas(u32 _width, u32 _height)
+{
+	if (_width == 0 || _height == 0 || _width > 1024 || _height > 2048)
+		return false;
+
+	if (m_pAuxAtlasTexture != nullptr &&
+		m_pAuxAtlasTexture->width >= _width &&
+		m_pAuxAtlasTexture->height >= _height &&
+		m_auxAtlasReader != nullptr &&
+		m_auxAtlasFBO.isNotNull()) {
+		return true;
+	}
+
+	const u32 allocW = std::max(_width, m_pAuxAtlasTexture != nullptr ? static_cast<u32>(m_pAuxAtlasTexture->width) : 0u);
+	const u32 allocH = std::max(_height, m_pAuxAtlasTexture != nullptr ? static_cast<u32>(m_pAuxAtlasTexture->height) : 0u);
+	_destroyAuxAtlas();
+
+	const FramebufferTextureFormats & fbTexFormat = gfxContext.getFramebufferTextureFormats();
+	m_auxAtlasFBO = gfxContext.createFramebuffer();
+	m_pAuxAtlasTexture = textureCache().addFrameBufferTexture(textureTarget::TEXTURE_2D);
+	m_pAuxAtlasTexture->width = static_cast<u16>(allocW);
+	m_pAuxAtlasTexture->height = static_cast<u16>(allocH);
+	m_pAuxAtlasTexture->format = G_IM_FMT_RGBA;
+	m_pAuxAtlasTexture->size = G_IM_SIZ_16b;
+	m_pAuxAtlasTexture->clampS = 1;
+	m_pAuxAtlasTexture->clampT = 1;
+	m_pAuxAtlasTexture->frameBufferTexture = CachedTexture::fbOneSample;
+	m_pAuxAtlasTexture->maskS = 0;
+	m_pAuxAtlasTexture->maskT = 0;
+	m_pAuxAtlasTexture->mirrorS = 0;
+	m_pAuxAtlasTexture->mirrorT = 0;
+	m_pAuxAtlasTexture->textureBytes = allocW * allocH * fbTexFormat.colorFormatBytes;
+
+	Context::InitTextureParams initParams;
+	initParams.handle = m_pAuxAtlasTexture->name;
+	initParams.target = textureTarget::TEXTURE_2D;
+	initParams.width = allocW;
+	initParams.height = allocH;
+	initParams.internalFormat = fbTexFormat.colorInternalFormat;
+	initParams.format = fbTexFormat.colorFormat;
+	initParams.dataType = fbTexFormat.colorType;
+	gfxContext.init2DTexture(initParams);
+
+	Context::TexParameters texParams;
+	texParams.handle = m_pAuxAtlasTexture->name;
+	texParams.target = textureTarget::TEXTURE_2D;
+	texParams.textureUnitIndex = textureIndices::Tex[0];
+	texParams.minFilter = textureParameters::FILTER_NEAREST;
+	texParams.magFilter = textureParameters::FILTER_NEAREST;
+	gfxContext.setTextureParameters(texParams);
+
+	Context::FrameBufferRenderTarget bufTarget;
+	bufTarget.bufferHandle = m_auxAtlasFBO;
+	bufTarget.bufferTarget = bufferTarget::DRAW_FRAMEBUFFER;
+	bufTarget.attachment = bufferAttachment::COLOR_ATTACHMENT0;
+	bufTarget.textureTarget = textureTarget::TEXTURE_2D;
+	bufTarget.textureHandle = m_pAuxAtlasTexture->name;
+	gfxContext.addFrameBufferRenderTarget(bufTarget);
+
+	m_auxAtlasReader.reset(gfxContext.createColorBufferReader(m_pAuxAtlasTexture, false));
+	frameBufferList().setCurrentDrawBuffer();
+	return m_auxAtlasReader != nullptr;
 }
 
 bool ColorBufferToRDRAM::_prepareCopy(u32& _startAddress)
 {
+	return _prepareCopy(frameBufferList().findBuffer(_startAddress), _startAddress);
+}
+
+bool ColorBufferToRDRAM::_prepareCopy(FrameBuffer * pBuffer, u32& _startAddress)
+{
 	if (VI.width == 0)
 		return false;
 
-	FrameBuffer * pBuffer = frameBufferList().findBuffer(_startAddress);
 	if (pBuffer == nullptr || pBuffer->m_isOBScreen)
 		return false;
 
 	DisplayWindow & wnd = dwnd();
-	const u32 curFrame = wnd.getBuffersSwapCount();
 
 	_startAddress &= ~0xfff;
 	if (_startAddress < pBuffer->m_startAddress)
@@ -68,8 +151,6 @@ bool ColorBufferToRDRAM::_prepareCopy(u32& _startAddress)
 	if (bufferHeight == 0)
 		return false;
 
-	CachedTexture* colorBufferTexture = pBuffer->getColorFbTexture();
-
 	m_pCurFrameBuffer = pBuffer;
 
 	ObjectHandle readBuffer;
@@ -81,10 +162,11 @@ bool ColorBufferToRDRAM::_prepareCopy(u32& _startAddress)
 		readBuffer = m_pCurFrameBuffer->m_FBO;
 	}
 
-	if (!m_pCurFrameBuffer->isAuxiliary()) {
+	if (m_pCurFrameBuffer->usesColorFbForReadback()) {
+		CachedTexture* colorBufferTexture = pBuffer->getColorFbTexture();
 		u32 x0 = 0;
 		u32 width;
-		if (config.frameBufferEmulation.nativeResFactor == 0 && m_pCurFrameBuffer->m_scale != 1.0f) {
+		if (!m_pCurFrameBuffer->isAuxiliary() && config.frameBufferEmulation.nativeResFactor == 0 && m_pCurFrameBuffer->m_scale != 1.0f) {
 			const u32 screenWidth = wnd.getWidth();
 			width = screenWidth;
 			if (wnd.isAdjustScreen()) {
@@ -126,6 +208,7 @@ bool ColorBufferToRDRAM::_prepareCopy(u32& _startAddress)
 
 		gfxContext.bindFramebuffer(bufferTarget::READ_FRAMEBUFFER, colorFbFbo);
 	} else {
+		pBuffer->initDirectColorReader();
 		gfxContext.bindFramebuffer(bufferTarget::READ_FRAMEBUFFER, readBuffer);
 	}
 
@@ -223,9 +306,9 @@ static inline void packRGBA16x16NEON(uint8x16_t r, uint8x16_t g, uint8x16_t b, u
 static void writeRGBA16ToRdram(const u32 * _src, u16 * _dst, u16 * _shadowDst,
 	u32 _width, u32 _height, u32 _numPixels,
 	u32 _startAddress, u32 _bufferAddress, u32 _bufferSize,
-	u32 _blueNoiseIdx)
+	u32 _blueNoiseIdx, bool _allowDither)
 {
-	const bool applyDither = (config.generalEmulation.enableDitheringPattern == 0 ||
+	const bool applyDither = _allowDither && (config.generalEmulation.enableDitheringPattern == 0 ||
 		config.frameBufferEmulation.nativeResFactor != 1);
 	const int ditherMode = applyDither ? config.generalEmulation.rdramImageDitheringMode : Config::BufferDitheringMode::bdmDisable;
 	const bool paperMarioHack = (config.generalEmulation.hacks & hack_paper_mario_subscreen) != 0;
@@ -382,7 +465,9 @@ static void writeRGBA32ToRdram(const u32 * _src, u32 * _dst,
 } // namespace
 
 u16 ColorBufferToRDRAM::_RGBAtoRGBA16(u32 _c, u32 x, u32 y) {
-	const bool applyDither = (config.generalEmulation.enableDitheringPattern == 0 ||
+	const FrameBuffer * curFb = ColorBufferToRDRAM::get().m_pCurFrameBuffer;
+	const bool allowDither = (curFb == nullptr) || curFb->m_hasNonCopyDraw;
+	const bool applyDither = allowDither && (config.generalEmulation.enableDitheringPattern == 0 ||
 		config.frameBufferEmulation.nativeResFactor != 1);
 	const int ditherMode = applyDither ? config.generalEmulation.rdramImageDitheringMode : Config::BufferDitheringMode::bdmDisable;
 	const bool paperMarioHack = (config.generalEmulation.hacks & hack_paper_mario_subscreen) != 0;
@@ -444,7 +529,7 @@ void ColorBufferToRDRAM::_copy(u32 _startAddress, u32 _endAddress, bool _sync)
 				shadowDst = reinterpret_cast<u16*>(m_pCurFrameBuffer->m_RdramCopy.data());
 				shadowFused = true;
 			}
-			writeRGBA16ToRdram(ptr_src, ptr_dst, shadowDst, width, height, numPixels, _startAddress, m_pCurFrameBuffer->m_startAddress, m_pCurFrameBuffer->m_size, m_blueNoiseIdx);
+			writeRGBA16ToRdram(ptr_src, ptr_dst, shadowDst, width, height, numPixels, _startAddress, m_pCurFrameBuffer->m_startAddress, m_pCurFrameBuffer->m_size, m_blueNoiseIdx, m_pCurFrameBuffer->m_hasNonCopyDraw);
 		}
 	} else if (m_pCurFrameBuffer->m_size == G_IM_SIZ_8b) {
 		u8 *ptr_src = (u8*)pPixels;
@@ -453,6 +538,12 @@ void ColorBufferToRDRAM::_copy(u32 _startAddress, u32 _endAddress, bool _sync)
 	}
 
 	m_pCurFrameBuffer->m_copiedToRdram = true;
+	const u32 fullHeight = cutHeight(m_pCurFrameBuffer->m_startAddress, m_pCurFrameBuffer->m_height, stride);
+	if (_startAddress == m_pCurFrameBuffer->m_startAddress &&
+		fullHeight > 0 &&
+		(numPixels << (m_pCurFrameBuffer->m_size - 1)) >= stride * fullHeight) {
+		m_pCurFrameBuffer->m_fbInfoGpuDirty = false;
+	}
 	if (!shadowFused)
 		m_pCurFrameBuffer->copyRdram();
 
@@ -461,17 +552,179 @@ void ColorBufferToRDRAM::_copy(u32 _startAddress, u32 _endAddress, bool _sync)
 	gDP.changed |= CHANGED_SCISSOR;
 }
 
-void ColorBufferToRDRAM::copyToRDRAM(u32 _address, bool _sync)
+void ColorBufferToRDRAM::copyToRDRAM(u32 _address, bool _sync, bool _force)
 {
 	if (!isMemoryWritable(RDRAM + _address, gDP.colorImage.width << gDP.colorImage.size >> 1))
 		return;
 	if (!_prepareCopy(_address))
 		return;
-	if (config.frameBufferEmulation.copyToRDRAM == Config::CopyToRDRAM::ctDisable && config.frameBufferEmulation.fbInfoDisabled != 0)
+	if (!_force && config.frameBufferEmulation.copyToRDRAM == Config::CopyToRDRAM::ctDisable && config.frameBufferEmulation.fbInfoDisabled != 0)
 		return;
 
 	const u32 numBytes = (m_pCurFrameBuffer->m_width*m_pCurFrameBuffer->m_height) << m_pCurFrameBuffer->m_size >> 1;
 	_copy(m_pCurFrameBuffer->m_startAddress, m_pCurFrameBuffer->m_startAddress + numBytes, _sync);
+}
+
+void ColorBufferToRDRAM::copyToRDRAM(FrameBuffer * _pBuffer, bool _sync, bool _force)
+{
+	if (_pBuffer == nullptr)
+		return;
+	u32 startAddress = _pBuffer->m_startAddress;
+	if (!isMemoryWritable(RDRAM + startAddress, _pBuffer->m_width << _pBuffer->m_size >> 1))
+		return;
+	if (!_prepareCopy(_pBuffer, startAddress))
+		return;
+	if (!_force && config.frameBufferEmulation.copyToRDRAM == Config::CopyToRDRAM::ctDisable && config.frameBufferEmulation.fbInfoDisabled != 0)
+		return;
+
+	const u32 numBytes = (m_pCurFrameBuffer->m_width*m_pCurFrameBuffer->m_height) << m_pCurFrameBuffer->m_size >> 1;
+	_copy(m_pCurFrameBuffer->m_startAddress, m_pCurFrameBuffer->m_startAddress + numBytes, _sync);
+}
+
+void ColorBufferToRDRAM::copyAuxBatch(const std::vector<FrameBuffer*> & _buffers)
+{
+	if (_buffers.empty() || VI.width == 0)
+		return;
+
+	if (!Context::BlitFramebuffer || config.video.multisampling != 0 ||
+		(config.frameBufferEmulation.copyToRDRAM == Config::CopyToRDRAM::ctDisable && config.frameBufferEmulation.fbInfoDisabled != 0)) {
+		for (FrameBuffer * pBuf : _buffers)
+			copyToRDRAM(pBuf, true);
+		return;
+	}
+
+	struct BatchEntry {
+		FrameBuffer * buf;
+		u32 width;
+		u32 height;
+		u32 stride;
+		u32 yOffset;
+	};
+	std::vector<BatchEntry> batch;
+	batch.reserve(_buffers.size());
+	std::vector<FrameBuffer*> fallback;
+
+	u32 atlasW = 0;
+	u32 totalH = 0;
+
+	for (FrameBuffer * pBuf : _buffers) {
+		if (pBuf == nullptr || pBuf->m_isOBScreen)
+			continue;
+		if (pBuf->m_width == 0 || pBuf->m_height == 0)
+			continue;
+		const u32 stride = pBuf->m_width << pBuf->m_size >> 1;
+		if (!isMemoryWritable(RDRAM + pBuf->m_startAddress, stride))
+			continue;
+		const u32 maxH = std::min(static_cast<u32>(VI_GetMaxBufferHeight(pBuf->m_width)),
+			cutHeight(pBuf->m_startAddress, pBuf->m_height, stride));
+		if (maxH == 0)
+			continue;
+
+		const bool canBatch = (pBuf->m_size == G_IM_SIZ_16b || pBuf->m_size == G_IM_SIZ_32b) &&
+			!pBuf->usesColorFbForReadback() &&
+			pBuf->m_width <= 512 &&
+			(totalH + maxH) <= 2048;
+		if (!canBatch) {
+			fallback.push_back(pBuf);
+			continue;
+		}
+		batch.push_back({ pBuf, pBuf->m_width, maxH, stride, totalH });
+		atlasW = std::max(atlasW, pBuf->m_width);
+		totalH += maxH;
+	}
+
+	for (FrameBuffer * pBuf : fallback)
+		copyToRDRAM(pBuf, true);
+
+	if (batch.empty())
+		return;
+	if (batch.size() == 1 || !_ensureAuxAtlas(atlasW, totalH)) {
+		for (const auto & e : batch)
+			copyToRDRAM(e.buf, true);
+		return;
+	}
+
+	// Phase 1: asynchronously blit all aux FBOs into one scratch atlas FBO.
+	gfxContext.enable(enable::SCISSOR_TEST, false);
+	gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, m_auxAtlasFBO);
+	gfxContext.invalidateFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, false, true, false, false);
+	for (const auto & e : batch) {
+		Context::BlitFramebuffersParams blitParams;
+		blitParams.readBuffer = e.buf->m_FBO;
+		blitParams.drawBuffer = m_auxAtlasFBO;
+		blitParams.srcX0 = 0;
+		blitParams.srcY0 = 0;
+		blitParams.srcX1 = static_cast<s32>(e.width);
+		blitParams.srcY1 = static_cast<s32>(e.height);
+		blitParams.dstX0 = 0;
+		blitParams.dstY0 = static_cast<s32>(e.yOffset);
+		blitParams.dstX1 = static_cast<s32>(e.width);
+		blitParams.dstY1 = static_cast<s32>(e.yOffset + e.height);
+		blitParams.mask = blitMask::COLOR_BUFFER;
+		blitParams.filter = textureParameters::FILTER_NEAREST;
+		gfxContext.blitFramebuffers(blitParams);
+	}
+	gfxContext.enable(enable::SCISSOR_TEST, true);
+
+	// Phase 2: ONE synchronous glReadPixels for the entire batch.
+	gfxContext.bindFramebuffer(bufferTarget::READ_FRAMEBUFFER, m_auxAtlasFBO);
+	const u8 * pAtlasBytes = m_auxAtlasReader->readPixels(0, 0, atlasW, totalH, G_IM_SIZ_16b, true, false);
+	frameBufferList().setCurrentDrawBuffer();
+	if (pAtlasBytes == nullptr) {
+		gDP.changed |= CHANGED_SCISSOR;
+		return;
+	}
+
+	const u32 * pAtlasPixels = reinterpret_cast<const u32 *>(pAtlasBytes);
+	for (const auto & e : batch) {
+		FrameBuffer * pBuf = e.buf;
+		m_pCurFrameBuffer = pBuf;
+		const u32 numPixels = e.width * e.height;
+		const u32 * pSrc = nullptr;
+		if (e.width == atlasW) {
+			pSrc = pAtlasPixels + static_cast<size_t>(e.yOffset) * atlasW;
+		} else {
+			m_auxAtlasTempRowBuf.resize(numPixels);
+			for (u32 y = 0; y < e.height; ++y) {
+				memcpy(m_auxAtlasTempRowBuf.data() + static_cast<size_t>(y) * e.width,
+					pAtlasPixels + static_cast<size_t>(e.yOffset + y) * atlasW,
+					static_cast<size_t>(e.width) * sizeof(u32));
+			}
+			pSrc = m_auxAtlasTempRowBuf.data();
+		}
+
+		bool shadowFused = false;
+		if (pBuf->m_size == G_IM_SIZ_32b) {
+			u32 * ptr_dst = reinterpret_cast<u32 *>(RDRAM + pBuf->m_startAddress);
+			writeRGBA32ToRdram(pSrc, ptr_dst, e.width, e.height, numPixels, pBuf->m_startAddress, pBuf->m_startAddress, pBuf->m_size);
+		} else {
+			u16 * ptr_dst = reinterpret_cast<u16 *>(RDRAM + pBuf->m_startAddress);
+			m_blueNoiseIdx++;
+			if (gDP.m_subscreen) {
+				copyWhiteToRDRAM(pBuf);
+				gDP.m_subscreen = false;
+			} else {
+				u16 * shadowDst = nullptr;
+				const u32 fullHeight = cutHeight(pBuf->m_startAddress, pBuf->m_height, e.stride);
+				const u32 fullBytes = e.stride * fullHeight;
+				if (fullBytes > 0 && (numPixels << 1) == fullBytes) {
+					pBuf->m_cleared = false;
+					pBuf->m_RdramCopy.resize(fullBytes);
+					shadowDst = reinterpret_cast<u16 *>(pBuf->m_RdramCopy.data());
+					shadowFused = true;
+				}
+				writeRGBA16ToRdram(pSrc, ptr_dst, shadowDst, e.width, e.height, numPixels, pBuf->m_startAddress, pBuf->m_startAddress, pBuf->m_size, m_blueNoiseIdx, pBuf->m_hasNonCopyDraw);
+			}
+		}
+
+		pBuf->m_copiedToRdram = true;
+		pBuf->m_fbInfoGpuDirty = false;
+		if (!shadowFused)
+			pBuf->copyRdram();
+	}
+
+	m_auxAtlasReader->cleanUp();
+	gDP.changed |= CHANGED_SCISSOR;
 }
 
 void ColorBufferToRDRAM::copyChunkToRDRAM(u32 _startAddress)

@@ -17,13 +17,24 @@ const u8 * ColorBufferReaderWithReadPixels::_readPixels(const ReadColorBufferPar
 	GLenum format = GLenum(_params.colorFormat);
 	GLenum type = GLenum(_params.colorType);
 
+	const size_t rowBytes = static_cast<size_t>(_params.width) * _params.colorFormatBytes;
+	u32 readHeight = _params.height;
+	if (rowBytes != 0) {
+		const u32 maxRows = static_cast<u32>(m_pixelData.size() / rowBytes);
+		readHeight = std::min(readHeight, maxRows);
+	} else {
+		readHeight = 0;
+	}
+	if (readHeight == 0)
+		return nullptr;
+
 	// No async pixel buffer copies are supported in this class, this is a last resort fallback
 	u8* gpuData = m_pixelData.data();
-	glReadPixels(_params.x0, _params.y0, m_pTexture->width, _params.height, format, type, gpuData);
+	glReadPixels(_params.x0, _params.y0, _params.width, readHeight, format, type, gpuData);
 
 	_heightOffset = 0;
-	_stride = m_pTexture->width;
-	_gpuDataSize = m_pixelData.size();
+	_stride = _params.width;
+	_gpuDataSize = static_cast<size_t>(readHeight) * rowBytes;
 
 	return gpuData;
 }

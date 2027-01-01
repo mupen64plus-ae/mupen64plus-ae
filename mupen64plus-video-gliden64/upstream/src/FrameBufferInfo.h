@@ -42,6 +42,10 @@ namespace FBInfo {
 
 		void GetInfo(void *pinfo);
 
+		void SyncToRDRAM();
+
+		void onBufferRemoved(const FrameBuffer * _pBuffer);
+
 		bool isSupported() const { return m_supported; }
 
 		void reset();

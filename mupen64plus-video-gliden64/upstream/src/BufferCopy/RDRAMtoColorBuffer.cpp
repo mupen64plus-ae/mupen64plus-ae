@@ -21,8 +21,7 @@
 using namespace graphics;
 
 RDRAMtoColorBuffer::RDRAMtoColorBuffer()
-	: m_pCurBuffer(nullptr)
-	, m_pTexture(nullptr)
+	: m_pTexture(nullptr)
 	, m_pbuf(nullptr) {
 }
 
@@ -92,22 +91,54 @@ void RDRAMtoColorBuffer::destroy()
 
 void RDRAMtoColorBuffer::addAddress(u32 _address, u32 _size)
 {
-	if (m_pCurBuffer == nullptr) {
-		m_pCurBuffer = frameBufferList().findBuffer(_address);
-		if (m_pCurBuffer == nullptr)
-			return;
-	}
+	FrameBuffer * pBuffer = frameBufferList().findBuffer(_address);
+	if (pBuffer == nullptr || pBuffer->m_isDepthBuffer)
+		return;
 
 	// pixelSize is bytes per pixel, and it is zero for a 4bpp buffer, where a
 	// pixel is half a byte. Only the modulo is undefined in that case; the
 	// size comparison before it still short circuits correctly. Such a buffer
 	// never reaches _copyFromRDRAM anyway, since copyFromRDRAM rejects
 	// anything below G_IM_SIZ_16b, so ignoring the write is the right answer.
-	const u32 pixelSize = 1 << m_pCurBuffer->m_size >> 1;
-	if (_size != pixelSize && (pixelSize == 0 || (_address%pixelSize) > 0))
+	const u32 pixelSize = 1 << pBuffer->m_size >> 1;
+	if (pixelSize == 0)
 		return;
-	m_vecAddress.push_back(_address);
+
+	std::vector<u32> * pVec = nullptr;
+	for (auto & pending : m_pendingWrites) {
+		if (pending.pBuffer == pBuffer) {
+			pVec = &pending.vecAddress;
+			break;
+		}
+	}
+	if (pVec == nullptr) {
+		m_pendingWrites.push_back({ pBuffer, {} });
+		pVec = &m_pendingWrites.back().vecAddress;
+	}
+
+	if (_size > pixelSize && (_address % pixelSize) == 0) {
+		for (u32 offset = 0; offset < _size; offset += pixelSize) {
+			const u32 pixelAddr = _address + offset;
+			if (pixelAddr <= pBuffer->m_endAddress)
+				pVec->push_back(pixelAddr);
+		}
+		gDP.colorImage.changed = TRUE;
+		return;
+	}
+	if (_size != pixelSize && (_address % pixelSize) > 0)
+		return;
+	pVec->push_back(_address);
 	gDP.colorImage.changed = TRUE;
+}
+
+void RDRAMtoColorBuffer::onBufferRemoved(const FrameBuffer * _pBuffer)
+{
+	if (_pBuffer == nullptr || m_pendingWrites.empty())
+		return;
+	m_pendingWrites.erase(
+		std::remove_if(m_pendingWrites.begin(), m_pendingWrites.end(),
+			[_pBuffer](const PendingWrites & pending) { return pending.pBuffer == _pBuffer; }),
+		m_pendingWrites.end());
 }
 
 // Write the whole buffer
@@ -151,12 +182,12 @@ bool _copyPixelsFromRdram(u32 _address, const std::vector<u32> & _vecAddress, u3
 	u32 idx, w, h;
 	for (size_t i = 0; i < numPixels; ++i) {
 		if (_vecAddress[i] < _address)
-			return false;
+			continue;
 		idx = (_vecAddress[i] - _address) / szPixel;
 		w = idx % _width;
 		h = idx / _width;
 		if (h >= _height)
-			return false;
+			continue;
 		col = src[idx];
 		summ += col;
 		_dst[(w + h * _width) ^ _xor] = converter(col, _fullAlpha);
@@ -245,25 +276,24 @@ u32 RGBA32ToABGR32(u32 col, bool _fullAlpha)
 	return ((a << 24) | (b << 16) | (g << 8) | r);
 }
 
-void RDRAMtoColorBuffer::_copyFromRDRAM(u32 _height, bool _fullAlpha)
+void RDRAMtoColorBuffer::_copyFromRDRAM(FrameBuffer * _pBuffer, const std::vector<u32> * _pVecAddress, u32 _height, bool _fullAlpha)
 {
-	Cleaner cleaner(this);
+	Cleaner cleaner;
 
 	// init() may have failed to allocate the staging buffer. Everything below
 	// writes through it, either directly or as the source of the texture
 	// upload, so there is nothing sensible to do without it.
-	if (m_pbuf == nullptr)
+	if (m_pbuf == nullptr || _pBuffer == nullptr)
 		return;
 
-	const u32 address = m_pCurBuffer->m_startAddress;
-	const u32 width = m_pCurBuffer->m_width;
+	const u32 address = _pBuffer->m_startAddress;
+	const u32 width = _pBuffer->m_width;
 	const u32 height = _height;
 
 	const u32 x0 = 0;
 	const u32 y0 = 0;
-	const u32 y1 = y0 + height;
 
-	const bool bUseAlpha = !_fullAlpha && m_pCurBuffer->m_changed;
+	const bool bUseAlpha = !_fullAlpha && _pBuffer->m_changed;
 
 	const FramebufferTextureFormats & fbTexFormats = gfxContext.getFramebufferTextureFormats();
 
@@ -280,8 +310,8 @@ void RDRAMtoColorBuffer::_copyFromRDRAM(u32 _height, bool _fullAlpha)
 	}
 
 	bool bCopy;
-	if (m_vecAddress.empty()) {
-		if (m_pCurBuffer->m_size == G_IM_SIZ_16b)
+	if (_pVecAddress == nullptr || _pVecAddress->empty()) {
+		if (_pBuffer->m_size == G_IM_SIZ_16b)
 #ifdef __NEON_OPT
 			bCopy = _copyBuffer16FromRdramNEON(address, pDst, x0, y0, width, height, _fullAlpha);
 #else
@@ -290,10 +320,10 @@ void RDRAMtoColorBuffer::_copyFromRDRAM(u32 _height, bool _fullAlpha)
 		else
 			bCopy = _copyBufferFromRdram<u32>(address, pDst, RGBA32ToABGR32, 0, x0, y0, width, height, _fullAlpha);
 	} else {
-		if (m_pCurBuffer->m_size == G_IM_SIZ_16b)
-			bCopy = _copyPixelsFromRdram<u16>(address, m_vecAddress, pDst, RGBA16ToABGR32, 1, width, height, _fullAlpha);
+		if (_pBuffer->m_size == G_IM_SIZ_16b)
+			bCopy = _copyPixelsFromRdram<u16>(address, *_pVecAddress, pDst, RGBA16ToABGR32, 1, width, height, _fullAlpha);
 		else
-			bCopy = _copyPixelsFromRdram<u32>(address, m_vecAddress, pDst, RGBA32ToABGR32, 0, width, height, _fullAlpha);
+			bCopy = _copyPixelsFromRdram<u32>(address, *_pVecAddress, pDst, RGBA32ToABGR32, 0, width, height, _fullAlpha);
 	}
 
 	//Convert integer format to float
@@ -312,7 +342,7 @@ void RDRAMtoColorBuffer::_copyFromRDRAM(u32 _height, bool _fullAlpha)
 
 	if (!FBInfo::fbInfo.isSupported()) {
 		if (bUseAlpha && config.frameBufferEmulation.copyToRDRAM == Config::ctDisable) {
-			u32 totalBytes = (width * height) << m_pCurBuffer->m_size >> 1;
+			u32 totalBytes = (width * height) << _pBuffer->m_size >> 1;
 			if (address + totalBytes > RDRAMSize + 1)
 				totalBytes = RDRAMSize + 1 - address;
 			memset(RDRAM + address, 0, totalBytes);
@@ -355,12 +385,12 @@ void RDRAMtoColorBuffer::_copyFromRDRAM(u32 _height, bool _fullAlpha)
 
 	CombinerInfo::get().updateParameters();
 
-	gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, m_pCurBuffer->m_FBO);
+	gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, _pBuffer->m_FBO);
 
 	gfxContext.enable(enable::SCISSOR_TEST, false);
 	GraphicsDrawer::TexturedRectParams texRectParams((float)x0, (float)y0, (float)width, (float)height,
 										 1.0f, 1.0f, 0, 0,
-										 false, true, false, m_pCurBuffer);
+										 false, true, false, _pBuffer);
 	dwnd().getDrawer().drawTexturedRect(texRectParams);
 	gfxContext.enable(enable::SCISSOR_TEST, true);
 	gDP.otherMode.cycleType = cycleType;
@@ -374,42 +404,54 @@ void RDRAMtoColorBuffer::_copyFromRDRAM(u32 _height, bool _fullAlpha)
 
 void RDRAMtoColorBuffer::copyFromRDRAM(u32 _address, bool _bCFB)
 {
-	if (m_pCurBuffer == nullptr) {
-		if (_bCFB || (config.frameBufferEmulation.copyFromRDRAM != 0 && !FBInfo::fbInfo.isSupported()))
-			m_pCurBuffer = frameBufferList().findBuffer(_address);
-	} else {
-		if (m_vecAddress.empty()) {
-			m_pCurBuffer = nullptr;
-			return;
+	if (!m_pendingWrites.empty()) {
+		auto pendingWrites = std::move(m_pendingWrites);
+		m_pendingWrites.clear();
+		for (const auto & pending : pendingWrites) {
+			FrameBuffer * pBuffer = pending.pBuffer;
+			if (pBuffer == nullptr || pBuffer->m_size < G_IM_SIZ_16b || pending.vecAddress.empty())
+				continue;
+			const u32 height = cutHeight(pBuffer->m_startAddress,
+				pBuffer->m_startAddress == _address ?
+					VI.real_height :
+					VI_GetMaxBufferHeight(pBuffer->m_width),
+				pBuffer->m_width << pBuffer->m_size >> 1);
+			if (height == 0)
+				continue;
+			_copyFromRDRAM(pBuffer, &pending.vecAddress, height, _bCFB);
 		}
-//		frameBufferList().setCurrent(m_pCurBuffer);
+		return;
 	}
 
-	if (m_pCurBuffer == nullptr || m_pCurBuffer->m_size < G_IM_SIZ_16b)
+	if (!_bCFB && (config.frameBufferEmulation.copyFromRDRAM == 0 || FBInfo::fbInfo.isSupported()))
 		return;
 
-	const u32 height = cutHeight(m_pCurBuffer->m_startAddress,
-		m_pCurBuffer->m_startAddress == _address ?
+	FrameBuffer * pBuffer = frameBufferList().findBuffer(_address);
+	if (pBuffer == nullptr || pBuffer->m_size < G_IM_SIZ_16b)
+		return;
+
+	const u32 height = cutHeight(pBuffer->m_startAddress,
+		pBuffer->m_startAddress == _address ?
 			VI.real_height :
-			VI_GetMaxBufferHeight(m_pCurBuffer->m_width), m_pCurBuffer->m_width << m_pCurBuffer->m_size >> 1);
+			VI_GetMaxBufferHeight(pBuffer->m_width), pBuffer->m_width << pBuffer->m_size >> 1);
 	if (height == 0)
 		return;
 
-	_copyFromRDRAM(height, _bCFB);
+	_copyFromRDRAM(pBuffer, nullptr, height, _bCFB);
 }
 
 void RDRAMtoColorBuffer::copyFromRDRAM(FrameBuffer * _pBuffer)
 {
-	if (_pBuffer == nullptr)
+	if (_pBuffer == nullptr || _pBuffer->m_size < G_IM_SIZ_16b)
 		return;
-	m_pCurBuffer = _pBuffer;
-	const u32 height = cutHeight(m_pCurBuffer->m_startAddress,
-		VI_GetMaxBufferHeight(m_pCurBuffer->m_width), m_pCurBuffer->m_width << m_pCurBuffer->m_size >> 1);
-	_copyFromRDRAM(height, true);
+	const u32 height = cutHeight(_pBuffer->m_startAddress,
+		VI_GetMaxBufferHeight(_pBuffer->m_width), _pBuffer->m_width << _pBuffer->m_size >> 1);
+	if (height == 0)
+		return;
+	_copyFromRDRAM(_pBuffer, nullptr, height, true);
 }
 
 void RDRAMtoColorBuffer::reset()
 {
-	m_pCurBuffer = nullptr;
-	m_vecAddress.clear();
+	m_pendingWrites.clear();
 }

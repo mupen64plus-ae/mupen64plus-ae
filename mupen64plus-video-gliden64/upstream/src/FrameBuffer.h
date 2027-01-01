@@ -23,6 +23,7 @@ struct FrameBuffer
 	FrameBuffer();
 	~FrameBuffer();
 	void init(u32 _address, u16 _format, u16 _size, u16 _width, bool _cfb);
+	void reinitPooled(u32 _address, u16 _format, u16 _size, u16 _width, float _scale, bool _cfb);
 	void updateEndAddress();
 	void resolveMultisampledTexture(bool _bForce = false);
 	void copyDepthTexture();
@@ -33,8 +34,10 @@ struct FrameBuffer
 	void setDirty();
 	bool isValid(bool _forceCheck) const;
 	bool isAuxiliary() const;
+	bool usesColorFbForReadback() const;
 	CachedTexture * getColorFbTexture();
 	graphics::ObjectHandle getColorFbFbo();
+	void initDirectColorReader();
 	const u8 * readPixels(s32 _x0, s32 _y0, u32 _width, u32 _height, u32 _size, bool _sync);
 	void cleanUp();
 
@@ -58,6 +61,9 @@ struct FrameBuffer
 	bool m_isMainBuffer = false;
 	bool m_readable = false;
 	bool m_copied = false;
+	bool m_hasNonCopyDraw = false;
+	bool m_rdramDirectCopy = false;
+	bool m_fbInfoGpuDirty = false;
 
 	struct {
 		u32 uls = 0;
@@ -132,6 +138,7 @@ public:
 	FrameBuffer * getCurrent() const {return m_pCurrent;}
 	void setCurrent(FrameBuffer * _pCurrent) { m_pCurrent = _pCurrent; }
 	void updateCurrentBufferEndAddress();
+	void syncDirectCopyToGPU();
 	void renderBuffer();
 	void setBufferChanged(f32 _maxY);
 	void clearBuffersChanged();
@@ -143,6 +150,7 @@ public:
 	void depthBufferCopyRdram();
 
 	void fillBufferInfo(void * _pinfo, u32 _size);
+	void syncAllToRDRAM();
 
 	static FrameBufferList & get();
 
@@ -189,6 +197,7 @@ private:
 
 	typedef std::list<FrameBuffer> FrameBuffers;
 	FrameBuffers m_list;
+	FrameBuffers m_auxPool;
 	FrameBuffer * m_pCurrent;
 	FrameBuffer * m_pCopy;
 	u32 m_prevColorImageHeight;
@@ -241,6 +250,7 @@ void calcCoordsScales(const FrameBuffer * _pBuffer, f32 & _scaleX, f32 & _scaleY
 void FrameBuffer_Init();
 void FrameBuffer_Destroy();
 void FrameBuffer_CopyToRDRAM( u32 _address , bool _sync );
+void FrameBuffer_CopyToRDRAM( FrameBuffer * _pBuffer , bool _sync );
 void FrameBuffer_CopyChunkToRDRAM(u32 _address);
 void FrameBuffer_CopyFromRDRAM(u32 address, bool bUseAlpha);
 void FrameBuffer_AddAddress(u32 address, u32 _size);

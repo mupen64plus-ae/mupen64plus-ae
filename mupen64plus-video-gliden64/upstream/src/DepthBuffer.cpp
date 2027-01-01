@@ -401,6 +401,14 @@ void DepthBufferList::setCleared(bool _cleared)
 		iter->m_cleared = _cleared;
 }
 
+void DepthBufferList::markNeedsClearInRange(u32 _startAddress, u32 _endAddress)
+{
+	for (auto & buf : m_list) {
+		if (buf.m_address >= _startAddress && buf.m_address <= _endAddress)
+			buf.m_needsClear = true;
+	}
+}
+
 DepthBuffer * DepthBufferList::findBuffer(u32 _address)
 {
 	for (DepthBuffers::iterator iter = m_list.begin(); iter != m_list.end(); ++iter)
@@ -450,23 +458,29 @@ void DepthBufferList::saveBuffer(u32 _address)
 	if (pFrameBuffer != nullptr)
 		pFrameBuffer->m_isDepthBuffer = true;
 
-	DepthBuffer * pDepthBuffer = nullptr;
-	if (pFrameBuffer != nullptr && pFrameBuffer->m_startAddress != _address)
-		pDepthBuffer = findBuffer(pFrameBuffer->m_startAddress);
-	else
-		pDepthBuffer = findBuffer(_address);
+	FrameBuffer * pCurrentColorBuffer = frameBufferList().getCurrent();
+	const bool bSubBuffer = pFrameBuffer != nullptr &&
+		pFrameBuffer->m_startAddress != _address &&
+		pCurrentColorBuffer != nullptr &&
+		(pCurrentColorBuffer->m_originX != 0 || pCurrentColorBuffer->m_originY != 0);
+
+	DepthBuffer * pDepthBuffer = bSubBuffer ?
+		findBuffer(pFrameBuffer->m_startAddress) :
+		findBuffer(_address);
 
 	if (pDepthBuffer != nullptr && pFrameBuffer != nullptr && pDepthBuffer->m_width != pFrameBuffer->m_width) {
 		removeBuffer(_address);
 		pDepthBuffer = nullptr;
 	}
 
-	if (pDepthBuffer == nullptr) {
+	const bool bNew = (pDepthBuffer == nullptr);
+	if (bNew) {
 		m_list.emplace_front();
 		DepthBuffer & buffer = m_list.front();
 
 		buffer.m_address = _address;
-		buffer.m_width = pFrameBuffer != nullptr ? pFrameBuffer->m_width : VI.width;
+		buffer.m_width = pFrameBuffer != nullptr ? pFrameBuffer->m_width :
+			(gDP.colorImage.width != 0 ? gDP.colorImage.width : VI.width);
 
 		buffer.initDepthBufferTexture(pFrameBuffer);
 
@@ -476,9 +490,14 @@ void DepthBufferList::saveBuffer(u32 _address)
 	DepthBuffer * pCurrent = m_pCurrent;
 	m_pCurrent = pDepthBuffer;
 	frameBufferList().attachDepthBuffer();
-	if (pFrameBuffer == nullptr && (config.generalEmulation.hacks & hack_clearAloneDepthBuffer) != 0)
+	const bool bClearCarvedSubDepth = (bNew || pDepthBuffer->m_needsClear) && !bSubBuffer &&
+		pFrameBuffer != nullptr && pFrameBuffer->m_startAddress != _address;
+	if ((pFrameBuffer == nullptr && (config.generalEmulation.hacks & hack_clearAloneDepthBuffer) != 0) ||
+		pDepthBuffer->m_needsClear || bClearCarvedSubDepth) {
 		clearBuffer();
-	if (pDepthBuffer->m_address != gDP.depthImageAddress)
+		pDepthBuffer->m_needsClear = false;
+	}
+	if (_address != gDP.depthImageAddress)
 		m_pCurrent = pCurrent;
 }
 
@@ -486,6 +505,7 @@ void DepthBufferList::clearBuffer()
 {
 	if (m_pCurrent != nullptr) {
 		m_pCurrent->m_cleared = true;
+		m_pCurrent->m_needsClear = false;
 		m_pCurrent->m_copied = false;
 	}
 

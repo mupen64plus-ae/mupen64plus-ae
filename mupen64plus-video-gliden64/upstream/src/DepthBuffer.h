@@ -25,6 +25,7 @@ struct DepthBuffer
 	u32 m_address = 0;
 	u32 m_width = 0;
 	bool m_cleared = false;
+	bool m_needsClear = false;
 
 	CachedTexture *m_pDepthBufferTexture = nullptr;
 
@@ -63,6 +64,7 @@ public:
 	void removeBuffer(u32 _address);
 	void clearBuffer();
 	void setCleared(bool _cleared);
+	void markNeedsClearInRange(u32 _startAddress, u32 _endAddress);
 	DepthBuffer *findBuffer(u32 _address);
 	DepthBuffer * getCurrent() const {return m_pCurrent;}
 

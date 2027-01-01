@@ -73,6 +73,11 @@ EXPORT void CALL FBGetFrameBufferInfo(void *pinfo)
 	api().FBGetFrameBufferInfo(pinfo);
 }
 
+EXPORT void CALL FBSyncToRDRAM(void)
+{
+	api().FBSyncToRDRAM();
+}
+
 #ifndef MUPENPLUSAPI
 EXPORT void CALL FBWList(FrameBufferModifyEntry *plist, unsigned int size)
 {

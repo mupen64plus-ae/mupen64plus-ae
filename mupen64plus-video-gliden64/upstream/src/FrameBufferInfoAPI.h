@@ -43,6 +43,7 @@ EXPORT void CALL FBWList(FrameBufferModifyEntry *plist, unsigned int size);
   output:   none
 *******************************************************************/
 EXPORT void CALL FBRead(unsigned int addr);
+EXPORT void CALL FBSyncToRDRAM(void);
 
 /************************************************************************
 Function: FBGetFrameBufferInfo

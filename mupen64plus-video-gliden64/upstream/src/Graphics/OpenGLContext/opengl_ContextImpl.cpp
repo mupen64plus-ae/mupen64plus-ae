@@ -413,8 +413,11 @@ graphics::PixelReadBuffer * ContextImpl::createPixelReadBuffer(size_t _sizeInByt
 	return nullptr;
 }
 
-graphics::ColorBufferReader * ContextImpl::createColorBufferReader(CachedTexture * _pTexture)
+graphics::ColorBufferReader * ContextImpl::createColorBufferReader(CachedTexture * _pTexture, bool _useColorFb)
 {
+	if (!_useColorFb)
+		return new ColorBufferReaderWithReadPixels(_pTexture);
+
 #if defined(EGL) && defined(OS_ANDROID)
 	if (m_glInfo.eglImage)
 		return new ColorBufferReaderWithEGLImage(_pTexture,

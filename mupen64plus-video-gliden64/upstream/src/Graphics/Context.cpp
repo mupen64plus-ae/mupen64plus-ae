@@ -258,9 +258,9 @@ PixelReadBuffer * Context::createPixelReadBuffer(size_t _sizeInBytes)
 	return m_impl->createPixelReadBuffer(_sizeInBytes);
 }
 
-ColorBufferReader * Context::createColorBufferReader(CachedTexture * _pTexture)
+ColorBufferReader * Context::createColorBufferReader(CachedTexture * _pTexture, bool _useColorFb)
 {
-	return m_impl->createColorBufferReader(_pTexture);
+	return m_impl->createColorBufferReader(_pTexture, _useColorFb);
 }
 
 /*---------------Shaders-------------*/

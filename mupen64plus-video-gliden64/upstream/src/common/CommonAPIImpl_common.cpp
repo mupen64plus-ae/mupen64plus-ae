@@ -101,6 +101,14 @@ private:
 	u32 m_addr;
 };
 
+class FBSyncToRDRAMCommand : public APICommand {
+public:
+	bool run() {
+		FBInfo::fbInfo.SyncToRDRAM();
+		return true;
+	}
+};
+
 class ReadScreenCommand : public APICommand {
 public:
 	ReadScreenCommand(void **_dest, long *_width, long *_height)
@@ -299,6 +307,15 @@ void PluginAPI::FBRead(unsigned int _addr)
 void PluginAPI::FBGetFrameBufferInfo(void * _pinfo)
 {
 	FBInfo::fbInfo.GetInfo(_pinfo);
+}
+
+void PluginAPI::FBSyncToRDRAM()
+{
+#ifdef RSPTHREAD
+	_callAPICommand(FBSyncToRDRAMCommand());
+#else
+	FBInfo::fbInfo.SyncToRDRAM();
+#endif
 }
 
 #ifndef MUPENPLUSAPI

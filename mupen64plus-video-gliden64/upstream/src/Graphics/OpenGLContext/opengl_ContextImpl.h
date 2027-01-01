@@ -111,7 +111,7 @@ namespace opengl {
 
 		graphics::PixelReadBuffer * createPixelReadBuffer(size_t _sizeInBytes) override;
 
-		graphics::ColorBufferReader * createColorBufferReader(CachedTexture * _pTexture) override;
+		graphics::ColorBufferReader * createColorBufferReader(CachedTexture * _pTexture, bool _useColorFb = true) override;
 
 		/*---------------Shaders-------------*/
 

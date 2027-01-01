@@ -159,6 +159,11 @@ bool FrameBuffer::isAuxiliary() const
 	return m_width != VI.width || m_size < G_IM_SIZ_16b;
 }
 
+bool FrameBuffer::usesColorFbForReadback() const
+{
+	return m_size > G_IM_SIZ_8b && (!isAuxiliary() || m_scale != 1.0f);
+}
+
 void FrameBuffer::init(u32 _address, u16 _format, u16 _size, u16 _width, bool _cfb)
 {
 	m_startAddress = _address;
@@ -177,6 +182,9 @@ void FrameBuffer::init(u32 _address, u16 _format, u16 _size, u16 _width, bool _c
 	m_cfb = _cfb;
 	m_cleared = false;
 	m_fingerprint = false;
+	m_hasNonCopyDraw = false;
+	m_rdramDirectCopy = false;
+	m_fbInfoGpuDirty = false;
 	m_swapCount = dwnd().getBuffersSwapCount();
 
 	const u16 maxHeight = VI_GetMaxBufferHeight(_width);
@@ -197,6 +205,46 @@ void FrameBuffer::init(u32 _address, u16 _format, u16 _size, u16 _width, bool _c
 		_setAndAttachTexture(m_FBO, m_pTexture, 0, false);
 
 //	gfxContext.clearColorBuffer(0.0f, 0.0f, 0.0f, 0.0f);
+}
+
+void FrameBuffer::reinitPooled(u32 _address, u16 _format, u16 _size, u16 _width, float _scale, bool _cfb)
+{
+	m_startAddress = _address;
+	m_width = _width;
+	m_height = _cfb ? VI.height : 1;
+	m_size = _size;
+	m_originX = 0;
+	m_originY = 0;
+	m_scale = _scale;
+	updateEndAddress();
+	m_copiedToRdram = false;
+	m_fingerprint = false;
+	m_cleared = false;
+	m_changed = false;
+	m_cfb = _cfb;
+	m_isDepthBuffer = false;
+	m_isPauseScreen = false;
+	m_isOBScreen = false;
+	m_isMainBuffer = false;
+	m_readable = false;
+	m_copied = false;
+	m_resolved = false;
+	m_hasNonCopyDraw = false;
+	m_rdramDirectCopy = false;
+	m_fbInfoGpuDirty = false;
+	m_pDepthBuffer = nullptr;
+	m_RdramCopy.clear();
+	m_validityChecked = 0;
+	m_swapCount = dwnd().getBuffersSwapCount();
+
+	const u16 maxHeight = VI_GetMaxBufferHeight(_width);
+	_initTexture(_width, maxHeight, _format, _size, m_pTexture);
+
+	gfxContext.bindFramebuffer(bufferTarget::FRAMEBUFFER, m_FBO);
+	gfxContext.enable(enable::SCISSOR_TEST, false);
+	gfxContext.clearColorBuffer(0.0f, 0.0f, 0.0f, 0.0f);
+	gfxContext.enable(enable::SCISSOR_TEST, true);
+	gDP.changed |= CHANGED_SCISSOR;
 }
 
 void FrameBuffer::updateEndAddress()
@@ -614,9 +662,15 @@ graphics::ObjectHandle FrameBuffer::getColorFbFbo()
 	return m_ColorBufferFBO;
 }
 
+void FrameBuffer::initDirectColorReader()
+{
+	if (!m_bufferReader && m_pTexture != nullptr)
+		m_bufferReader.reset(gfxContext.createColorBufferReader(m_pTexture, false));
+}
+
 const u8 * FrameBuffer::readPixels(s32 _x0, s32 _y0, u32 _width, u32 _height, u32 _size, bool _sync)
 {
-	return m_bufferReader->readPixels(_x0, _y0, _width, _height, _size, _sync, !isAuxiliary());
+	return m_bufferReader->readPixels(_x0, _y0, _width, _height, _size, _sync, usesColorFbForReadback());
 }
 
 void FrameBuffer::cleanUp()
@@ -718,7 +772,12 @@ void FrameBufferList::init()
 
 void FrameBufferList::destroy() {
 	gfxContext.bindFramebuffer(bufferTarget::FRAMEBUFFER, ObjectHandle::defaultFramebuffer);
+	for (const auto & buf : m_list) {
+		FBInfo::fbInfo.onBufferRemoved(&buf);
+		RDRAMtoColorBuffer::get().onBufferRemoved(&buf);
+	}
 	m_list.clear();
+	m_auxPool.clear();
 	m_pCurrent = nullptr;
 	m_pCopy = nullptr;
 	m_overscan.destroy();
@@ -737,6 +796,10 @@ void FrameBufferList::setBufferChanged(f32 _maxY)
 		m_pCurrent->m_cfb = false;
 		m_pCurrent->m_changed = true;
 		m_pCurrent->m_copiedToRdram = false;
+		m_pCurrent->m_fbInfoGpuDirty = true;
+		m_pCurrent->m_swapCount = dwnd().getBuffersSwapCount();
+		if (gDP.otherMode.cycleType != G_CYC_COPY && gDP.otherMode.cycleType != G_CYC_FILL)
+			m_pCurrent->m_hasNonCopyDraw = true;
 	}
 }
 
@@ -821,16 +884,28 @@ void FrameBufferList::removeIntersections()
 				iter->m_endAddress = m_pCurrent->m_startAddress - 1;
 				continue;
 			}
+			if (config.frameBufferEmulation.copyAuxToRDRAM != 0 &&
+				iter->isAuxiliary() && !iter->m_isDepthBuffer && !iter->m_copiedToRdram && iter->m_changed) {
+				ColorBufferToRDRAM::get().copyToRDRAM(&(*iter), true);
+			}
 			if (bClearStaleCFB && iter->m_cfb)
 				_clearCFBRDRAMRange(*iter);
+			FBInfo::fbInfo.onBufferRemoved(&(*iter));
+			RDRAMtoColorBuffer::get().onBufferRemoved(&(*iter));
 			iter = m_list.erase(iter);
 		} else if (m_pCurrent->m_startAddress <= iter->m_startAddress && m_pCurrent->m_endAddress >= iter->m_startAddress) { // {  [  }
 			if (isOverlapping(m_pCurrent, &(*iter))) {
 				m_pCurrent->m_endAddress = iter->m_startAddress - 1;
 				continue;
 			}
+			if (config.frameBufferEmulation.copyAuxToRDRAM != 0 &&
+				iter->isAuxiliary() && !iter->m_isDepthBuffer && !iter->m_copiedToRdram && iter->m_changed) {
+				ColorBufferToRDRAM::get().copyToRDRAM(&(*iter), true);
+			}
 			if (bClearStaleCFB && iter->m_cfb)
 				_clearCFBRDRAMRange(*iter);
+			FBInfo::fbInfo.onBufferRemoved(&(*iter));
+			RDRAMtoColorBuffer::get().onBufferRemoved(&(*iter));
 			iter = m_list.erase(iter);
 		}
 	} while (iter != m_list.begin());
@@ -850,6 +925,14 @@ void FrameBufferList::updateCurrentBufferEndAddress()
 		return;
 	m_pCurrent->updateEndAddress();
 	removeIntersections();
+}
+
+void FrameBufferList::syncDirectCopyToGPU()
+{
+	if (m_pCurrent != nullptr && m_pCurrent->m_rdramDirectCopy) {
+		m_pCurrent->m_rdramDirectCopy = false;
+		RDRAMtoColorBuffer::get().copyFromRDRAM(m_pCurrent);
+	}
 }
 
 void FrameBufferList::_createScreenSizeBuffer()
@@ -873,15 +956,6 @@ void FrameBufferList::saveBuffer(u32 _address, u16 _format, u16 _size, u16 _widt
 		if (m_list.empty())
 			_createScreenSizeBuffer();
 		return;
-	}
-
-	if (m_pCurrent != nullptr &&
-		config.frameBufferEmulation.copyAuxToRDRAM != 0 &&
-		(config.generalEmulation.hacks & hack_Snap) == 0) {
-		if (m_pCurrent->isAuxiliary()) {
-			FrameBuffer_CopyToRDRAM(m_pCurrent->m_startAddress, true);
-			removeBuffer(m_pCurrent->m_startAddress);
-		}
 	}
 
 	DisplayWindow & wnd = dwnd();
@@ -960,6 +1034,10 @@ void FrameBufferList::saveBuffer(u32 _address, u16 _format, u16 _size, u16 _widt
 				m_pCurrent->m_endAddress = _address - 1;
 				m_pCurrent = nullptr;
 			} else {
+				if (config.frameBufferEmulation.copyAuxToRDRAM != 0 &&
+					m_pCurrent->isAuxiliary() && !m_pCurrent->m_isDepthBuffer && !m_pCurrent->m_copiedToRdram && m_pCurrent->m_changed) {
+					ColorBufferToRDRAM::get().copyToRDRAM(m_pCurrent, true);
+				}
 				if (bClearStaleCFB && m_pCurrent->m_cfb)
 					_clearCFBRDRAMRange(*m_pCurrent);
 				removeBuffer(m_pCurrent->m_startAddress);
@@ -967,7 +1045,11 @@ void FrameBufferList::saveBuffer(u32 _address, u16 _format, u16 _size, u16 _widt
 			}
 		} else if ((m_pCurrent->m_width != _width) ||
 					(m_pCurrent->m_size < _size) ||
-					(m_pCurrent->m_scale != scaleX)) {
+					(m_pCurrent->m_scale != ((m_pCurrent->isAuxiliary() && config.frameBufferEmulation.copyAuxToRDRAM != 0) ? 1.0f : scaleX))) {
+			if (config.frameBufferEmulation.copyAuxToRDRAM != 0 &&
+				m_pCurrent->isAuxiliary() && !m_pCurrent->m_isDepthBuffer && !m_pCurrent->m_copiedToRdram && m_pCurrent->m_changed) {
+				ColorBufferToRDRAM::get().copyToRDRAM(m_pCurrent, true);
+			}
 			if (bClearStaleCFB && m_pCurrent->m_cfb)
 				_clearCFBRDRAMRange(*m_pCurrent);
 			removeBuffer(m_pCurrent->m_startAddress);
@@ -982,6 +1064,7 @@ void FrameBufferList::saveBuffer(u32 _address, u16 _format, u16 _size, u16 _widt
 				m_pCurrent->m_size = _size;
 				m_pCurrent->m_pTexture->format = _format;
 				m_pCurrent->m_pTexture->size = _size;
+				m_pCurrent->m_bufferReader.reset();
 				if (m_pCurrent->m_pResolveTexture != nullptr) {
 					m_pCurrent->m_pResolveTexture->format = _format;
 					m_pCurrent->m_pResolveTexture->size = _size;
@@ -993,11 +1076,43 @@ void FrameBufferList::saveBuffer(u32 _address, u16 _format, u16 _size, u16 _widt
 	}
 	const bool bNew = m_pCurrent == nullptr;
 	if  (bNew) {
-		// Wasn't found or removed, create a new one
-		m_list.emplace_front();
-		FrameBuffer & buffer = m_list.front();
-		buffer.init(_address, _format, _size, _width, _cfb);
-		m_pCurrent = &buffer;
+		const bool bWantAux = (_width != VI.width) || (_size < G_IM_SIZ_16b);
+		float wantScale;
+		if (bWantAux && config.frameBufferEmulation.copyAuxToRDRAM != 0)
+			wantScale = 1.0f;
+		else if (config.frameBufferEmulation.nativeResFactor != 0 && config.frameBufferEmulation.enable != 0)
+			wantScale = static_cast<float>(config.frameBufferEmulation.nativeResFactor);
+		else
+			wantScale = std::max(wnd.getScaleX(), 1.0f);
+
+		bool bReused = false;
+		if (bWantAux && !m_auxPool.empty() && config.video.multisampling == 0 &&
+			config.frameBufferEmulation.copyDepthToMainDepthBuffer == 0) {
+			const u16 wantMaxH = VI_GetMaxBufferHeight(_width);
+			const u16 wantTexW = static_cast<u16>(static_cast<u32>(static_cast<f32>(_width) * wantScale));
+			const u16 wantTexH = static_cast<u16>(static_cast<u32>(static_cast<f32>(wantMaxH) * wantScale));
+			const bool wantMono = (_size <= G_IM_SIZ_8b);
+			for (auto poolIt = m_auxPool.begin(); poolIt != m_auxPool.end(); ++poolIt) {
+				if (poolIt->m_pTexture != nullptr &&
+					poolIt->m_pTexture->width == wantTexW &&
+					poolIt->m_pTexture->height == wantTexH &&
+					(poolIt->m_pTexture->size <= G_IM_SIZ_8b) == wantMono) {
+					m_list.splice(m_list.begin(), m_auxPool, poolIt);
+					FrameBuffer & buffer = m_list.front();
+					buffer.reinitPooled(_address, _format, _size, _width, wantScale, _cfb);
+					m_pCurrent = &buffer;
+					bReused = true;
+					break;
+				}
+			}
+		}
+		if (!bReused) {
+			// Wasn't found or removed, create a new one
+			m_list.emplace_front();
+			FrameBuffer & buffer = m_list.front();
+			buffer.init(_address, _format, _size, _width, _cfb);
+			m_pCurrent = &buffer;
+		}
 		RDRAMtoColorBuffer::get().copyFromRDRAM(m_pCurrent);
 		if (_cfb)
 			m_pCurrent->copyRdram();
@@ -1031,21 +1146,55 @@ void FrameBufferList::saveBuffer(u32 _address, u16 _format, u16 _size, u16 _widt
 
 void FrameBufferList::copyAux()
 {
+	std::vector<FrameBuffer*> auxBuffers;
 	for (auto iter = m_list.begin(); iter != m_list.end(); ++iter) {
-		if (iter->isAuxiliary())
-			FrameBuffer_CopyToRDRAM(iter->m_startAddress, true);
+		if (iter->isAuxiliary() && !iter->m_isDepthBuffer && iter->m_changed && !iter->m_copiedToRdram) {
+			auxBuffers.push_back(&(*iter));
+		}
+	}
+	if (auxBuffers.size() == 1) {
+		ColorBufferToRDRAM::get().copyToRDRAM(auxBuffers[0], true);
+	} else if (auxBuffers.size() >= 2) {
+		ColorBufferToRDRAM::get().copyAuxBatch(auxBuffers);
+	}
+}
+
+void FrameBufferList::syncAllToRDRAM()
+{
+	// Flush active GPU color framebuffers (oldest first so newer overlapping
+	// buffers win) into RDRAM before a save state is written, skipping buffers
+	// whose RDRAM range was repurposed by the CPU.
+	for (auto iter = m_list.rbegin(); iter != m_list.rend(); ++iter) {
+		if (iter->m_isDepthBuffer || iter->m_cfb || iter->m_copiedToRdram ||
+			iter->m_startAddress == 0 || iter->m_width == 0 || iter->m_height == 0)
+			continue;
+		if (!iter->isValid(true))
+			continue;
+		ColorBufferToRDRAM::get().copyToRDRAM(iter->m_startAddress, true, true);
 	}
 }
 
 void FrameBufferList::removeAux()
 {
+	const bool canPool = (config.video.multisampling == 0 &&
+		config.frameBufferEmulation.copyDepthToMainDepthBuffer == 0);
 	for (auto iter = m_list.begin(); iter != m_list.end(); ++iter) {
 		while (iter->isAuxiliary()) {
 			if (&(*iter) == m_pCurrent) {
 				m_pCurrent = nullptr;
 				gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, ObjectHandle::defaultFramebuffer);
 			}
-			iter = m_list.erase(iter);
+			FBInfo::fbInfo.onBufferRemoved(&(*iter));
+			RDRAMtoColorBuffer::get().onBufferRemoved(&(*iter));
+			if (canPool && !iter->m_isMainBuffer && m_auxPool.size() < 32 &&
+				iter->m_pTexture != nullptr && !iter->m_ColorBufferFBO.isNotNull()) {
+				auto toPool = iter++;
+				toPool->m_pDepthBuffer = nullptr;
+				toPool->m_RdramCopy.clear();
+				m_auxPool.splice(m_auxPool.begin(), m_list, toPool);
+			} else {
+				iter = m_list.erase(iter);
+			}
 			if (iter == m_list.end())
 				return;
 		}
@@ -1060,6 +1209,8 @@ void FrameBufferList::removeBuffer(u32 _address )
 				m_pCurrent = nullptr;
 				gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, ObjectHandle::defaultFramebuffer);
 			}
+			FBInfo::fbInfo.onBufferRemoved(&(*iter));
+			RDRAMtoColorBuffer::get().onBufferRemoved(&(*iter));
 			m_list.erase(iter);
 			return;
 		}
@@ -1068,12 +1219,15 @@ void FrameBufferList::removeBuffer(u32 _address )
 void FrameBufferList::removeBuffers(u32 _width)
 {
 	m_pCurrent = nullptr;
+	m_auxPool.clear();
 	for (auto iter = m_list.begin(); iter != m_list.end(); ++iter) {
 		while (iter->m_width == _width) {
 			if (&(*iter) == m_pCurrent) {
 				m_pCurrent = nullptr;
 				gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, ObjectHandle::defaultFramebuffer);
 			}
+			FBInfo::fbInfo.onBufferRemoved(&(*iter));
+			RDRAMtoColorBuffer::get().onBufferRemoved(&(*iter));
 			iter = m_list.erase(iter);
 			if (iter == m_list.end())
 				return;
@@ -1099,14 +1253,25 @@ void FrameBufferList::depthBufferCopyRdram()
 void FrameBufferList::fillBufferInfo(void * _pinfo, u32 _size)
 {
 	FBInfo::FrameBufferInfo* pInfo = reinterpret_cast<FBInfo::FrameBufferInfo*>(_pinfo);
+	const u32 curSwap = dwnd().getBuffersSwapCount();
 
 	u32 idx = 0;
 	for (auto iter = m_list.begin(); iter != m_list.end(); ++iter) {
-		if (iter->m_width == VI.width && !iter->m_cfb && !iter->m_isDepthBuffer) {
+		if (iter->m_width == VI.width && !iter->m_cfb && !iter->m_isDepthBuffer &&
+			iter->m_startAddress != 0 && iter->m_width != 0 && iter->m_height != 0 &&
+			iter->m_size >= G_IM_SIZ_8b && iter->m_size <= G_IM_SIZ_32b) {
+			const u32 swapAge = curSwap - iter->m_swapCount;
+			if (swapAge > 3 && !iter->m_fbInfoGpuDirty)
+				continue;
+			if (swapAge > 3 && !iter->isValid(true)) {
+				iter->m_fbInfoGpuDirty = false;
+				continue;
+			}
 			pInfo[idx].addr = iter->m_startAddress;
 			pInfo[idx].width = iter->m_width;
 			pInfo[idx].height = iter->m_height;
-			pInfo[idx++].size = iter->m_size;
+			// FrameBufferInfo.size is bytes per pixel (1, 2, or 4), whereas m_size is G_IM_SIZ_* (1, 2, or 3).
+			pInfo[idx++].size = 1u << (iter->m_size - 1u);
 			if (idx >= _size)
 				return;
 		}
@@ -1880,6 +2045,11 @@ void FrameBuffer_ActivateBufferTextureBG(u32 t, u32 _frameBufferAddress)
 void FrameBuffer_CopyToRDRAM(u32 _address, bool _sync)
 {
 	ColorBufferToRDRAM::get().copyToRDRAM(_address, _sync);
+}
+
+void FrameBuffer_CopyToRDRAM(FrameBuffer * _pBuffer, bool _sync)
+{
+	ColorBufferToRDRAM::get().copyToRDRAM(_pBuffer, _sync);
 }
 
 void FrameBuffer_CopyChunkToRDRAM(u32 _address)

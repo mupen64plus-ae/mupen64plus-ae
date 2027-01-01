@@ -20,4 +20,5 @@ ResizeVideoOutput;
 FBRead;
 FBWrite;
 FBGetFrameBufferInfo;
+FBSyncToRDRAM;
 local: *; };
