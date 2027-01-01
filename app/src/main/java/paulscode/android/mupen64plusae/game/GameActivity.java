@@ -103,6 +103,8 @@ import paulscode.android.mupen64plusae.jni.CoreService;
 import paulscode.android.mupen64plusae.netplay.NetplayFragment;
 import paulscode.android.mupen64plusae.netplay.room.NetplayClientSetupDialog;
 import paulscode.android.mupen64plusae.netplay.room.NetplayServerSetupDialog;
+import paulscode.android.mupen64plusae.netplay.room.RelayClientBridge;
+import paulscode.android.mupen64plusae.netplay.room.RelayHostBridge;
 import paulscode.android.mupen64plusae.persistent.AppData;
 import paulscode.android.mupen64plusae.persistent.GamePrefs;
 import paulscode.android.mupen64plusae.persistent.GlobalPrefs;
@@ -215,6 +217,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     private boolean mDoRestart = false;
     private boolean mIsNetplayEnabled = false;
     private boolean mIsNetplayServer = false;
+    private boolean mNetplayCoreReady = false;
     private boolean mIsExiting = false;
     private int mServerPort = 0;
 
@@ -803,6 +806,10 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
 
         if (mCoreFragment != null) {
             mCoreFragment.setCoreEventListener(null);
+        }
+
+        if (isFinishing()) {
+            stopRelayClientBridge();
         }
     }
 
@@ -1614,30 +1621,38 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     @Override
     public void onNetplayReady()
     {
-        if (mIsNetplayEnabled) {
-            final FragmentManager fm = this.getSupportFragmentManager();
+        mNetplayCoreReady = true;
+        maybeShowNetplaySetupDialog();
+    }
 
-            if (mIsNetplayServer && mNetplayServerDialog == null) {
-                mNetplayServerDialog = NetplayServerSetupDialog.newInstance(mRomMd5,
-                        mGamePrefs.videoPluginLib.getPluginLib(),
-                        mGamePrefs.rspPluginLib.getPluginLib(),
-                        mServerPort);
+    private void maybeShowNetplaySetupDialog()
+    {
+        if (!mIsNetplayEnabled || !mNetplayCoreReady) {
+            return;
+        }
 
-                try {
-                    mNetplayServerDialog.show(fm, STATE_NETPLAY_SERVER_DIALOG);
-                } catch (IllegalStateException e) {
-                    e.printStackTrace();
-                }
+        final FragmentManager fm = this.getSupportFragmentManager();
+
+        if (mIsNetplayServer && mServerPort > 0 && mNetplayServerDialog == null) {
+            mNetplayServerDialog = NetplayServerSetupDialog.newInstance(mRomMd5,
+                    mGamePrefs.videoPluginLib.getPluginLib(),
+                    mGamePrefs.rspPluginLib.getPluginLib(),
+                    mServerPort);
+
+            try {
+                mNetplayServerDialog.show(fm, STATE_NETPLAY_SERVER_DIALOG);
+            } catch (IllegalStateException e) {
+                e.printStackTrace();
             }
+        }
 
-            if (!mIsNetplayServer && mNetplayClientDialog == null) {
-                mNetplayClientDialog = NetplayClientSetupDialog.newInstance(mRomMd5);
+        if (!mIsNetplayServer && mNetplayClientDialog == null) {
+            mNetplayClientDialog = NetplayClientSetupDialog.newInstance(mRomMd5);
 
-                try {
-                    mNetplayClientDialog.show(fm, STATE_NETPLAY_CLIENT_DIALOG);
-                } catch (IllegalStateException e) {
-                    e.printStackTrace();
-                }
+            try {
+                mNetplayClientDialog.show(fm, STATE_NETPLAY_CLIENT_DIALOG);
+            } catch (IllegalStateException e) {
+                e.printStackTrace();
             }
         }
     }
@@ -1950,6 +1965,8 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
 
         if(mCoreFragment != null && mCoreFragment.hasServiceStarted())
         {
+            stopRelayClientBridge();
+
             if (mNetplayFragment != null) {
                 mNetplayFragment.onFinish();
             }
@@ -2085,6 +2102,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         if (mNetplayFragment != null) {
             mNetplayFragment.onFinish();
         }
+        stopRelayClientBridge();
         mCoreFragment.shutdownEmulator();
     }
 
@@ -2097,8 +2115,38 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     }
 
     @Override
+    public void attachRelayHostBridge(RelayHostBridge bridge)
+    {
+        if (mNetplayFragment != null) {
+            mNetplayFragment.setRelayHostBridge(bridge);
+        }
+    }
+
+    private volatile RelayClientBridge mRelayClientBridge = null;
+
+    @Override
+    public void attachRelayClientBridge(RelayClientBridge bridge)
+    {
+        RelayClientBridge old = mRelayClientBridge;
+        mRelayClientBridge = bridge;
+        if (old != null && old != bridge) {
+            old.stop();
+        }
+    }
+
+    private void stopRelayClientBridge()
+    {
+        RelayClientBridge bridge = mRelayClientBridge;
+        mRelayClientBridge = null;
+        if (bridge != null) {
+            bridge.stop();
+        }
+    }
+
+    @Override
     public void onPortObtained(int port) {
         mServerPort = port;
+        maybeShowNetplaySetupDialog();
     }
 
     /**

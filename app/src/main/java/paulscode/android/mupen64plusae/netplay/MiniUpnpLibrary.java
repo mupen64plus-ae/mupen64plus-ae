@@ -62,6 +62,14 @@ public interface MiniUpnpLibrary extends Library {
     boolean NATPMP_Add(String protocol, int port, int intport);
 
     /**
+     * Get the router-assigned external port for a NAT-PMP mapped internal port
+     * @param protocol Protocol, either "TCP" or "UDP"
+     * @param intport Internal port
+     * @return external port or -1 if not mapped
+     */
+    int NATPMP_GetExternalPort(String protocol, int intport);
+
+    /**
      * Remove NAT-PMP port forward
      * @param protocol Protocol, either "TCP" or "UDP"
      * @param port External port

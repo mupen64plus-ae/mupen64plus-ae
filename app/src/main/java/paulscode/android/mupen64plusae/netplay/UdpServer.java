@@ -48,12 +48,19 @@ public class UdpServer {
     private static final int NUM_PLAYERS = 4;
 
     private static final int KEY_INFO_MSG = 0;
+    private static final int KEY_INFO_SERVER_MSG = 1;
     private static final int REQUEST_DATA_MSG = 2;
+    private static final int KEY_INFO_SERVER_GRATUITOUS_MSG = 3;
     private static final int CP0_DATA_MSG = 4;
+
+    private static final int KEY_INFO_MSG_SIZE = 11;
+    private static final int REQUEST_DATA_MSG_SIZE = 12;
+    private static final int CP0_DATA_MSG_SIZE = 133;
+    private static final int PLUGIN_NONE = 1;
 
     private DatagramSocket mUdpSocket;
     private Thread mUdpServerThread;
-    private boolean mRunning = true;
+    private volatile boolean mRunning = true;
     private final ByteBuffer mSendBuffer = ByteBuffer.allocate( 512 );
     private final ByteBuffer mReceiveBuffer = ByteBuffer.allocate( 1024*512 );
 
@@ -117,11 +124,15 @@ public class UdpServer {
         mRequestInfoSendPacket = new DatagramPacket(mSendBuffer.array(), mSendBuffer.array().length);
     }
 
-    private void handleKeyInfoMessage()
+    private synchronized void handleKeyInfoMessage()
     {
-        int playerNum = mReceiveBuffer.get();
+        if (mReceivePacket.getLength() < KEY_INFO_MSG_SIZE) {
+            Log.w("UdpServer", "Received truncated key info message, len=" + mReceivePacket.getLength());
+            return;
+        }
 
-        if (mSendPackets[playerNum] == null) {
+        int playerNum = mReceiveBuffer.get() & 0xFF;
+        if (playerNum >= NUM_PLAYERS || mSendPackets[playerNum] == null) {
             return;
         }
 
@@ -130,24 +141,34 @@ public class UdpServer {
 
         int count = mReceiveBuffer.getInt();
         int keys = mReceiveBuffer.getInt();
-        int plugin = mReceiveBuffer.get();
+        int plugin = mReceiveBuffer.get() & 0xFF;
 
         if (mInputDelay[playerNum] >= 0) {
             insertInput(playerNum, count + mInputDelay[playerNum], keys, plugin);
-        } else if (mButtons.get(playerNum).size() == 0) {
+        } else if (mButtons.get(playerNum).isEmpty()) {
             mButtons.get(playerNum).add(new Buttons(keys, plugin));
         }
 
         for (int playerIndex = 0; playerIndex < NUM_PLAYERS; ++playerIndex) {
             if (mSendPackets[playerIndex] != null && mSendPackets[playerIndex].getPort() != -1) {
-                sendInput(count, playerNum, mSendPackets[playerIndex], 1);
+                sendInput(count, playerNum, mSendPackets[playerIndex], 1, KEY_INFO_SERVER_GRATUITOUS_MSG);
             }
         }
     }
 
-    private void handleRequestDataMessage()
+    private synchronized void handleRequestDataMessage()
     {
-        int playerNum = mReceiveBuffer.get();
+        if (mReceivePacket.getLength() < REQUEST_DATA_MSG_SIZE) {
+            Log.w("UdpServer", "Received truncated request data message, len=" + mReceivePacket.getLength());
+            return;
+        }
+
+        int playerNum = mReceiveBuffer.get() & 0xFF;
+        if (playerNum >= NUM_PLAYERS) {
+            Log.w("UdpServer", "Received request data for invalid player=" + playerNum);
+            return;
+        }
+
         int regi_id = mReceiveBuffer.getInt();
         mRequestInfoSendPacket.setAddress(mReceivePacket.getAddress());
         mRequestInfoSendPacket.setPort(mReceivePacket.getPort());
@@ -161,20 +182,26 @@ public class UdpServer {
         }
 
         int count = mReceiveBuffer.getInt();
-        int spectator = mReceiveBuffer.get();
+        int spectator = mReceiveBuffer.get() & 0xFF;
+        int bufferHealth = mReceiveBuffer.get() & 0xFF;
 
         if (count >= mLeadCount[playerNum] && spectator == 0) {
-            mBufferHealth[playerNum] = mReceiveBuffer.get();
+            mBufferHealth[playerNum] = bufferHealth;
             mLeadCount[playerNum] = count;
         }
 
-        sendInput(count, playerNum, mRequestInfoSendPacket, spectator);
+        sendInput(count, playerNum, mRequestInfoSendPacket, spectator, KEY_INFO_SERVER_MSG);
     }
 
-    void handleCp0Message()
+    synchronized void handleCp0Message()
     {
+        if (mReceivePacket.getLength() < CP0_DATA_MSG_SIZE) {
+            Log.w("UdpServer", "Received truncated CP0 message, len=" + mReceivePacket.getLength());
+            return;
+        }
+
         // On first receipt of this message, start checking connection status
-        if (!mCheckConnectionTimerStarted) {
+        if (!mCheckConnectionTimerStarted && mRunning) {
             mCheckConnectionTimerStarted = true;
             mCheckConnectionsTimer.postDelayed(this::checkConnections, 500);
         }
@@ -206,9 +233,14 @@ public class UdpServer {
 
             try {
                 mReceiveBuffer.reset();
+                mReceivePacket.setLength(mReceiveBuffer.capacity());
                 mUdpSocket.receive(mReceivePacket);
 
-                int messageId = mReceiveBuffer.get();
+                if (mReceivePacket.getLength() < 1) {
+                    continue;
+                }
+
+                int messageId = mReceiveBuffer.get() & 0xFF;
 
                 //Log.e("UdpServer", "GOT UDP MESSAGE: " + messageId);
 
@@ -224,7 +256,9 @@ public class UdpServer {
 
 
             } catch (IOException e) {
-                e.printStackTrace();
+                if (mRunning) {
+                    e.printStackTrace();
+                }
             }
         }
     }
@@ -249,13 +283,19 @@ public class UdpServer {
         }
     }
 
-    public void setInputDelay(int playerNum, int inputDelay)
+    public synchronized void setInputDelay(int playerNum, int inputDelay)
     {
-        mInputDelay[playerNum] = inputDelay;
+        if (playerNum >= 0 && playerNum < NUM_PLAYERS) {
+            mInputDelay[playerNum] = inputDelay;
+        }
     }
 
-    void checkConnections()
+    synchronized void checkConnections()
     {
+        if (!mRunning) {
+            return;
+        }
+
         for (int playerIndex = 0; playerIndex < NUM_PLAYERS; ++playerIndex)
         {
             if (mBufferHealth[playerIndex] != -1)
@@ -267,26 +307,36 @@ public class UdpServer {
             }
         }
 
-        int should_delete = 0;
+        ArrayList<Integer> toDisconnect = null;
 
         for (HashMap.Entry<Integer, KeepAlive> entry : mPlayerKeepAlive.entrySet()) {
             KeepAlive keepAlive = entry.getValue();
             ++keepAlive.mKeepAlive;
 
             if (keepAlive.mKeepAlive > 40) {
-                should_delete = entry.getKey();
+                if (toDisconnect == null) {
+                    toDisconnect = new ArrayList<>();
+                }
+                toDisconnect.add(entry.getKey());
             }
         }
 
-        if (should_delete != 0) {
-            disconnectPlayer(should_delete);
+        if (toDisconnect != null) {
+            for (int regId : toDisconnect) {
+                disconnectPlayer(regId);
+            }
         }
 
-        mCheckConnectionsTimer.postDelayed(this::checkConnections, 500);
+        if (mRunning) {
+            mCheckConnectionsTimer.postDelayed(this::checkConnections, 500);
+        }
     }
 
     public synchronized void registerPlayer(int reg_id, int playerNum, int plugin)
     {
+        if (playerNum < 0 || playerNum >= NUM_PLAYERS) {
+            return;
+        }
         mPlayerKeepAlive.put(reg_id, new KeepAlive(0, playerNum));
         mInputs.get(playerNum).put(0, new Buttons(0, plugin));
 
@@ -301,7 +351,9 @@ public class UdpServer {
 
             Log.i("UdpServer", "Player " + (playerNum + 1) + " disconnected, port=" + mPort);
 
-            mStatus |= (0x1 << (playerNum + 1));
+            if (playerNum >= 0 && playerNum < NUM_PLAYERS) {
+                mStatus |= (0x1 << (playerNum + 1));
+            }
             mPlayerKeepAlive.remove(reg_id);
 
             if (mPlayerKeepAlive.isEmpty()) {
@@ -310,28 +362,30 @@ public class UdpServer {
         }
     }
 
-    private void sendInput(int count, int playerNum, DatagramPacket destPacket, int spectator)
+    private void sendInput(int count, int playerNum, DatagramPacket destPacket, int spectator, int messageId)
     {
         int count_lag = mLeadCount[playerNum] - count;
+        int clampedLag = Math.max(0, Math.min(255, count_lag));
 
         mSendBuffer.reset();
-        mSendBuffer.put((byte)1);// Key info from server
+        mSendBuffer.put((byte)messageId);
         mSendBuffer.put((byte)playerNum);
         mSendBuffer.put((byte)mStatus);
-        mSendBuffer.put((byte)count_lag);
+        mSendBuffer.put((byte)clampedLag);
         mSendBuffer.put((byte)0);
         int start = count;
         int end = start + mBufferSize[playerNum];
 
         while ( (mSendBuffer.position() < 500) && ( (spectator == 0 && count_lag == 0 && count < end) || mInputs.get(playerNum).containsKey(count) ) )
         {
-            mSendBuffer.putInt(count);
             if (!checkIfExists(playerNum, count))
             {
                 // we don't have an input for this frame yet
                 end = count - 1;
                 continue;
             }
+
+            mSendBuffer.putInt(count);
 
             Buttons buttons = mInputs.get(playerNum).get(count);
 
@@ -340,7 +394,7 @@ public class UdpServer {
                 mSendBuffer.put((byte)buttons.mPlugin);
             } else {
                 mSendBuffer.putInt(0);
-                mSendBuffer.put((byte)0);
+                mSendBuffer.put((byte)PLUGIN_NONE);
             }
             ++count;
         }
@@ -357,7 +411,9 @@ public class UdpServer {
                // if (playerNum == 1)
                 //Log.e("UdpServer", "Sent data, player=" + playerNum + " counts=" + counts);
             } catch (IOException e) {
-                e.printStackTrace();
+                if (mRunning) {
+                    e.printStackTrace();
+                }
             }
         }
     }
@@ -375,7 +431,7 @@ public class UdpServer {
             } else if (mInputs.get(playerNumber).containsKey(count-1)) {
                 mInputs.get(playerNumber).put(count, mInputs.get(playerNumber).get(count - 1));
             } else {
-                mInputs.get(playerNumber).put(count, new Buttons(0, 0/*Controller not present*/));
+                mInputs.get(playerNumber).put(count, new Buttons(0, PLUGIN_NONE));
             }
 
             return true;
@@ -403,6 +459,7 @@ public class UdpServer {
     void stopServer() {
         try {
             mRunning = false;
+            mCheckConnectionsTimer.removeCallbacksAndMessages(null);
 
             if (mUdpSocket != null) {
                 mUdpSocket.close();

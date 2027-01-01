@@ -37,7 +37,7 @@ import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 
 import paulscode.android.mupen64plusae.R;
-
+import paulscode.android.mupen64plusae.netplay.room.RelayHostBridge;
 import paulscode.android.mupen64plusae.util.Notifier;
 
 @SuppressWarnings({"unused", "WeakerAccess", "RedundantSuppression"})
@@ -108,6 +108,13 @@ public class NetplayFragment extends Fragment implements NetplayService.NetplayS
     {
         if (mViewModel != null && mViewModel.mNetplayServiceBinder != null) {
             mViewModel.mNetplayServiceBinder.getService().mapPorts(roomPort);
+        }
+    }
+
+    public void setRelayHostBridge(RelayHostBridge bridge)
+    {
+        if (mViewModel != null && mViewModel.mNetplayServiceBinder != null) {
+            mViewModel.mNetplayServiceBinder.getService().setRelayHostBridge(bridge);
         }
     }
 

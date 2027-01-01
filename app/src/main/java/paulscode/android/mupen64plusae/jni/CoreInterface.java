@@ -581,11 +581,12 @@ class CoreInterface
                 CoreTypes.m64p_error.M64ERR_SUCCESS.ordinal();
     }
 
-    void netplaySetController(int controllerNum, int registration)
+    boolean netplaySetController(int controllerNum, int registration)
     {
         IntByReference parameter = new IntByReference(registration);
 
-        mMupen64PlusLibrary.CoreDoCommand(CoreTypes.m64p_command.M64CMD_NETPLAY_CONTROL_PLAYER.ordinal(), controllerNum, parameter.getPointer());
+        return mMupen64PlusLibrary.CoreDoCommand(CoreTypes.m64p_command.M64CMD_NETPLAY_CONTROL_PLAYER.ordinal(), controllerNum, parameter.getPointer()) ==
+                CoreTypes.m64p_error.M64ERR_SUCCESS.ordinal();
     }
 
     boolean netplayGetVersion(int netplayVersion)

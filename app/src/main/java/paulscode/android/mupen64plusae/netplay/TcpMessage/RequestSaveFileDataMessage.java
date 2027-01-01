@@ -2,6 +2,7 @@ package paulscode.android.mupen64plusae.netplay.TcpMessage;
 
 import android.util.Log;
 
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -28,16 +29,21 @@ public class RequestSaveFileDataMessage implements TcpMessage {
     public void parse(InputStream stream) throws IOException {
 
         mReceiveBuffer.reset();
-        int data = -1;
-        while (data != 0) {
-            data = stream.read();
-
-            if (data != -1) {
-                mReceiveBuffer.put((byte)data);
+        while (true) {
+            int data = stream.read();
+            if (data == -1) {
+                throw new EOFException("Stream closed while reading requested save file name");
             }
+            if (data == 0) {
+                break;
+            }
+            if (!mReceiveBuffer.hasRemaining()) {
+                throw new IOException("Requested save file name exceeds maximum length");
+            }
+            mReceiveBuffer.put((byte) data);
         }
 
-        mFileName = new String(mReceiveBuffer.array(), 0, mReceiveBuffer.position() - 1);
+        mFileName = new String(mReceiveBuffer.array(), 0, mReceiveBuffer.position());
     }
 
     @Override

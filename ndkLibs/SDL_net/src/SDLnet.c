@@ -168,28 +168,82 @@ void SDLNet_Quit(void)
     }
 }
 
-/* Resolve a host name and port to an IP address in network form */
+/* Resolve a host name (IPv4, IPv6, or DNS) and port to an IPaddress in network form */
 int SDLNet_ResolveHost(IPaddress *address, const char *host, Uint16 port)
 {
     int retval = 0;
 
+    SDL_memset(address, 0, sizeof(*address));
+    address->port = htons(port);
+
     /* Perform the actual host resolution */
     if ( host == NULL ) {
         address->host = INADDR_ANY;
+        address->family = AF_INET6;
+        /* addr6 is already all-zeros (in6addr_any) for dual-stack server sockets */
     } else {
-        address->host = inet_addr(host);
-        if ( address->host == INADDR_NONE ) {
-            struct hostent *hp;
+        struct addrinfo hints;
+        struct addrinfo *res = NULL;
+        struct addrinfo *p = NULL;
+        char host_buf[256];
+        const char *lookup_host = host;
+        size_t host_len = strlen(host);
+        int err;
 
-            hp = gethostbyname(host);
-            if ( hp ) {
-                SDL_memcpy(&address->host,hp->h_addr_list[0],hp->h_length);
-            } else {
-                retval = -1;
+        /* Strip optional RFC 3986 brackets around IPv6 literals, e.g. "[::1]" */
+        if ( host_len >= 2 && host[0] == '[' && host[host_len - 1] == ']' &&
+             host_len - 2 < sizeof(host_buf) ) {
+            SDL_memcpy(host_buf, host + 1, host_len - 2);
+            host_buf[host_len - 2] = '\0';
+            lookup_host = host_buf;
+        }
+
+        SDL_memset(&hints, 0, sizeof(hints));
+        hints.ai_family = AF_UNSPEC;
+        hints.ai_socktype = SOCK_STREAM;
+
+        err = getaddrinfo(lookup_host, NULL, &hints, &res);
+        if ( err != 0 || res == NULL ) {
+            address->host = INADDR_NONE;
+            address->family = 0;
+            retval = -1;
+        } else {
+            retval = -1;
+            address->host = INADDR_NONE;
+            address->family = 0;
+            for ( p = res; p != NULL; p = p->ai_next ) {
+                if ( p->ai_family == AF_INET ) {
+                    struct sockaddr_in *sin = (struct sockaddr_in *)p->ai_addr;
+                    address->family = AF_INET;
+                    address->host = sin->sin_addr.s_addr;
+                    SDL_memset(address->addr6, 0, 10);
+                    address->addr6[10] = 0xff;
+                    address->addr6[11] = 0xff;
+                    SDL_memcpy(&address->addr6[12], &address->host, 4);
+                    retval = 0;
+                    break;
+                } else if ( p->ai_family == AF_INET6 ) {
+                    struct sockaddr_in6 *sin6 = (struct sockaddr_in6 *)p->ai_addr;
+                    if ( IN6_IS_ADDR_V4MAPPED(&sin6->sin6_addr) ) {
+                        address->family = AF_INET;
+                        SDL_memcpy(&address->host, &sin6->sin6_addr.s6_addr[12], 4);
+                        SDL_memcpy(address->addr6, &sin6->sin6_addr, 16);
+                    } else {
+                        address->family = AF_INET6;
+                        SDL_memcpy(address->addr6, &sin6->sin6_addr, 16);
+                        address->scope_id = sin6->sin6_scope_id;
+                        address->host = 0;
+                    }
+                    retval = 0;
+                    break;
+                }
             }
         }
+
+        if ( res != NULL ) {
+            freeaddrinfo(res);
+        }
     }
-    address->port = SDLNet_Read16(&port);
 
     /* Return the status */
     return(retval);
@@ -206,16 +260,44 @@ int SDLNet_ResolveHost(IPaddress *address, const char *host, Uint16 port)
  */
 const char *SDLNet_ResolveIP(const IPaddress *ip)
 {
-    struct hostent *hp;
-    struct in_addr in;
+    static char hostbuf[NI_MAXHOST];
 
-    hp = gethostbyaddr((const char *)&ip->host, sizeof(ip->host), AF_INET);
-    if ( hp != NULL ) {
-        return hp->h_name;
+    if ( ip == NULL ) {
+        return NULL;
     }
 
-    in.s_addr = ip->host;
-    return inet_ntoa(in);
+    if ( ip->family == AF_INET6 ) {
+        struct sockaddr_in6 sa6;
+        SDL_memset(&sa6, 0, sizeof(sa6));
+        sa6.sin6_family = AF_INET6;
+        SDL_memcpy(&sa6.sin6_addr, ip->addr6, 16);
+        sa6.sin6_port = ip->port;
+        sa6.sin6_scope_id = ip->scope_id;
+
+        if ( getnameinfo((const struct sockaddr *)&sa6, sizeof(sa6),
+                         hostbuf, sizeof(hostbuf), NULL, 0, 0) == 0 ) {
+            return hostbuf;
+        }
+        if ( inet_ntop(AF_INET6, &sa6.sin6_addr, hostbuf, sizeof(hostbuf)) != NULL ) {
+            return hostbuf;
+        }
+        return NULL;
+    } else {
+        struct sockaddr_in sa4;
+        SDL_memset(&sa4, 0, sizeof(sa4));
+        sa4.sin_family = AF_INET;
+        sa4.sin_addr.s_addr = ip->host;
+        sa4.sin_port = ip->port;
+
+        if ( getnameinfo((const struct sockaddr *)&sa4, sizeof(sa4),
+                         hostbuf, sizeof(hostbuf), NULL, 0, 0) == 0 ) {
+            return hostbuf;
+        }
+        if ( inet_ntop(AF_INET, &sa4.sin_addr, hostbuf, sizeof(hostbuf)) != NULL ) {
+            return hostbuf;
+        }
+        return NULL;
+    }
 }
 
 int SDLNet_GetLocalAddresses(IPaddress *addresses, int maxcount)
@@ -249,8 +331,13 @@ int SDLNet_GetLocalAddresses(IPaddress *addresses, int maxcount)
         if (ifr->ifr_addr.sa_family == AF_INET) {
             if (count < maxcount) {
                 sock_addr = (struct sockaddr_in*)&ifr->ifr_addr;
+                SDL_memset(&addresses[count], 0, sizeof(addresses[count]));
+                addresses[count].family = AF_INET;
                 addresses[count].host = sock_addr->sin_addr.s_addr;
                 addresses[count].port = sock_addr->sin_port;
+                addresses[count].addr6[10] = 0xff;
+                addresses[count].addr6[11] = 0xff;
+                SDL_memcpy(&addresses[count].addr6[12], &addresses[count].host, 4);
             }
             ++count;
         }

@@ -141,11 +141,14 @@ extern DECLSPEC int SDLCALL SDLNet_Init(void);
 extern DECLSPEC void SDLCALL SDLNet_Quit(void);
 
 
-/* IPv4 hostname resolution API... */
+/* IPv4 / IPv6 dual-stack hostname resolution API... */
 
 typedef struct {
-    Uint32 host;            /* 32-bit IPv4 host address */
-    Uint16 port;            /* 16-bit protocol port */
+    Uint32 host;            /* 32-bit IPv4 host address (network byte order) */
+    Uint16 port;            /* 16-bit protocol port (network byte order) */
+    Uint16 family;          /* AF_INET, AF_INET6, or 0 (legacy IPv4) */
+    Uint8  addr6[16];       /* 128-bit IPv6 address (or IPv4-mapped ::ffff:a.b.c.d) */
+    Uint32 scope_id;        /* IPv6 scope ID for link-local addresses */
 } IPaddress;
 
 #ifndef INADDR_ANY

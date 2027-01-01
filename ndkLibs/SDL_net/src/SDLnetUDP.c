@@ -22,6 +22,10 @@
 #include "SDLnetsys.h"
 #include "SDL_net.h"
 
+#if !defined(__USE_W32_SOCKETS)
+#include <poll.h>
+#endif
+
 #if defined(__WIN32__) || defined(__WINRT__) || defined(__OS2__)
 #define srandom srand
 #define random  rand
@@ -32,9 +36,12 @@ struct UDP_channel {
     IPaddress address[SDLNET_MAX_UDPADDRESSES];
 };
 
+/* NOTE: 'ready' and 'channel' must remain the first two members for
+   mupen64plus-core's netplay.c struct __UDPSocket compatibility. */
 struct _UDPsocket {
     int ready;
     SOCKET channel;
+    int is_ipv6;
     IPaddress address;
 
     struct UDP_channel binding[SDLNET_MAX_UDPCHANNELS];
@@ -42,6 +49,53 @@ struct _UDPsocket {
     /* For debugging purposes */
     int packetloss;
 };
+
+static void normalize_udp_address(IPaddress *dst, const IPaddress *src)
+{
+    SDL_memset(dst, 0, sizeof(*dst));
+    dst->host = src->host;
+    dst->port = src->port;
+    dst->family = src->family;
+    SDL_memcpy(dst->addr6, src->addr6, 16);
+    dst->scope_id = src->scope_id;
+
+    if ( dst->family == 0 || dst->family == AF_INET ) {
+        dst->family = AF_INET;
+        SDL_memset(dst->addr6, 0, 10);
+        dst->addr6[10] = 0xff;
+        dst->addr6[11] = 0xff;
+        SDL_memcpy(&dst->addr6[12], &dst->host, 4);
+        dst->scope_id = 0;
+    }
+}
+
+static int fill_udp_sockaddr(int is_ipv6, const IPaddress *raw_addr,
+                             struct sockaddr_storage *ss, socklen_t *ss_len)
+{
+    IPaddress addr;
+    normalize_udp_address(&addr, raw_addr);
+    SDL_memset(ss, 0, sizeof(*ss));
+
+    if ( is_ipv6 ) {
+        struct sockaddr_in6 *sa6 = (struct sockaddr_in6 *)ss;
+        sa6->sin6_family = AF_INET6;
+        SDL_memcpy(&sa6->sin6_addr, addr.addr6, 16);
+        sa6->sin6_port = addr.port;
+        sa6->sin6_scope_id = addr.scope_id;
+        *ss_len = sizeof(*sa6);
+        return 1;
+    } else {
+        if ( addr.family == AF_INET6 ) {
+            return 0;
+        }
+        struct sockaddr_in *sa4 = (struct sockaddr_in *)ss;
+        sa4->sin_family = AF_INET;
+        sa4->sin_addr.s_addr = addr.host;
+        sa4->sin_port = addr.port;
+        *ss_len = sizeof(*sa4);
+        return 1;
+    }
+}
 
 /* Allocate/free a single UDP packet 'size' bytes long.
    The new packet is returned, or NULL if the function ran out of memory.
@@ -133,14 +187,12 @@ void SDLNet_FreePacketV(UDPpacket **packetV)
    we'll just have two completely different sections here.
 */
 
-/* Open a UDP network socket
+/* Open a dual-stack UDP network socket (IPv6 with IPV6_V6ONLY=0, falling back to IPv4).
    If 'port' is non-zero, the UDP socket is bound to a fixed local port.
 */
 UDPsocket SDLNet_UDP_Open(Uint16 port)
 {
-    UDPsocket sock;
-    struct sockaddr_in sock_addr;
-    socklen_t sock_len;
+    UDPsocket sock = NULL;
 
     /* Allocate a UDP socket structure */
     sock = (UDPsocket)SDL_malloc(sizeof(*sock));
@@ -149,38 +201,84 @@ UDPsocket SDLNet_UDP_Open(Uint16 port)
         goto error_return;
     }
     SDL_memset(sock, 0, sizeof(*sock));
-    SDL_memset(&sock_addr, 0, sizeof(sock_addr));
+    sock->channel = INVALID_SOCKET;
 
-    /* Open the socket */
-    sock->channel = socket(AF_INET, SOCK_DGRAM, 0);
-    if ( sock->channel == INVALID_SOCKET )
-    {
-        SDLNet_SetError("Couldn't create socket");
-        goto error_return;
+    /* Prefer a dual-stack IPv6 UDP socket so both IPv4 and IPv6 destinations work */
+    sock->channel = socket(AF_INET6, SOCK_DGRAM, 0);
+    if ( sock->channel != INVALID_SOCKET ) {
+        struct sockaddr_in6 sa6;
+        socklen_t sock_len;
+        int off = 0;
+
+        if ( setsockopt(sock->channel, IPPROTO_IPV6, IPV6_V6ONLY,
+                        (char *)&off, sizeof(off)) == 0 ) {
+#ifdef IPV6_TCLASS
+            int tclass = 32 << 2; /* CS4 DSCP for real-time netplay traffic */
+            setsockopt(sock->channel, IPPROTO_IPV6, IPV6_TCLASS,
+                       (char *)&tclass, sizeof(tclass));
+#endif
+            SDL_memset(&sa6, 0, sizeof(sa6));
+            sa6.sin6_family = AF_INET6;
+            sa6.sin6_addr = in6addr_any;
+            sa6.sin6_port = htons(port);
+
+            if ( bind(sock->channel, (struct sockaddr *)&sa6, sizeof(sa6)) != SOCKET_ERROR ) {
+                sock_len = sizeof(sa6);
+                if ( getsockname(sock->channel, (struct sockaddr *)&sa6, &sock_len) < 0 ) {
+                    SDLNet_SetError("Couldn't get socket address");
+                    goto error_return;
+                }
+                sock->is_ipv6 = 1;
+                sock->address.family = AF_INET6;
+                SDL_memcpy(sock->address.addr6, &sa6.sin6_addr, 16);
+                sock->address.port = sa6.sin6_port;
+                sock->address.scope_id = sa6.sin6_scope_id;
+            } else {
+                closesocket(sock->channel);
+                sock->channel = INVALID_SOCKET;
+            }
+        } else {
+            closesocket(sock->channel);
+            sock->channel = INVALID_SOCKET;
+        }
     }
 
-    /* Bind locally, if appropriate */
-    sock_addr.sin_family = AF_INET;
-    sock_addr.sin_addr.s_addr = INADDR_ANY;
-    sock_addr.sin_port = SDLNet_Read16(&port);
+    if ( sock->channel == INVALID_SOCKET ) {
+        struct sockaddr_in sock_addr;
+        socklen_t sock_len;
 
-    /* Bind the socket for listening */
-    if ( bind(sock->channel, (struct sockaddr *)&sock_addr,
-            sizeof(sock_addr)) == SOCKET_ERROR ) {
-        SDLNet_SetError("Couldn't bind to local port");
-        goto error_return;
+        /* Fallback to IPv4-only UDP socket */
+        sock->channel = socket(AF_INET, SOCK_DGRAM, 0);
+        if ( sock->channel == INVALID_SOCKET ) {
+            SDLNet_SetError("Couldn't create socket");
+            goto error_return;
+        }
+
+        SDL_memset(&sock_addr, 0, sizeof(sock_addr));
+        sock_addr.sin_family = AF_INET;
+        sock_addr.sin_addr.s_addr = INADDR_ANY;
+        sock_addr.sin_port = htons(port);
+
+        if ( bind(sock->channel, (struct sockaddr *)&sock_addr,
+                sizeof(sock_addr)) == SOCKET_ERROR ) {
+            SDLNet_SetError("Couldn't bind to local port");
+            goto error_return;
+        }
+
+        sock_len = sizeof(sock_addr);
+        if ( getsockname(sock->channel, (struct sockaddr *)&sock_addr, &sock_len) < 0 ) {
+            SDLNet_SetError("Couldn't get socket address");
+            goto error_return;
+        }
+
+        sock->is_ipv6 = 0;
+        sock->address.family = AF_INET;
+        sock->address.host = sock_addr.sin_addr.s_addr;
+        sock->address.port = sock_addr.sin_port;
+        sock->address.addr6[10] = 0xff;
+        sock->address.addr6[11] = 0xff;
+        SDL_memcpy(&sock->address.addr6[12], &sock->address.host, 4);
     }
-
-    /* Get the bound address and port */
-    sock_len = sizeof(sock_addr);
-    if ( getsockname(sock->channel, (struct sockaddr *)&sock_addr, &sock_len) < 0 ) {
-        SDLNet_SetError("Couldn't get socket address");
-        goto error_return;
-    }
-
-    /* Fill in the channel host address */
-    sock->address.host = sock_addr.sin_addr.s_addr;
-    sock->address.port = sock_addr.sin_port;
 
 #ifdef SO_BROADCAST
     /* Allow LAN broadcasts with the socket */
@@ -188,17 +286,9 @@ UDPsocket SDLNet_UDP_Open(Uint16 port)
         setsockopt(sock->channel, SOL_SOCKET, SO_BROADCAST, (char*)&yes, sizeof(yes));
     }
 #endif
-#ifdef IP_ADD_MEMBERSHIP
-    /* Receive LAN multicast packets on 224.0.0.1
-       This automatically works on Mac OS X, Linux and BSD, but needs
-       this code on Windows.
-    */
-    /* A good description of multicast can be found here:
-        http://www.docs.hp.com/en/B2355-90136/ch05s05.html
-    */
-    /* FIXME: Add support for joining arbitrary groups to the API */
-    {
-        struct ip_mreq  g;
+#if defined(IP_ADD_MEMBERSHIP)
+    if ( !sock->is_ipv6 ) {
+        struct ip_mreq g;
 
         g.imr_multiaddr.s_addr = inet_addr("224.0.0.1");
         g.imr_interface.s_addr = INADDR_ANY;
@@ -254,9 +344,20 @@ static int ValidChannel(int channel)
 int SDLNet_UDP_Bind(UDPsocket sock, int channel, const IPaddress *address)
 {
     struct UDP_channel *binding;
+    IPaddress normalized;
 
     if ( sock == NULL ) {
         SDLNet_SetError("Passed a NULL socket");
+        return(-1);
+    }
+    if ( address == NULL || (address->family == 0 && address->host == INADDR_NONE) ) {
+        SDLNet_SetError("Invalid UDP bind address");
+        return(-1);
+    }
+
+    normalize_udp_address(&normalized, address);
+    if ( !sock->is_ipv6 && normalized.family == AF_INET6 ) {
+        SDLNet_SetError("Cannot bind IPv6 address on IPv4-only UDP socket");
         return(-1);
     }
 
@@ -277,7 +378,7 @@ int SDLNet_UDP_Bind(UDPsocket sock, int channel, const IPaddress *address)
         SDLNet_SetError("No room for new addresses");
         return(-1);
     }
-    binding->address[binding->numbound++] = *address;
+    binding->address[binding->numbound++] = normalized;
     return(channel);
 }
 
@@ -326,16 +427,13 @@ int SDLNet_UDP_SendV(UDPsocket sock, UDPpacket **packets, int npackets)
     int numsent, i, j;
     struct UDP_channel *binding;
     int status;
-    int sock_len;
-    struct sockaddr_in sock_addr;
+    socklen_t sock_len;
+    struct sockaddr_storage sock_addr;
 
     if ( sock == NULL ) {
         SDLNet_SetError("Passed a NULL socket");
         return(0);
     }
-
-    /* Set up the variables to send packets */
-    sock_len = sizeof(sock_addr);
 
     numsent = 0;
     for ( i=0; i<npackets; ++i )
@@ -349,20 +447,19 @@ int SDLNet_UDP_SendV(UDPsocket sock, UDPpacket **packets, int npackets)
             }
         }
 
-        /* if channel is < 0, then use channel specified in sock */
+        /* if channel is < 0, then use address specified in packet */
 
         if ( packets[i]->channel < 0 )
         {
-            sock_addr.sin_addr.s_addr = packets[i]->address.host;
-            sock_addr.sin_port = packets[i]->address.port;
-            sock_addr.sin_family = AF_INET;
-            status = sendto(sock->channel,
-                    packets[i]->data, packets[i]->len, 0,
-                    (struct sockaddr *)&sock_addr,sock_len);
-            if ( status >= 0 )
-            {
-                packets[i]->status = status;
-                ++numsent;
+            if ( fill_udp_sockaddr(sock->is_ipv6, &packets[i]->address, &sock_addr, &sock_len) ) {
+                status = sendto(sock->channel,
+                        packets[i]->data, packets[i]->len, 0,
+                        (struct sockaddr *)&sock_addr, sock_len);
+                if ( status >= 0 )
+                {
+                    packets[i]->status = status;
+                    ++numsent;
+                }
             }
         }
         else
@@ -376,16 +473,15 @@ int SDLNet_UDP_SendV(UDPsocket sock, UDPpacket **packets, int npackets)
 
             for ( j=binding->numbound-1; j>=0; --j )
             {
-                sock_addr.sin_addr.s_addr = binding->address[j].host;
-                sock_addr.sin_port = binding->address[j].port;
-                sock_addr.sin_family = AF_INET;
-                status = sendto(sock->channel,
-                        packets[i]->data, packets[i]->len, 0,
-                        (struct sockaddr *)&sock_addr,sock_len);
-                if ( status >= 0 )
-                {
-                    packets[i]->status = status;
-                    ++numsent;
+                if ( fill_udp_sockaddr(sock->is_ipv6, &binding->address[j], &sock_addr, &sock_len) ) {
+                    status = sendto(sock->channel,
+                            packets[i]->data, packets[i]->len, 0,
+                            (struct sockaddr *)&sock_addr, sock_len);
+                    if ( status >= 0 )
+                    {
+                        packets[i]->status = status;
+                        ++numsent;
+                    }
                 }
             }
         }
@@ -401,35 +497,42 @@ int SDLNet_UDP_Send(UDPsocket sock, int channel, UDPpacket *packet)
     return(SDLNet_UDP_SendV(sock, &packet, 1));
 }
 
-/* Returns true if a socket is has data available for reading right now */
+/* Returns true if a socket has data available for reading right now */
 static int SocketReady(SOCKET sock)
 {
     int retval = 0;
+
+#if !defined(__USE_W32_SOCKETS)
+    struct pollfd pfd;
+    do {
+        SDLNet_SetLastError(0);
+        pfd.fd = sock;
+        pfd.events = POLLIN;
+        pfd.revents = 0;
+        retval = poll(&pfd, 1, 0);
+    } while ( retval < 0 && SDLNet_GetLastError() == EINTR );
+
+    return (retval > 0 && (pfd.revents & POLLIN) != 0);
+#else
     struct timeval tv;
     fd_set mask;
 
-    /* Check the file descriptors for available data */
     do {
         SDLNet_SetLastError(0);
-
-        /* Set up the mask of file descriptors */
         FD_ZERO(&mask);
         FD_SET(sock, &mask);
-
-        /* Set up the timeout */
         tv.tv_sec = 0;
         tv.tv_usec = 0;
-
-        /* Look! */
         retval = select(sock+1, &mask, NULL, NULL, &tv);
     } while ( SDLNet_GetLastError() == EINTR );
 
     return(retval == 1);
+#endif
 }
 
 /* Receive a vector of pending packets from the UDP socket.
    The returned packets contain the source address and the channel they arrived
-   on.  If they did not arrive on a bound channel, the the channel will be set
+   on.  If they did not arrive on a bound channel, the channel will be set
    to -1.
    This function returns the number of packets read from the network, or -1
    on error.  This function does not block, so can return 0 packets pending.
@@ -439,7 +542,7 @@ int SDLNet_UDP_RecvV(UDPsocket sock, UDPpacket **packets)
     int numrecv, i, j;
     struct UDP_channel *binding;
     socklen_t sock_len;
-    struct sockaddr_in sock_addr;
+    struct sockaddr_storage sock_addr;
 
     if ( sock == NULL ) {
         return(0);
@@ -459,8 +562,30 @@ int SDLNet_UDP_RecvV(UDPsocket sock, UDPpacket **packets)
                         &sock_len);
         if ( packet->status >= 0 ) {
             packet->len = packet->status;
-            packet->address.host = sock_addr.sin_addr.s_addr;
-            packet->address.port = sock_addr.sin_port;
+            SDL_memset(&packet->address, 0, sizeof(packet->address));
+
+            if ( sock_addr.ss_family == AF_INET6 ) {
+                struct sockaddr_in6 *sa6 = (struct sockaddr_in6 *)&sock_addr;
+                packet->address.port = sa6->sin6_port;
+                if ( IN6_IS_ADDR_V4MAPPED(&sa6->sin6_addr) ) {
+                    packet->address.family = AF_INET;
+                    SDL_memcpy(&packet->address.host, &sa6->sin6_addr.s6_addr[12], 4);
+                    SDL_memcpy(packet->address.addr6, &sa6->sin6_addr, 16);
+                } else {
+                    packet->address.family = AF_INET6;
+                    SDL_memcpy(packet->address.addr6, &sa6->sin6_addr, 16);
+                    packet->address.scope_id = sa6->sin6_scope_id;
+                }
+            } else if ( sock_addr.ss_family == AF_INET ) {
+                struct sockaddr_in *sa4 = (struct sockaddr_in *)&sock_addr;
+                packet->address.family = AF_INET;
+                packet->address.host = sa4->sin_addr.s_addr;
+                packet->address.port = sa4->sin_port;
+                packet->address.addr6[10] = 0xff;
+                packet->address.addr6[11] = 0xff;
+                SDL_memcpy(&packet->address.addr6[12], &sa4->sin_addr.s_addr, 4);
+            }
+
             packet->channel = -1;
 
             for (i=(SDLNET_MAX_UDPCHANNELS-1); i>=0; --i )
@@ -469,7 +594,7 @@ int SDLNet_UDP_RecvV(UDPsocket sock, UDPpacket **packets)
 
                 for ( j=binding->numbound-1; j>=0; --j )
                 {
-                    if ( (packet->address.host == binding->address[j].host) &&
+                    if ( (memcmp(packet->address.addr6, binding->address[j].addr6, 16) == 0) &&
                          (packet->address.port == binding->address[j].port) )
                     {
                         packet->channel = i;

@@ -40,6 +40,9 @@ public:
 	// Add a port & protocol (TCP, UDP or vendor-defined) to map for forwarding (intport = 0 : same as [external] port)
 	bool Add(const char* protocol, unsigned short port, unsigned short intport = 0);
 
+	// Return the router-assigned external port for a mapped internal port, or -1 if not mapped
+	int GetExternalPort(const char* protocol, unsigned short intport);
+
 	// Remove a port mapping (external port)
 	bool Remove(const char* protocol, unsigned short port);
 

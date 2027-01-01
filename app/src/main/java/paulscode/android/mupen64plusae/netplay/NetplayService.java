@@ -56,6 +56,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.List;
 
+import paulscode.android.mupen64plusae.netplay.room.RelayHostBridge;
 import paulscode.android.mupen64plusae.persistent.AppData;
 import paulscode.android.mupen64plusae.persistent.GlobalPrefs;
 
@@ -112,6 +113,7 @@ public class NetplayService extends Service
     private final Object mUpnpSyncObject = new Object();
     private volatile boolean mShuttingDown = false;
     private ConnectivityManager.NetworkCallback mNetworkCallback = null;
+    private volatile RelayHostBridge mRelayHostBridge = null;
 
     // Set to true if we are currently using UPnP for port forwarding false if we are using NAT-PMP
     private boolean mUsingUpnp = true;
@@ -190,6 +192,7 @@ public class NetplayService extends Service
             synchronized (mUpnpSyncObject) {
                 mShuttingDown = true;
                 unregisterNetworkCallbackLocked();
+                stopRelayHostBridge();
                 Log.i(TAG, "Shutting down ports");
 
                 if (mUsingUpnp) {
@@ -329,6 +332,24 @@ public class NetplayService extends Service
         }
     }
 
+    public void setRelayHostBridge(RelayHostBridge bridge)
+    {
+        RelayHostBridge old = mRelayHostBridge;
+        mRelayHostBridge = bridge;
+        if (old != null && old != bridge) {
+            old.stop();
+        }
+    }
+
+    private void stopRelayHostBridge()
+    {
+        RelayHostBridge bridge = mRelayHostBridge;
+        mRelayHostBridge = null;
+        if (bridge != null) {
+            bridge.stop();
+        }
+    }
+
     @SuppressWarnings({"deprecation", "RedundantSuppression"})
     public void stopServers()
     {
@@ -338,6 +359,8 @@ public class NetplayService extends Service
             mShuttingDown = true;
             unregisterNetworkCallbackLocked();
         }
+
+        stopRelayHostBridge();
 
         if (mUdpServer != null) {
             mUdpServer.stopServer();
@@ -393,7 +416,7 @@ public class NetplayService extends Service
         return port1Success && port2Success && port3Success;
     }
 
-    private boolean mapPortsNatPmp(int gatewayAddress)
+    private boolean mapPortsNatPmp(int gatewayAddress, int[] outPorts)
     {
         int tcpPort = mTcpServer != null ? mTcpServer.getPort() : -1;
         if (tcpPort <= 0) {
@@ -406,16 +429,41 @@ public class NetplayService extends Service
         boolean port2Success = mMiniUpnpLibrary.NATPMP_Add("TCP", tcpPort, tcpPort);
         boolean port3Success = mMiniUpnpLibrary.NATPMP_Add("UDP", tcpPort, tcpPort);
 
-        return port1Success && port2Success && port3Success;
+        if (port1Success && port2Success && port3Success) {
+            int extRoom = mMiniUpnpLibrary.NATPMP_GetExternalPort("TCP", mRoomPort);
+            int extTcp = mMiniUpnpLibrary.NATPMP_GetExternalPort("TCP", tcpPort);
+            int extUdp = mMiniUpnpLibrary.NATPMP_GetExternalPort("UDP", tcpPort);
+            outPorts[0] = extRoom > 0 ? extRoom : mRoomPort;
+            outPorts[1] = extTcp > 0 ? extTcp : tcpPort;
+            outPorts[2] = extUdp > 0 ? extUdp : tcpPort;
+            return true;
+        }
+
+        // Clean up partial NAT-PMP state before falling back to UPnP
+        mMiniUpnpLibrary.NATPMP_Shutdown();
+        return false;
     }
 
     private void actuallyMapPorts(int gatewayAddress)
     {
-        boolean success = mapPortsNatPmp(gatewayAddress);
+        int tcpPort = mTcpServer != null ? mTcpServer.getPort() : -1;
+        int[] mappedPorts = new int[] { mRoomPort, tcpPort, tcpPort };
+        boolean success = false;
+
+        if (gatewayAddress != 0) {
+            success = mapPortsNatPmp(gatewayAddress, mappedPorts);
+        }
 
         if (!success) {
-            Log.w(TAG, "NAT-PMP port forwading failed, trying UPnP");
+            if (gatewayAddress != 0) {
+                Log.w(TAG, "NAT-PMP port forwarding failed, trying UPnP");
+            }
             success = mapPortsUpnp();
+            if (success && mTcpServer != null) {
+                mappedPorts[0] = mRoomPort;
+                mappedPorts[1] = mTcpServer.getPort();
+                mappedPorts[2] = mTcpServer.getPort();
+            }
         }
 
         NetplayServiceListener listener = mNetplayServiceListener;
@@ -424,9 +472,10 @@ public class NetplayService extends Service
         }
 
         if (success && mTcpServer != null) {
-            listener.onUpnpPortsObtained(mRoomPort, mTcpServer.getPort(), mTcpServer.getPort());
+            listener.onUpnpPortsObtained(mappedPorts[0], mappedPorts[1], mappedPorts[2]);
         } else {
-            Log.w(TAG, "UPnP port forwading failed");
+            Log.i(TAG, "IPv4 UPnP/NAT-PMP port forwarding unavailable; delegating to direct IPv6 / relay fallback");
+            mPortMappingEnabled = false;
             listener.onUpnpPortsObtained(-1, -1, -1);
         }
     }
@@ -446,21 +495,63 @@ public class NetplayService extends Service
         }
     }
 
+    private static int extractIpv4Gateway(LinkProperties linkProperties)
+    {
+        if (linkProperties == null) {
+            return 0;
+        }
+        List<RouteInfo> routes = linkProperties.getRoutes();
+        for (RouteInfo route : routes) {
+            InetAddress gatewayAddress = route.getGateway();
+            if (gatewayAddress instanceof Inet4Address) {
+                byte[] addressBytes = gatewayAddress.getAddress();
+                if (addressBytes != null && addressBytes.length == 4) {
+                    ByteBuffer addressBuffer = ByteBuffer.wrap(addressBytes);
+                    addressBuffer.order(ByteOrder.LITTLE_ENDIAN);
+                    int addressInt = addressBuffer.getInt();
+                    if (addressInt != 0) {
+                        Log.i(TAG, "Received IPv4 gateway address=" + gatewayAddress);
+                        return addressInt;
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+
     private void mapPorts()
     {
+        final ConnectivityManager connectivityManager;
         synchronized (mUpnpSyncObject) {
             if (mShuttingDown) {
                 return;
             }
-
-            final ConnectivityManager connectivityManager = (ConnectivityManager)getSystemService(Context.CONNECTIVITY_SERVICE);
+            connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
             if (connectivityManager == null) {
+                actuallyMapPorts(0);
+                return;
+            }
+        }
+
+        // Check the active network directly first (works for Wi-Fi, Ethernet, IPv6-only, and cellular)
+        Network activeNetwork = connectivityManager.getActiveNetwork();
+        if (activeNetwork != null) {
+            LinkProperties linkProperties = connectivityManager.getLinkProperties(activeNetwork);
+            int gatewayInt = extractIpv4Gateway(linkProperties);
+            actuallyMapPorts(gatewayInt);
+            return;
+        }
+
+        // Fallback: wait briefly for Wi-Fi / Ethernet via NetworkCallback if activeNetwork was null
+        synchronized (mUpnpSyncObject) {
+            if (mShuttingDown) {
                 return;
             }
 
             unregisterNetworkCallbackLocked();
 
             NetworkRequest.Builder builder = new NetworkRequest.Builder();
+            builder.addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
             builder.addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET);
             builder.addTransportType(NetworkCapabilities.TRANSPORT_WIFI);
 
@@ -473,30 +564,7 @@ public class NetplayService extends Service
                     super.onAvailable(network);
 
                     LinkProperties linkProperties = connectivityManager.getLinkProperties(network);
-                    if (linkProperties != null) {
-                        List<RouteInfo> routes = linkProperties.getRoutes();
-                        for (RouteInfo route : routes) {
-                            if (route.getGateway() != null)
-                            {
-                                InetAddress gatewayAddress = route.getGateway();
-
-                                byte[] addressBytes = gatewayAddress.getAddress();
-                                ByteBuffer addressBuffer = ByteBuffer.allocate(addressBytes.length);
-                                addressBuffer.order(ByteOrder.LITTLE_ENDIAN);
-                                addressBuffer.put(addressBytes);
-                                addressBuffer.position(0);
-                                int addressInt = addressBuffer.getInt();
-
-                                if (addressInt != 0 && gatewayAddress instanceof Inet4Address) {
-                                    Log.i(TAG, "Received gateway address=" + gatewayAddress);
-
-                                    actuallyMapPorts(addressInt);
-
-                                    break;
-                                }
-                            }
-                        }
-                    }
+                    int gatewayInt = extractIpv4Gateway(linkProperties);
 
                     synchronized (mUpnpSyncObject) {
                         if (mNetworkCallback == this) {
@@ -507,6 +575,11 @@ public class NetplayService extends Service
                         connectivityManager.unregisterNetworkCallback(this);
                     } catch (IllegalArgumentException ignored) {
                     }
+
+                    // Run blocking NAT-PMP/UPnP mapping off ConnectivityThread
+                    Thread worker = new Thread(() -> actuallyMapPorts(gatewayInt));
+                    worker.setDaemon(true);
+                    worker.start();
                 }
             };
 
@@ -522,6 +595,7 @@ public class NetplayService extends Service
             mShuttingDown = true;
             unregisterNetworkCallbackLocked();
         }
+        stopRelayHostBridge();
         mNetplayServiceListener = null;
         if (mHandlerThread != null) {
             mHandlerThread.quitSafely();

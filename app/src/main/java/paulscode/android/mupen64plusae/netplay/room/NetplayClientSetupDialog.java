@@ -59,6 +59,12 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
          * Called when netplay is cancelled
          */
         void cancel();
+
+        /**
+         * Attach (or detach with null) the client's relay + UDP hole-punching bridge so it
+         * remains active after the setup dialog is dismissed when gameplay begins.
+         */
+        void attachRelayClientBridge(RelayClientBridge bridge);
     }
 
     private static final String ROM_MD5 = "ROM_MD5";
@@ -68,6 +74,7 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
     private final ArrayList<NetplayServer> mServers = new ArrayList<>();
 
     private OnlineNetplayHandler mOnlineNetplayHandler = null;
+    private volatile RelayClientBridge mRelayClientBridge = null;
 
     private NetplayRoomClient mRoomClient = null;
 
@@ -80,6 +87,7 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
     private boolean mWaiting = false;
     private boolean mManualEntry = false;
     private boolean mCodeEntry = false;
+    private boolean mGameStarted = false;
 
     private ListView mServerListView;
 
@@ -191,7 +199,27 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
                 @Override
                 public void onValidServerFound(int netplayVersion, int serverId, String serverName, String romMd5) {
                     mActivity.runOnUiThread(() -> {
-                        mServers.add(new NetplayServer(netplayVersion, serverId, serverName, romMd5));
+                        NetplayServer entry = new NetplayServer(netplayVersion, serverId, serverName, romMd5);
+                        for (int i = 0; i < mServers.size(); ++i) {
+                            if (mServers.get(i).mServerId == serverId) {
+                                mServers.set(i, entry);
+                                mServerListAdapter.notifyDataSetChanged();
+                                return;
+                            }
+                        }
+                        mServers.add(entry);
+                        mServerListAdapter.notifyDataSetChanged();
+                    });
+                }
+
+                @Override
+                public void onServerRemoved(int serverId) {
+                    mActivity.runOnUiThread(() -> {
+                        for (int i = mServers.size() - 1; i >= 0; --i) {
+                            if (mServers.get(i).mServerId == serverId) {
+                                mServers.remove(i);
+                            }
+                        }
                         mServerListAdapter.notifyDataSetChanged();
                     });
                 }
@@ -220,10 +248,11 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
                 public void onServerStart() {
                     if (mActivity instanceof OnServerDialogActionListener)
                     {
+                        mGameStarted = true;
                         mActivity.runOnUiThread(() -> ((OnServerDialogActionListener) mActivity).start());
 
                         if (mOnlineNetplayHandler != null) {
-                            mOnlineNetplayHandler.notifyGameStartedAsync();
+                            mOnlineNetplayHandler.disconnect();
                         }
                     }
                     else
@@ -235,7 +264,19 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
         }
 
         cancelButton.setOnClickListener(v -> {
-            mRoomClient.leaveServer();
+            if (mRoomClient != null) {
+                mRoomClient.leaveServer();
+            }
+            if (mOnlineNetplayHandler != null) {
+                mOnlineNetplayHandler.disconnect();
+            }
+            if (mRelayClientBridge != null) {
+                mRelayClientBridge.stop();
+                mRelayClientBridge = null;
+                if (mActivity instanceof OnServerDialogActionListener) {
+                    ((OnServerDialogActionListener) mActivity).attachRelayClientBridge(null);
+                }
+            }
 
             if (mActivity instanceof OnServerDialogActionListener) {
                 ((OnServerDialogActionListener) mActivity).cancel();
@@ -261,8 +302,8 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
                 if (mRoomClient != null) {
 
                     try {
-                        String hostnameString = manualIp.getText().toString();
-                        String portString = manualPort.getText().toString();
+                        String hostnameString = manualIp.getText().toString().trim();
+                        String portString = manualPort.getText().toString().trim();
 
                         if (!TextUtils.isEmpty(hostnameString) && !TextUtils.isEmpty(portString)) {
                             int port = Integer.parseInt(portString);
@@ -294,7 +335,7 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
                 if (mRoomClient != null) {
 
                     try {
-                        String codeString = manualCode.getText().toString();
+                        String codeString = manualCode.getText().toString().trim();
 
                         if (!TextUtils.isEmpty(codeString)) {
                             long code = Long.parseLong(codeString);
@@ -305,7 +346,8 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
                                     if (mOnlineNetplayHandler != null) {
                                         mOnlineNetplayHandler.disconnect();
                                     }
-                                    mOnlineNetplayHandler = new OnlineNetplayHandler(InetAddress.getByName("np.zurita.me"),
+                                    List<InetAddress> addresses = OnlineNetplayHandler.resolveOrdered("np.zurita.me", false);
+                                    mOnlineNetplayHandler = new OnlineNetplayHandler(addresses,
                                             37520, -1, code,
                                             new OnlineNetplayHandler.OnOnlineNetplayData() {
 
@@ -318,15 +360,43 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
 
                                                 @Override
                                                 public void onRoomData(InetAddress address, int port) {
-                                                    if (mRoomClient != null && port != -1) {
-                                                        mRoomClient.connectToServer(address.getHostName(), port);
+                                                    if (mRoomClient != null && address != null && port != -1) {
+                                                        mRoomClient.connectToServer(address, port);
                                                     }
 
                                                     if (port == -1) {
                                                         mActivity.runOnUiThread(() -> Notifier.showToast(mActivity, R.string.netplay_codeNotFound));
                                                     }
 
-                                                    mOnlineNetplayHandler.disconnect();
+                                                    if (mOnlineNetplayHandler != null) {
+                                                        mOnlineNetplayHandler.disconnect();
+                                                    }
+                                                }
+
+                                                @Override
+                                                public void onRelayRoomJoined(RelayClientBridge relayBridge) {
+                                                    if (relayBridge == null) {
+                                                        mActivity.runOnUiThread(() -> Notifier.showToast(mActivity, R.string.netplay_codeNotFound));
+                                                        return;
+                                                    }
+                                                    if (mRelayClientBridge != null) {
+                                                        mRelayClientBridge.stop();
+                                                    }
+                                                    if (relayBridge.start()) {
+                                                        mRelayClientBridge = relayBridge;
+                                                        if (mActivity instanceof OnServerDialogActionListener) {
+                                                            ((OnServerDialogActionListener) mActivity).attachRelayClientBridge(relayBridge);
+                                                        }
+                                                        if (mRoomClient != null) {
+                                                            mRoomClient.connectToRelayedServer(
+                                                                    RelayProtocol.loopbackIpv4(),
+                                                                    relayBridge.getLocalRoomPort(),
+                                                                    relayBridge.getLocalGamePort());
+                                                        }
+                                                    } else {
+                                                        relayBridge.stop();
+                                                        mActivity.runOnUiThread(() -> Notifier.showToast(mActivity, R.string.netplay_codeNotFound));
+                                                    }
                                                 }
                                             });
 
@@ -347,6 +417,31 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
         });
 
         return dialog;
+    }
+
+    @Override
+    public void onDestroy()
+    {
+        if (mRoomClient != null) {
+            if (mGameStarted) {
+                mRoomClient.stopListening();
+            } else {
+                mRoomClient.leaveServer();
+            }
+            mRoomClient = null;
+        }
+        if (mOnlineNetplayHandler != null) {
+            mOnlineNetplayHandler.disconnect();
+            mOnlineNetplayHandler = null;
+        }
+        if (!mGameStarted && mRelayClientBridge != null) {
+            mRelayClientBridge.stop();
+            mRelayClientBridge = null;
+            if (mActivity instanceof OnServerDialogActionListener) {
+                ((OnServerDialogActionListener) mActivity).attachRelayClientBridge(null);
+            }
+        }
+        super.onDestroy();
     }
 
     @Override

@@ -33,12 +33,16 @@ import androidx.fragment.app.DialogFragment;
 
 import paulscode.android.mupen64plusae.R;
 
+import java.net.Inet4Address;
+import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import paulscode.android.mupen64plusae.persistent.AppData;
 import paulscode.android.mupen64plusae.persistent.GlobalPrefs;
@@ -78,6 +82,12 @@ public class NetplayServerSetupDialog extends DialogFragment
          * @param roomPort Port number being used by the room
          */
         void mapPorts(int roomPort);
+
+        /**
+         * Attach (or detach with null) the host's relay + UDP hole-punching bridge so its
+         * lifecycle is managed by NetplayService for the duration of gameplay.
+         */
+        void attachRelayHostBridge(RelayHostBridge bridge);
     }
 
     private static final String ROM_MD5 = "ROM_MD5";
@@ -92,6 +102,8 @@ public class NetplayServerSetupDialog extends DialogFragment
     private NetplayRoomServer mNetplayRoomService = null;
 
     private OnlineNetplayHandler mOnlineNetplayHandler = null;
+    private volatile RelayHostBridge mRelayHostBridge = null;
+    private volatile boolean mCodeFetchInProgress = false;
 
     private String mNetplayCode = "";
 
@@ -106,6 +118,10 @@ public class NetplayServerSetupDialog extends DialogFragment
 
     private boolean mShowingAdvanced = false;
     private boolean mShowingCode = false;
+    private volatile boolean mGameStarted = false;
+    private volatile boolean mCancelled = false;
+    private int mLocalServerPort = -1;
+    private final CountDownLatch mRoomCodeLatch = new CountDownLatch(1);
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     /**
@@ -148,6 +164,7 @@ public class NetplayServerSetupDialog extends DialogFragment
         final String rspPlugin = args.getString(RSP_PLUGIN);
 
         final int serverPort = getArguments().getInt(SERVER_PORT);
+        mLocalServerPort = serverPort;
 
         View dialogView = View.inflate(mActivity, R.layout.netplay_server_setup_dialog, null);
 
@@ -191,6 +208,7 @@ public class NetplayServerSetupDialog extends DialogFragment
         setCancelable(false);
 
         cancelButton.setOnClickListener(v -> {
+            cleanupOnCancel();
             if (mActivity instanceof OnClientDialogActionListener) {
                 ((OnClientDialogActionListener) mActivity).cancel();
             } else {
@@ -198,7 +216,7 @@ public class NetplayServerSetupDialog extends DialogFragment
             }
         });
 
-        InetAddress address = DeviceUtil.getIPAddress();
+        InetAddress address = DeviceUtil.getPreferredLanAddress(mActivity, true);
 
         if (address != null) {
             String serverInfoText = "" + address.getHostAddress();
@@ -252,38 +270,21 @@ public class NetplayServerSetupDialog extends DialogFragment
 
                         @Override
                         public void onRoomCode(long roomCode) {
-                            mShowingCode = true;
-
-                            mActivity.runOnUiThread(() -> {
-                                mCodeLayout.setVisibility(View.VISIBLE);
-
-                                if (TextUtils.isEmpty(mNetplayCode)) {
-                                    mNetplayCode += roomCode;
-                                }
-                                mCodeTextView.setText(mNetplayCode);
-                                mGetCodeButton.setVisibility(View.GONE);
-                            });
-
-                            Log.i(TAG, "Received room code: " + roomCode);
+                            deliverRoomCode(roomCode);
                         }
                     });
 
             int registrationId = mNetplayRoomService.registerPlayerOne();
 
             if (mActivity instanceof OnClientDialogActionListener) {
-
-                if (address == null) {
-                    byte[] ipAddr = new byte[]{127, 0, 0, 1};
-                    try {
-                        address = InetAddress.getByAddress(ipAddr);
-                    } catch (UnknownHostException e) {
-                        e.printStackTrace();
-                    }
-                }
-
-                if (address != null) {
+                // Player 1 runs on the same device as the local server, so always connect via loopback
+                // to avoid interface-selection or Wi-Fi drop failures.
+                try {
+                    InetAddress loopback = InetAddress.getByAddress(new byte[]{127, 0, 0, 1});
                     OnClientDialogActionListener listener = (OnClientDialogActionListener)mActivity;
-                    listener.connect(registrationId, 1, videoPlugin, rspPlugin, address, serverPort);
+                    listener.connect(registrationId, 1, videoPlugin, rspPlugin, loopback, serverPort);
+                } catch (UnknownHostException e) {
+                    e.printStackTrace();
                 }
             } else {
                 Log.e(TAG, "Invalid activity, expected OnClientDialogActionListener");
@@ -309,10 +310,16 @@ public class NetplayServerSetupDialog extends DialogFragment
 
         startButton.setOnClickListener(v -> {
             if (mActivity instanceof OnClientDialogActionListener) {
+                mGameStarted = true;
+                mHandler.removeCallbacksAndMessages(null);
                 OnClientDialogActionListener listener = (OnClientDialogActionListener)mActivity;
-                mNetplayRoomService.start();
+                if (mNetplayRoomService != null) {
+                    mNetplayRoomService.start();
+                }
 
-                if (mOnlineNetplayHandler != null) {
+                if (mRelayHostBridge != null) {
+                    mRelayHostBridge.notifyGameStartedAsync();
+                } else if (mOnlineNetplayHandler != null) {
                     mOnlineNetplayHandler.notifyGameStartedAsync();
                 }
                 listener.start();
@@ -403,28 +410,83 @@ public class NetplayServerSetupDialog extends DialogFragment
         }
     }
 
+    private void deliverRoomCode(long roomCode)
+    {
+        mShowingCode = true;
+        mRoomCodeLatch.countDown();
+
+        mActivity.runOnUiThread(() -> {
+            mCodeLayout.setVisibility(View.VISIBLE);
+
+            if (TextUtils.isEmpty(mNetplayCode)) {
+                mNetplayCode += roomCode;
+            }
+            mCodeTextView.setText(mNetplayCode);
+            mGetCodeButton.setVisibility(View.GONE);
+        });
+
+        Log.i(TAG, "Received room code: " + roomCode);
+    }
+
     /**
-     * Callback when a UDP port has been mapped
-     * @param tcpPort1 Port for room server
-     * @param tcpPort2 Port for TCP netplay server
-     * @param udpPort2 Port for UDP netplay server
+     * Callback when UPnP/NAT-PMP port mapping finishes (or reports -1 if unavailable).
+     * Automatically executes a 3-stage waterfall:
+     *   1. Direct IPv4 (if UPnP/NAT-PMP or manual ports were provided)
+     *   2. Direct IPv6 (if a global unicast IPv6 address is present)
+     *   3. np-room-manager Relay + automatic UDP hole-punching upgrade
      */
     public void onUpnpPortsObtained(int tcpPort1, int tcpPort2, int udpPort2)
     {
-        Log.i(TAG, "Mapped ports through UPnP: " + tcpPort1 + " " + tcpPort2 + " " + udpPort2);
+        Log.i(TAG, "Port mapping callback: " + tcpPort1 + " " + tcpPort2 + " " + udpPort2);
 
-        // Run on a separate thread since the UPNP service doesn't work right if we block
-        if (mOnlineNetplayHandler == null && tcpPort1 != -1) {
-            Thread onlineNetplayThread = new Thread(() -> {
-                try {
-                    mOnlineNetplayHandler = new OnlineNetplayHandler(InetAddress.getByName("np.zurita.me"),
-                            37520, tcpPort1, -1,
+        if (mCodeFetchInProgress || mRoomCodeLatch.getCount() == 0 || mCancelled || mGameStarted) {
+            return;
+        }
+        mCodeFetchInProgress = true;
+
+        Thread onlineNetplayThread = new Thread(() -> {
+            try {
+                List<InetAddress> allAddresses = OnlineNetplayHandler.resolveOrdered("np.zurita.me", false);
+                int localRoomPort = mNetplayRoomService != null ? mNetplayRoomService.getServerPort() : tcpPort1;
+                int localGamePort = mLocalServerPort > 0 ? mLocalServerPort : tcpPort2;
+
+                // Build ordered direct-connect candidates: IPv4 only if UPnP/NAT-PMP mapped,
+                // IPv6 only if device has a global unicast IPv6 address.
+                List<InetAddress> directCandidates = new ArrayList<>();
+                boolean hasGlobalIpv6 = DeviceUtil.hasGlobalIpv6Address(mActivity);
+                for (InetAddress addr : allAddresses) {
+                    if (addr instanceof Inet4Address && tcpPort1 > 0) {
+                        directCandidates.add(addr);
+                    } else if (addr instanceof Inet6Address && hasGlobalIpv6 && localRoomPort > 0) {
+                        directCandidates.add(addr);
+                    }
+                }
+
+                final boolean[] versionMismatch = new boolean[] { false };
+
+                // Stages 1 & 2: Direct IPv4 / Direct IPv6 reverse-reachability registration
+                for (InetAddress candidate : directCandidates) {
+                    if (mCancelled || mGameStarted || mRoomCodeLatch.getCount() == 0 || versionMismatch[0]) {
+                        break;
+                    }
+                    boolean isIpv6 = candidate instanceof Inet6Address;
+                    int candidateRoomPort = isIpv6 ? localRoomPort : tcpPort1;
+                    int candidateGamePort = isIpv6 ? localGamePort : tcpPort2;
+                    Log.i(TAG, "Attempting direct room registration via " + candidate.getHostAddress()
+                            + " (roomPort=" + candidateRoomPort + ", gamePort=" + candidateGamePort + ")");
+
+                    if (mNetplayRoomService != null && candidateGamePort > 0) {
+                        mNetplayRoomService.updateServerPort(candidateGamePort);
+                    }
+
+                    OnlineNetplayHandler handler = new OnlineNetplayHandler(candidate,
+                            37520, candidateRoomPort, -1,
                             new OnlineNetplayHandler.OnOnlineNetplayData() {
-
                                 @Override
                                 public void onInitSessionResponse(boolean success) {
                                     if (!success) {
-                                        mActivity.runOnUiThread(() ->Notifier.showToast(mActivity, R.string.netplay_serverVersionMismatch));
+                                        versionMismatch[0] = true;
+                                        mActivity.runOnUiThread(() -> Notifier.showToast(mActivity, R.string.netplay_serverVersionMismatch));
                                     }
                                 }
 
@@ -433,21 +495,125 @@ public class NetplayServerSetupDialog extends DialogFragment
                                     // Nothing to do here
                                 }
                             });
-                    mOnlineNetplayHandler.connectAndRequestCode();
+                    mOnlineNetplayHandler = handler;
 
-                } catch (UnknownHostException e) {
-                    e.printStackTrace();
+                    if (!handler.connectAndRequestCode()) {
+                        handler.disconnect();
+                        if (mOnlineNetplayHandler == handler) {
+                            mOnlineNetplayHandler = null;
+                        }
+                        if (versionMismatch[0]) {
+                            break;
+                        }
+                        continue;
+                    }
+
+                    try {
+                        if (mRoomCodeLatch.await(3500, TimeUnit.MILLISECONDS)) {
+                            break;
+                        }
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+
+                    if (mRoomCodeLatch.getCount() > 0 && !mCancelled && !mGameStarted) {
+                        Log.w(TAG, "Direct reverse-connect did not complete via " + candidate.getHostAddress());
+                        handler.disconnect();
+                        if (mOnlineNetplayHandler == handler) {
+                            mOnlineNetplayHandler = null;
+                        }
+                    }
                 }
-            });
-            onlineNetplayThread.setDaemon(true);
-            onlineNetplayThread.start();
 
-            mNetplayRoomService.updateServerPort(tcpPort2);
-        }
+                // Stage 3: Automatic fallback to np-room-manager Relay + UDP hole punching
+                if (mRoomCodeLatch.getCount() > 0 && !mCancelled && !mGameStarted && !versionMismatch[0]) {
+                    Log.i(TAG, "Direct registration unavailable; falling back to relay + UDP hole punching");
 
-        if (tcpPort1 == -1)
-        {
-            mActivity.runOnUiThread(() -> Notifier.showToast(mActivity, R.string.netplay_codeRetrieveFailure));
+                    if (mNetplayRoomService != null && localGamePort > 0) {
+                        mNetplayRoomService.updateServerPort(localGamePort);
+                    }
+
+                    RelayHostBridge relayBridge = new RelayHostBridge(
+                            allAddresses, 37520, localRoomPort, localGamePort);
+                    mRelayHostBridge = relayBridge;
+                    if (mActivity instanceof OnClientDialogActionListener) {
+                        ((OnClientDialogActionListener) mActivity).attachRelayHostBridge(relayBridge);
+                    }
+
+                    boolean started = relayBridge.start(new RelayHostBridge.Callback() {
+                        @Override
+                        public void onVersionMismatch() {
+                            versionMismatch[0] = true;
+                            mActivity.runOnUiThread(() -> Notifier.showToast(mActivity, R.string.netplay_serverVersionMismatch));
+                        }
+
+                        @Override
+                        public void onRoomCode(long roomCode) {
+                            deliverRoomCode(roomCode);
+                        }
+
+                        @Override
+                        public void onDisconnected() {
+                            Log.i(TAG, "Relay host bridge disconnected");
+                        }
+                    });
+
+                    if (!started) {
+                        if (mRelayHostBridge == relayBridge) {
+                            mRelayHostBridge = null;
+                        }
+                        if (mActivity instanceof OnClientDialogActionListener) {
+                            ((OnClientDialogActionListener) mActivity).attachRelayHostBridge(null);
+                        }
+                        if (!versionMismatch[0] && !mCancelled) {
+                            mActivity.runOnUiThread(() -> Notifier.showToast(mActivity, R.string.netplay_codeRetrieveFailure));
+                        }
+                    }
+                }
+
+            } catch (UnknownHostException e) {
+                e.printStackTrace();
+                if (!mCancelled) {
+                    mActivity.runOnUiThread(() -> Notifier.showToast(mActivity, R.string.netplay_codeRetrieveFailure));
+                }
+            } finally {
+                mCodeFetchInProgress = false;
+            }
+        });
+        onlineNetplayThread.setDaemon(true);
+        onlineNetplayThread.start();
+    }
+
+    private void cleanupOnCancel()
+    {
+        mCancelled = true;
+        mRoomCodeLatch.countDown();
+        mHandler.removeCallbacksAndMessages(null);
+        if (mNetplayRoomService != null) {
+            mNetplayRoomService.stopServer(true);
+            mNetplayRoomService = null;
         }
+        if (mOnlineNetplayHandler != null) {
+            mOnlineNetplayHandler.disconnect();
+            mOnlineNetplayHandler = null;
+        }
+        if (mRelayHostBridge != null) {
+            mRelayHostBridge.stop();
+            mRelayHostBridge = null;
+            if (mActivity instanceof OnClientDialogActionListener) {
+                ((OnClientDialogActionListener) mActivity).attachRelayHostBridge(null);
+            }
+        }
+    }
+
+    @Override
+    public void onDestroy()
+    {
+        mHandler.removeCallbacksAndMessages(null);
+        if (!mGameStarted) {
+            cleanupOnCancel();
+        }
+        super.onDestroy();
     }
 }

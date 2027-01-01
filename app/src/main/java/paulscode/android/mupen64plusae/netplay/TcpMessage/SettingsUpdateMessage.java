@@ -2,6 +2,7 @@ package paulscode.android.mupen64plusae.netplay.TcpMessage;
 
 import android.util.Log;
 
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -28,10 +29,12 @@ public class SettingsUpdateMessage implements TcpMessage {
 
         int offset = 0;
         mReceiveBuffer.reset();
-        int bytesRead = 0;
-        while (offset < MESSAGE_SIZE && bytesRead != -1) {
-            bytesRead = stream.read(mReceiveBuffer.array(), offset, MESSAGE_SIZE - offset);
-            offset += bytesRead != -1 ? bytesRead : 0;
+        while (offset < MESSAGE_SIZE) {
+            int bytesRead = stream.read(mReceiveBuffer.array(), offset, MESSAGE_SIZE - offset);
+            if (bytesRead == -1) {
+                throw new EOFException("Stream closed while reading settings update");
+            }
+            offset += bytesRead;
         }
         mSettings.mCountPerOp = mReceiveBuffer.getInt();
         mSettings.mCountPerOpDenomPot = mReceiveBuffer.getInt();

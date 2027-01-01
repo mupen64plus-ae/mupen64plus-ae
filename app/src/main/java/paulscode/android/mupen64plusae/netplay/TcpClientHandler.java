@@ -12,8 +12,10 @@ import paulscode.android.mupen64plusae.netplay.TcpMessage.TcpMessage;
 
 public class TcpClientHandler {
 
+    private final TcpServer mServer;
+    private final Socket mSocket;
     Thread mClientThread;
-    boolean mRunning = true;
+    volatile boolean mRunning = false;
     OutputStream mSocketOutputStream;
     InputStream mSocketInputStream;
     MessageFactory mMessageFactory;
@@ -24,6 +26,8 @@ public class TcpClientHandler {
     {
         Log.i("TcpClientHandler", "New client connected");
 
+        mServer = server;
+        mSocket = socket;
         mBufferTarget = _buffer_target;
 
         try {
@@ -31,43 +35,61 @@ public class TcpClientHandler {
             mSocketInputStream = socket.getInputStream();
             mMessageFactory = new MessageFactory(server, mSocketOutputStream);
             mRunning = true;
+            mClientThread = new Thread(this::runClient);
+            mClientThread.start();
         } catch (IOException e) {
             e.printStackTrace();
+            close();
         }
+    }
 
-        mClientThread = new Thread(this::runClient);
-        mClientThread.start();
+    void close()
+    {
+        mRunning = false;
+        if (mSocket != null) {
+            try {
+                mSocket.close();
+            } catch (IOException ignored) {
+            }
+        }
     }
     
     void runClient()
     {
-        while (mRunning)
-        {
-            // First read the whole message
-            try {
-                int id = mSocketInputStream.read();
+        try {
+            while (mRunning)
+            {
+                // First read the whole message
+                try {
+                    int id = mSocketInputStream.read();
 
-                Log.i("TcpClientHandler", "Received message id=" + id);
+                    Log.i("TcpClientHandler", "Received message id=" + id);
 
-                if (id == -1) {
-                    mRunning = false;
-                }
-
-                if (id >= 0) {
-                    TcpMessage message = mMessageFactory.getMessage(id);
-                    if (message != null) {
-                        message.parse(mSocketInputStream);
-                        message.process();
-                    } else {
+                    if (id == -1) {
                         mRunning = false;
-                        break;
                     }
+
+                    if (id >= 0) {
+                        TcpMessage message = mMessageFactory.getMessage(id);
+                        if (message != null) {
+                            message.parse(mSocketInputStream);
+                            message.process();
+                        } else {
+                            mRunning = false;
+                            break;
+                        }
+                    }
+                } catch (IOException e) {
+                    if (mRunning) {
+                        e.printStackTrace();
+                    }
+                    mRunning = false;
+                    break;
                 }
-            } catch (IOException e) {
-                e.printStackTrace();
-                mRunning = false;
-                break;
             }
+        } finally {
+            close();
+            mServer.removeClient(this);
         }
     }
 }

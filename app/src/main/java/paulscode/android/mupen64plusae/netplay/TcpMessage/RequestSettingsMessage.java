@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 
 import paulscode.android.mupen64plusae.netplay.TcpServer;
 
@@ -18,6 +19,7 @@ public class RequestSettingsMessage implements TcpMessage {
     public RequestSettingsMessage(TcpServer tcpServer, OutputStream outputStream) {
         mTcpServer = tcpServer;
         mOutputStream = outputStream;
+        mOutboundByteBuffer.order(ByteOrder.BIG_ENDIAN);
     }
 
     @Override
@@ -35,6 +37,7 @@ public class RequestSettingsMessage implements TcpMessage {
             settings = mTcpServer.getSettings();
 
             if (settings != null) {
+                mOutboundByteBuffer.clear();
                 mOutboundByteBuffer.putInt(settings.mCountPerOp);
                 mOutboundByteBuffer.putInt(settings.mCountPerOpDenomPot);
                 mOutboundByteBuffer.putInt(settings.mDisableExtraMem);

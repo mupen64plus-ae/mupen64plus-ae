@@ -14,10 +14,14 @@ import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedList;
 import java.util.List;
+import java.util.Queue;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
-import paulscode.android.mupen64plusae.util.Utility;
+import paulscode.android.mupen64plusae.util.DeviceUtil;
 
 public class NetplayRoomClient {
 
@@ -26,13 +30,19 @@ public class NetplayRoomClient {
     public interface OnServerFound
     {
         /**
-         * Called when a valid server is
+         * Called when a valid server is found
          * @param netplayVersion Server netplay version
          * @param serverId Server ID
          * @param serverName Server name
          * @param romMd5 Rom MD5
          */
         void onValidServerFound(int netplayVersion, int serverId, String serverName, String romMd5);
+
+        /**
+         * Called when a previously found server disconnects or disappears
+         * @param serverId Server ID
+         */
+        void onServerRemoved(int serverId);
 
         /**
          * Called when server responds with registration information
@@ -62,42 +72,114 @@ public class NetplayRoomClient {
     // Device name
     private final String mDeviceName;
 
-    // List of found servers
-    private final ArrayList<NetplayRoomServerHandler> mClients = new ArrayList<>();
+    // Stable server ID allocator & active room handlers
+    private final AtomicInteger mNextServerId = new AtomicInteger(1);
+    private final HashMap<Integer, NetplayRoomServerHandler> mClientsById = new HashMap<>();
+    private final HashMap<String, Integer> mNsdServiceToServerId = new HashMap<>();
 
-    // Pending API 34+ service info callback cleanups
-    private final ArrayList<Runnable> mServiceInfoCleanups = new ArrayList<>();
+    // Pending API 34+ service info callback cleanups (keyed by NSD service name)
+    private final HashMap<String, Runnable> mServiceInfoCleanups = new HashMap<>();
+
+    // Serialized queue for legacy (API < 34) NsdManager.resolveService() calls
+    private final Queue<NsdServiceInfo> mPendingLegacyResolves = new LinkedList<>();
+    private boolean mLegacyResolveInProgress = false;
+
+    private final AtomicBoolean mDiscoveryActive = new AtomicBoolean(false);
 
     private final OnServerFound mOnServerData;
 
-    @SuppressWarnings("deprecation")
-    class ResolveListener implements NsdManager.ResolveListener {
-
-        @Override
-        public void onResolveFailed(NsdServiceInfo serviceInfo, int errorCode) {
-            // Called when the resolve fails. Use the error code to debug.
-            Log.e(TAG, "Resolve failed: " + errorCode);
+    private static String normalizeServiceType(String serviceType) {
+        if (serviceType == null) {
+            return "";
         }
+        return serviceType.endsWith(".") ? serviceType.substring(0, serviceType.length() - 1) : serviceType;
+    }
 
-        @Override
-        public void onServiceResolved(NsdServiceInfo serviceInfo) {
-            InetAddress host = serviceInfo.getHost();
-            if (host == null) {
-                Log.e(TAG, "Resolve Succeeded but host is null");
+    /**
+     * Rank addresses for LAN/WAN peer connection:
+     * 3 = IPv4, 2 = global unicast IPv6, 1 = other non-loopback IPv6 (e.g. link-local), 0 = none
+     */
+    private static int addressPriority(InetAddress address) {
+        if (address == null || address.isLoopbackAddress() || address.isMulticastAddress()) {
+            return 0;
+        }
+        if (address instanceof Inet4Address) {
+            return 3;
+        }
+        if (DeviceUtil.isGlobalUnicastIpv6(address)) {
+            return 2;
+        }
+        return 1;
+    }
+
+    private static InetAddress selectBestAddress(List<InetAddress> addresses) {
+        InetAddress best = null;
+        int bestRank = 0;
+        for (InetAddress candidate : addresses) {
+            int rank = addressPriority(candidate);
+            if (rank > bestRank) {
+                bestRank = rank;
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
+    @SuppressWarnings("deprecation")
+    private void pumpLegacyResolveQueue() {
+        NsdServiceInfo next;
+        synchronized (mPendingLegacyResolves) {
+            if (mLegacyResolveInProgress || mPendingLegacyResolves.isEmpty() || !mDiscoveryActive.get()) {
                 return;
             }
-            Log.i(TAG, "Resolve Succeeded. host=" + host.getHostAddress() +
-                    " port=" + serviceInfo.getPort());
-            connectToServer(host, serviceInfo.getPort());
+            next = mPendingLegacyResolves.poll();
+            mLegacyResolveInProgress = true;
         }
+
+        if (next == null || mNsdManager == null) {
+            synchronized (mPendingLegacyResolves) {
+                mLegacyResolveInProgress = false;
+            }
+            return;
+        }
+
+        mNsdManager.resolveService(next, new NsdManager.ResolveListener() {
+            @Override
+            public void onResolveFailed(NsdServiceInfo serviceInfo, int errorCode) {
+                Log.e(TAG, "Resolve failed: " + errorCode);
+                finishLegacyResolve();
+            }
+
+            @Override
+            public void onServiceResolved(NsdServiceInfo serviceInfo) {
+                InetAddress host = serviceInfo.getHost();
+                if (host == null) {
+                    Log.e(TAG, "Resolve Succeeded but host is null");
+                } else {
+                    Log.i(TAG, "Resolve Succeeded. host=" + host.getHostAddress() +
+                            " port=" + serviceInfo.getPort());
+                    connectToServer(host, serviceInfo.getPort(), serviceInfo.getServiceName());
+                }
+                finishLegacyResolve();
+            }
+
+            private void finishLegacyResolve() {
+                synchronized (mPendingLegacyResolves) {
+                    mLegacyResolveInProgress = false;
+                }
+                pumpLegacyResolveQueue();
+            }
+        });
     }
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private void resolveServiceApi34(NsdServiceInfo service) {
+        final String serviceName = service.getServiceName();
         final Runnable[] cleanupHolder = new Runnable[1];
         final AtomicBoolean unregistered = new AtomicBoolean(false);
         NsdManager.ServiceInfoCallback callback = new NsdManager.ServiceInfoCallback() {
-            private boolean mResolved = false;
+            private InetAddress mConnectedHost = null;
+            private int mConnectedPort = -1;
 
             @Override
             public void onServiceInfoCallbackRegistrationFailed(int errorCode) {
@@ -109,29 +191,38 @@ public class NetplayRoomClient {
 
             @Override
             public void onServiceUpdated(@NonNull NsdServiceInfo serviceInfo) {
-                if (mResolved) {
-                    return;
-                }
                 List<InetAddress> addresses = serviceInfo.getHostAddresses();
-                if (addresses.isEmpty() || serviceInfo.getPort() <= 0) {
+                int port = serviceInfo.getPort();
+                if (addresses.isEmpty() || port <= 0) {
                     return;
                 }
-                InetAddress host = addresses.get(0);
-                for (InetAddress candidate : addresses) {
-                    if (candidate instanceof Inet4Address) {
-                        host = candidate;
-                        break;
+                InetAddress bestHost = selectBestAddress(addresses);
+                if (bestHost == null) {
+                    return;
+                }
+
+                // Connect on first usable address, or upgrade if a better address family
+                // (e.g. IPv4 or global IPv6 instead of link-local IPv6) or new port arrives.
+                boolean isBetter = mConnectedHost == null
+                        || mConnectedPort != port
+                        || addressPriority(bestHost) > addressPriority(mConnectedHost);
+
+                if (isBetter) {
+                    mConnectedHost = bestHost;
+                    mConnectedPort = port;
+                    Log.i(TAG, "Resolve Succeeded. host=" + bestHost.getHostAddress() + " port=" + port);
+                    connectToServer(bestHost, port, serviceInfo.getServiceName());
+
+                    // Stop listening for updates once we have an IPv4 address
+                    if (bestHost instanceof Inet4Address) {
+                        cleanup();
                     }
                 }
-                mResolved = true;
-                Log.i(TAG, "Resolve Succeeded. host=" + host.getHostAddress() +
-                        " port=" + serviceInfo.getPort());
-                connectToServer(host, serviceInfo.getPort());
-                cleanup();
             }
 
             @Override
             public void onServiceLost() {
+                removeServerByServiceName(serviceName);
                 cleanup();
             }
 
@@ -143,8 +234,8 @@ public class NetplayRoomClient {
 
             private void removeCleanupEntry() {
                 synchronized (mServiceInfoCleanups) {
-                    if (cleanupHolder[0] != null) {
-                        mServiceInfoCleanups.remove(cleanupHolder[0]);
+                    if (mServiceInfoCleanups.get(serviceName) == cleanupHolder[0]) {
+                        mServiceInfoCleanups.remove(serviceName);
                     }
                 }
             }
@@ -159,7 +250,9 @@ public class NetplayRoomClient {
 
         Runnable unregister = () -> {
             synchronized (mServiceInfoCleanups) {
-                mServiceInfoCleanups.remove(cleanupHolder[0]);
+                if (mServiceInfoCleanups.get(serviceName) == cleanupHolder[0]) {
+                    mServiceInfoCleanups.remove(serviceName);
+                }
             }
             if (!unregistered.compareAndSet(false, true)) {
                 return;
@@ -171,36 +264,60 @@ public class NetplayRoomClient {
             }
         };
         cleanupHolder[0] = unregister;
+        Runnable previous;
         synchronized (mServiceInfoCleanups) {
-            mServiceInfoCleanups.add(unregister);
+            previous = mServiceInfoCleanups.put(serviceName, unregister);
+        }
+        if (previous != null) {
+            previous.run();
         }
         mNsdManager.registerServiceInfoCallback(service, Runnable::run, callback);
     }
 
-    @SuppressWarnings("deprecation")
     private void resolveServiceLegacy(NsdServiceInfo service) {
-        mNsdManager.resolveService(service, new ResolveListener());
+        synchronized (mPendingLegacyResolves) {
+            mPendingLegacyResolves.add(service);
+        }
+        pumpLegacyResolveQueue();
     }
 
     private void unregisterAllServiceInfoCallbacks() {
         List<Runnable> cleanups;
         synchronized (mServiceInfoCleanups) {
-            cleanups = new ArrayList<>(mServiceInfoCleanups);
+            cleanups = new ArrayList<>(mServiceInfoCleanups.values());
             mServiceInfoCleanups.clear();
         }
         for (Runnable cleanup : cleanups) {
             cleanup.run();
         }
+        synchronized (mPendingLegacyResolves) {
+            mPendingLegacyResolves.clear();
+        }
     }
 
     public void connectToServer(String hostname, int port)
     {
+        if (hostname == null || port <= 0 || port >= 65536) {
+            return;
+        }
+        String trimmed = hostname.trim();
+        // Allow bracketed IPv6 literals like [2001:db8::1]
+        if (trimmed.startsWith("[") && trimmed.endsWith("]") && trimmed.length() > 2) {
+            trimmed = trimmed.substring(1, trimmed.length() - 1);
+        }
+        final String resolvedHost = trimmed;
+        if (resolvedHost.isEmpty()) {
+            return;
+        }
+
         // Must run on a separate thread, running network operation on the main
         // thread leads to NetworkOnMainThreadException exceptions
         Thread connectThread = new Thread(() -> {
             try {
-                InetAddress address = InetAddress.getByName(hostname);
-                connectToServer(address, port);
+                List<InetAddress> addresses = OnlineNetplayHandler.resolveOrdered(resolvedHost, false);
+                for (InetAddress address : addresses) {
+                    connectToServer(address, port);
+                }
             } catch (UnknownHostException e) {
                 e.printStackTrace();
             }
@@ -209,26 +326,71 @@ public class NetplayRoomClient {
         connectThread.start();
     }
 
-    private synchronized void connectToServer(InetAddress address, int port)
+    public void connectToServer(InetAddress address, int port)
     {
-        if (port >= 65536) {
+        connectToServer(address, port, null, -1);
+    }
+
+    public void connectToRelayedServer(InetAddress address, int localRoomPort, int localGamePort)
+    {
+        connectToServer(address, localRoomPort, null, localGamePort);
+    }
+
+    private void connectToServer(InetAddress address, int port, String nsdServiceName)
+    {
+        connectToServer(address, port, nsdServiceName, -1);
+    }
+
+    private synchronized void connectToServer(InetAddress address, int port, String nsdServiceName,
+                                              final int relayGamePortOverride)
+    {
+        if (address == null || port <= 0 || port >= 65536) {
             return;
         }
-        // Execute a ping command to wake up the local wifi interface, not sure why this is needed
-        // but it works
-        Utility.executeShellCommand( "ping", "-c", "-1", address.getHostAddress() );
 
+        // Skip if we already have an active handler for this exact endpoint
+        for (NetplayRoomServerHandler existing : mClientsById.values()) {
+            if (existing.getAddress().equals(address) && existing.getPort() == port) {
+                return;
+            }
+        }
+
+        // If this NSD service name was previously connected at a different address/port, clean up old entry
+        if (nsdServiceName != null) {
+            Integer prevId = mNsdServiceToServerId.get(nsdServiceName);
+            if (prevId != null) {
+                NetplayRoomServerHandler prevHandler = mClientsById.remove(prevId);
+                if (prevHandler != null) {
+                    prevHandler.disconnect();
+                    mOnServerData.onServerRemoved(prevId);
+                }
+            }
+        }
+
+        final int serverId = mNextServerId.getAndIncrement();
+        final NetplayRoomServerHandler[] handlerHolder = new NetplayRoomServerHandler[1];
         NetplayRoomServerHandler roomClient = new NetplayRoomServerHandler(mDeviceName, address, port,
                 new NetplayRoomServerHandler.OnServerRoomData() {
                     @Override
                     public void onServerRoomData(int netplayVersion, String serverName, String romMd5) {
-                        mOnServerData.onValidServerFound(netplayVersion, mClients.size() - 1, serverName, romMd5);
+                        boolean stillTracked;
+                        synchronized (NetplayRoomClient.this) {
+                            stillTracked = mClientsById.get(serverId) == handlerHolder[0];
+                        }
+                        if (stillTracked) {
+                            mOnServerData.onValidServerFound(netplayVersion, serverId, serverName, romMd5);
+                        }
                     }
 
                     @Override
                     public void onServerRegistration(int regId, int player, String videoPlugin, String rspPlugin,
                                                      InetAddress address, int port) {
-                        mOnServerData.onServerRegistration(regId, player, videoPlugin, rspPlugin, address, port);
+                        if (relayGamePortOverride > 0) {
+                            mOnServerData.onServerRegistration(regId, player, videoPlugin, rspPlugin,
+                                    RelayProtocol.loopbackIpv4(), relayGamePortOverride);
+                        } else {
+                            mOnServerData.onServerRegistration(regId, player, videoPlugin, rspPlugin, address, port);
+                        }
                     }
 
                     @Override
@@ -236,11 +398,49 @@ public class NetplayRoomClient {
                         mOnServerData.onServerStart();
                         stopListening();
                     }
-                });
 
-        if (!mClients.contains(roomClient)) {
-            roomClient.connectAsync();
-            mClients.add(roomClient);
+                    @Override
+                    public void onServerDisconnected() {
+                        boolean removed = false;
+                        synchronized (NetplayRoomClient.this) {
+                            if (mClientsById.get(serverId) == handlerHolder[0]) {
+                                mClientsById.remove(serverId);
+                                removed = true;
+                            }
+                            if (nsdServiceName != null && Integer.valueOf(serverId).equals(mNsdServiceToServerId.get(nsdServiceName))) {
+                                mNsdServiceToServerId.remove(nsdServiceName);
+                            }
+                        }
+                        if (removed) {
+                            mOnServerData.onServerRemoved(serverId);
+                        }
+                    }
+                });
+        handlerHolder[0] = roomClient;
+
+        mClientsById.put(serverId, roomClient);
+        if (nsdServiceName != null) {
+            mNsdServiceToServerId.put(nsdServiceName, serverId);
+        }
+        roomClient.connectAsync();
+    }
+
+    private void removeServerByServiceName(String serviceName)
+    {
+        if (serviceName == null) {
+            return;
+        }
+        Integer serverId;
+        NetplayRoomServerHandler handler = null;
+        synchronized (this) {
+            serverId = mNsdServiceToServerId.remove(serviceName);
+            if (serverId != null) {
+                handler = mClientsById.remove(serverId);
+            }
+        }
+        if (handler != null) {
+            handler.disconnect();
+            mOnServerData.onServerRemoved(serverId);
         }
     }
 
@@ -261,11 +461,16 @@ public class NetplayRoomClient {
         initializeDiscoveryListener();
 
         mNsdManager = (NsdManager) context.getSystemService(Context.NSD_SERVICE);
-        mNsdManager.discoverServices(NetplayRoomServer.DEFAULT_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, mDiscoveryListener);
+        if (mNsdManager != null) {
+            mDiscoveryActive.set(true);
+            mNsdManager.discoverServices(NetplayRoomServer.DEFAULT_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, mDiscoveryListener);
+        }
     }
 
     private void initializeDiscoveryListener()
     {
+        final String expectedServiceType = normalizeServiceType(NetplayRoomServer.DEFAULT_SERVICE_TYPE);
+
         mDiscoveryListener = new NsdManager.DiscoveryListener() {
 
             // Called as soon as service discovery begins.
@@ -277,9 +482,10 @@ public class NetplayRoomClient {
             @Override
             public void onServiceFound(NsdServiceInfo service) {
                 Log.i(TAG, "NSD Service discovery success: " + service);
-                if (!service.getServiceType().equals(NetplayRoomServer.DEFAULT_SERVICE_TYPE)) {
+                if (!normalizeServiceType(service.getServiceType()).equals(expectedServiceType)) {
                     Log.i(TAG, "NSD Unknown Service Type: " + service.getServiceType());
-                } else if (service.getServiceName().contains(NetplayRoomServer.DEFAULT_SERVICE_NAME)){
+                } else if (service.getServiceName() != null
+                        && service.getServiceName().contains(NetplayRoomServer.DEFAULT_SERVICE_NAME)) {
                     Log.i(TAG, "NSD Found service: " + service.getServiceName());
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                         resolveServiceApi34(service);
@@ -291,9 +497,10 @@ public class NetplayRoomClient {
 
             @Override
             public void onServiceLost(NsdServiceInfo service) {
-                // When the network service is no longer available.
-                // Internal bookkeeping code goes here.
-                Log.e(TAG, "NSD service lost: " + service);
+                Log.i(TAG, "NSD service lost: " + service);
+                if (service != null) {
+                    removeServerByServiceName(service.getServiceName());
+                }
             }
 
             @Override
@@ -304,39 +511,62 @@ public class NetplayRoomClient {
             @Override
             public void onStartDiscoveryFailed(String serviceType, int errorCode) {
                 Log.e(TAG, "NSD Discovery failed: Error code:" + errorCode);
-
-                try {
-                    mNsdManager.stopServiceDiscovery(this);
-                } catch (IllegalArgumentException e) {
-                    e.printStackTrace();
-                }
+                stopDiscoverySafely();
             }
 
             @Override
             public void onStopDiscoveryFailed(String serviceType, int errorCode) {
                 Log.e(TAG, "NSD Discovery failed: Error code:" + errorCode);
-                mNsdManager.stopServiceDiscovery(this);
+                stopDiscoverySafely();
             }
         };
     }
 
-    public void registerServer(int serverId)
+    private void stopDiscoverySafely()
     {
-        mClients.get(serverId).registerToRoomAsync();
+        if (mDiscoveryActive.compareAndSet(true, false) && mNsdManager != null && mDiscoveryListener != null) {
+            try {
+                mNsdManager.stopServiceDiscovery(mDiscoveryListener);
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+    }
+
+    private void releaseMulticastLockSafely()
+    {
+        if (mMulticastLock != null && mMulticastLock.isHeld()) {
+            mMulticastLock.release();
+        }
+    }
+
+    public synchronized void registerServer(int serverId)
+    {
+        NetplayRoomServerHandler handler = mClientsById.get(serverId);
+        if (handler != null) {
+            handler.registerToRoomAsync();
+        }
     }
 
     public void stopListening()
     {
+        stopDiscoverySafely();
         unregisterAllServiceInfoCallbacks();
-        mMulticastLock.release();
+        releaseMulticastLockSafely();
     }
 
     public void leaveServer() {
+        stopDiscoverySafely();
         unregisterAllServiceInfoCallbacks();
-        for (NetplayRoomServerHandler serverHandler : mClients) {
+        ArrayList<NetplayRoomServerHandler> clientsSnapshot;
+        synchronized (this) {
+            clientsSnapshot = new ArrayList<>(mClientsById.values());
+            mClientsById.clear();
+            mNsdServiceToServerId.clear();
+        }
+        for (NetplayRoomServerHandler serverHandler : clientsSnapshot) {
             serverHandler.leaveRoomAsync();
         }
 
-        mMulticastLock.release();
+        releaseMulticastLockSafely();
     }
 }

@@ -35,11 +35,11 @@ public class TcpServer {
 
     ServerSocket mServerSocket;
     Thread mServerThread;
-    boolean mRunning = true;
+    volatile boolean mRunning = true;
 
     UdpServer mUdpServer;
 
-    ArrayList<TcpClientHandler> mClients = new ArrayList<>();
+    final ArrayList<TcpClientHandler> mClients = new ArrayList<>();
 
     TcpServer(int _buffer_target, UdpServer udpServer)
     {
@@ -117,11 +117,22 @@ public class TcpServer {
         while (mRunning) {
             try {
                 Log.i("TcpServer", "Listening for messages in port " + mServerSocket.getLocalPort());
-                mClients.add(new TcpClientHandler(this, mBufferTarget, mServerSocket.accept()));
+                TcpClientHandler client = new TcpClientHandler(this, mBufferTarget, mServerSocket.accept());
+                synchronized (mClients) {
+                    mClients.add(client);
+                }
             } catch (IOException e) {
-                e.printStackTrace();
+                if (mRunning) {
+                    e.printStackTrace();
+                }
                 mRunning = false;
             }
+        }
+    }
+
+    void removeClient(TcpClientHandler client) {
+        synchronized (mClients) {
+            mClients.remove(client);
         }
     }
 
@@ -163,6 +174,14 @@ public class TcpServer {
             mRunning = false;
             if (mServerSocket != null) {
                 mServerSocket.close();
+            }
+            ArrayList<TcpClientHandler> clientsCopy;
+            synchronized (mClients) {
+                clientsCopy = new ArrayList<>(mClients);
+                mClients.clear();
+            }
+            for (TcpClientHandler client : clientsCopy) {
+                client.close();
             }
             if (mServerThread != null) {
                 mServerThread.join();

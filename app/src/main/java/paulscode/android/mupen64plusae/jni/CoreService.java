@@ -167,9 +167,11 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     private PixelBuffer mPixelBuffer = null;
 
     private final Object mWaitForNetPlay = new Object();
+    private final Object mNetplayConnectLock = new Object();
     private boolean mNetplayReady = false;
+    private boolean mNetplayConnecting = false;
     private boolean mUsingNetplay = false;
-    private boolean mNetplayInitSuccess = false;
+    private volatile boolean mNetplayInitSuccess = false;
     private String netplayVideoPlugin;
     private String netplayRspPlugin;
 
@@ -312,6 +314,13 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
     void shutdownEmulator()
     {
+        if (!mIsShuttingDown) {
+            mIsShuttingDown = true;
+            if (mServiceHandlerStarted) {
+                updateNotification();
+            }
+        }
+
         synchronized (mWaitForNetPlay) {
             mNetplayReady = true;
             mWaitForNetPlay.notifyAll();
@@ -319,7 +328,6 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
         if (!mServiceHandlerStarted) {
             // Core thread hasn't started yet (e.g., waiting on Raphnet USB permission)
-            mIsShuttingDown = true;
             mIsRunning = false;
             CoreServiceListener finishListener = mListener;
             mListener = null;
@@ -623,26 +631,50 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
     }
 
     void connectForNetplay(int regId, int player, String videoPlugin, String rspPlugin, InetAddress address, int port) {
-
-        netplayVideoPlugin = videoPlugin;
-        netplayRspPlugin = rspPlugin;
-
-        mNetplayInitSuccess = address.getHostAddress() != null && mCoreInterface.netplayInit(address.getHostAddress(), port);
-
-        if (mNetplayInitSuccess)
-        {
-            mCoreInterface.netplaySetController(player, regId);
+        synchronized (mWaitForNetPlay) {
+            netplayVideoPlugin = videoPlugin;
+            netplayRspPlugin = rspPlugin;
+            mNetplayConnecting = true;
         }
 
-        if (!mNetplayInitSuccess) {
-            Log.e(TAG, "Netplay init unsuccessful host=" + address.getHostAddress() + " port=" + port);
-        }
+        Thread connectThread = new Thread(() -> {
+            try {
+                synchronized (mNetplayConnectLock) {
+                    if (mIsShuttingDown) {
+                        return;
+                    }
+                    String host = address != null ? address.getHostAddress() : null;
+                    boolean initSuccess = host != null && mCoreInterface.netplayInit(host, port);
+
+                    if (initSuccess) {
+                        if (!mCoreInterface.netplaySetController(player, regId)) {
+                            Log.e(TAG, "Netplay player registration failed for player=" + player + " regId=" + regId);
+                            mCoreInterface.closeNetplay();
+                            initSuccess = false;
+                        }
+                    }
+
+                    mNetplayInitSuccess = initSuccess;
+
+                    if (!initSuccess) {
+                        Log.e(TAG, "Netplay init unsuccessful host=" + host + " port=" + port);
+                    }
+                }
+            } finally {
+                synchronized (mWaitForNetPlay) {
+                    mNetplayConnecting = false;
+                    mWaitForNetPlay.notifyAll();
+                }
+            }
+        });
+        connectThread.setDaemon(true);
+        connectThread.start();
     }
 
     void startNetplay() {
         synchronized (mWaitForNetPlay) {
             mNetplayReady = true;
-            mWaitForNetPlay.notify();
+            mWaitForNetPlay.notifyAll();
         }
     }
 
@@ -879,13 +911,22 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                             mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_RSP, mGamePrefs.rspPluginLib.getPluginLib(), false);
 
                         } else {
+                            // Attach input plugin BEFORE netplay player registration so Controls[]
+                            // (pak type and RawData flag) is populated when M64CMD_NETPLAY_CONTROL_PLAYER runs.
+                            pluginsAttached = true;
+                            if (mUseRaphnetDevicesIfAvailable) {
+                                mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_INPUT, AppData.InputPlugin.RAPHNET.getPluginLib(), false);
+                            } else {
+                                mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_INPUT, AppData.InputPlugin.ANDROID.getPluginLib(), true);
+                            }
+
                             CoreServiceListener netplayListener = mListener;
                             if (netplayListener != null) {
                                 netplayListener.onNetplayReady();
                             }
 
                             synchronized (mWaitForNetPlay) {
-                                while (!mNetplayReady) {
+                                while (!mNetplayReady || mNetplayConnecting) {
                                     try {
                                         Log.i(TAG, "Waiting on netplay to start");
                                         mWaitForNetPlay.wait();
@@ -900,16 +941,8 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                             if (mIsShuttingDown) {
                                 loadingSuccess = false;
                             } else if (mNetplayInitSuccess) {
-                                pluginsAttached = true;
                                 mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_GFX, netplayVideoPlugin, true);
                                 mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_AUDIO, mGamePrefs.audioPluginLib.getPluginLib(), true);
-
-                                if (mUseRaphnetDevicesIfAvailable) {
-                                    mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_INPUT, AppData.InputPlugin.RAPHNET.getPluginLib(), false);
-                                } else {
-                                    mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_INPUT, AppData.InputPlugin.ANDROID.getPluginLib(), true);
-                                }
-
                                 mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_RSP, netplayRspPlugin, false);
                             } else {
                                 loadingSuccess = false;
@@ -962,9 +995,11 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                     }
                 }
             } finally {
-                if (mNetplayInitSuccess) {
-                    mCoreInterface.closeNetplay();
-                    mNetplayInitSuccess = false;
+                synchronized (mNetplayConnectLock) {
+                    if (mNetplayInitSuccess) {
+                        mCoreInterface.closeNetplay();
+                        mNetplayInitSuccess = false;
+                    }
                 }
 
                 if (pluginsAttached) {

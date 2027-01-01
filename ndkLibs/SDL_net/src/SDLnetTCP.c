@@ -36,16 +36,34 @@ struct _TCPsocket {
     int sflag;
 };
 
+static int is_ipv6_unspecified(const Uint8 addr6[16])
+{
+    int i;
+    for ( i = 0; i < 16; ++i ) {
+        if ( addr6[i] != 0 ) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 /* Open a TCP network socket.
-   If `openAsClient` is nonzero, this creates a local server socket
-   on the given port, otherwise a TCP connection to the remote host
-   and port is attempted.
+   If `openAsClient` is nonzero, a TCP connection to the remote host
+   and port is attempted; otherwise a local server socket is created.
+   Supports both IPv4 and IPv6 addresses.
    The newly created socket is returned, or NULL if there was an error.
 */
 static TCPsocket SDLNet_TCP_OpenInternal(IPaddress *ip, int openAsClient)
 {
-    TCPsocket sock;
-    struct sockaddr_in sock_addr;
+    TCPsocket sock = NULL;
+    struct sockaddr_storage sock_addr;
+    socklen_t sock_addr_len = 0;
+    int af;
+
+    if ( ip == NULL || (ip->family == 0 && ip->host == INADDR_NONE) ) {
+        SDLNet_SetError("Invalid IP address");
+        return NULL;
+    }
 
     /* Allocate a TCP socket structure */
     sock = (TCPsocket)SDL_malloc(sizeof(*sock));
@@ -53,43 +71,73 @@ static TCPsocket SDLNet_TCP_OpenInternal(IPaddress *ip, int openAsClient)
         SDLNet_SetError("Out of memory");
         goto error_return;
     }
+    SDL_memset(sock, 0, sizeof(*sock));
+    sock->channel = INVALID_SOCKET;
+
+    af = (ip->family == AF_INET6) ? AF_INET6 : AF_INET;
 
     /* Open the socket */
-    sock->channel = socket(AF_INET, SOCK_STREAM, 0);
+    sock->channel = socket(af, SOCK_STREAM, 0);
+    if ( sock->channel == INVALID_SOCKET && af == AF_INET6 && !openAsClient ) {
+        /* Fallback to IPv4 server socket if IPv6 is unavailable */
+        af = AF_INET;
+        sock->channel = socket(AF_INET, SOCK_STREAM, 0);
+    }
     if ( sock->channel == INVALID_SOCKET ) {
         SDLNet_SetError("Couldn't create socket");
         goto error_return;
     }
-    
-    if (openAsClient) {
 
-    /* #########  Connecting to remote */
-        SDL_memset(&sock_addr, 0, sizeof(sock_addr));
-        sock_addr.sin_family = AF_INET;
-        sock_addr.sin_addr.s_addr = ip->host;
-        sock_addr.sin_port = ip->port;
+    SDL_memset(&sock_addr, 0, sizeof(sock_addr));
+
+    if ( openAsClient ) {
+        /* ######### Connecting to remote */
+        if ( af == AF_INET6 ) {
+            struct sockaddr_in6 *sa6 = (struct sockaddr_in6 *)&sock_addr;
+            sa6->sin6_family = AF_INET6;
+            SDL_memcpy(&sa6->sin6_addr, ip->addr6, 16);
+            sa6->sin6_port = ip->port;
+            sa6->sin6_scope_id = ip->scope_id;
+            sock_addr_len = sizeof(*sa6);
+        } else {
+            struct sockaddr_in *sa4 = (struct sockaddr_in *)&sock_addr;
+            sa4->sin_family = AF_INET;
+            sa4->sin_addr.s_addr = ip->host;
+            sa4->sin_port = ip->port;
+            sock_addr_len = sizeof(*sa4);
+        }
 
         /* Connect to the remote host */
         if ( connect(sock->channel, (struct sockaddr *)&sock_addr,
-                sizeof(sock_addr)) == SOCKET_ERROR ) {
+                sock_addr_len) == SOCKET_ERROR ) {
             SDLNet_SetError("Couldn't connect to remote host");
             goto error_return;
         }
         sock->sflag = 0;
     } else {
+        /* ########## Binding locally */
+        if ( af == AF_INET6 ) {
+            struct sockaddr_in6 *sa6 = (struct sockaddr_in6 *)&sock_addr;
+            int off = 0;
+            setsockopt(sock->channel, IPPROTO_IPV6, IPV6_V6ONLY, (char *)&off, sizeof(off));
+            sa6->sin6_family = AF_INET6;
+            if ( is_ipv6_unspecified(ip->addr6) ) {
+                sa6->sin6_addr = in6addr_any;
+            } else {
+                SDL_memcpy(&sa6->sin6_addr, ip->addr6, 16);
+            }
+            sa6->sin6_port = ip->port;
+            sa6->sin6_scope_id = ip->scope_id;
+            sock_addr_len = sizeof(*sa6);
+        } else {
+            struct sockaddr_in *sa4 = (struct sockaddr_in *)&sock_addr;
+            sa4->sin_family = AF_INET;
+            sa4->sin_addr.s_addr = (ip->host == INADDR_NONE) ?
+                                        INADDR_ANY : ip->host;
+            sa4->sin_port = ip->port;
+            sock_addr_len = sizeof(*sa4);
+        }
 
-    /* ##########  Binding locally */
-        SDL_memset(&sock_addr, 0, sizeof(sock_addr));
-        sock_addr.sin_family = AF_INET;
-        sock_addr.sin_addr.s_addr = (ip->host == INADDR_NONE) ?
-                                    INADDR_ANY : ip->host;
-        sock_addr.sin_port = ip->port;
-
-/*
- * Windows gets bad mojo with SO_REUSEADDR:
- * http://www.devolution.com/pipermail/sdl/2005-September/070491.html
- *   --ryan.
- */
 #ifndef WIN32
         /* allow local address reuse */
         { int yes = 1;
@@ -99,7 +147,7 @@ static TCPsocket SDLNet_TCP_OpenInternal(IPaddress *ip, int openAsClient)
 
         /* Bind the socket for listening */
         if ( bind(sock->channel, (struct sockaddr *)&sock_addr,
-                sizeof(sock_addr)) == SOCKET_ERROR ) {
+                sock_addr_len) == SOCKET_ERROR ) {
             SDLNet_SetError("Couldn't bind to local port");
             goto error_return;
         }
@@ -110,7 +158,6 @@ static TCPsocket SDLNet_TCP_OpenInternal(IPaddress *ip, int openAsClient)
 
         /* Set the socket to non-blocking mode for accept() */
 #if defined(__BEOS__) && defined(SO_NONBLOCK)
-        /* On BeOS r5 there is O_NONBLOCK but it's for files only */
         {
             long b = 1;
             setsockopt(sock->channel, SOL_SOCKET, SO_NONBLOCK, &b, sizeof(b));
@@ -146,8 +193,8 @@ static TCPsocket SDLNet_TCP_OpenInternal(IPaddress *ip, int openAsClient)
 #endif /* TCP_NODELAY */
 
     /* Fill in the channel host address */
-    sock->remoteAddress.host = sock_addr.sin_addr.s_addr;
-    sock->remoteAddress.port = sock_addr.sin_port;
+    sock->remoteAddress = *ip;
+    sock->remoteAddress.family = (Uint16)af;
 
     /* The socket is ready */
     return(sock);
@@ -177,17 +224,27 @@ TCPsocket SDLNet_TCP_OpenClient(IPaddress *ip)
 }
 
 /* Open a client or server TCP network socket.
-   If `ip->host` is INADDR_NONE or INADDR_ANY, this creates a local server
-   socket on the given port, otherwise a TCP connection to the remote host
-   and port is attempted.
+   If `ip` represents an unspecified address (INADDR_ANY / ::), this creates
+   a local server socket on the given port; otherwise a TCP connection to
+   the remote host and port is attempted.
    The newly created socket is returned, or NULL if there was an error.
 */
 TCPsocket SDLNet_TCP_Open(IPaddress *ip)
 {
-    return SDLNet_TCP_OpenInternal(
-        ip,
-        (ip->host != INADDR_NONE) && (ip->host != INADDR_ANY)
-    );
+    int openAsClient;
+
+    if ( ip == NULL || (ip->family == 0 && ip->host == INADDR_NONE) ) {
+        SDLNet_SetError("Invalid IP address");
+        return NULL;
+    }
+
+    if ( ip->family == AF_INET6 ) {
+        openAsClient = !is_ipv6_unspecified(ip->addr6);
+    } else {
+        openAsClient = (ip->host != INADDR_NONE) && (ip->host != INADDR_ANY);
+    }
+
+    return SDLNet_TCP_OpenInternal(ip, openAsClient);
 }
 
 /* Accept an incoming connection on the given server socket.
@@ -195,8 +252,8 @@ TCPsocket SDLNet_TCP_Open(IPaddress *ip)
 */
 TCPsocket SDLNet_TCP_Accept(TCPsocket server)
 {
-    TCPsocket sock;
-    struct sockaddr_in sock_addr;
+    TCPsocket sock = NULL;
+    struct sockaddr_storage sock_addr;
     socklen_t sock_alen;
 
     /* Only server sockets can accept */
@@ -212,6 +269,8 @@ TCPsocket SDLNet_TCP_Accept(TCPsocket server)
         SDLNet_SetError("Out of memory");
         goto error_return;
     }
+    SDL_memset(sock, 0, sizeof(*sock));
+    sock->channel = INVALID_SOCKET;
 
     /* Accept a new TCP connection on a server socket */
     sock_alen = sizeof(sock_addr);
@@ -233,8 +292,28 @@ TCPsocket SDLNet_TCP_Accept(TCPsocket server)
         fcntl(sock->channel, F_SETFL, flags & ~O_NONBLOCK);
     }
 #endif /* WIN32 */
-    sock->remoteAddress.host = sock_addr.sin_addr.s_addr;
-    sock->remoteAddress.port = sock_addr.sin_port;
+
+    if ( sock_addr.ss_family == AF_INET6 ) {
+        struct sockaddr_in6 *sa6 = (struct sockaddr_in6 *)&sock_addr;
+        sock->remoteAddress.port = sa6->sin6_port;
+        if ( IN6_IS_ADDR_V4MAPPED(&sa6->sin6_addr) ) {
+            sock->remoteAddress.family = AF_INET;
+            SDL_memcpy(&sock->remoteAddress.host, &sa6->sin6_addr.s6_addr[12], 4);
+            SDL_memcpy(sock->remoteAddress.addr6, &sa6->sin6_addr, 16);
+        } else {
+            sock->remoteAddress.family = AF_INET6;
+            SDL_memcpy(sock->remoteAddress.addr6, &sa6->sin6_addr, 16);
+            sock->remoteAddress.scope_id = sa6->sin6_scope_id;
+        }
+    } else if ( sock_addr.ss_family == AF_INET ) {
+        struct sockaddr_in *sa4 = (struct sockaddr_in *)&sock_addr;
+        sock->remoteAddress.family = AF_INET;
+        sock->remoteAddress.host = sa4->sin_addr.s_addr;
+        sock->remoteAddress.port = sa4->sin_port;
+        sock->remoteAddress.addr6[10] = 0xff;
+        sock->remoteAddress.addr6[11] = 0xff;
+        SDL_memcpy(&sock->remoteAddress.addr6[12], &sa4->sin_addr.s_addr, 4);
+    }
 
     sock->sflag = 0;
     sock->ready = 0;
@@ -267,6 +346,11 @@ int SDLNet_TCP_Send(TCPsocket sock, const void *datap, int len)
 {
     const Uint8 *data = (const Uint8 *)datap;   /* For pointer arithmetic */
     int sent, left;
+#ifdef MSG_NOSIGNAL
+    const int send_flags = MSG_NOSIGNAL;
+#else
+    const int send_flags = 0;
+#endif
 
     /* Server sockets are for accepting connections only */
     if ( sock->sflag ) {
@@ -279,7 +363,7 @@ int SDLNet_TCP_Send(TCPsocket sock, const void *datap, int len)
     sent = 0;
     SDLNet_SetLastError(0);
     do {
-        len = send(sock->channel, (const char *) data, left, 0);
+        len = send(sock->channel, (const char *) data, left, send_flags);
         if ( len > 0 ) {
             sent += len;
             left -= len;

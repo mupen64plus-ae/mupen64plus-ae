@@ -25,6 +25,11 @@ import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.LinkAddress;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.provider.Settings;
 import android.text.TextUtils;
@@ -34,11 +39,14 @@ import android.view.InputDevice.MotionRange;
 import android.view.MotionEvent;
 import android.view.View;
 
+import java.net.Inet4Address;
+import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 import paulscode.android.mupen64plusae.input.map.AxisMap;
@@ -113,57 +121,201 @@ public final class DeviceUtil
     }
 
     /**
-     * Get IP address from first non-localhost interface
+     * Returns true if the address is a globally routable unicast IPv6 address
+     * (excluding loopback, link-local, site-local, ULA fc00::/7, multicast, and unspecified).
+     */
+    public static boolean isGlobalUnicastIpv6(InetAddress address) {
+        if (!(address instanceof Inet6Address)) {
+            return false;
+        }
+        if (address.isLoopbackAddress() || address.isLinkLocalAddress()
+                || address.isSiteLocalAddress() || address.isMulticastAddress()
+                || address.isAnyLocalAddress()) {
+            return false;
+        }
+        byte[] bytes = address.getAddress();
+        if (bytes == null || bytes.length != 16) {
+            return false;
+        }
+        // Exclude Unique Local Addresses (fc00::/7)
+        if ((bytes[0] & 0xfe) == 0xfc) {
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean isExcludedInterfaceName(String name) {
+        if (name == null) {
+            return true;
+        }
+        String lower = name.toLowerCase(Locale.ROOT);
+        return lower.startsWith("dummy")
+                || lower.equals("lo")
+                || lower.startsWith("tun")
+                || lower.startsWith("tap")
+                || lower.startsWith("ppp")
+                || lower.startsWith("p2p")
+                || lower.startsWith("rmnet")
+                || lower.startsWith("v4-rmnet")
+                || lower.startsWith("ccmni")
+                || lower.startsWith("clat")
+                || lower.startsWith("sit")
+                || lower.startsWith("ip6tnl");
+    }
+
+    private static boolean isPreferredLanInterfaceName(String name) {
+        if (name == null) {
+            return false;
+        }
+        String lower = name.toLowerCase(Locale.ROOT);
+        return lower.startsWith("wlan")
+                || lower.startsWith("eth")
+                || lower.startsWith("en")
+                || lower.startsWith("ap")
+                || lower.startsWith("swlan");
+    }
+
+    /**
+     * Get the preferred LAN IP address using ConnectivityManager (Wi-Fi / Ethernet first),
+     * falling back to scanning active non-virtual network interfaces.
+     */
+    public static InetAddress getPreferredLanAddress(Context context, boolean preferIPv4) {
+        if (context != null) {
+            ConnectivityManager cm = (ConnectivityManager)
+                    context.getApplicationContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null) {
+                InetAddress bestPreferred = null;
+                InetAddress bestAlternate = null;
+
+                Network activeNetwork = cm.getActiveNetwork();
+                if (activeNetwork != null) {
+                    NetworkCapabilities caps = cm.getNetworkCapabilities(activeNetwork);
+                    boolean isLanTransport = caps != null && (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                            || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET));
+                    LinkProperties lp = cm.getLinkProperties(activeNetwork);
+                    if (isLanTransport && lp != null) {
+                        for (LinkAddress linkAddress : lp.getLinkAddresses()) {
+                            InetAddress addr = linkAddress.getAddress();
+                            if (addr == null || addr.isLoopbackAddress()) {
+                                continue;
+                            }
+                            if (preferIPv4) {
+                                if (addr instanceof Inet4Address) {
+                                    bestPreferred = addr;
+                                    break;
+                                } else if (bestAlternate == null && isGlobalUnicastIpv6(addr)) {
+                                    bestAlternate = addr;
+                                }
+                            } else {
+                                if (isGlobalUnicastIpv6(addr)) {
+                                    bestPreferred = addr;
+                                    break;
+                                } else if (bestAlternate == null && addr instanceof Inet4Address) {
+                                    bestAlternate = addr;
+                                }
+                            }
+                        }
+                    }
+                }
+                if (bestPreferred != null) {
+                    return bestPreferred;
+                }
+                if (bestAlternate != null) {
+                    return bestAlternate;
+                }
+            }
+        }
+
+        InetAddress primary = getIPAddress(preferIPv4);
+        if (primary != null) {
+            return primary;
+        }
+        return getIPAddress(!preferIPv4);
+    }
+
+    /**
+     * Returns true if the device currently has a globally routable IPv6 address.
+     */
+    public static boolean hasGlobalIpv6Address(Context context) {
+        if (context != null) {
+            ConnectivityManager cm = (ConnectivityManager)
+                    context.getApplicationContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null) {
+                Network activeNetwork = cm.getActiveNetwork();
+                if (activeNetwork != null) {
+                    LinkProperties lp = cm.getLinkProperties(activeNetwork);
+                    if (lp != null) {
+                        for (LinkAddress linkAddress : lp.getLinkAddresses()) {
+                            if (isGlobalUnicastIpv6(linkAddress.getAddress())) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        InetAddress ipv6 = getIPAddress(false);
+        return isGlobalUnicastIpv6(ipv6);
+    }
+
+    /**
+     * Get IP address from the best active non-localhost interface (preferring Wi-Fi / Ethernet).
      *
      * @param useIPv4 true=return ipv4, false=return ipv6
-     * @return address or empty string
+     * @return address or null
      */
     public static InetAddress getIPAddress(boolean useIPv4) {
+        InetAddress fallback = null;
+        InetAddress linkLocalFallback = null;
         try {
             List<NetworkInterface> interfaces =
                     Collections.list(NetworkInterface.getNetworkInterfaces());
 
             for (NetworkInterface networkInterface : interfaces) {
+                if (!networkInterface.isUp() || networkInterface.isLoopback() || networkInterface.isVirtual()) {
+                    continue;
+                }
+                String ifaceName = networkInterface.getName();
+                if (isExcludedInterfaceName(ifaceName)) {
+                    continue;
+                }
+                boolean preferredIface = isPreferredLanInterfaceName(ifaceName);
 
                 for (InetAddress inetAddress : Collections.list(networkInterface.getInetAddresses())) {
+                    if (inetAddress.isLoopbackAddress() || inetAddress.isAnyLocalAddress()
+                            || inetAddress.isMulticastAddress()) {
+                        continue;
+                    }
 
-                    /* a loopback address would be something like 127.0.0.1 (the device
-                       itself). we want to return the first non-loopback address. */
-                    if (!inetAddress.isLoopbackAddress()) {
-                        String ipAddr = inetAddress.getHostAddress();
+                    boolean isIPv4 = inetAddress instanceof Inet4Address;
+                    if (isIPv4 != useIPv4) {
+                        continue;
+                    }
 
-                        if (ipAddr == null) {
-                            continue;
+                    if (!useIPv4 && !isGlobalUnicastIpv6(inetAddress)) {
+                        if (preferredIface && linkLocalFallback == null) {
+                            linkLocalFallback = inetAddress;
                         }
+                        continue;
+                    }
 
-                        boolean isIPv4 = ipAddr.indexOf(':') < 0;
-
-                        if (ipAddr.toLowerCase().contains("dummy")) {
-                            continue;
-                        }
-
-                        if (isIPv4 && !useIPv4) {
-                            continue;
-                        }
-
-                        if (!isIPv4 && useIPv4) {
-                            continue;
-                        }
-
+                    if (preferredIface) {
                         return inetAddress;
                     }
+                    if (fallback == null) {
+                        fallback = inetAddress;
+                    }
                 }
-
             }
-        } catch (Exception ignored) { } // if we can't connect, just return empty string
+        } catch (Exception ignored) { }
 
-        return null;
+        return fallback != null ? fallback : linkLocalFallback;
     }
 
     /**
-     * Get IPv4 address from first non-localhost interface
+     * Get IPv4 address from the best active non-localhost LAN interface
      *
-     * @return address or empty string
+     * @return address or null
      */
     public static InetAddress getIPAddress() {
         return getIPAddress(true);

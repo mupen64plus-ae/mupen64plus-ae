@@ -8,13 +8,17 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Objects;
 
 public class NetplayRoomServerHandler {
+
+    private static final int CONNECT_TIMEOUT_MS = 5000;
 
     interface OnServerRoomData {
         /**
@@ -40,6 +44,11 @@ public class NetplayRoomServerHandler {
          * Called when the server wants to start the game
          */
         void onServerStartGame();
+
+        /**
+         * Called when the connection to the room server fails or closes before the game starts
+         */
+        void onServerDisconnected();
     }
 
     static final String TAG = "ServerHandler";
@@ -51,10 +60,13 @@ public class NetplayRoomServerHandler {
     private final OnServerRoomData mOnServerRoomData;
 
     // True if we registered to this room
-    private boolean mRegisteredToRoom = false;
+    private volatile boolean mRegisteredToRoom = false;
+
+    // True if the server started the game
+    private volatile boolean mGameStarted = false;
 
     // True if we are running
-    private boolean mRunning = true;
+    private volatile boolean mRunning = false;
 
     // Server address
     private final InetAddress mAddress;
@@ -95,6 +107,21 @@ public class NetplayRoomServerHandler {
         connectThread.start();
     }
 
+    public InetAddress getAddress()
+    {
+        return mAddress;
+    }
+
+    public int getPort()
+    {
+        return mPort;
+    }
+
+    public boolean isConnected()
+    {
+        return mRunning && mClientSocket != null && !mClientSocket.isClosed();
+    }
+
     private void connect()
     {
         mSendBuffer.order(ByteOrder.BIG_ENDIAN);
@@ -104,20 +131,22 @@ public class NetplayRoomServerHandler {
         mReceiveBuffer.mark();
 
         try {
-            mClientSocket = new Socket(mAddress, mPort);
+            mClientSocket = new Socket();
+            mClientSocket.connect(new InetSocketAddress(mAddress, mPort), CONNECT_TIMEOUT_MS);
             mSocketOutputStream = mClientSocket.getOutputStream();
             mSocketInputStream = mClientSocket.getInputStream();
             mRunning = true;
 
-            // Thread used to list for messages
+            // Thread used to listen for messages
             Thread clientThread = new Thread(this::runTcpClient);
             clientThread.start();
 
+            getRoomData();
         } catch (IOException e) {
-            e.printStackTrace();
+            Log.w(TAG, "Failed to connect to room server " + mAddress.getHostAddress() + ":" + mPort + ": " + e.getMessage());
+            disconnect();
+            mOnServerRoomData.onServerDisconnected();
         }
-
-        getRoomData();
     }
 
     @Override
@@ -129,6 +158,11 @@ public class NetplayRoomServerHandler {
         }
 
         return false;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(mAddress, mPort);
     }
 
     private String getStringFromBuffer(int maxSize)
@@ -148,11 +182,14 @@ public class NetplayRoomServerHandler {
     {
         int offset = 0;
         mReceiveBuffer.reset();
-        int bytesRead = 0;
-        while (offset < NetplayRoomClientHandler.SIZE_SEND_ROOM_DATA && bytesRead != -1) {
-            bytesRead = mSocketInputStream.read(mReceiveBuffer.array(), offset,
+        while (offset < NetplayRoomClientHandler.SIZE_SEND_ROOM_DATA) {
+            int bytesRead = mSocketInputStream.read(mReceiveBuffer.array(), offset,
                     NetplayRoomClientHandler.SIZE_SEND_ROOM_DATA - offset);
-            offset += bytesRead != -1 ? bytesRead : 0;
+            if (bytesRead == -1) {
+                mRunning = false;
+                return;
+            }
+            offset += bytesRead;
         }
 
         int netplayVersion = mReceiveBuffer.getInt();
@@ -170,11 +207,14 @@ public class NetplayRoomServerHandler {
 
         int offset = 0;
         mReceiveBuffer.reset();
-        int bytesRead = 0;
-        while (offset < NetplayRoomClientHandler.SIZE_SEND_REGISTRATION_DATA && bytesRead != -1) {
-            bytesRead = mSocketInputStream.read(mReceiveBuffer.array(), offset,
+        while (offset < NetplayRoomClientHandler.SIZE_SEND_REGISTRATION_DATA) {
+            int bytesRead = mSocketInputStream.read(mReceiveBuffer.array(), offset,
                     NetplayRoomClientHandler.SIZE_SEND_REGISTRATION_DATA - offset);
-            offset += bytesRead != -1 ? bytesRead : 0;
+            if (bytesRead == -1) {
+                mRunning = false;
+                return;
+            }
+            offset += bytesRead;
         }
 
         int regId = mReceiveBuffer.getInt();
@@ -195,6 +235,7 @@ public class NetplayRoomServerHandler {
     private void handleStart()
     {
         if (mRegisteredToRoom) {
+            mGameStarted = true;
             mOnServerRoomData.onServerStartGame();
         }
     }
@@ -277,12 +318,14 @@ public class NetplayRoomServerHandler {
         synchronized (mSocketOutputSync) {
 
             try {
-                mRegisteredToRoom = true;
+                mRegisteredToRoom = false;
                 mSendBuffer.reset();
                 mSendBuffer.putInt(NetplayRoomClientHandler.ID_LEAVE_ROOM);
                 mSocketOutputStream.write(mSendBuffer.array(), 0, mSendBuffer.position());
             } catch (IOException e) {
-                e.printStackTrace();
+                if (mRunning) {
+                    e.printStackTrace();
+                }
             }
         }
 
@@ -293,43 +336,52 @@ public class NetplayRoomServerHandler {
     {
         Log.i(TAG, "Started Room TCP client");
 
-        while (mRunning)
-        {
-            // First read the whole message
-            try {
-                int offset = 0;
-                mReceiveBuffer.reset();
-                int bytesRead = 0;
-                while (offset < NetplayRoomClientHandler.ID_SIZE && bytesRead != -1) {
-                    bytesRead = mSocketInputStream.read(mReceiveBuffer.array(), offset,
-                            NetplayRoomClientHandler.ID_SIZE - offset);
-                    offset += bytesRead != -1 ? bytesRead : 0;
-                }
-
-                int id = mReceiveBuffer.getInt();
-
-                Log.i(TAG, "Got message with id=" + id);
-
-                if (bytesRead == -1) {
-                    mRunning = false;
-                } else {
-                    if (id == NetplayRoomClientHandler.ID_SEND_ROOM_DATA) {
-                        handleRoomData();
+        try {
+            while (mRunning)
+            {
+                // First read the whole message
+                try {
+                    int offset = 0;
+                    mReceiveBuffer.reset();
+                    int bytesRead = 0;
+                    while (offset < NetplayRoomClientHandler.ID_SIZE && bytesRead != -1) {
+                        bytesRead = mSocketInputStream.read(mReceiveBuffer.array(), offset,
+                                NetplayRoomClientHandler.ID_SIZE - offset);
+                        offset += bytesRead != -1 ? bytesRead : 0;
                     }
-                    else if (id == NetplayRoomClientHandler.ID_SEND_REGISTRATION_DATA) {
-                        handlerRegistrationData();
-                    }
-                    else if (id == NetplayRoomClientHandler.ID_SEND_START_PLAY) {
-                        handleStart();
-                    }
-                    else {
+
+                    if (bytesRead == -1 || offset < NetplayRoomClientHandler.ID_SIZE) {
                         mRunning = false;
+                    } else {
+                        int id = mReceiveBuffer.getInt();
+
+                        Log.i(TAG, "Got message with id=" + id);
+
+                        if (id == NetplayRoomClientHandler.ID_SEND_ROOM_DATA) {
+                            handleRoomData();
+                        }
+                        else if (id == NetplayRoomClientHandler.ID_SEND_REGISTRATION_DATA) {
+                            handlerRegistrationData();
+                        }
+                        else if (id == NetplayRoomClientHandler.ID_SEND_START_PLAY) {
+                            handleStart();
+                        }
+                        else {
+                            mRunning = false;
+                        }
                     }
+                } catch (IOException e) {
+                    if (mRunning) {
+                        e.printStackTrace();
+                    }
+                    mRunning = false;
+                    break;
                 }
-            } catch (IOException e) {
-                e.printStackTrace();
-                mRunning = false;
-                break;
+            }
+        } finally {
+            disconnect();
+            if (!mGameStarted) {
+                mOnServerRoomData.onServerDisconnected();
             }
         }
     }

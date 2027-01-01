@@ -56,19 +56,20 @@ class NetplayRoomClientHandler
 
     static final int MAX_PLAYERS = 4;
 
-    static final int NETPLAY_VERSION = 3;
+    static final int NETPLAY_VERSION = 4;
 
     private final String mDeviceName;
     private final String mRomMd5;
     private final String mVideoPlugin;
     private final String mRspPlugin;
     private final int mRegId;
-    private static int mPlayerNumber = 0;
-    private int mServerPort;
+    private static final boolean[] sPlayerSlots = new boolean[MAX_PLAYERS + 1];
+    private volatile int mServerPort;
 
     private final OnClientRegistered mOnClientRegistered;
 
-    private boolean mRunning = true;
+    private final Socket mSocket;
+    private volatile boolean mRunning = false;
     private final Object mSocketOutputSync = new Object();
     private OutputStream mSocketOutputStream;
     private InputStream mSocketInputStream;
@@ -88,6 +89,7 @@ class NetplayRoomClientHandler
         mRspPlugin = rspPlugin;
         mRegId = regId;
         mServerPort = serverPort;
+        mSocket = socket;
         mOnClientRegistered = onClientRegistered;
 
         mSendBuffer.order(ByteOrder.BIG_ENDIAN);
@@ -99,12 +101,23 @@ class NetplayRoomClientHandler
             mSocketOutputStream = socket.getOutputStream();
             mSocketInputStream = socket.getInputStream();
             mRunning = true;
+            Thread clientThread = new Thread(this::runClient);
+            clientThread.start();
         } catch (IOException e) {
             e.printStackTrace();
+            close();
         }
+    }
 
-        Thread clientThread = new Thread(this::runClient);
-        clientThread.start();
+    public void close()
+    {
+        mRunning = false;
+        if (mSocket != null) {
+            try {
+                mSocket.close();
+            } catch (IOException ignored) {
+            }
+        }
     }
 
     private void putString(String theString, int maxSize)
@@ -138,16 +151,35 @@ class NetplayRoomClientHandler
         }
     }
 
-    public synchronized static void resetPlayers()
+    public static void resetPlayers()
     {
-        // First player is reserved for server
-        mPlayerNumber = 1;
+        synchronized (sPlayerSlots) {
+            Arrays.fill(sPlayerSlots, false);
+            // First player is reserved for server
+            sPlayerSlots[1] = true;
+        }
     }
 
-    private synchronized static int getNextPlayer()
+    private static int allocateNextPlayer()
     {
-        ++mPlayerNumber;
-        return mPlayerNumber;
+        synchronized (sPlayerSlots) {
+            for (int player = 2; player <= MAX_PLAYERS; ++player) {
+                if (!sPlayerSlots[player]) {
+                    sPlayerSlots[player] = true;
+                    return player;
+                }
+            }
+            return -1;
+        }
+    }
+
+    private static void releasePlayer(int playerNumber)
+    {
+        synchronized (sPlayerSlots) {
+            if (playerNumber >= 2 && playerNumber <= MAX_PLAYERS) {
+                sPlayerSlots[playerNumber] = false;
+            }
+        }
     }
 
     private void handleRegisterToRoom() throws IOException
@@ -157,10 +189,16 @@ class NetplayRoomClientHandler
         byte[] receiveDeviceNameBytes = new byte[DEVICE_NAME_MAX];
 
         int offset = 0;
-        int bytesRead = 0;
-        while (offset < DEVICE_NAME_MAX && bytesRead != -1) {
-            bytesRead = mSocketInputStream.read(receiveDeviceNameBytes, offset, DEVICE_NAME_MAX - offset);
-            offset += bytesRead != -1 ? bytesRead : 0;
+        while (offset < DEVICE_NAME_MAX && mRunning) {
+            int bytesRead = mSocketInputStream.read(receiveDeviceNameBytes, offset, DEVICE_NAME_MAX - offset);
+            if (bytesRead == -1) {
+                mRunning = false;
+                return;
+            }
+            offset += bytesRead;
+        }
+        if (offset < DEVICE_NAME_MAX) {
+            return;
         }
 
         int deviceNameEnd = 0;
@@ -172,10 +210,13 @@ class NetplayRoomClientHandler
 
         synchronized (mSocketOutputSync) {
 
-            // Player number
-            mCurrentPlayerNumber = getNextPlayer();
+            // Player number (reuse existing slot if already registered on this connection)
+            if (!mClientRegistered) {
+                mCurrentPlayerNumber = allocateNextPlayer();
+            }
 
-            if (mCurrentPlayerNumber <= MAX_PLAYERS) {
+            if (mCurrentPlayerNumber >= 2 && mCurrentPlayerNumber <= MAX_PLAYERS) {
+                boolean newlyRegistered = !mClientRegistered;
                 mClientRegistered = true;
 
                 mSendBuffer.reset();
@@ -193,7 +234,9 @@ class NetplayRoomClientHandler
                 // RSP plugin 60 bytes
                 putString(mRspPlugin, RSP_PLUGIN_MAX);
 
-                mOnClientRegistered.onClientRegistration(mCurrentPlayerNumber, clientDeviceName);
+                if (newlyRegistered) {
+                    mOnClientRegistered.onClientRegistration(mCurrentPlayerNumber, clientDeviceName);
+                }
             } else {
                 // Stop accepting registrations
                 mSendBuffer.reset();
@@ -214,17 +257,19 @@ class NetplayRoomClientHandler
         }
     }
 
-    private synchronized static void removePlayer()
-    {
-        --mPlayerNumber;
-    }
-
     private void handleLeaveRoom()
     {
-        if (mClientRegistered) {
-            mOnClientRegistered.onClientLeave(mCurrentPlayerNumber);
-            mClientRegistered = false;
-            removePlayer();
+        int leavingPlayer = -1;
+        synchronized (mSocketOutputSync) {
+            if (mClientRegistered) {
+                leavingPlayer = mCurrentPlayerNumber;
+                mClientRegistered = false;
+                mCurrentPlayerNumber = -1;
+                releasePlayer(leavingPlayer);
+            }
+        }
+        if (leavingPlayer != -1) {
+            mOnClientRegistered.onClientLeave(leavingPlayer);
         }
     }
 
@@ -233,10 +278,14 @@ class NetplayRoomClientHandler
         mReceiveBuffer.reset();
         while (offset < ID_SIZE && mRunning) {
             int bytesRead = mSocketInputStream.read(mReceiveBuffer.array(), offset, ID_SIZE - offset);
-            offset += bytesRead != -1 ? bytesRead : 0;
             if (bytesRead == -1) {
                 mRunning = false;
+                return;
             }
+            offset += bytesRead;
+        }
+        if (offset < ID_SIZE) {
+            return;
         }
 
         int code = mReceiveBuffer.getInt();
@@ -256,64 +305,73 @@ class NetplayRoomClientHandler
     private void sendStart()
     {
         synchronized (mSocketOutputSync) {
+            if (mSocketOutputStream == null) {
+                return;
+            }
             mSendBuffer.reset();
             mSendBuffer.putInt(ID_SEND_START_PLAY);
 
             try {
                 mSocketOutputStream.write(mSendBuffer.array(), 0, mSendBuffer.position());
             } catch (IOException e) {
-                e.printStackTrace();
+                if (mRunning) {
+                    e.printStackTrace();
+                }
             }
         }
     }
 
     private void runClient()
     {
-        while (mRunning)
-        {
-            // First read the whole message
-            try {
-                int offset = 0;
-                mReceiveBuffer.reset();
-                int id;
-                while (offset < ID_SIZE && mRunning) {
-                    int bytesRead = mSocketInputStream.read(mReceiveBuffer.array(), offset, ID_SIZE - offset);
-                    offset += bytesRead != -1 ? bytesRead : 0;
-                    if (bytesRead == -1) {
-                        mRunning = false;
+        try {
+            while (mRunning)
+            {
+                // First read the whole message
+                try {
+                    int offset = 0;
+                    mReceiveBuffer.reset();
+                    int id;
+                    while (offset < ID_SIZE && mRunning) {
+                        int bytesRead = mSocketInputStream.read(mReceiveBuffer.array(), offset, ID_SIZE - offset);
+                        offset += bytesRead != -1 ? bytesRead : 0;
+                        if (bytesRead == -1) {
+                            mRunning = false;
+                        }
                     }
+
+                    if (mRunning && offset == ID_SIZE) {
+                        id = mReceiveBuffer.getInt();
+
+                        Log.i(TAG, "Got message with id=" + id);
+
+                        if (id == ID_GET_ROOM_DATA) {
+                            handleGetRoomData();
+                        }
+                        else if (id == ID_REGISTER_TO_ROOM) {
+                            handleRegisterToRoom();
+                        }
+                        else if (id == ID_LEAVE_ROOM) {
+                            handleLeaveRoom();
+                        }
+                        else if (id == ID_ONLINE_NETPLAY_ROOM) {
+                            handleCode();
+                        } else {
+                            mRunning = false;
+                        }
+                    }
+                } catch (IOException e) {
+                    if (mRunning) {
+                        e.printStackTrace();
+                    }
+                    mRunning = false;
+                    break;
                 }
-
-                if (mRunning) {
-                    id = mReceiveBuffer.getInt();
-
-                    Log.i(TAG, "Got message with id=" + id);
-
-                    if (id == ID_GET_ROOM_DATA) {
-                        handleGetRoomData();
-                    }
-                    else if (id == ID_REGISTER_TO_ROOM) {
-                        handleRegisterToRoom();
-                    }
-                    else if (id == ID_LEAVE_ROOM) {
-                        handleLeaveRoom();
-                    }
-                    else if (id == ID_ONLINE_NETPLAY_ROOM) {
-                        handleCode();
-                    } else {
-                        mRunning = false;
-                    }
-                }
-            } catch (IOException e) {
-                e.printStackTrace();
-                mRunning = false;
-                break;
             }
+        } finally {
+            handleLeaveRoom();
+            close();
+            Log.i(TAG, "Socket has been closed");
         }
-
-        handleLeaveRoom();
-
-        Log.i(TAG, "Socket has been closed");
     }
 
     public void updateServerPort(int serverPort)

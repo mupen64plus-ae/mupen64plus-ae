@@ -2,6 +2,7 @@ package paulscode.android.mupen64plusae.netplay.TcpMessage;
 
 import android.util.Log;
 
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -13,6 +14,7 @@ import paulscode.android.mupen64plusae.netplay.TcpServer;
 public class PlayerRegistrationMessage implements TcpMessage {
 
     private static final int MESSAGE_SIZE = 8 - 1;
+    private static final int NUM_PLAYERS = 4;
     TcpServer mTcpServer;
     ByteBuffer mReceiveBuffer = ByteBuffer.allocate(MESSAGE_SIZE);
     ByteBuffer mSendBuffer = ByteBuffer.allocate(2);
@@ -39,14 +41,16 @@ public class PlayerRegistrationMessage implements TcpMessage {
 
         int offset = 0;
         mReceiveBuffer.reset();
-        int bytesRead = 0;
-        while (offset < MESSAGE_SIZE && bytesRead != -1) {
-            bytesRead = stream.read(mReceiveBuffer.array(), offset, MESSAGE_SIZE - offset);
-            offset += bytesRead != -1 ? bytesRead : 0;
+        while (offset < MESSAGE_SIZE) {
+            int bytesRead = stream.read(mReceiveBuffer.array(), offset, MESSAGE_SIZE - offset);
+            if (bytesRead == -1) {
+                throw new EOFException("Stream closed while reading player registration");
+            }
+            offset += bytesRead;
         }
 
-        mPlayer = mReceiveBuffer.get();
-        mPlugin = mReceiveBuffer.get();
+        mPlayer = mReceiveBuffer.get() & 0xFF;
+        mPlugin = mReceiveBuffer.get() & 0xFF;
         mRawInput = mReceiveBuffer.get() != 0;
         mRegistrationId = mReceiveBuffer.getInt();
     }
@@ -54,8 +58,17 @@ public class PlayerRegistrationMessage implements TcpMessage {
     @Override
     public void process() throws IOException {
 
-        TcpServer.PlayerData playerData = mTcpServer.getPlayerData(mPlayer);
         mSendBuffer.reset();
+
+        if (mPlayer >= NUM_PLAYERS) {
+            Log.w("TcpServer", "Invalid player registration index: " + mPlayer);
+            mSendBuffer.put((byte)0);
+            mSendBuffer.put((byte)mTcpServer.getBufferTarget());
+            mOutputStream.write(mSendBuffer.array());
+            return;
+        }
+
+        TcpServer.PlayerData playerData = mTcpServer.getPlayerData(mPlayer);
 
         if (playerData == null) {
             //Only P1 can use mempak

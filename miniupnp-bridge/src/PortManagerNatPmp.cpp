@@ -15,7 +15,9 @@ PortManagerNatPmp g_PortManagerNatPmp;
 
 PortManagerNatPmp::PortManagerNatPmp()
 {
-
+	memset(&m_natpmp, 0, sizeof(m_natpmp));
+	m_natpmp.s = -1;
+	memset(&m_publicAddress, 0, sizeof(m_publicAddress));
 }
 
 PortManagerNatPmp::~PortManagerNatPmp()
@@ -28,15 +30,23 @@ void PortManagerNatPmp::Terminate()
 {
     __android_log_write(ANDROID_LOG_VERBOSE, "miniupnp-bridge", "PortManagerNatPmp::Terminate()");
 
+	if (m_initiliazed || m_natpmp.s > 0) {
+		closenatpmp(&m_natpmp);
+		m_natpmp.s = -1;
+	}
 
-	closenatpmp(&m_natpmp);
-
+	m_initiliazed = false;
+	m_currentNatPmpState = Sinit;
 	m_portList.clear();
 }
 
 bool PortManagerNatPmp::Initialize(int gatewayIp)
 {
 	__android_log_print(ANDROID_LOG_INFO, "miniupnp-bridge", "PortManagerNatPmp::Initialize(%d)", gatewayIp);
+
+	if (m_initiliazed) {
+		Terminate();
+	}
 
 	natpmpresp_t response;
 
@@ -116,8 +126,10 @@ bool PortManagerNatPmp::Add(const char* protocol, unsigned short port, unsigned 
 	int r;
 
 	bool initFinished = false;
+	static const int maxTries = 2000;
+	int currentTry = 0;
 
-	while(!initFinished) {
+	while(!initFinished && currentTry < maxTries) {
 
 	    static NatpmpState state = Serror;
 	    if (state != m_currentNatPmpState) {
@@ -144,7 +156,8 @@ bool PortManagerNatPmp::Add(const char* protocol, unsigned short port, unsigned 
 					__android_log_print(ANDROID_LOG_INFO, "miniupnp-bridge", "PortManagerNatPmp failure on read (%s, %d, %d)", protocol, port, intport);
 				} else if(r != NATPMP_TRYAGAIN) {
 
-                    __android_log_print(ANDROID_LOG_INFO, "miniupnp-bridge", "read mapping request  (%s, %d, %d)", protocol, port, intport);
+                    __android_log_print(ANDROID_LOG_INFO, "miniupnp-bridge", "read mapping request  (%s, %d, %d) -> ext=%d",
+                                        protocol, port, intport, response.pnu.newportmapping.mappedpublicport);
 
 					InternalPort internalPortKey;
 					internalPortKey.internalPort = response.pnu.newportmapping.privateport;
@@ -159,11 +172,34 @@ bool PortManagerNatPmp::Add(const char* protocol, unsigned short port, unsigned 
 			default:
 				initFinished = true;
 		}
+		if (!initFinished) {
+			usleep(1000);
+			++currentTry;
+		}
+	}
+
+	if (currentTry >= maxTries) {
+		__android_log_print(ANDROID_LOG_WARN, "miniupnp-bridge", "PortManagerNatPmp::Add timed out (%s, %d, %d)", protocol, port, intport);
+		m_currentNatPmpState = Serror;
 	}
 
     m_currentNatPmpState = m_currentNatPmpState != Serror ? Ssendmap : Serror;
 
 	return m_currentNatPmpState != Serror;
+}
+
+int PortManagerNatPmp::GetExternalPort(const char* protocol, unsigned short intport)
+{
+	int protocolInt = strcmp(protocol, "TCP") == 0 ? NATPMP_PROTOCOL_TCP : NATPMP_PROTOCOL_UDP;
+	InternalPort internalPortKey;
+	internalPortKey.internalPort = intport;
+	internalPortKey.protocol = protocolInt;
+
+	auto it = m_portList.find(internalPortKey);
+	if (it != m_portList.end()) {
+		return it->second.externalPort;
+	}
+	return -1;
 }
 
 bool PortManagerNatPmp::Remove(const char* protocol, unsigned short port)
@@ -182,13 +218,19 @@ bool PortManagerNatPmp::Remove(const char* protocol, unsigned short port)
 	InternalPort internalPortKey;
 	internalPortKey.internalPort = port;
 	internalPortKey.protocol = protocolInt;
-	InternalPortData portData = m_portList[internalPortKey];
+	auto it = m_portList.find(internalPortKey);
+	if (it == m_portList.end()) {
+		return false;
+	}
+	InternalPortData portData = it->second;
 
 	int r;
 
 	bool initFinished = false;
+	static const int maxTries = 2000;
+	int currentTry = 0;
 
-	while(!initFinished) {
+	while(!initFinished && currentTry < maxTries) {
 		switch(m_currentNatPmpState) {
 			case Ssendmap:
 				// To unmap, set the lease duration to zero
@@ -209,6 +251,14 @@ bool PortManagerNatPmp::Remove(const char* protocol, unsigned short port)
 			default:
 				initFinished = true;
 		}
+		if (!initFinished) {
+			usleep(1000);
+			++currentTry;
+		}
+	}
+
+	if (currentTry >= maxTries) {
+		m_currentNatPmpState = Serror;
 	}
 
 	m_currentNatPmpState = m_currentNatPmpState != Serror ? Ssendmap : Serror;
@@ -246,6 +296,11 @@ extern "C" __attribute__((visibility("default"))) bool NATPMP_Add(const char* pr
 {
 	__android_log_print(ANDROID_LOG_INFO, "miniupnp-bridge", "NATPMP_Add(%s, %d)", protocol, port);
 	return g_PortManagerNatPmp.Add(protocol, port, intport);
+}
+
+extern "C" __attribute__((visibility("default"))) int NATPMP_GetExternalPort(const char* protocol, int intport)
+{
+	return g_PortManagerNatPmp.GetExternalPort(protocol, intport);
 }
 
 extern "C" __attribute__((visibility("default"))) bool NATPMP_Remove(const char* protocol, int port)

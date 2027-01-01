@@ -4,24 +4,20 @@ import android.content.Context;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 import android.net.wifi.WifiManager;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
 import java.io.IOException;
-import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
 
 import paulscode.android.mupen64plusae.persistent.AppData;
 import paulscode.android.mupen64plusae.persistent.GlobalPrefs;
-import paulscode.android.mupen64plusae.util.DeviceUtil;
 
 import static android.content.Context.WIFI_SERVICE;
 
@@ -72,7 +68,10 @@ public class NetplayRoomServer {
     private String mNsdServiceName;
 
     // True if we are running
-    private boolean mRunning = true;
+    private volatile boolean mRunning = true;
+
+    // True while an NSD service registration is active
+    private boolean mNsdRegistered = false;
 
     // Device name
     private final String mDeviceName;
@@ -133,7 +132,16 @@ public class NetplayRoomServer {
 
         try {
             int port = globalPrefs.useUpnpToMapNetplayPorts ? 0 : globalPrefs.netplayRoomTcpPort;
-            mServerSocket = new ServerSocket(port);
+            try {
+                mServerSocket = new ServerSocket(port);
+            } catch (IOException e) {
+                Log.w(TAG, "Failed to bind room TCP port " + port + ", falling back to ephemeral port", e);
+                if (port != 0) {
+                    mServerSocket = new ServerSocket(0);
+                } else {
+                    throw e;
+                }
+            }
 
             // Thread used to listen for new connections
             Thread serverThread = new Thread(this::runTcpServer);
@@ -142,8 +150,8 @@ public class NetplayRoomServer {
             e.printStackTrace();
         }
 
-        // Register/Unregister in a loop to workaround issues with NSD in Android
-        mHandler.postDelayed(this::registerService, 500);
+        // Register NSD service once (avoiding 2s unregister/re-register churn)
+        mHandler.postDelayed(this::registerService, 250);
     }
 
     public int getServerPort()
@@ -152,7 +160,7 @@ public class NetplayRoomServer {
     }
 
     public void registerService() {
-        if (mServerSocket == null) {
+        if (!mRunning || mServerSocket == null || mNsdRegistered) {
             return;
         }
 
@@ -160,7 +168,7 @@ public class NetplayRoomServer {
 
             @Override
             public void onServiceRegistered(NsdServiceInfo nsdServiceInfo) {
-                Log.i(TAG, "NSD Service has been registered");
+                Log.i(TAG, "NSD Service has been registered: " + nsdServiceInfo.getServiceName());
                 // Save the service name. Android may have changed it in order to
                 // resolve a conflict, so update the name you initially requested
                 // with the name Android actually used.
@@ -170,11 +178,16 @@ public class NetplayRoomServer {
             @Override
             public void onRegistrationFailed(NsdServiceInfo serviceInfo, int errorCode) {
                 Log.e(TAG, "NSD registration failure, code=" + errorCode);
+                mNsdRegistered = false;
+                if (mRunning) {
+                    mHandler.postDelayed(NetplayRoomServer.this::registerService, 2000);
+                }
             }
 
             @Override
             public void onServiceUnregistered(NsdServiceInfo arg0) {
-                Log.i(TAG, "NSD Service has been unregisterd");
+                Log.i(TAG, "NSD Service has been unregistered");
+                mNsdRegistered = false;
             }
 
             @Override
@@ -183,38 +196,43 @@ public class NetplayRoomServer {
             }
         };
 
+        // Do not hardcode setHost/setHostAddresses: letting NsdManager advertise
+        // the device's active interface addresses ensures both IPv4 and IPv6 work on LAN.
         NsdServiceInfo serviceInfo = new NsdServiceInfo();
         serviceInfo.setServiceName(mNsdServiceName);
         serviceInfo.setServiceType(DEFAULT_SERVICE_TYPE);
         serviceInfo.setPort(mServerSocket.getLocalPort());
-        InetAddress hostAddress = DeviceUtil.getIPAddress();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            if (hostAddress != null) {
-                serviceInfo.setHostAddresses(Collections.singletonList(hostAddress));
-            }
-        } else {
-            setHostLegacy(serviceInfo, hostAddress);
-        }
         serviceInfo.setAttribute("dummy", "dummy");
 
-        Log.i(TAG, "NS registering: " + serviceInfo.toString());
+        Log.i(TAG, "NSD registering: " + serviceInfo);
 
         mNsdManager = (NsdManager) mContext.getSystemService(Context.NSD_SERVICE);
-        mNsdManager.registerService(serviceInfo, NsdManager.PROTOCOL_DNS_SD, mRegistrationListener);
-        mHandler.postDelayed(this::unregisterService, 2000);
+        if (mNsdManager != null) {
+            mNsdRegistered = true;
+            mNsdManager.registerService(serviceInfo, NsdManager.PROTOCOL_DNS_SD, mRegistrationListener);
+        }
     }
 
-    @SuppressWarnings("deprecation")
-    private static void setHostLegacy(NsdServiceInfo serviceInfo, InetAddress hostAddress) {
-        serviceInfo.setHost(hostAddress);
-    }
-
-    private void unregisterService()
+    private void unregisterServiceSafely()
     {
-        mNsdManager.unregisterService(mRegistrationListener);
+        if (mNsdManager != null && mRegistrationListener != null && mNsdRegistered) {
+            mNsdRegistered = false;
+            try {
+                mNsdManager.unregisterService(mRegistrationListener);
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+    }
 
-        if (mRunning) {
-            mHandler.postDelayed(this::registerService, 2000);
+    private int allocateRegId(Random rand)
+    {
+        synchronized (mRegistrationIds) {
+            int regId = rand.nextInt();
+            while (regId == 0 || mRegistrationIds.contains(regId)) {
+                regId = rand.nextInt();
+            }
+            mRegistrationIds.add(regId);
+            return regId;
         }
     }
 
@@ -225,13 +243,8 @@ public class NetplayRoomServer {
 
         while (mRunning) {
             try {
-                // Get a valid registration ID that doesn't exist yet
-                int regId = rand.nextInt();
-                while (mRegistrationIds.contains(regId) && mRunning) {
-                    regId = rand.nextInt();
-                }
-
-                mRegistrationIds.add(regId);
+                // Get a valid non-zero registration ID that doesn't exist yet
+                int regId = allocateRegId(rand);
 
                 Socket socketAccepted = mServerSocket.accept();
 
@@ -262,7 +275,9 @@ public class NetplayRoomServer {
                             }));
                 }
             } catch (IOException e) {
-                e.printStackTrace();
+                if (mRunning) {
+                    e.printStackTrace();
+                }
                 mRunning = false;
             }
         }
@@ -270,26 +285,33 @@ public class NetplayRoomServer {
 
     public int registerPlayerOne()
     {
-        Random rand = new Random();
-
-        int regId = rand.nextInt();
-        mRegistrationIds.add(regId);
-
-        return regId;
+        return allocateRegId(new Random());
     }
 
     public void start()
     {
-        for (NetplayRoomClientHandler client : mClients) {
+        ArrayList<NetplayRoomClientHandler> clientsSnapshot;
+        synchronized (mClientSyncObject) {
+            clientsSnapshot = new ArrayList<>(mClients);
+        }
+        for (NetplayRoomClientHandler client : clientsSnapshot) {
             client.sendStartAsync();
         }
 
-        stopServer();
+        stopServer(false);
     }
 
     public void stopServer()
     {
+        stopServer(true);
+    }
+
+    public void stopServer(boolean closeClients)
+    {
         mRunning = false;
+        mHandler.removeCallbacksAndMessages(null);
+        mHandler.post(this::unregisterServiceSafely);
+
         try {
             if (mServerSocket != null) {
                 mServerSocket.close();
@@ -298,7 +320,20 @@ public class NetplayRoomServer {
             e.printStackTrace();
         }
 
-        mMulticastLock.release();
+        if (closeClients) {
+            ArrayList<NetplayRoomClientHandler> clientsSnapshot;
+            synchronized (mClientSyncObject) {
+                clientsSnapshot = new ArrayList<>(mClients);
+                mClients.clear();
+            }
+            for (NetplayRoomClientHandler client : clientsSnapshot) {
+                client.close();
+            }
+        }
+
+        if (mMulticastLock != null && mMulticastLock.isHeld()) {
+            mMulticastLock.release();
+        }
     }
 
     public void updateServerPort(int serverPort)
