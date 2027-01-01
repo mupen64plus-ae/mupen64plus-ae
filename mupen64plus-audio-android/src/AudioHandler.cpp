@@ -958,10 +958,18 @@ void AudioHandler::processDspOnWorker() {
     };
 
     while (!mPlaybackPaused.load(std::memory_order_acquire)) {
-        const uint32_t inFrames = mInputRing.read(mDspInputBuf.data(), kDspChunkFrames);
+        // Peek instead of reading immediately so the in-flight chunk remains counted in
+        // mInputRing.readableFrames() until its resampled output is written to mOutputRing;
+        // otherwise paceEmulator() observes a sudden ~16 ms dip and bursts/stalls frames.
+        const uint32_t inFrames = mInputRing.peek(mDspInputBuf.data(), kDspChunkFrames);
         if (inFrames == 0) {
             break;
         }
+        struct InputDiscardGuard {
+            SpscStereoRingBuffer& ring;
+            uint32_t count;
+            ~InputDiscardGuard() { ring.consumerDiscard(count); }
+        } discardGuard{mInputRing, inFrames};
 
         const double speedFactor = std::clamp(
             static_cast<double>(mSpeedFactor.load(std::memory_order_relaxed)) / 100.0,

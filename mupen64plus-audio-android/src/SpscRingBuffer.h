@@ -76,6 +76,42 @@ public:
     }
 
     /**
+     * Consumer-only: copies up to `frames` oldest buffered frames without advancing read index.
+     * Pair with consumerDiscard() after DSP output is published so total buffered counts stay continuous.
+     */
+    uint32_t peek(float* dst, uint32_t frames) const noexcept {
+        if (frames == 0 || dst == nullptr) {
+            return 0;
+        }
+
+        const uint32_t r = mReadPos.load(std::memory_order_relaxed);
+        const uint32_t w = mWritePos.load(std::memory_order_acquire);
+        const uint32_t available = w - r;
+        const uint32_t toRead = std::min(frames, available);
+        if (toRead == 0) {
+            return 0;
+        }
+
+        const uint32_t startIdx = r & mMask;
+        const uint32_t firstPart = std::min(toRead, mCapacity - startIdx);
+        const uint32_t secondPart = toRead - firstPart;
+
+        std::memcpy(
+            dst,
+            mBuffer.data() + static_cast<size_t>(startIdx) * kChannels,
+            static_cast<size_t>(firstPart) * kChannels * sizeof(float));
+
+        if (secondPart > 0) {
+            std::memcpy(
+                dst + static_cast<size_t>(firstPart) * kChannels,
+                mBuffer.data(),
+                static_cast<size_t>(secondPart) * kChannels * sizeof(float));
+        }
+
+        return toRead;
+    }
+
+    /**
      * Consumer-only: reads up to `frames` interleaved stereo float frames.
      * Returns the number of frames actually read.
      */
