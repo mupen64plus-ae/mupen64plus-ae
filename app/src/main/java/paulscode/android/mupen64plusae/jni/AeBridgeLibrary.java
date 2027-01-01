@@ -18,6 +18,15 @@ public interface AeBridgeLibrary extends Library {
     // Enable or disble VSYNC
     void vsyncEnabled(int enabled);
 
+    // Enable or disable Direct SurfaceView VSYNC presentation-time frame pacing
+    void setFramePacingEnabled(int enabled);
+
+    // Bypass frame pacing during fast-forward or when framelimiter is disabled
+    void setFramePacingBypassed(int bypassed);
+
+    // Update hardware scanout VSYNC anchor and period (nanoseconds, CLOCK_MONOTONIC)
+    void updateVsyncInfo(long vsyncTimeNs, long vsyncPeriodNs);
+
     // Notify that emulation has been paused
     void pauseEmulator();
 

@@ -57,6 +57,9 @@ extern m64p_error VidExtFuncInitWithRenderMode(m64p_render_mode RenderMode);
 extern m64p_error VidExtFuncVKGetSurface(void** Surface, void* Instance);
 extern m64p_error VidExtFuncVKGetInstanceExtensions(const char** Extensions[], uint32_t* NumExtensions);
 extern void vsyncEnabled(int enabled);
+extern void setFramePacingEnabled(int enabled);
+extern void setFramePacingBypassed(int bypassed);
+extern void updateVsyncInfo(int64_t vsyncTimeNs, int64_t vsyncPeriodNs);
 extern void pauseEmulator();
 extern void resumeEmulator();
 

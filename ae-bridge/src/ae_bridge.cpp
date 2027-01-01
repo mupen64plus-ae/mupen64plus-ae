@@ -9,9 +9,11 @@
 #include <stdio.h>
 #include <time.h>
 #include <zstd.h>
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cstdlib>
 #include <math.h>
 #include <mutex>
 #include <pthread.h>
@@ -52,6 +54,123 @@ std::atomic<bool> isPaused{false};
 static bool surfaceWaitCancelled = false;
 static bool detachOnQuitCore = false;
 static pthread_t attachedFpsThread;
+
+// Direct SurfaceView VSYNC presentation-time frame pacer (used when rendering straight
+// to the Activity SurfaceView without an intermediate GameSurface/ShaderDrawer pass).
+static std::atomic<bool> directFramePacingEnabled{false};
+static std::atomic<bool> directFramePacingBypassed{false};
+static std::atomic<bool> directPacerResetRequested{false};
+static std::mutex vsyncInfoMutex;
+static int64_t sharedVsyncAnchorNs = 0;
+static int64_t sharedVsyncPeriodNs = 16666667LL;
+
+static PFNEGLPRESENTATIONTIMEANDROIDPROC pfnEglPresentationTimeANDROID = nullptr;
+static int64_t pacerLastPeriodNs = 16666667LL;
+static int64_t pacerLastArrivalNs = 0;
+static double pacerSmoothedIntervalNs = 0.0;
+static int pacerCadenceVsyncs = 1;
+static int64_t pacerLastScheduledVsyncNs = 0;
+static bool pacerWasActive = false;
+
+static void resetDirectFramePacer() {
+    pacerLastArrivalNs = 0;
+    pacerSmoothedIntervalNs = 0.0;
+    pacerCadenceVsyncs = 1;
+    pacerLastScheduledVsyncNs = 0;
+    pacerWasActive = false;
+}
+
+static int64_t ceilVsyncNs(int64_t minNs, int64_t vsyncAnchorNs, int64_t periodNs) {
+    const int64_t diff = minNs - vsyncAnchorNs;
+    const int64_t k = (diff >= 0)
+            ? ((diff + periodNs - 1) / periodNs)
+            : (diff / periodNs);
+    return vsyncAnchorNs + k * periodNs;
+}
+
+static int64_t snapNearestVsyncNs(int64_t targetNs, int64_t vsyncAnchorNs, int64_t periodNs) {
+    const int64_t diff = targetNs - vsyncAnchorNs;
+    const int64_t k = llround(static_cast<double>(diff) / static_cast<double>(periodNs));
+    return vsyncAnchorNs + k * periodNs;
+}
+
+static int64_t computeDirectPresentationTimeNs(int64_t nowNs) {
+    int64_t vsyncAnchorNs = 0;
+    int64_t periodNs = 16666667LL;
+    {
+        std::lock_guard<std::mutex> lock(vsyncInfoMutex);
+        vsyncAnchorNs = sharedVsyncAnchorNs;
+        periodNs = sharedVsyncPeriodNs;
+    }
+
+    if (periodNs <= 0) {
+        periodNs = 16666667LL;
+    }
+    if (llabs(periodNs - pacerLastPeriodNs) > 500000LL) {
+        pacerLastScheduledVsyncNs = 0;
+        pacerLastPeriodNs = periodNs;
+    }
+
+    if (pacerLastArrivalNs == 0 || (nowNs - pacerLastArrivalNs) > 250000000LL) {
+        pacerSmoothedIntervalNs = 0.0;
+        pacerLastScheduledVsyncNs = 0;
+        pacerCadenceVsyncs = 1;
+    } else {
+        const int64_t rawDtNs = nowNs - pacerLastArrivalNs;
+        if (rawDtNs > 0) {
+            if (pacerSmoothedIntervalNs <= 0.0) {
+                pacerSmoothedIntervalNs = static_cast<double>(rawDtNs);
+            } else {
+                pacerSmoothedIntervalNs += 0.15 * (static_cast<double>(rawDtNs) - pacerSmoothedIntervalNs);
+            }
+            const double ratio = pacerSmoothedIntervalNs / static_cast<double>(periodNs);
+            const int nearest = std::max(1, static_cast<int>(llround(ratio)));
+            const int desired = (fabs(ratio - static_cast<double>(nearest)) <= 0.18)
+                    ? nearest
+                    : std::max(1, static_cast<int>(floor(ratio)));
+            if (pacerLastScheduledVsyncNs == 0) {
+                pacerCadenceVsyncs = desired;
+            } else if (desired != pacerCadenceVsyncs &&
+                       fabs(ratio - static_cast<double>(pacerCadenceVsyncs)) > 0.28) {
+                pacerCadenceVsyncs = desired;
+            }
+        }
+    }
+    pacerLastArrivalNs = nowNs;
+
+    if (vsyncAnchorNs == 0) {
+        return nowNs - 4000LL;
+    }
+
+    const int64_t earliestVsyncNs = ceilVsyncNs(nowNs + 2000000LL, vsyncAnchorNs, periodNs);
+    const int cushionVsyncs = (pacerCadenceVsyncs >= 2) ? 1 : 0;
+
+    int64_t scheduledVsyncNs;
+    if (pacerLastScheduledVsyncNs == 0) {
+        scheduledVsyncNs = earliestVsyncNs + cushionVsyncs * periodNs;
+    } else {
+        const int64_t targetVsyncNs = snapNearestVsyncNs(
+                pacerLastScheduledVsyncNs + pacerCadenceVsyncs * periodNs, vsyncAnchorNs, periodNs);
+        const int64_t maxLeadNs = (cushionVsyncs + 1LL) * periodNs + (periodNs / 2LL);
+        if (targetVsyncNs < earliestVsyncNs) {
+            scheduledVsyncNs = earliestVsyncNs;
+        } else if ((targetVsyncNs - earliestVsyncNs) > maxLeadNs) {
+            scheduledVsyncNs = earliestVsyncNs + cushionVsyncs * periodNs;
+        } else {
+            scheduledVsyncNs = targetVsyncNs;
+        }
+        // Never schedule two consecutive frames onto the same VSYNC (prevents drops).
+        const int64_t minNextVsyncNs = snapNearestVsyncNs(
+                pacerLastScheduledVsyncNs + periodNs, vsyncAnchorNs, periodNs);
+        if (scheduledVsyncNs < minNextVsyncNs) {
+            scheduledVsyncNs = minNextVsyncNs;
+        }
+    }
+
+    pacerLastScheduledVsyncNs = scheduledVsyncNs;
+    pacerWasActive = true;
+    return scheduledVsyncNs - (periodNs / 2LL);
+}
 
 m64p_dynlib_handle CoreHandle = NULL;
 ptr_CoreOverrideVidExt  CoreOverrideVidExt = NULL;
@@ -705,7 +824,9 @@ extern DECLSPEC m64p_error VidExtFuncInit()
     oldTime = (int64_t) spec.tv_sec * 1000000000LL + spec.tv_nsec;
     isPaused.store(false, std::memory_order_release);
     isGLES2 = 1;
-    oldVsync = 1;
+    oldVsync = -1;
+    resetDirectFramePacer();
+    directPacerResetRequested.store(false, std::memory_order_release);
     surfaceWaitCancelled = false;
     detach_surface = false;
     surface = EGL_NO_SURFACE;
@@ -832,12 +953,15 @@ extern DECLSPEC m64p_error VidExtFuncSetMode(int Width, int Height, int BitsPerP
 			oldVsync = vsync;
 			new_surface = false;
 			detach_surface = false;
+			resetDirectFramePacer();
 		} else {
 			LOGE("VidExtFuncSetMode called before surface has been set");
 			return M64ERR_INVALID_STATE;
 		}
 
 		EGLLoader::loadEGLFunctions();
+		pfnEglPresentationTimeANDROID = reinterpret_cast<PFNEGLPRESENTATIONTIMEANDROIDPROC>(
+				eglGetProcAddress("eglPresentationTimeANDROID"));
 
 		const char * strVersion = reinterpret_cast<const char*>(g_glGetString(GL_VERSION));
 		LOGI("VidExtFuncSetMode: GL_VERSION=%s", strVersion ? strVersion : "(null)");
@@ -1135,16 +1259,42 @@ extern DECLSPEC m64p_error VidExtFuncGLSwapBuf()
 			ANativeWindow_acquire(bound_window);
 			eglSwapInterval(display, vsync);
 			oldVsync = vsync;
+			resetDirectFramePacer();
 		}
 
 		if (surface != EGL_NO_SURFACE && surface != fallback_pbuffer)
 		{
-			if (vsync != oldVsync) {
-				eglSwapInterval(display, vsync);
-				oldVsync = vsync;
+			const bool directPacingOn = directFramePacingEnabled.load(std::memory_order_acquire);
+			const bool wantPacing = directPacingOn &&
+					!directFramePacingBypassed.load(std::memory_order_acquire) &&
+					pfnEglPresentationTimeANDROID != nullptr;
+			const int targetSwapInterval = wantPacing ? 1 : vsync;
+			if (targetSwapInterval != oldVsync) {
+				eglSwapInterval(display, targetSwapInterval);
+				oldVsync = targetSwapInterval;
 			}
 
 			if (!isPaused.load(std::memory_order_acquire)) {
+				if (directPacerResetRequested.exchange(false, std::memory_order_acq_rel)) {
+					resetDirectFramePacer();
+				}
+				if (wantPacing) {
+					struct timespec spec;
+					clock_gettime(CLOCK_MONOTONIC, &spec);
+					const int64_t nowNs = static_cast<int64_t>(spec.tv_sec) * 1000000000LL + spec.tv_nsec;
+					const int64_t presTimeNs = computeDirectPresentationTimeNs(nowNs);
+					pfnEglPresentationTimeANDROID(display, surface, static_cast<EGLnsecsANDROID>(presTimeNs));
+				} else {
+					if (pacerWasActive) {
+						resetDirectFramePacer();
+					}
+					if (directPacingOn && pfnEglPresentationTimeANDROID != nullptr) {
+						struct timespec spec;
+						clock_gettime(CLOCK_MONOTONIC, &spec);
+						const int64_t nowNs = static_cast<int64_t>(spec.tv_sec) * 1000000000LL + spec.tv_nsec;
+						pfnEglPresentationTimeANDROID(display, surface, static_cast<EGLnsecsANDROID>(nowNs - 4000LL));
+					}
+				}
 				eglSwapBuffers(display, surface);
 			}
 		}
@@ -1304,7 +1454,9 @@ extern DECLSPEC m64p_error VidExtFuncQuit()
 	new_surface = false;
 	detach_surface = false;
 	isPaused.store(false, std::memory_order_release);
-	oldVsync = 1;
+	oldVsync = -1;
+	resetDirectFramePacer();
+	directPacerResetRequested.store(false, std::memory_order_release);
 	surfaceDetachedCv.notify_all();
 
 	if (detachOnQuitCore && pthread_equal(pthread_self(), attachedFpsThread)) {
@@ -1348,13 +1500,36 @@ extern DECLSPEC void vsyncEnabled(int enabled)
     //vsync = enabled;
 }
 
+extern "C" DECLSPEC void setFramePacingEnabled(int enabled)
+{
+    directFramePacingEnabled.store(enabled != 0, std::memory_order_release);
+    directPacerResetRequested.store(true, std::memory_order_release);
+}
+
+extern "C" DECLSPEC void setFramePacingBypassed(int bypassed)
+{
+    directFramePacingBypassed.store(bypassed != 0, std::memory_order_release);
+}
+
+extern "C" DECLSPEC void updateVsyncInfo(int64_t vsyncTimeNs, int64_t vsyncPeriodNs)
+{
+    if (vsyncTimeNs <= 0 || vsyncPeriodNs <= 0) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(vsyncInfoMutex);
+    sharedVsyncAnchorNs = vsyncTimeNs;
+    sharedVsyncPeriodNs = vsyncPeriodNs;
+}
+
 extern DECLSPEC void pauseEmulator()
 {
     isPaused.store(true, std::memory_order_release);
+    directPacerResetRequested.store(true, std::memory_order_release);
 }
 
 extern DECLSPEC void resumeEmulator()
 {
+    directPacerResetRequested.store(true, std::memory_order_release);
     isPaused.store(false, std::memory_order_release);
 }
 

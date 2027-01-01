@@ -701,6 +701,16 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         }
     }
 
+    boolean isFramePacingBypassed() {
+        return mCoreInterface != null && mCoreInterface.isFramePacingBypassed();
+    }
+
+    void updateVsyncInfo(long vsyncTimeNs, long vsyncPeriodNs) {
+        if (mCoreInterface != null) {
+            mCoreInterface.updateVsyncInfo(vsyncTimeNs, vsyncPeriodNs);
+        }
+    }
+
     private void setSurface(Surface surface)
     {
         mCoreInterface.setNativeWindow(surface);
@@ -1413,6 +1423,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
             // SurfaceTexture + ShaderDrawer pass altogether.
             mDirectSurfaceMode = ShaderLoader.isDirectSurfaceEligible(
                     mGlobalPrefs.getShaderPasses(), mGlobalPrefs.shaderScaleFactor);
+            mCoreInterface.setFramePacingEnabled(mDirectSurfaceMode);
             if (!mDirectSurfaceMode && mPixelBuffer == null) {
                 mPixelBuffer = new PixelBuffer(mVideoRenderWidth, mVideoRenderHeight);
                 setSurface(mPixelBuffer.getSurface());

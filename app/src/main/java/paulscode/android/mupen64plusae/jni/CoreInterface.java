@@ -132,6 +132,8 @@ class CoreInterface
     public AeBridgeLibrary getAeBridgeLibrary() { return mAeBridgeLibrary; }
     private final AndroidAudioLibrary mAndroidAudioLibrary = Native.load("mupen64plus-audio-android", AndroidAudioLibrary.class);
     private AppData.AudioPlugin mSelectedAudioPlugin = AppData.AudioPlugin.DUMMY;
+    private volatile int mSpeedPercent = 100;
+    private volatile boolean mFramelimiterEnabled = true;
     private final HashMap<CoreTypes.m64p_plugin_type, PluginLibrary> mPlugins = new HashMap<>();
     private final HashMap<CoreTypes.m64p_plugin_type, Pointer> mPluginHandles = new HashMap<>();
     private final HashMap<CoreTypes.m64p_plugin_type, String> mPluginNames = new HashMap<>();
@@ -744,6 +746,9 @@ class CoreInterface
     {
         mMupen64PlusLibrary.CoreShutdown();
         mSelectedAudioPlugin = AppData.AudioPlugin.DUMMY;
+        mSpeedPercent = 100;
+        mFramelimiterEnabled = true;
+        syncFramePacingBypass();
         synchronized (mStateCallbackLock) {
             mStateCallbackListeners.clear();
         }
@@ -820,14 +825,38 @@ class CoreInterface
 
     void emuSetSpeed( int percent )
     {
+        mSpeedPercent = percent;
+        syncFramePacingBypass();
         IntByReference parameter = new IntByReference(percent);
         mMupen64PlusLibrary.CoreDoCommand(CoreTypes.m64p_command.M64CMD_CORE_STATE_SET.ordinal(), CoreTypes.m64p_core_param.M64CORE_SPEED_FACTOR.ordinal(), parameter.getPointer());
     }
 
     void emuSetFramelimiter( boolean enabled )
     {
+        mFramelimiterEnabled = enabled;
+        syncFramePacingBypass();
         IntByReference parameter = new IntByReference(enabled ? 1 : 0);
         mMupen64PlusLibrary.CoreDoCommand(CoreTypes.m64p_command.M64CMD_CORE_STATE_SET.ordinal(), CoreTypes.m64p_core_param.M64CORE_SPEED_LIMITER.ordinal(), parameter.getPointer());
+    }
+
+    boolean isFramePacingBypassed()
+    {
+        return !mFramelimiterEnabled || mSpeedPercent > 100;
+    }
+
+    private void syncFramePacingBypass()
+    {
+        mAeBridgeLibrary.setFramePacingBypassed(isFramePacingBypassed() ? 1 : 0);
+    }
+
+    void setFramePacingEnabled( boolean enabled )
+    {
+        mAeBridgeLibrary.setFramePacingEnabled(enabled ? 1 : 0);
+    }
+
+    void updateVsyncInfo( long vsyncTimeNs, long vsyncPeriodNs )
+    {
+        mAeBridgeLibrary.updateVsyncInfo(vsyncTimeNs, vsyncPeriodNs);
     }
 
     void emuSetSlot( int slotID )

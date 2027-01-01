@@ -194,6 +194,8 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     private GameSidebar mGameSidebar;
     private GameSurface mGameSurface;
     private Surface mDirectSurface = null;
+    private long mLastDirectVsyncNs = 0L;
+    private long mLastDirectVsyncPeriodNs = 0L;
 
     // Input resources
     private VisibleTouchMap mTouchscreenMap;
@@ -481,6 +483,9 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
 
         mGameSurface.setSelectedShader(mGlobalPrefs.getShaderPasses());
         mGameSurface.setShaderScaleFactor(mGlobalPrefs.shaderScaleFactor);
+        mGameSurface.setFramePacingEnabled(true);
+        mGameSurface.setFramePacingBypassSupplier(
+                () -> mCoreFragment != null && mCoreFragment.isFramePacingBypassed());
         final boolean directSurfaceMode = ShaderLoader.isDirectSurfaceEligible(
                 mGlobalPrefs.getShaderPasses(), mGlobalPrefs.shaderScaleFactor);
         mGameSurface.setDirectSurfaceMode(directSurfaceMode, new GameSurface.DirectSurfaceListener() {
@@ -489,6 +494,9 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
                 mDirectSurface = surface;
                 if (mCoreFragment != null && mCoreFragment.hasServiceStarted()) {
                     mCoreFragment.setDirectSurface(surface);
+                    if (mLastDirectVsyncNs > 0L && mLastDirectVsyncPeriodNs > 0L) {
+                        mCoreFragment.updateVsyncInfo(mLastDirectVsyncNs, mLastDirectVsyncPeriodNs);
+                    }
                 }
             }
 
@@ -497,6 +505,15 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
                 mDirectSurface = null;
                 if (mCoreFragment != null && mCoreFragment.hasServiceStarted()) {
                     mCoreFragment.unsetDirectSurface();
+                }
+            }
+
+            @Override
+            public void onVsyncCalibration(long vsyncTimeNs, long vsyncPeriodNs) {
+                mLastDirectVsyncNs = vsyncTimeNs;
+                mLastDirectVsyncPeriodNs = vsyncPeriodNs;
+                if (mCoreFragment != null && mCoreFragment.hasServiceStarted()) {
+                    mCoreFragment.updateVsyncInfo(vsyncTimeNs, vsyncPeriodNs);
                 }
             }
         });
@@ -1538,6 +1555,9 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
             if (mGameSurface.isDirectSurfaceMode()) {
                 if (mDirectSurface != null) {
                     mCoreFragment.setDirectSurface(mDirectSurface);
+                }
+                if (mLastDirectVsyncNs > 0L && mLastDirectVsyncPeriodNs > 0L) {
+                    mCoreFragment.updateVsyncInfo(mLastDirectVsyncNs, mLastDirectVsyncPeriodNs);
                 }
             } else {
                 mGameSurface.setSurfaceTexture(mCoreFragment.getSurfaceTexture());

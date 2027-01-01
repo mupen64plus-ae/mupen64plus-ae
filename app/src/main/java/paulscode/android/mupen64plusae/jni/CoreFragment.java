@@ -1183,4 +1183,14 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
             mCoreService.unsetDirectSurface();
         }
     }
+
+    public boolean isFramePacingBypassed() {
+        return mCoreService != null && mCoreService.isFramePacingBypassed();
+    }
+
+    public void updateVsyncInfo(long vsyncTimeNs, long vsyncPeriodNs) {
+        if (mCoreService != null) {
+            mCoreService.updateVsyncInfo(vsyncTimeNs, vsyncPeriodNs);
+        }
+    }
 }

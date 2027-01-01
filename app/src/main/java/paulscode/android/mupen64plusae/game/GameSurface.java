@@ -83,6 +83,12 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
     public interface DirectSurfaceListener {
         void onDirectSurfaceCreated(Surface surface);
         void onDirectSurfaceDestroyed();
+        void onVsyncCalibration(long vsyncTimeNs, long vsyncPeriodNs);
+    }
+
+    // Supplier checked on RenderThread to bypass VSYNC pacing during fast-forward / uncapped speed
+    public interface FramePacingBypassSupplier {
+        boolean isFramePacingBypassed();
     }
 
     protected boolean mTryFullGl = false;
@@ -142,7 +148,47 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
     boolean mGlContextStarted = false;
     private boolean mDirectSurfaceMode = false;
     private DirectSurfaceListener mDirectSurfaceListener = null;
+    private boolean mFramePacingEnabled = false;
+    private volatile FramePacingBypassSupplier mFramePacingBypassSupplier = null;
+    private int mCurrentSwapInterval = -1;
     private float mTargetFrameRate = 59.94f;
+    private boolean mDirectVsyncActive = false;
+    private final Choreographer.FrameCallback mDirectVsyncCalibrator = new Choreographer.FrameCallback() {
+        @Override
+        public void doFrame(long frameTimeNanos) {
+            if (!mDirectVsyncActive || !mDirectSurfaceMode || !mSurfaceAvailable) {
+                return;
+            }
+            long periodNs = 16_666_667L;
+            long appVsyncOffsetNs = 0L;
+            final android.view.Display display = getDisplay();
+            if (display != null) {
+                final float hz = display.getRefreshRate();
+                if (hz >= 24.0f && hz <= 360.0f) {
+                    periodNs = Math.round(1_000_000_000.0 / hz);
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    final long offset = display.getAppVsyncOffsetNanos();
+                    if (offset >= 0L && offset < periodNs) {
+                        appVsyncOffsetNs = offset;
+                    }
+                }
+            }
+            final long hardwareVsyncNs = frameTimeNanos - appVsyncOffsetNs;
+            if (mDirectSurfaceListener != null) {
+                mDirectSurfaceListener.onVsyncCalibration(hardwareVsyncNs, periodNs);
+            }
+            postDelayed(mDirectVsyncTicker, 500L);
+        }
+    };
+    private final Runnable mDirectVsyncTicker = new Runnable() {
+        @Override
+        public void run() {
+            if (mDirectVsyncActive && mDirectSurfaceMode && mSurfaceAvailable) {
+                Choreographer.getInstance().postFrameCallback(mDirectVsyncCalibrator);
+            }
+        }
+    };
     Context mContext;
     int mShaderScaleFactor = 1;
     ArrayList<ShaderLoader> mSelectedShaders = null;
@@ -193,6 +239,34 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
     public void setDirectSurfaceMode(boolean directMode, DirectSurfaceListener listener) {
         mDirectSurfaceMode = directMode;
         mDirectSurfaceListener = listener;
+    }
+
+    public void setFramePacingEnabled(boolean enabled) {
+        mFramePacingEnabled = enabled;
+    }
+
+    public void setFramePacingBypassSupplier(FramePacingBypassSupplier supplier) {
+        mFramePacingBypassSupplier = supplier;
+    }
+
+    private boolean isFramePacingBypassed() {
+        final FramePacingBypassSupplier supplier = mFramePacingBypassSupplier;
+        return supplier != null && supplier.isFramePacingBypassed();
+    }
+
+    private void startDirectVsyncCalibration() {
+        if (!mDirectVsyncActive) {
+            mDirectVsyncActive = true;
+            removeCallbacks(mDirectVsyncTicker);
+            Choreographer.getInstance().removeFrameCallback(mDirectVsyncCalibrator);
+            Choreographer.getInstance().postFrameCallback(mDirectVsyncCalibrator);
+        }
+    }
+
+    private void stopDirectVsyncCalibration() {
+        mDirectVsyncActive = false;
+        removeCallbacks(mDirectVsyncTicker);
+        Choreographer.getInstance().removeFrameCallback(mDirectVsyncCalibrator);
     }
 
     public void setTargetFrameRate(float frameRate) {
@@ -296,6 +370,7 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
             holder.getSurface().setFrameRate(mTargetFrameRate, FRAME_RATE_COMPATIBILITY_DEFAULT);
         }
         if (mDirectSurfaceMode) {
+            startDirectVsyncCalibration();
             if (mDirectSurfaceListener != null) {
                 mDirectSurfaceListener.onDirectSurfaceCreated(holder.getSurface());
             }
@@ -314,6 +389,7 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
         Log.i(TAG, "surfaceDestroyed (direct=" + mDirectSurfaceMode + ")");
 
         if (mDirectSurfaceMode) {
+            stopDirectVsyncCalibration();
             if (mDirectSurfaceListener != null) {
                 mDirectSurfaceListener.onDirectSurfaceDestroyed();
             }
@@ -478,12 +554,15 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
      * Swap the OpenGL ES framebuffers. Requires valid, bound rendering context and window surface.
      */
 
-    private void flipBuffers()
+    private void flipBuffers(long presentationTimeNs, int desiredSwapInterval)
     {
         try
         {
-            // Some devices don't support disabling VSYNC so do this instead
-            EGLExt.eglPresentationTimeANDROID(mEglDisplay, mEglSurface, System.nanoTime() - 4000);
+            if (desiredSwapInterval != mCurrentSwapInterval) {
+                EGL14.eglSwapInterval(mEglDisplay, desiredSwapInterval);
+                mCurrentSwapInterval = desiredSwapInterval;
+            }
+            EGLExt.eglPresentationTimeANDROID(mEglDisplay, mEglSurface, presentationTimeNs);
             EGL14.eglSwapBuffers( mEglDisplay, mEglSurface );
         }
         catch(final IllegalArgumentException exception)
@@ -703,8 +782,13 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
                 return false;
             }
             
-            // Disable vsync for minimum latency
-            EGL14.eglSwapInterval(mEglDisplay, ShaderLoader.needsVsync(mSelectedShaders) ? 1 : 0);
+            // Use FIFO VSYNC swap interval when frame pacing or a VSYNC-driven shader is active
+            // (not bypassed for fast-forward), so SurfaceFlinger honors presentation timestamps.
+            final int swapInterval =
+                    (ShaderLoader.needsVsync(mSelectedShaders) ||
+                     (mFramePacingEnabled && !isFramePacingBypassed())) ? 1 : 0;
+            EGL14.eglSwapInterval(mEglDisplay, swapInterval);
+            mCurrentSwapInterval = swapInterval;
 
             Log.v( TAG, EGL_BIND );
             return true;
@@ -755,6 +839,7 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
                 return false;
             }
             mEglSurface = null;
+            mCurrentSwapInterval = -1;
             Log.v( TAG, EGL_DESTROY_SURFACE );
             return true;
         }
@@ -890,6 +975,8 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
                 mFrameAvailableTexture.setOnFrameAvailableListener(null);
                 Choreographer.getInstance().removeFrameCallback(this);
             }
+            Choreographer.getInstance().removeFrameCallback(mVsyncCalibrator);
+            mCalibPending = false;
             mShaderDrawer.onSurfaceTextureDestroyed();
             Looper.myLooper().quit();
         }
@@ -920,12 +1007,152 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
             frameAvailable();
         }
 
+        // Swappy-style VSYNC presentation-time scheduler state (RenderThread only)
+        private long mLastVsyncNs = 0L;
+        private long mVsyncPeriodNs = 16_666_667L;
+        private long mLastCalibrationRequestNs = 0L;
+        private boolean mCalibPending = false;
+        private long mLastArrivalNs = 0L;
+        private double mSmoothedIntervalNs = 0.0;
+        private int mCadenceVsyncs = 1;
+        private long mLastScheduledVsyncNs = 0L;
+
+        private final Choreographer.FrameCallback mVsyncCalibrator = new Choreographer.FrameCallback() {
+            @Override
+            public void doFrame(long frameTimeNanos) {
+                mCalibPending = false;
+                long appVsyncOffsetNs = 0L;
+                final android.view.Display display = getDisplay();
+                if (display != null) {
+                    final float hz = display.getRefreshRate();
+                    if (hz >= 24.0f && hz <= 360.0f) {
+                        final long newPeriodNs = Math.round(1_000_000_000.0 / hz);
+                        if (Math.abs(newPeriodNs - mVsyncPeriodNs) > 500_000L) {
+                            mLastScheduledVsyncNs = 0L;
+                        }
+                        mVsyncPeriodNs = newPeriodNs;
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        final long offset = display.getAppVsyncOffsetNanos();
+                        if (offset >= 0L && offset < mVsyncPeriodNs) {
+                            appVsyncOffsetNs = offset;
+                        }
+                    }
+                }
+                // Convert Choreographer app-vsync time back to exact hardware scanout VSYNC phase.
+                mLastVsyncNs = frameTimeNanos - appVsyncOffsetNs;
+            }
+        };
+
+        private void resetFramePacer() {
+            Choreographer.getInstance().removeFrameCallback(mVsyncCalibrator);
+            mCalibPending = false;
+            mLastCalibrationRequestNs = 0L;
+            mLastArrivalNs = 0L;
+            mSmoothedIntervalNs = 0.0;
+            mCadenceVsyncs = 1;
+            mLastScheduledVsyncNs = 0L;
+        }
+
+        private long ceilVsyncNs(long minNs) {
+            final long diff = minNs - mLastVsyncNs;
+            final long k = (diff >= 0L)
+                    ? ((diff + mVsyncPeriodNs - 1L) / mVsyncPeriodNs)
+                    : (diff / mVsyncPeriodNs);
+            return mLastVsyncNs + k * mVsyncPeriodNs;
+        }
+
+        private long snapNearestVsyncNs(long targetNs) {
+            final long diff = targetNs - mLastVsyncNs;
+            final long k = Math.round((double) diff / (double) mVsyncPeriodNs);
+            return mLastVsyncNs + k * mVsyncPeriodNs;
+        }
+
+        private long computePresentationTimeNs(long nowNs) {
+            if (!mCalibPending &&
+                    (mLastVsyncNs == 0L || (nowNs - mLastCalibrationRequestNs) >= 500_000_000L)) {
+                mLastCalibrationRequestNs = nowNs;
+                mCalibPending = true;
+                Choreographer.getInstance().postFrameCallback(mVsyncCalibrator);
+            }
+
+            if (mLastArrivalNs == 0L || (nowNs - mLastArrivalNs) > 250_000_000L) {
+                mSmoothedIntervalNs = 0.0;
+                mLastScheduledVsyncNs = 0L;
+                mCadenceVsyncs = 1;
+            } else {
+                final long rawDtNs = nowNs - mLastArrivalNs;
+                if (rawDtNs > 0L) {
+                    if (mSmoothedIntervalNs <= 0.0) {
+                        mSmoothedIntervalNs = rawDtNs;
+                    } else {
+                        mSmoothedIntervalNs += 0.15 * (rawDtNs - mSmoothedIntervalNs);
+                    }
+                    final double ratio = mSmoothedIntervalNs / (double) mVsyncPeriodNs;
+                    final int nearest = Math.max(1, (int) Math.round(ratio));
+                    final int desired = (Math.abs(ratio - nearest) <= 0.18)
+                            ? nearest
+                            : Math.max(1, (int) Math.floor(ratio));
+                    if (mLastScheduledVsyncNs == 0L) {
+                        mCadenceVsyncs = desired;
+                    } else if (desired != mCadenceVsyncs && Math.abs(ratio - mCadenceVsyncs) > 0.28) {
+                        mCadenceVsyncs = desired;
+                    }
+                }
+            }
+            mLastArrivalNs = nowNs;
+
+            if (mLastVsyncNs == 0L) {
+                return nowNs - 4000L;
+            }
+
+            final long earliestVsyncNs = ceilVsyncNs(nowNs + 2_000_000L);
+            final int cushionVsyncs = (mCadenceVsyncs >= 2) ? 1 : 0;
+
+            long scheduledVsyncNs;
+            if (mLastScheduledVsyncNs == 0L) {
+                scheduledVsyncNs = earliestVsyncNs + cushionVsyncs * mVsyncPeriodNs;
+            } else {
+                final long targetVsyncNs = snapNearestVsyncNs(
+                        mLastScheduledVsyncNs + mCadenceVsyncs * mVsyncPeriodNs);
+                final long maxLeadNs = (cushionVsyncs + 1L) * mVsyncPeriodNs + (mVsyncPeriodNs / 2L);
+                if (targetVsyncNs < earliestVsyncNs) {
+                    scheduledVsyncNs = earliestVsyncNs;
+                } else if ((targetVsyncNs - earliestVsyncNs) > maxLeadNs) {
+                    scheduledVsyncNs = earliestVsyncNs + cushionVsyncs * mVsyncPeriodNs;
+                } else {
+                    scheduledVsyncNs = targetVsyncNs;
+                }
+                // Never schedule two consecutive frames onto the same VSYNC (prevents drops).
+                final long minNextVsyncNs = snapNearestVsyncNs(mLastScheduledVsyncNs + mVsyncPeriodNs);
+                if (scheduledVsyncNs < minNextVsyncNs) {
+                    scheduledVsyncNs = minNextVsyncNs;
+                }
+            }
+
+            mLastScheduledVsyncNs = scheduledVsyncNs;
+            return scheduledVsyncNs - (mVsyncPeriodNs / 2L);
+        }
+
         /**
          * Handles incoming fram
          */
         private void frameAvailable() {
             mShaderDrawer.onDrawFrame();
-            flipBuffers();
+            final boolean needsVsyncShader = ShaderLoader.needsVsync(mSelectedShaders);
+            final boolean paceActive = mFramePacingEnabled && !needsVsyncShader && !isFramePacingBypassed();
+            final int desiredSwapInterval = (paceActive || needsVsyncShader) ? 1 : 0;
+            final long nowNs = System.nanoTime();
+            final long presTimeNs;
+            if (paceActive) {
+                presTimeNs = computePresentationTimeNs(nowNs);
+            } else {
+                if (mLastScheduledVsyncNs != 0L || mLastArrivalNs != 0L) {
+                    resetFramePacer();
+                }
+                presTimeNs = nowNs - 4000L;
+            }
+            flipBuffers(presTimeNs, desiredSwapInterval);
 
             long timeMs = SystemClock.elapsedRealtime();
             if (mTimeMilliseconds == 0) {
@@ -949,6 +1176,7 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
             mLastFps = 0;
             mFrameCount = 0;
             mTimeMilliseconds = 0;
+            resetFramePacer();
             mFrameAvailableTexture = surfaceTexture.mSurfaceTexture;
             if(ShaderLoader.needsVsync(mSelectedShaders)) {
                 Choreographer.getInstance().postFrameCallback(this);
@@ -990,6 +1218,7 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
                 mFrameAvailableTexture.setOnFrameAvailableListener(null);
                 Choreographer.getInstance().removeFrameCallback(this);
             }
+            resetFramePacer();
             mShaderDrawer.onSurfaceTextureDestroyed();
         }
     }
