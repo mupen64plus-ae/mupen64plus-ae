@@ -492,13 +492,6 @@ class NativeConfigFiles
         {
             mupenConfigFile.put( "Video-GLideN64", setting, glideN64settingValue);
 
-            // Use interpreter when FB Info API is enabled
-            if (setting.equals("DisableFBInfo"))
-            {
-                mupenConfigFile.put( "Core", "R4300Emulator", "1" );
-                Log.i("NativeConfigFile", "Using interpreter due to FBInfo");
-            }
-
             // If the config file requests native resolution factor, honor it unless
             // the user has their own native resolution factor value s
             if (setting.equals("UseNativeResolutionFactor")) {
