@@ -615,10 +615,10 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         if(mGlobalPrefs.isFpsEnabled && mFpsOverlay != null && mCoreFragment != null)
         {
             float shaderFps = mGameSurface.getFps();
+            boolean atBaselineSpeed = (mCoreFragment.getEffectiveSpeed() == CoreFragment.BASELINE_SPEED);
 
             int fps;
-            if (!mGameSurface.isDirectSurfaceMode() &&
-                    mCoreFragment.getCurrentSpeed() == CoreFragment.BASELINE_SPEED) {
+            if (!mGameSurface.isDirectSurfaceMode() && atBaselineSpeed) {
                 fps = Math.min((int)shaderFps, newValue);
             } else {
                 fps = newValue;

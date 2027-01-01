@@ -190,6 +190,7 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         boolean mIsRunning = false;
         File mCurrentSaveStateFile = null;
         boolean mUseCustomSpeed = false;
+        boolean mIsFastForwarding = false;
         int mCustomSpeed = DEFAULT_SPEED;
         boolean mAskingForExit = false;
         boolean mLoadingInProgress = false;
@@ -653,6 +654,9 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         Log.i(TAG, "fastForward");
         if (mCoreService != null)
         {
+            if (mViewModel != null) {
+                mViewModel.mIsFastForwarding = pressed;
+            }
             int speed = pressed ? mViewModel.mCustomSpeed : BASELINE_SPEED;
             mCoreService.setCustomSpeed( speed );
         }
@@ -1078,6 +1082,14 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
     {
         return mViewModel != null && mViewModel.mUseCustomSpeed ?
                 mViewModel.mCustomSpeed : BASELINE_SPEED;
+    }
+
+    public int getEffectiveSpeed()
+    {
+        if (mViewModel != null && (mViewModel.mUseCustomSpeed || mViewModel.mIsFastForwarding)) {
+            return mViewModel.mCustomSpeed;
+        }
+        return BASELINE_SPEED;
     }
 
     public void setCustomSpeedFromPrompt()

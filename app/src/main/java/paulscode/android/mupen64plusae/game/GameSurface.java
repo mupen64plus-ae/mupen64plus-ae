@@ -40,6 +40,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
+import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.util.AttributeSet;
 import android.util.DisplayMetrics;
@@ -141,6 +142,7 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
     boolean mGlContextStarted = false;
     private boolean mDirectSurfaceMode = false;
     private DirectSurfaceListener mDirectSurfaceListener = null;
+    private float mTargetFrameRate = 59.94f;
     Context mContext;
     int mShaderScaleFactor = 1;
     ArrayList<ShaderLoader> mSelectedShaders = null;
@@ -191,6 +193,16 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
     public void setDirectSurfaceMode(boolean directMode, DirectSurfaceListener listener) {
         mDirectSurfaceMode = directMode;
         mDirectSurfaceListener = listener;
+    }
+
+    public void setTargetFrameRate(float frameRate) {
+        mTargetFrameRate = frameRate;
+        if (mSurfaceAvailable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Surface surface = getHolder().getSurface();
+            if (surface != null && surface.isValid()) {
+                surface.setFrameRate(mTargetFrameRate, FRAME_RATE_COMPATIBILITY_DEFAULT);
+            }
+        }
     }
 
     public boolean isDirectSurfaceMode() {
@@ -281,7 +293,7 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
         Log.i(TAG, "surfaceCreated (direct=" + mDirectSurfaceMode + ")");
         mSurfaceAvailable = true;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            holder.getSurface().setFrameRate(59.94f, FRAME_RATE_COMPATIBILITY_DEFAULT);
+            holder.getSurface().setFrameRate(mTargetFrameRate, FRAME_RATE_COMPATIBILITY_DEFAULT);
         }
         if (mDirectSurfaceMode) {
             if (mDirectSurfaceListener != null) {
@@ -815,7 +827,7 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
         private float mLastFps = 0;
         private int mFrameCount = 0;
         private long mTimeMilliseconds = 0;
-        private static final int mFpsRecalPeriodFrames = 30;
+        private static final long mFpsRecalPeriodMs = 500L;
 
         /**
          * Constructor.
@@ -915,12 +927,18 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
             mShaderDrawer.onDrawFrame();
             flipBuffers();
 
-            mFrameCount++;
-            if (mFrameCount >= mFpsRecalPeriodFrames) {
-                long timeMs = System.currentTimeMillis();
-                mLastFps = ((float) mFrameCount / (float) (timeMs - mTimeMilliseconds)) * 1000.0f;
-                mFrameCount = 0;
+            long timeMs = SystemClock.elapsedRealtime();
+            if (mTimeMilliseconds == 0) {
                 mTimeMilliseconds = timeMs;
+                mFrameCount = 0;
+            } else {
+                mFrameCount++;
+                long deltaMs = timeMs - mTimeMilliseconds;
+                if (deltaMs >= mFpsRecalPeriodMs) {
+                    mLastFps = ((float) mFrameCount / (float) deltaMs) * 1000.0f;
+                    mFrameCount = 0;
+                    mTimeMilliseconds = timeMs;
+                }
             }
         }
 
@@ -928,6 +946,9 @@ public class GameSurface extends SurfaceView implements SurfaceHolder.Callback
          * Handles incoming frame
          */
         private void surfaceTextureAvailable(int width, int height, PixelBuffer.SurfaceTextureWithSize surfaceTexture) {
+            mLastFps = 0;
+            mFrameCount = 0;
+            mTimeMilliseconds = 0;
             mFrameAvailableTexture = surfaceTexture.mSurfaceTexture;
             if(ShaderLoader.needsVsync(mSelectedShaders)) {
                 Choreographer.getInstance().postFrameCallback(this);

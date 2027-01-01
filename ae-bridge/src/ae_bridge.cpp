@@ -1166,10 +1166,15 @@ extern DECLSPEC m64p_error VidExtFuncGLSwapBuf()
 			struct timespec spec;
 			clock_gettime(CLOCK_MONOTONIC, &spec);
 			int64_t currentTime = (int64_t) spec.tv_sec * 1000000000LL + spec.tv_nsec;
-			float fFPS = ((float) frameCount / (float) (currentTime - oldTime)) * 1000000000.0f;
-			FPSCounter(lround(fFPS));
-			frameCount = 0;
-			oldTime = currentTime;
+			if (oldTime == 0) {
+				oldTime = currentTime;
+				frameCount = 0;
+			} else if ((currentTime - oldTime) >= 250000000LL) {
+				float fFPS = ((float) frameCount / (float) (currentTime - oldTime)) * 1000000000.0f;
+				FPSCounter(lround(fFPS));
+				frameCount = 0;
+				oldTime = currentTime;
+			}
 		}
 	}
 
