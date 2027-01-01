@@ -295,7 +295,6 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     public void onCreate(Bundle savedInstanceState) {
         Log.i(TAG, "onCreate");
         super.onCreate(savedInstanceState);
-        super.setTheme( androidx.appcompat.R.style.Theme_AppCompat_NoActionBar );
 
         mAppData = new AppData( this );
 

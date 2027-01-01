@@ -8,10 +8,12 @@
     </style>
 
     <style name="Theme.AppCompat.Black">
+        <item name="android:fontFamily">@string/default_font</item>
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:colorBackground">@android:color/black</item>
         <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
         <item name="android:navigationBarColor">@color/mupen_black</item>
+        <item name="android:statusBarColor">@color/mupen_black</item>
     </style>
 
     <style name="Theme.AppCompat.Black.OverlayActionBar">
@@ -81,6 +83,8 @@
     </style>
 
     <style name="Theme.Mupen64plusaeTheme.Game" parent="@style/Theme.AppCompat.Black">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
     </style>
 
 </resources>
