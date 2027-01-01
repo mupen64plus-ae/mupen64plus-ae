@@ -91,8 +91,13 @@ struct new_dynarec_hot_state
 
 extern unsigned int stop_after_jal;
 extern unsigned int using_tlb;
+extern unsigned int fb_info_enabled;
 
 void invalidate_cached_code_new_dynarec(struct r4300_core* r4300, uint32_t address, size_t size);
+void new_dynarec_enable_fb_info(struct r4300_core* r4300);
+void new_dynarec_fb_protect_range(struct r4300_core* r4300, uint32_t begin, uint32_t end);
+void new_dynarec_fb_mark_page_clean_read(struct r4300_core* r4300, uint32_t phys_page);
+void new_dynarec_fb_unprotect_range(struct r4300_core* r4300, uint32_t begin, uint32_t end);
 void new_dynarec_init(void);
 void new_dyna_start(void);
 void new_dynarec_cleanup(void);

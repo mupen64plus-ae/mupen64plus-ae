@@ -63,6 +63,7 @@ typedef struct _gfx_plugin_functions
 	ptr_FBRead          fBRead;
 	ptr_FBWrite         fBWrite;
 	ptr_FBGetFrameBufferInfo fBGetFrameBufferInfo;
+	ptr_FBSyncToRDRAM   fBSyncToRDRAM;
 } gfx_plugin_functions;
 
 extern gfx_plugin_functions gfx;

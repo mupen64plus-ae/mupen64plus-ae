@@ -3102,7 +3102,7 @@ static int do_tlb_r(int s,int ar,int map,int cache,int x,int c,u_int addr)
     // code, loads don't.
     // if(addr<0x80800000) load directly from RDRAM to avoid generating tlb code
 
-    if((signed int)addr>=(signed int)0xC0000000)
+    if((signed int)addr>=(signed int)0xC0000000 || (fb_info_enabled && addr<0x80800000))
     {
       emit_movmem64((intptr_t)(g_dev.r4300.new_dynarec_hot_state.memory_map+(addr>>12)),map);
     }
@@ -3129,7 +3129,7 @@ static int do_tlb_r(int s,int ar,int map,int cache,int x,int c,u_int addr)
 }
 static int do_tlb_r_branch(int map, int c, u_int addr, intptr_t *jaddr)
 {
-  if(!c||(signed int)addr>=(signed int)0xC0000000) {
+  if(!c||(signed int)addr>=(signed int)0xC0000000||(fb_info_enabled && addr<0x80800000)) {
     emit_test64(map,map);
     *jaddr=(intptr_t)out;
     emit_js(0);

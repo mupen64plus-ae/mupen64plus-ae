@@ -63,6 +63,7 @@
 #include "device/r4300/tlb.h"
 #include "device/r4300/fpu.h"
 #include "device/rcp/mi/mi_controller.h"
+#include "device/rcp/rdp/fb.h"
 #include "device/rcp/rsp/rsp_core.h"
 
 #if !defined(WIN32)
@@ -343,7 +344,20 @@ void *base_addr;
 void *base_addr_rx;
 u_char *out;
 unsigned int using_tlb;
+unsigned int fb_info_enabled;
 unsigned int stop_after_jal;
+static int l_new_dynarec_initialized = 0;
+
+static inline uintptr_t new_dynarec_apply_fb_map(uint32_t phys_page, uintptr_t normal_entry)
+{
+  if (fb_info_enabled && (phys_page < FB_DIRTY_PAGES_COUNT) && g_dev.dp.fb.protected_page[phys_page]) {
+    if (g_dev.dp.fb.dirty_page[phys_page]) {
+      return (uintptr_t)-1;
+    }
+    return normal_entry | WRITE_PROTECT;
+  }
+  return normal_entry;
+}
 
 static u_int start;
 static u_int *source;
@@ -2048,6 +2062,7 @@ static void TLBWI_new(int pcaddr, int count)
         }else{
           assert(r4300->cp0.tlb.LUT_r[i]==r4300->cp0.tlb.LUT_w[i]);
         }
+        state->memory_map[i]=new_dynarec_apply_fb_map((r4300->cp0.tlb.LUT_r[i]&UINT32_C(0x1fffffff))>>12, state->memory_map[i]);
         if(!using_tlb) DebugMessage(M64MSG_VERBOSE, "Enabled TLB");
         // Tell the dynamic recompiler to generate tlb lookup code
         using_tlb=1;
@@ -2069,6 +2084,7 @@ static void TLBWI_new(int pcaddr, int count)
         }else{
           assert(r4300->cp0.tlb.LUT_r[i]==r4300->cp0.tlb.LUT_w[i]);
         }
+        state->memory_map[i]=new_dynarec_apply_fb_map((r4300->cp0.tlb.LUT_r[i]&UINT32_C(0x1fffffff))>>12, state->memory_map[i]);
         if(!using_tlb) DebugMessage(M64MSG_VERBOSE, "Enabled TLB");
         // Tell the dynamic recompiler to generate tlb lookup code
         using_tlb=1;
@@ -2124,6 +2140,7 @@ static void TLBWR_new(int pcaddr, int count)
         }else{
           assert(r4300->cp0.tlb.LUT_r[i]==r4300->cp0.tlb.LUT_w[i]);
         }
+        state->memory_map[i]=new_dynarec_apply_fb_map((r4300->cp0.tlb.LUT_r[i]&UINT32_C(0x1fffffff))>>12, state->memory_map[i]);
         if(!using_tlb) DebugMessage(M64MSG_VERBOSE, "Enabled TLB");
         // Tell the dynamic recompiler to generate tlb lookup code
         using_tlb=1;
@@ -2145,6 +2162,7 @@ static void TLBWR_new(int pcaddr, int count)
         }else{
           assert(r4300->cp0.tlb.LUT_r[i]==r4300->cp0.tlb.LUT_w[i]);
         }
+        state->memory_map[i]=new_dynarec_apply_fb_map((r4300->cp0.tlb.LUT_r[i]&UINT32_C(0x1fffffff))>>12, state->memory_map[i]);
         if(!using_tlb) DebugMessage(M64MSG_VERBOSE, "Enabled TLB");
         // Tell the dynamic recompiler to generate tlb lookup code
         using_tlb=1;
@@ -2986,12 +3004,20 @@ static void invalidate_block_impl(u_int block)
   // If there is a valid TLB entry for this page, remove write protect
   if(block<0x100000&&g_dev.r4300.cp0.tlb.LUT_w[block]) {
     assert(g_dev.r4300.cp0.tlb.LUT_r[block]==g_dev.r4300.cp0.tlb.LUT_w[block]);
-    g_dev.r4300.new_dynarec_hot_state.memory_map[block]=((uintptr_t)g_dev.rdram.dram+(uintptr_t)((g_dev.r4300.cp0.tlb.LUT_w[block]&0xFFFFF000)-0x80000000)-(block<<12))>>2;
+    uintptr_t tlb_entry=((uintptr_t)g_dev.rdram.dram+(uintptr_t)((g_dev.r4300.cp0.tlb.LUT_w[block]&0xFFFFF000)-0x80000000)-(block<<12))>>2;
     u_int real_block=g_dev.r4300.cp0.tlb.LUT_w[block]>>12;
+    uint32_t phys_page=(g_dev.r4300.cp0.tlb.LUT_w[block]&UINT32_C(0x1fffffff))>>12;
+    g_dev.r4300.new_dynarec_hot_state.memory_map[block]=new_dynarec_apply_fb_map(phys_page, tlb_entry);
     g_dev.r4300.cached_interp.invalid_code[real_block]=1;
-    if(real_block>=0x80000&&real_block<0x80800) g_dev.r4300.new_dynarec_hot_state.memory_map[real_block]=((uintptr_t)g_dev.rdram.dram-(uintptr_t)0x80000000)>>2;
+    if(real_block>=0x80000&&real_block<0x80800) {
+      uintptr_t kseg0_entry=((uintptr_t)g_dev.rdram.dram-(uintptr_t)0x80000000)>>2;
+      g_dev.r4300.new_dynarec_hot_state.memory_map[real_block]=new_dynarec_apply_fb_map(real_block-0x80000, kseg0_entry);
+    }
   }
-  else if(block>=0x80000&&block<0x80800) g_dev.r4300.new_dynarec_hot_state.memory_map[block]=((uintptr_t)g_dev.rdram.dram-(uintptr_t)0x80000000)>>2;
+  else if(block>=0x80000&&block<0x80800) {
+    uintptr_t kseg0_entry=((uintptr_t)g_dev.rdram.dram-(uintptr_t)0x80000000)>>2;
+    g_dev.r4300.new_dynarec_hot_state.memory_map[block]=new_dynarec_apply_fb_map(block-0x80000, kseg0_entry);
+  }
   #ifdef USE_MINI_HT
   memset(g_dev.r4300.new_dynarec_hot_state.mini_ht,-1,sizeof(g_dev.r4300.new_dynarec_hot_state.mini_ht));
   #endif
@@ -3029,14 +3055,124 @@ static void invalidate_all_pages(void)
   // TLB
   for(page=0;page<0x100000;page++) {
     if(g_dev.r4300.cp0.tlb.LUT_r[page]) {
-      g_dev.r4300.new_dynarec_hot_state.memory_map[page]=((uintptr_t)g_dev.rdram.dram+(uintptr_t)((g_dev.r4300.cp0.tlb.LUT_r[page]&0xFFFFF000)-0x80000000)-(page<<12))>>2;
+      uintptr_t tlb_entry=((uintptr_t)g_dev.rdram.dram+(uintptr_t)((g_dev.r4300.cp0.tlb.LUT_r[page]&0xFFFFF000)-0x80000000)-(page<<12))>>2;
       if(!g_dev.r4300.cp0.tlb.LUT_w[page]||!g_dev.r4300.cached_interp.invalid_code[page])
-        g_dev.r4300.new_dynarec_hot_state.memory_map[page]|=WRITE_PROTECT; // Write protect
+        tlb_entry|=WRITE_PROTECT; // Write protect
+      g_dev.r4300.new_dynarec_hot_state.memory_map[page]=new_dynarec_apply_fb_map((g_dev.r4300.cp0.tlb.LUT_r[page]&UINT32_C(0x1fffffff))>>12, tlb_entry);
     }
     else g_dev.r4300.new_dynarec_hot_state.memory_map[page]=(uintptr_t)-1;
     if(page==0x80000) page=0xC0000;
   }
+  if (fb_info_enabled) {
+    uintptr_t kseg0_base=((uintptr_t)g_dev.rdram.dram-(uintptr_t)0x80000000)>>2;
+    for(page=0;page<FB_DIRTY_PAGES_COUNT;page++) {
+      uintptr_t entry=kseg0_base;
+      if(!g_dev.r4300.cached_interp.invalid_code[0x80000+page]) {
+        entry|=WRITE_PROTECT;
+      }
+      g_dev.r4300.new_dynarec_hot_state.memory_map[0x80000+page]=new_dynarec_apply_fb_map(page, entry);
+    }
+  }
   tlb_speed_hacks();
+}
+
+static void new_dynarec_update_fb_tlb_pages(struct r4300_core* r4300, uint32_t begin_page, uint32_t end_page)
+{
+  int t;
+  for (t = 0; t < 32; ++t) {
+    const struct tlb_entry* e = &r4300->cp0.tlb.entries[t];
+    if (e->v_even) {
+      uint32_t v;
+      for (v = e->start_even >> 12; v <= (e->end_even >> 12); ++v) {
+        if ((v < 0x80000 || v > 0xBFFFF) && r4300->cp0.tlb.LUT_r[v]) {
+          uint32_t p = (r4300->cp0.tlb.LUT_r[v] & UINT32_C(0x1fffffff)) >> 12;
+          if (p >= begin_page && p <= end_page) {
+            uintptr_t entry = ((uintptr_t)g_dev.rdram.dram + (uintptr_t)((r4300->cp0.tlb.LUT_r[v] & 0xFFFFF000) - 0x80000000) - ((uintptr_t)v << 12)) >> 2;
+            if (!r4300->cp0.tlb.LUT_w[v] || !r4300->cached_interp.invalid_code[v]) {
+              entry |= WRITE_PROTECT;
+            }
+            r4300->new_dynarec_hot_state.memory_map[v] = new_dynarec_apply_fb_map(p, entry);
+          }
+        }
+      }
+    }
+    if (e->v_odd) {
+      uint32_t v;
+      for (v = e->start_odd >> 12; v <= (e->end_odd >> 12); ++v) {
+        if ((v < 0x80000 || v > 0xBFFFF) && r4300->cp0.tlb.LUT_r[v]) {
+          uint32_t p = (r4300->cp0.tlb.LUT_r[v] & UINT32_C(0x1fffffff)) >> 12;
+          if (p >= begin_page && p <= end_page) {
+            uintptr_t entry = ((uintptr_t)g_dev.rdram.dram + (uintptr_t)((r4300->cp0.tlb.LUT_r[v] & 0xFFFFF000) - 0x80000000) - ((uintptr_t)v << 12)) >> 2;
+            if (!r4300->cp0.tlb.LUT_w[v] || !r4300->cached_interp.invalid_code[v]) {
+              entry |= WRITE_PROTECT;
+            }
+            r4300->new_dynarec_hot_state.memory_map[v] = new_dynarec_apply_fb_map(p, entry);
+          }
+        }
+      }
+    }
+  }
+}
+
+void new_dynarec_enable_fb_info(struct r4300_core* r4300)
+{
+  if (!l_new_dynarec_initialized || fb_info_enabled) {
+    return;
+  }
+  fb_info_enabled = 1;
+  using_tlb = 1;
+  invalidate_cached_code_new_dynarec(r4300, 0, 0);
+}
+
+void new_dynarec_fb_protect_range(struct r4300_core* r4300, uint32_t begin, uint32_t end)
+{
+  uint32_t p, begin_page, end_page;
+  if (!l_new_dynarec_initialized || !fb_info_enabled) {
+    return;
+  }
+  begin_page = begin >> 12;
+  end_page = end >> 12;
+  if (end_page >= FB_DIRTY_PAGES_COUNT) {
+    end_page = FB_DIRTY_PAGES_COUNT - 1;
+  }
+  for (p = begin_page; p <= end_page; ++p) {
+    r4300->new_dynarec_hot_state.memory_map[0x80000 + p] = (uintptr_t)-1;
+  }
+  new_dynarec_update_fb_tlb_pages(r4300, begin_page, end_page);
+}
+
+void new_dynarec_fb_mark_page_clean_read(struct r4300_core* r4300, uint32_t phys_page)
+{
+  uintptr_t kseg0_base;
+  if (!l_new_dynarec_initialized || !fb_info_enabled || phys_page >= FB_DIRTY_PAGES_COUNT) {
+    return;
+  }
+  kseg0_base = ((uintptr_t)g_dev.rdram.dram - (uintptr_t)0x80000000) >> 2;
+  r4300->new_dynarec_hot_state.memory_map[0x80000 + phys_page] = new_dynarec_apply_fb_map(phys_page, kseg0_base);
+  new_dynarec_update_fb_tlb_pages(r4300, phys_page, phys_page);
+}
+
+void new_dynarec_fb_unprotect_range(struct r4300_core* r4300, uint32_t begin, uint32_t end)
+{
+  uint32_t p, begin_page, end_page;
+  uintptr_t kseg0_base;
+  if (!l_new_dynarec_initialized || !fb_info_enabled) {
+    return;
+  }
+  begin_page = begin >> 12;
+  end_page = end >> 12;
+  if (end_page >= FB_DIRTY_PAGES_COUNT) {
+    end_page = FB_DIRTY_PAGES_COUNT - 1;
+  }
+  kseg0_base = ((uintptr_t)g_dev.rdram.dram - (uintptr_t)0x80000000) >> 2;
+  for (p = begin_page; p <= end_page; ++p) {
+    uintptr_t entry = kseg0_base;
+    if (!r4300->cached_interp.invalid_code[0x80000 + p]) {
+      entry |= WRITE_PROTECT;
+    }
+    r4300->new_dynarec_hot_state.memory_map[0x80000 + p] = new_dynarec_apply_fb_map(p, entry);
+  }
+  new_dynarec_update_fb_tlb_pages(r4300, begin_page, end_page);
 }
 
 void invalidate_cached_code_new_dynarec(struct r4300_core* r4300, uint32_t address, size_t size)
@@ -4451,7 +4587,8 @@ static void address_generation(int i,struct regstat *i_regs,signed char entry[])
                  (unsigned int)(constmap[i][rs]+offset)<0x80800000 )
                 generate_map_const(constmap[i][rs]+offset,rm);
             }else{
-              if((signed int)(constmap[i][rs]+offset)>=(signed int)0xC0000000)
+              if((signed int)(constmap[i][rs]+offset)>=(signed int)0xC0000000 ||
+                 (fb_info_enabled && (unsigned int)(constmap[i][rs]+offset)<0x80800000))
                 generate_map_const(constmap[i][rs]+offset,rm);
             }
           }
@@ -4474,13 +4611,13 @@ static void address_generation(int i,struct regstat *i_regs,signed char entry[])
           // LB/LBU/LH/LHU/LW/LWU/LD/LWC1/LDC1 doesn't need address generation when not using tlb
           // SDL/SDR/SB/SH/SW/SD/SWC1/SDC1 always need address generation
           // ROREG not required
-          if(!load||(using_tlb&&((signed int)constmap[i][rs]+offset)>=(signed int)0xC0000000))
+          if(!load||(using_tlb&&(((signed int)(constmap[i][rs]+offset))>=(signed int)0xC0000000 || (fb_info_enabled && (unsigned int)(constmap[i][rs]+offset)<0x80800000))))
           #endif
           #if defined(RAM_OFFSET) && !defined(NATIVE_64)
           // on arm address generation is always required
           // When LB/LBU/LH/LHU/LW/LWU/LD/LWC1/LDC1 loading from rdram, add rdram address to load address to avoid loading ROREG
           // ROREG only required for SDL/SDR/SB/SH/SW/SD/SWC1/SDC1 and when not loading from rdram
-          if(load&&(signed int)constmap[i][rs]+offset<(signed int)0x80800000)
+          if(load&&(!fb_info_enabled||!using_tlb)&&(signed int)constmap[i][rs]+offset<(signed int)0x80800000)
             emit_movimm(constmap[i][rs]+offset+(intptr_t)g_dev.rdram.dram-(intptr_t)0x80000000,ra);
           else
           #endif
@@ -4520,7 +4657,8 @@ static void address_generation(int i,struct regstat *i_regs,signed char entry[])
              (unsigned int)(constmap[i+1][rs]+offset)<0x80800000 )
             generate_map_const(constmap[i+1][rs]+offset,ra);
         }else{
-          if((signed int)(constmap[i+1][rs]+offset)>=(signed int)0xC0000000)
+          if((signed int)(constmap[i+1][rs]+offset)>=(signed int)0xC0000000 ||
+             (fb_info_enabled && (unsigned int)(constmap[i+1][rs]+offset)<0x80800000))
             generate_map_const(constmap[i+1][rs]+offset,ra);
         }
       }
@@ -4549,10 +4687,10 @@ static void address_generation(int i,struct regstat *i_regs,signed char entry[])
         #endif
 
         #ifdef HOST_IMM_ADDR32
-        if(!load||(using_tlb&&((signed int)constmap[i+1][rs]+offset)>=(signed int)0xC0000000))
+        if(!load||(using_tlb&&(((signed int)(constmap[i+1][rs]+offset))>=(signed int)0xC0000000 || (fb_info_enabled && (unsigned int)(constmap[i+1][rs]+offset)<0x80800000))))
         #endif
         #if defined(RAM_OFFSET) && !defined(NATIVE_64)
-        if(load&&(signed int)constmap[i+1][rs]+offset<(signed int)0x80800000)
+        if(load&&(!fb_info_enabled||!using_tlb)&&(signed int)constmap[i+1][rs]+offset<(signed int)0x80800000)
           emit_movimm(constmap[i+1][rs]+offset+(intptr_t)g_dev.rdram.dram-(intptr_t)0x80000000,ra);
         else
         #endif
@@ -8765,8 +8903,6 @@ static void pagespan_ds(void)
 }
 
 /**** Recompiler ****/
-static int l_new_dynarec_initialized = 0;
-
 void new_dynarec_init(void)
 {
   if (l_new_dynarec_initialized) {
@@ -8885,6 +9021,7 @@ void new_dynarec_init(void)
   stop_after_jal=0;
   // TLB
   using_tlb=0;
+  fb_info_enabled=0;
   for(n=0;n<524288;n++) // 0 .. 0x7FFFFFFF
     g_dev.r4300.new_dynarec_hot_state.memory_map[n]=(uintptr_t)-1;
   for(n=524288;n<526336;n++) // 0x80000000 .. 0x807FFFFF

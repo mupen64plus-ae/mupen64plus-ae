@@ -123,6 +123,10 @@ void dummyvideo_FBGetFrameBufferInfo(void *p)
 {
 }
 
+void dummyvideo_FBSyncToRDRAM(void)
+{
+}
+
 void dummyvideo_ResizeVideoOutput(int width, int height)
 {
 }

@@ -2689,7 +2689,7 @@ static void do_dirty_stub_ds(struct ll_entry * head)
 static int do_tlb_r(int s,int ar,int map,int cache,int x,int c,u_int addr)
 {
   if(c) {
-    if((signed int)addr>=(signed int)0xC0000000) {
+    if((signed int)addr>=(signed int)0xC0000000 || (fb_info_enabled && addr<0x80800000)) {
       emit_readword((int)(g_dev.r4300.new_dynarec_hot_state.memory_map+(addr>>12)),map);
     }
     else
@@ -2706,7 +2706,7 @@ static int do_tlb_r(int s,int ar,int map,int cache,int x,int c,u_int addr)
 }
 static int do_tlb_r_branch(int map, int c, u_int addr, int *jaddr)
 {
-  if(!c||(signed int)addr>=(signed int)0xC0000000) {
+  if(!c||(signed int)addr>=(signed int)0xC0000000||(fb_info_enabled && addr<0x80800000)) {
     emit_test(map,map);
     *jaddr=(int)out;
     emit_js(0);

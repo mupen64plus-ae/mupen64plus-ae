@@ -1772,6 +1772,10 @@ static int savestates_save_m64p(const struct device* dev, char *filepath)
     PUTDATA(curr, uint32_t, dev->dp.dps_regs[DPS_BUFTEST_ADDR_REG]);
     PUTDATA(curr, uint32_t, dev->dp.dps_regs[DPS_BUFTEST_DATA_REG]);
 
+    if (gfx.fBSyncToRDRAM) {
+        gfx.fBSyncToRDRAM();
+    }
+
     if (dev->rdram.dram_size < RDRAM_8MB_SIZE)
     {
         PUTARRAY(dev->rdram.dram, curr, uint32_t, dev->rdram.dram_size/4);
@@ -2154,6 +2158,10 @@ static int savestates_save_pj64(const struct device* dev,
     }
 
     PUTARRAY(dev->pif.ram, curr, uint8_t, PIF_RAM_SIZE);
+
+    if (gfx.fBSyncToRDRAM) {
+        gfx.fBSyncToRDRAM();
+    }
 
     if (dev->rdram.dram_size < SaveRDRAMSize)
     {

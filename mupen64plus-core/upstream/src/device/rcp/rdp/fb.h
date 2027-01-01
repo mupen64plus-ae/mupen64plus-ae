@@ -40,6 +40,7 @@ struct fb
     struct r4300_core* r4300;
 
     unsigned char dirty_page[FB_DIRTY_PAGES_COUNT];
+    unsigned char protected_page[FB_DIRTY_PAGES_COUNT];
     FrameBufferInfo infos[FB_INFOS_COUNT];
     unsigned int once;
 };

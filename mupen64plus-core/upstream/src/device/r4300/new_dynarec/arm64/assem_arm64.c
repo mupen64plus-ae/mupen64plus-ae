@@ -3316,7 +3316,7 @@ static void do_dirty_stub_ds(struct ll_entry *head)
 static int do_tlb_r(int s,int ar,int map,int cache,int x,int c,u_int addr)
 {
   if(c) {
-    if((signed int)addr>=(signed int)0xC0000000) {
+    if((signed int)addr>=(signed int)0xC0000000 || (fb_info_enabled && addr<0x80800000)) {
       // address_generation already loaded the const
       emit_readdword_dualindexedx8(FP,map,map);
     }
@@ -3345,7 +3345,7 @@ static int do_tlb_r(int s,int ar,int map,int cache,int x,int c,u_int addr)
 
 static int do_tlb_r_branch(int map, int c, u_int addr, intptr_t *jaddr)
 {
-  if(!c||(signed int)addr>=(signed int)0xC0000000) {
+  if(!c||(signed int)addr>=(signed int)0xC0000000||(fb_info_enabled && addr<0x80800000)) {
     emit_test64(map,map);
     *jaddr=(intptr_t)out;
     emit_js(0);
