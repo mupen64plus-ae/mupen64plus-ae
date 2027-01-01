@@ -231,6 +231,7 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
 
     private static final String STATE_DRAWER_OPEN = "STATE_DRAWER_OPEN";
     private boolean mDrawerOpenState = false;
+    private boolean mDrawerPreparedFromKey = false;
 
     private static final String STATE_IS_EXITING = "STATE_IS_EXITING";
 
@@ -543,16 +544,20 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
                 }
 
                 mDrawerOpenState = false;
+                mDrawerPreparedFromKey = false;
             }
 
             @Override
             public void onDrawerOpened(@NonNull View arg0)
             {
-                if(mCoreFragment != null)
-                {
-                    mCoreFragment.pauseEmulator();
+                if (!mDrawerPreparedFromKey) {
+                    if (mCoreFragment != null)
+                    {
+                        mCoreFragment.pauseEmulator();
+                    }
+                    ReloadAllMenus();
                 }
-                ReloadAllMenus();
+                mDrawerPreparedFromKey = false;
                 mDrawerOpenState = true;
             }
 
@@ -1844,8 +1849,9 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
                     {
                         mCoreFragment.pauseEmulator();
                     }
-                    mDrawerLayout.openDrawer(GravityCompat.START);
                     ReloadAllMenus();
+                    mDrawerPreparedFromKey = true;
+                    mDrawerLayout.openDrawer(GravityCompat.START);
                     mDrawerOpenState = true;
                     mGameSidebar.requestFocus();
                     mGameSidebar.smoothScrollToPosition(0);
@@ -1876,8 +1882,9 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
                         {
                             mCoreFragment.pauseEmulator();
                         }
-                        mDrawerLayout.openDrawer( GravityCompat.START );
                         ReloadAllMenus();
+                        mDrawerPreparedFromKey = true;
+                        mDrawerLayout.openDrawer( GravityCompat.START );
                         mDrawerOpenState = true;
                         mGameSidebar.requestFocus();
                         mGameSidebar.smoothScrollToPosition(0);

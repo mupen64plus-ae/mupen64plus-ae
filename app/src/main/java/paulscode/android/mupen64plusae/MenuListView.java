@@ -29,8 +29,6 @@ import androidx.core.widget.TextViewCompat;
 import android.util.AttributeSet;
 import android.util.DisplayMetrics;
 import android.util.Log;
-import android.util.SparseArray;
-import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -116,11 +114,9 @@ public class MenuListView extends ExpandableListView
     
     public void reload()
     {
-        mAdapter.notifyDataSetChanged();
-
-        // HACK: When a using a controller a reload doesn't work until an additional key is pressed.
-        // I'm not sure why that is. I tried invalidate and postInvalidate.
-        onKeyDown(KeyEvent.KEYCODE_0, new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_0));
+        if (mAdapter != null) {
+            mAdapter.notifyDataSetChanged();
+        }
     }
     
     public void setOnClickListener( OnClickListener listener )
@@ -135,22 +131,41 @@ public class MenuListView extends ExpandableListView
     
     public View getViewFromMenuId(int menuId)
     {
-        return mAdapter.getViewFromMenuId(menuId);
+        final int count = getChildCount();
+        for (int i = 0; i < count; i++) {
+            final View child = getChildAt(i);
+            final Object tag = child.getTag();
+            if (tag instanceof MenuListAdapter.ViewHolder && ((MenuListAdapter.ViewHolder) tag).menuItemId == menuId) {
+                return child;
+            }
+        }
+        return null;
     }
     
     public static class MenuListAdapter extends BaseExpandableListAdapter
     {
+        static final class ViewHolder {
+            final TextView text1;
+            final TextView text2;
+            final ImageView icon;
+            final ImageView indicator;
+            int menuItemId;
+
+            ViewHolder(View view) {
+                text1 = view.findViewById(R.id.text1);
+                text2 = view.findViewById(R.id.text2);
+                icon = view.findViewById(R.id.icon);
+                indicator = view.findViewById(R.id.indicator);
+            }
+        }
+
         private final MenuListView mListView;
         private final Menu mListData;
-        private final SparseArray<View> mMenuViews;
-        private final SparseArray<View> mMenuViewsExpanded;
         
         MenuListAdapter( MenuListView listView, Menu listData )
         {
             mListView = listView;
             mListData = listData;
-            mMenuViews = new SparseArray<>();
-            mMenuViewsExpanded = new SparseArray<>();
         }
         
         @Override
@@ -182,60 +197,51 @@ public class MenuListView extends ExpandableListView
         public View getChildView( int groupPosition, final int childPosition, boolean isLastChild,
                 View convertView, ViewGroup parent )
         {
-            LayoutInflater inflater = (LayoutInflater) mListView.getContext().getSystemService(
-                    Context.LAYOUT_INFLATER_SERVICE );
-
-            // Don't use convertView, it can't be trusted, it doesn't work when using controllers
-            View view = null;
+            View view = convertView;
+            ViewHolder holder;
+            if (view == null || !(view.getTag() instanceof ViewHolder)) {
+                LayoutInflater inflater = LayoutInflater.from(mListView.getContext());
+                view = inflater.inflate( R.layout.list_item_menu, parent, false );
+                holder = new ViewHolder(view);
+                TextViewCompat.setTextAppearance(holder.text1, R.style.Theme_Mupen64plusaeTheme);
+                // Indent child views by 30dp
+                DisplayMetrics metrics = mListView.getContext().getResources().getDisplayMetrics();
+                view.setPadding((int) ( 30 * metrics.density ), view.getPaddingTop(),
+                        view.getPaddingRight(), view.getPaddingBottom() );
+                view.setTag(holder);
+            } else {
+                holder = (ViewHolder) view.getTag();
+            }
             
             MenuItem item = getChild( groupPosition, childPosition );
-
-            if( item != null && inflater != null)
+            if (item != null)
             {
-                view = mMenuViews.get(item.getItemId());
+                holder.menuItemId = item.getItemId();
+                holder.text1.setText( item.getTitle() );
 
-                if (view == null) {
-                    view = inflater.inflate( R.layout.list_item_menu, mListView, false );
-                }
-
-                TextView text1 = view.findViewById( R.id.text1 );
-                TextView text2 = view.findViewById( R.id.text2 );
-                ImageView icon = view.findViewById( R.id.icon );
-                ImageView indicator = view.findViewById( R.id.indicator );
-                
-                text1.setText( item.getTitle() );
-                TextViewCompat.setTextAppearance(text1, R.style.Theme_Mupen64plusaeTheme);
-
-                if(item.getTitleCondensed().equals(item.getTitle()))
+                if (item.getTitleCondensed().equals(item.getTitle()))
                 {
-                    text2.setVisibility( View.GONE );
+                    holder.text2.setVisibility( View.GONE );
                 }
                 else
                 {
-                    text2.setText( item.getTitleCondensed() );
+                    holder.text2.setVisibility( View.VISIBLE );
+                    holder.text2.setText( item.getTitleCondensed() );
                 }
 
                 try {
-                    icon.setImageDrawable( item.getIcon() );
+                    holder.icon.setImageDrawable( item.getIcon() );
                 } catch (android.content.res.Resources.NotFoundException e) {
+                    holder.icon.setImageDrawable( null );
                     Log.i("MenuListView", "Item does not have an icon");
                 }
                 
-                // Indent child views by 30 points
-                Context context = mListView.getContext();
-                DisplayMetrics metrics = context.getResources().getDisplayMetrics();
-                
-                view.setPadding((int) ( 30 * metrics.density ), view.getPaddingTop(),
-                        view.getPaddingRight(), view.getPaddingBottom() );
-                
                 if( !item.isCheckable() )
-                    indicator.setImageResource( 0x0 );
+                    holder.indicator.setImageResource( 0x0 );
                 else if( item.isChecked() )
-                    indicator.setImageResource( R.drawable.ic_check );
+                    holder.indicator.setImageResource( R.drawable.ic_check );
                 else
-                    indicator.setImageResource( R.drawable.ic_box );
-
-                mMenuViews.put(item.getItemId(), view);
+                    holder.indicator.setImageResource( R.drawable.ic_box );
             }
 
             return view;
@@ -263,61 +269,48 @@ public class MenuListView extends ExpandableListView
         public View getGroupView( int groupPosition, boolean isExpanded, View convertView,
                 ViewGroup parent )
         {
-            LayoutInflater inflater = (LayoutInflater) mListView.getContext().getSystemService(
-                    Context.LAYOUT_INFLATER_SERVICE );
-
-            // Don't use convertView, it can't be trusted, it doesn't work when using controllers
-            View view = null;
+            View view = convertView;
+            ViewHolder holder;
+            if (view == null || !(view.getTag() instanceof ViewHolder)) {
+                LayoutInflater inflater = LayoutInflater.from(mListView.getContext());
+                view = inflater.inflate( R.layout.list_item_menu, parent, false );
+                holder = new ViewHolder(view);
+                TextViewCompat.setTextAppearance(holder.text1, R.style.Theme_Mupen64plusaeTheme);
+                view.setTag(holder);
+            } else {
+                holder = (ViewHolder) view.getTag();
+            }
             
             MenuItem item = getGroup( groupPosition );
-            if( item != null )
+            if (item != null)
             {
-                if (isExpanded) {
-                    view = mMenuViewsExpanded.get(item.getItemId());
-                } else {
-                    view = mMenuViews.get(item.getItemId());
-                }
+                holder.menuItemId = item.getItemId();
+                holder.text1.setText( item.getTitle() );
 
-                if (view == null && inflater != null) {
-                    view = inflater.inflate( R.layout.list_item_menu, mListView, false );
-                }
-
-                if (view == null) {
-                    return null;
-                }
-
-                TextView text1 = view.findViewById( R.id.text1 );
-                TextView text2 = view.findViewById( R.id.text2 );
-                ImageView icon = view.findViewById( R.id.icon );
-                ImageView indicator = view.findViewById( R.id.indicator );
-                
-                text1.setText( item.getTitle() );
-
-                if(item.getTitleCondensed().equals(item.getTitle()))
+                if (item.getTitleCondensed().equals(item.getTitle()))
                 {
-                    text2.setVisibility( View.GONE );
+                    holder.text2.setVisibility( View.GONE );
                 }
                 else
                 {
-                    text2.setText( item.getTitleCondensed() );
+                    holder.text2.setVisibility( View.VISIBLE );
+                    holder.text2.setText( item.getTitleCondensed() );
                 }
 
-                icon.setImageDrawable( item.getIcon() );
-                TextViewCompat.setTextAppearance(text1, R.style.Theme_Mupen64plusaeTheme);
+                try {
+                    holder.icon.setImageDrawable( item.getIcon() );
+                } catch (android.content.res.Resources.NotFoundException e) {
+                    holder.icon.setImageDrawable( null );
+                    Log.i("MenuListView", "Item does not have an icon");
+                }
 
                 if( item.getSubMenu() == null )
-                    indicator.setImageResource( 0x0 );
+                    holder.indicator.setImageResource( 0x0 );
                 else if( isExpanded ) {
-                    indicator.setImageResource( R.drawable.ic_arrow_u );
+                    holder.indicator.setImageResource( R.drawable.ic_arrow_u );
                 }
                 else {
-                    indicator.setImageResource(R.drawable.ic_arrow_d);
-                }
-
-                if (isExpanded) {
-                    mMenuViewsExpanded.put(item.getItemId(), view);
-                } else {
-                    mMenuViews.put(item.getItemId(), view);
+                    holder.indicator.setImageResource(R.drawable.ic_arrow_d);
                 }
             }
             
@@ -328,11 +321,6 @@ public class MenuListView extends ExpandableListView
         public boolean hasStableIds()
         {
             return true;
-        }
-        
-        View getViewFromMenuId(int menuId)
-        {
-            return mMenuViews.get(menuId);
         }
     }
 
