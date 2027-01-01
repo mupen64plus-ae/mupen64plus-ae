@@ -126,7 +126,7 @@ public class RetroAchievementsManager {
         openLogFile();
         android.content.SharedPreferences prefs =
                 androidx.preference.PreferenceManager.getDefaultSharedPreferences(context);
-        String hostOverride = prefs.getString(PREF_HOST_OVERRIDE, "");
+        String hostOverride = BuildConfig.DEBUG ? prefs.getString(PREF_HOST_OVERRIDE, "") : "";
         bridge.rcheevosSetHost(hostOverride);
         if (!hostOverride.isEmpty()) raLog("Using RA host override: " + hostOverride);
         bridge.rcheevosInit(username, token);
@@ -142,6 +142,7 @@ public class RetroAchievementsManager {
     public static String getUsername() { return sUsername; }
 
     public static void setHostOverride(Context context, String host) {
+        if (!BuildConfig.DEBUG) return;
         String value = host == null ? "" : host.trim();
         androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
                 .edit().putString(PREF_HOST_OVERRIDE, value).apply();

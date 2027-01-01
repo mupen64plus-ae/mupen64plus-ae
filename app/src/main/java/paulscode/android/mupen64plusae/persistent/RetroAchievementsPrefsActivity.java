@@ -38,6 +38,7 @@ public class RetroAchievementsPrefsActivity extends AppCompatPreferenceActivity
     private Preference mPasswordPref;
     private Preference mLoginPref;
     private Preference mLogoutPref;
+    private String mPendingPassword = "";
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -52,6 +53,16 @@ public class RetroAchievementsPrefsActivity extends AppCompatPreferenceActivity
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mPrefs = PreferenceManager.getDefaultSharedPreferences(this);
+        // Clean up any plaintext password persisted by earlier builds
+        if (mPrefs.contains("retroAchievementsPassword")) {
+            mPrefs.edit().remove("retroAchievementsPassword").apply();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        mPendingPassword = "";
+        super.onDestroy();
     }
 
     @Override
@@ -74,19 +85,23 @@ public class RetroAchievementsPrefsActivity extends AppCompatPreferenceActivity
             mLogoutPref.setOnPreferenceClickListener(p -> { doLogout(); return true; });
         }
 
-        // Configure password field: mask input, show set/not-set summary
+        // Configure password field: mask input, keep in memory only, show set/not-set summary
         mPasswordPref = findPreference("retroAchievementsPassword");
         EditTextPreference pwPref = (EditTextPreference) mPasswordPref;
         if (pwPref != null) {
+            pwPref.setPersistent(false);
+            pwPref.setText(mPendingPassword);
             pwPref.setOnBindEditTextListener(editText ->
                     editText.setInputType(InputType.TYPE_CLASS_TEXT
                             | InputType.TYPE_TEXT_VARIATION_PASSWORD));
-            pwPref.setSummaryProvider(pref -> {
-                String v = ((EditTextPreference) pref).getText();
-                return (v != null && !v.isEmpty())
-                        ? getString(R.string.retroAchievementsPassword_set)
-                        : getString(R.string.retroAchievementsPassword_notset);
+            pwPref.setOnPreferenceChangeListener((pref, newValue) -> {
+                mPendingPassword = newValue != null ? newValue.toString() : "";
+                return true;
             });
+            pwPref.setSummaryProvider(pref ->
+                    !TextUtils.isEmpty(mPendingPassword)
+                            ? getString(R.string.retroAchievementsPassword_set)
+                            : getString(R.string.retroAchievementsPassword_notset));
         }
 
         refreshStatus();
@@ -130,7 +145,7 @@ public class RetroAchievementsPrefsActivity extends AppCompatPreferenceActivity
 
     private void doLogin() {
         String username = mPrefs.getString("retroAchievementsUsername", "").trim();
-        String password = mPrefs.getString("retroAchievementsPassword", "").trim();
+        String password = mPendingPassword.trim();
 
         if (username.isEmpty() || password.isEmpty()) {
             Toast.makeText(this, R.string.retroAchievementsLogin_missingFields,
@@ -163,8 +178,8 @@ public class RetroAchievementsPrefsActivity extends AppCompatPreferenceActivity
                 int status = conn.getResponseCode();
                 InputStream is = status < 400
                         ? conn.getInputStream() : conn.getErrorStream();
-                String body = new String(readAll(is), StandardCharsets.UTF_8);
-                Log.d(TAG, "Login response: " + body);
+                String body = is != null ? new String(readAll(is), StandardCharsets.UTF_8) : "";
+                Log.d(TAG, "Login HTTP status: " + status);
 
                 JSONObject json = new JSONObject(body);
                 if (json.optBoolean("Success")) {
@@ -181,9 +196,13 @@ public class RetroAchievementsPrefsActivity extends AppCompatPreferenceActivity
             final String finalError = error;
             runOnUiThread(() -> {
                 if (finalToken != null) {
+                    mPendingPassword = "";
+                    if (mPasswordPref instanceof EditTextPreference) {
+                        ((EditTextPreference) mPasswordPref).setText("");
+                    }
                     mPrefs.edit()
                             .putString("retroAchievementsToken", finalToken)
-                            .putString("retroAchievementsPassword", "") // clear password
+                            .remove("retroAchievementsPassword")
                             .apply();
                     Toast.makeText(this,
                             getString(R.string.retroAchievementsLogin_success, username),
@@ -199,10 +218,14 @@ public class RetroAchievementsPrefsActivity extends AppCompatPreferenceActivity
     }
 
     private void doLogout() {
+        mPendingPassword = "";
+        if (mPasswordPref instanceof EditTextPreference) {
+            ((EditTextPreference) mPasswordPref).setText("");
+        }
         mPrefs.edit()
                 .putString("retroAchievementsToken", "")
                 .putString("retroAchievementsUsername", "")
-                .putString("retroAchievementsPassword", "")
+                .remove("retroAchievementsPassword")
                 .apply();
         Toast.makeText(this, R.string.retroAchievementsLogout_done,
                 Toast.LENGTH_SHORT).show();

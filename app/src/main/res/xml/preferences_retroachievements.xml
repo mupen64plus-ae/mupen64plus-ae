@@ -19,6 +19,7 @@
 
     <androidx.preference.EditTextPreference
         android:key="retroAchievementsPassword"
+        android:persistent="false"
         android:title="@string/retroAchievementsPassword_title" />
 
     <androidx.preference.Preference

@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.util.Log;
 
+import paulscode.android.mupen64plusae.BuildConfig;
+
 public class RetroAchievementsHostOverrideReceiver extends BroadcastReceiver {
 
     private static final String TAG = "RetroAchievements";
@@ -15,6 +17,7 @@ public class RetroAchievementsHostOverrideReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (!BuildConfig.DEBUG) return;
         if (context == null || intent == null || intent.getAction() == null) return;
         String action = intent.getAction();
 
