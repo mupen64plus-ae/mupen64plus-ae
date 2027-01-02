@@ -22,10 +22,12 @@ package paulscode.android.mupen64plusae.persistent;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.UriPermission;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.media.AudioManager;
 import android.net.Uri;
+import androidx.documentfile.provider.DocumentFile;
 import androidx.preference.PreferenceManager;
 
 import android.os.Build;
@@ -712,6 +714,7 @@ public class GlobalPrefs
         // Default game data storage to internal so Android 11+ scoped storage works without MANAGE_EXTERNAL_STORAGE.
         String storageType = mPreferences.getString(GAME_DATA_STORAGE_TYPE, "internal");
         String savedPath = mPreferences.getString(PATH_GAME_SAVES, "");
+        boolean externalStorageAccessible = true;
         if (storageType.equals("external") && !TextUtils.isEmpty(savedPath)) {
             Uri savedUri = Uri.parse(savedPath);
             if ("file".equals(savedUri.getScheme())) {
@@ -731,11 +734,52 @@ public class GlobalPrefs
                             .remove(PATH_GAME_SAVES)
                             .apply();
                 }
+            } else if ("content".equals(savedUri.getScheme())) {
+                boolean hasPersistedRw = false;
+                try {
+                    List<UriPermission> permissions = context.getContentResolver().getPersistedUriPermissions();
+                    for (UriPermission perm : permissions) {
+                        if (savedUri.equals(perm.getUri()) && perm.isReadPermission() && perm.isWritePermission()) {
+                            hasPersistedRw = true;
+                            break;
+                        }
+                    }
+                } catch (Exception e) {
+                    Log.w("GlobalPrefs", "Unable to inspect persisted URI permissions", e);
+                }
+
+                if (!hasPersistedRw) {
+                    Log.w("GlobalPrefs", "External SAF save path lost persisted read/write permission ("
+                            + savedPath + "); resetting game data storage to internal");
+                    storageType = "internal";
+                    savedPath = "";
+                    mPreferences.edit()
+                            .putString(GAME_DATA_STORAGE_TYPE, storageType)
+                            .remove(PATH_GAME_SAVES)
+                            .apply();
+                } else {
+                    DocumentFile tree = FileUtil.getDocumentFileTree(context, savedUri);
+                    if (tree == null || !tree.exists() || !tree.isDirectory() || !tree.canWrite()) {
+                        Log.w("GlobalPrefs", "External SAF save path is currently unavailable or not writable ("
+                                + savedPath + "); falling back to internal storage for this session");
+                        externalStorageAccessible = false;
+                    }
+                }
+            } else {
+                Log.w("GlobalPrefs", "Unrecognized external save path URI (" + savedPath + "); resetting to internal");
+                storageType = "internal";
+                savedPath = "";
+                mPreferences.edit()
+                        .putString(GAME_DATA_STORAGE_TYPE, storageType)
+                        .remove(PATH_GAME_SAVES)
+                        .apply();
             }
         }
         externalFileStoragePath = savedPath;
 
-        useExternalStorge = storageType.equals("external") && !TextUtils.isEmpty(externalFileStoragePath);
+        useExternalStorge = storageType.equals("external")
+                && !TextUtils.isEmpty(externalFileStoragePath)
+                && externalStorageAccessible;
 
         japanIplPath = mPreferences.getString(PATH_JAPAN_IPL_ROM, "");
 

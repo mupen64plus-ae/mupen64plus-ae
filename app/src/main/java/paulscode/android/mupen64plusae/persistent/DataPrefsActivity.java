@@ -34,6 +34,7 @@ import androidx.preference.Preference;
 import androidx.preference.Preference.OnPreferenceClickListener;
 import androidx.preference.PreferenceManager;
 import android.text.TextUtils;
+import android.util.Log;
 
 import paulscode.android.mupen64plusae.R;
 
@@ -43,6 +44,7 @@ import paulscode.android.mupen64plusae.preference.PrefUtil;
 import paulscode.android.mupen64plusae.util.FileUtil;
 import paulscode.android.mupen64plusae.util.LegacyFilePicker;
 import paulscode.android.mupen64plusae.util.LocaleContextWrapper;
+import paulscode.android.mupen64plusae.util.Notifier;
 
 public class DataPrefsActivity extends AppCompatPreferenceActivity implements OnPreferenceClickListener,
     SharedPreferences.OnSharedPreferenceChangeListener
@@ -65,12 +67,25 @@ public class DataPrefsActivity extends AppCompatPreferenceActivity implements On
                     if (currentPreference != null && fileUri != null) {
 
                         if (!mAppData.useLegacyFileBrowser) {
-                            getContentResolver().takePersistableUriPermission(fileUri, Intent.FLAG_GRANT_READ_URI_PERMISSION |
-                                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                            try {
+                                getContentResolver().takePersistableUriPermission(fileUri,
+                                        Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                            } catch (SecurityException e) {
+                                Log.w("DataPrefsActivity", "Failed to persist read/write URI permission for " + fileUri, e);
+                                Notifier.showToast(this, R.string.gameDataStorageExternalPath_invalid);
+                                return;
+                            }
                         }
 
                         DocumentFile file = FileUtil.getDocumentFileTree(this, fileUri);
-                        String summary = file.getName();
+                        if (file == null || !file.exists() || !file.isDirectory() || !file.canWrite()) {
+                            Log.w("DataPrefsActivity", "Selected external game data folder is not writable: " + fileUri);
+                            Notifier.showToast(this, R.string.gameDataStorageExternalPath_invalid);
+                            return;
+                        }
+
+                        String summary = file.getName() != null ? file.getName() : fileUri.toString();
                         currentPreference.setSummary(summary);
                         mGlobalPrefs.putString(GlobalPrefs.PATH_GAME_SAVES, fileUri.toString());
                     }
@@ -89,7 +104,12 @@ public class DataPrefsActivity extends AppCompatPreferenceActivity implements On
                     if (currentPreference != null && fileUri != null) {
 
                         if (!mAppData.useLegacyFileBrowser) {
-                            getContentResolver().takePersistableUriPermission(fileUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            try {
+                                getContentResolver().takePersistableUriPermission(fileUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            } catch (SecurityException e) {
+                                Log.w("DataPrefsActivity", "Failed to persist read URI permission for " + fileUri, e);
+                                return;
+                            }
                         }
 
                         DocumentFile file = FileUtil.getDocumentFileSingle(this, fileUri);
@@ -109,7 +129,9 @@ public class DataPrefsActivity extends AppCompatPreferenceActivity implements On
 
             if (extras != null) {
                 final String searchUri = extras.getString(ActivityHelper.Keys.SEARCH_PATH);
-                returnValue = Uri.parse(searchUri);
+                if (!TextUtils.isEmpty(searchUri)) {
+                    returnValue = Uri.parse(searchUri);
+                }
             }
         } else {
             returnValue = data.getData();
@@ -240,7 +262,8 @@ public class DataPrefsActivity extends AppCompatPreferenceActivity implements On
         } else {
             intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
             intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION |
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION|
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
                     Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
             intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
         }
