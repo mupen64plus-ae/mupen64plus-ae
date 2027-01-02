@@ -878,29 +878,37 @@ public final class FileUtil
      */
     public static void unzipAll( @NonNull Context context, @NonNull Uri uri, String outputDir )
     {
-        try (ParcelFileDescriptor parcelFileDescriptor = context.getContentResolver().openFileDescriptor(uri, "r");
-             ZipInputStream zipfile = new ZipInputStream(new FileInputStream(parcelFileDescriptor.getFileDescriptor()))) {
-
-            ZipEntry entry = zipfile.getNextEntry();
-            File outputFile = new File(outputDir);
-
-            while (entry != null) {
-                if (!entry.isDirectory()) {
-                    // Check for malformed zip files
-                    File securityTestFile = new File(outputDir, entry.getName());
-                    String canonicalPath = securityTestFile.getCanonicalPath();
-                    if (!canonicalPath.startsWith(outputFile.getCanonicalPath())) {
-                        break;
-                    }
-
-                    File f = new File(outputDir + "/" + entry.toString());
-                    f = f.getParentFile();
-                    if (f != null) {
-                        FileUtil.makeDirs(f.getPath());
-                        unzipEntry(zipfile, entry, outputDir);
-                    }
+        try (InputStream rawStream = context.getContentResolver().openInputStream(uri)) {
+            if (rawStream == null) {
+                return;
+            }
+            try (ZipInputStream zipfile = new ZipInputStream(new BufferedInputStream(rawStream))) {
+                File outputFile = new File(outputDir);
+                String canonicalOutputDir = outputFile.getCanonicalPath();
+                if (!canonicalOutputDir.endsWith(File.separator)) {
+                    canonicalOutputDir += File.separator;
                 }
-                entry = zipfile.getNextEntry();
+
+                ZipEntry entry = zipfile.getNextEntry();
+
+                while (entry != null) {
+                    if (!entry.isDirectory()) {
+                        // Check for malformed zip-slip paths
+                        File securityTestFile = new File(outputFile, entry.getName());
+                        String canonicalPath = securityTestFile.getCanonicalPath();
+                        if (!canonicalPath.startsWith(canonicalOutputDir)) {
+                            Log.w("unzipAll", "Rejected zip entry outside destination: " + entry.getName());
+                            break;
+                        }
+
+                        File parent = securityTestFile.getParentFile();
+                        if (parent != null) {
+                            FileUtil.makeDirs(parent.getPath());
+                            unzipEntry(zipfile, entry, outputDir);
+                        }
+                    }
+                    entry = zipfile.getNextEntry();
+                }
             }
         } catch (Exception|OutOfMemoryError ze) {
             Log.e("unzipAll", "Exception: ", ze);
@@ -915,19 +923,15 @@ public final class FileUtil
             throws IOException
     {
         File outputFile = new File( outputDir, entry.getName() );
-        
-        BufferedInputStream inputStream = new BufferedInputStream( zipfile );
-        BufferedOutputStream outputStream = new BufferedOutputStream( new FileOutputStream(
-                outputFile ) );
-        byte[] b = new byte[1024];
-        int n;
-        
-        while( ( n = inputStream.read( b, 0, 1024 ) ) >= 0 )
-        {
-            outputStream.write( b, 0, n );
+
+        try (BufferedOutputStream outputStream = new BufferedOutputStream(new FileOutputStream(outputFile))) {
+            byte[] b = new byte[8192];
+            int n;
+
+            while ((n = zipfile.read(b)) != -1) {
+                outputStream.write(b, 0, n);
+            }
         }
-        
-        outputStream.close();
     }
 
     /**

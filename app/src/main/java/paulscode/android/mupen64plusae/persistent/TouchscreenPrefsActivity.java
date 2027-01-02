@@ -230,6 +230,10 @@ public class TouchscreenPrefsActivity extends AppCompatPreferenceActivity implem
     }
 
     private void importCustomSkin(Uri uri) {
+        if (uri == null) {
+            Notifier.showToast(getApplicationContext(), R.string.importExportActivity_invalidCustomSkinFile);
+            return;
+        }
 
         RomHeader header = new RomHeader( getApplicationContext(), uri );
 
@@ -240,43 +244,35 @@ public class TouchscreenPrefsActivity extends AppCompatPreferenceActivity implem
         }
 
         boolean validZip = true;
+        boolean hasEntry = false;
 
-        ZipInputStream zipfile = null;
-
-        try(ParcelFileDescriptor parcelFileDescriptor = getApplicationContext().getContentResolver().openFileDescriptor(uri, "r"))
+        try (java.io.InputStream rawStream = getApplicationContext().getContentResolver().openInputStream(uri))
         {
-            if (parcelFileDescriptor != null) {
-                zipfile = new ZipInputStream( new BufferedInputStream(new FileInputStream(parcelFileDescriptor.getFileDescriptor()) ));
+            if (rawStream == null) {
+                validZip = false;
+            } else {
+                try (ZipInputStream zipfile = new ZipInputStream(new BufferedInputStream(rawStream))) {
+                    ZipEntry entry = zipfile.getNextEntry();
 
-                ZipEntry entry = zipfile.getNextEntry();
+                    while (entry != null && validZip) {
+                        hasEntry = true;
+                        validZip = mValidSkinFiles.contains(entry.getName());
 
-                while( entry != null && validZip)
-                {
-                    validZip = mValidSkinFiles.contains(entry.getName());
-
-                    if (!validZip) {
-                        Log.e(TAG, entry.getName());
+                        if (!validZip) {
+                            Log.e(TAG, entry.getName());
+                        }
+                        entry = zipfile.getNextEntry();
                     }
-                    entry = zipfile.getNextEntry();
                 }
-                zipfile.close();
             }
         }
         catch( Exception|OutOfMemoryError e )
         {
             Log.w(TAG, e);
-        }
-        finally
-        {
-            try {
-                if( zipfile != null ) {
-                    zipfile.close();
-                }
-            } catch (IOException ignored) {
-            }
+            validZip = false;
         }
 
-        if (!validZip) {
+        if (!validZip || !hasEntry) {
             Notifier.showToast(getApplicationContext(), R.string.importExportActivity_invalidCustomSkinFile);
             Log.e(TAG, "Invalid custom skin zip");
             return;
@@ -317,7 +313,9 @@ public class TouchscreenPrefsActivity extends AppCompatPreferenceActivity implem
 
             if (extras != null) {
                 final String searchUri = extras.getString(ActivityHelper.Keys.SEARCH_PATH);
-                returnValue = Uri.parse(searchUri);
+                if (!TextUtils.isEmpty(searchUri)) {
+                    returnValue = Uri.parse(searchUri);
+                }
             }
         } else {
             returnValue = data.getData();
