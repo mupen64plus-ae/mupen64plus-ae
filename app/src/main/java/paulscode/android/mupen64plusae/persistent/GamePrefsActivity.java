@@ -424,18 +424,17 @@ public class GamePrefsActivity extends AppCompatPreferenceActivity implements On
         if(id == CLEAR_CONFIRM_DIALOG_ID)
         {
             if (which == DialogInterface.BUTTON_POSITIVE) {
-
-                ArrayList<String> foldersToDelete = new ArrayList<>();
-                ArrayList<String> filters = new ArrayList<>();
-
-                foldersToDelete.add(mGamePrefs.getGameDataDir());
-                filters.add("");
-                foldersToDelete.add(mAppData.gameDataDir);
-                filters.add(mRomGoodName);
-                foldersToDelete.add(mAppData.gameDataDir);
-                filters.add(mRomHeaderName);
-
-                mDeleteFilesFragment.deleteFiles(foldersToDelete, filters);
+                Uri externalTreeUri = mGlobalPrefs.useExternalStorge
+                        ? Uri.parse(mGlobalPrefs.externalFileStoragePath)
+                        : null;
+                mDeleteFilesFragment.deleteGameData(
+                        mGamePrefs.getGameDataDir(),
+                        mAppData.gameDataDir,
+                        mGamePrefs.getGameDataDirName(),
+                        mRomGoodName,
+                        mRomHeaderName,
+                        mRomMd5,
+                        externalTreeUri);
             }
         }
     }

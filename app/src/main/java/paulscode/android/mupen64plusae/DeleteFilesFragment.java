@@ -25,6 +25,7 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.ServiceConnection;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -84,6 +85,12 @@ public class DeleteFilesFragment extends Fragment implements DeleteFilesListener
         final Handler mMainHandler = new Handler(Looper.getMainLooper());
         private ArrayList<String> mDeleteFilesPath = new ArrayList<>();
         private ArrayList<String> mFilter = new ArrayList<>();
+        private String mFlatGameDataDir = null;
+        private String mGameDataSubdir = null;
+        private String mRomGoodName = null;
+        private String mRomHeaderName = null;
+        private String mRomMd5 = null;
+        private Uri mExternalTreeUri = null;
         private boolean mInProgress = false;
         private boolean mNotifyFinishedOnAttach = false;
         DeleteFilesFragment mCurrentFragment = null;
@@ -105,6 +112,15 @@ public class DeleteFilesFragment extends Fragment implements DeleteFilesListener
                 ((DeleteFilesFinishedListener) activity).onDeleteFilesFinished();
             }
         } else if (mViewModel.mInProgress) {
+            if (mViewModel.mBinder != null && mViewModel.mBinder.getService().isFinished()) {
+                mViewModel.mInProgress = false;
+                mViewModel.unbindServiceSafely();
+                Activity activity = requireActivity();
+                if (activity instanceof DeleteFilesFinishedListener) {
+                    ((DeleteFilesFinishedListener) activity).onDeleteFilesFinished();
+                }
+                return;
+            }
             Activity activity = requireActivity();
             CharSequence title = getString(R.string.pathDeletingFilesTask_title);
             CharSequence message = getString(R.string.toast_pleaseWait);
@@ -178,10 +194,42 @@ public class DeleteFilesFragment extends Fragment implements DeleteFilesListener
     {
         mViewModel.mDeleteFilesPath = deletePath;
         mViewModel.mFilter = filter;
+        mViewModel.mFlatGameDataDir = null;
+        mViewModel.mGameDataSubdir = null;
+        mViewModel.mRomGoodName = null;
+        mViewModel.mRomHeaderName = null;
+        mViewModel.mRomMd5 = null;
+        mViewModel.mExternalTreeUri = null;
 
         if (deletePath.size() != filter.size()) {
             throw new RuntimeException("Both arrays must be the same size");
         }
+        try {
+            actuallyDeleteFiles(requireActivity());
+        } catch (java.lang.IllegalStateException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void deleteGameData(String gameDataDir, String flatGameDataDir, String gameDataSubdir,
+            String romGoodName, String romHeaderName, String romMd5, Uri externalTreeUri)
+    {
+        ArrayList<String> deletePath = new ArrayList<>();
+        ArrayList<String> filter = new ArrayList<>();
+        if (gameDataDir != null) {
+            deletePath.add(gameDataDir);
+            filter.add("");
+        }
+
+        mViewModel.mDeleteFilesPath = deletePath;
+        mViewModel.mFilter = filter;
+        mViewModel.mFlatGameDataDir = flatGameDataDir;
+        mViewModel.mGameDataSubdir = gameDataSubdir;
+        mViewModel.mRomGoodName = romGoodName;
+        mViewModel.mRomHeaderName = romHeaderName;
+        mViewModel.mRomMd5 = romMd5;
+        mViewModel.mExternalTreeUri = externalTreeUri;
+
         try {
             actuallyDeleteFiles(requireActivity());
         } catch (java.lang.IllegalStateException e) {
@@ -226,7 +274,10 @@ public class DeleteFilesFragment extends Fragment implements DeleteFilesListener
         mViewModel.mBoundAppContext = appContext;
         mViewModel.mIsServiceBound = true;
         ActivityHelper.startDeleteFilesService(appContext, mViewModel.mServiceConnection,
-                mViewModel.mDeleteFilesPath, mViewModel.mFilter);
+                mViewModel.mDeleteFilesPath, mViewModel.mFilter,
+                mViewModel.mFlatGameDataDir, mViewModel.mGameDataSubdir,
+                mViewModel.mRomGoodName, mViewModel.mRomHeaderName, mViewModel.mRomMd5,
+                mViewModel.mExternalTreeUri);
     }
 
     public boolean IsInProgress() {

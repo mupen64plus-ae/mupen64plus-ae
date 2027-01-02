@@ -103,6 +103,9 @@ public class ActivityHelper
         public static final String SEARCH_SUBDIR        = NAMESPACE + "GALLERY_SEARCH_SUBDIR";
         public static final String DELETE_PATH          = NAMESPACE + "DELETE_PATH";
         public static final String DELETE_FILTER        = NAMESPACE + "DELETE_FILTER";
+        public static final String DELETE_FLAT_DIR      = NAMESPACE + "DELETE_FLAT_DIR";
+        public static final String DELETE_EXTERNAL_URI  = NAMESPACE + "DELETE_EXTERNAL_URI";
+        public static final String DELETE_GAME_SUBDIR   = NAMESPACE + "DELETE_GAME_SUBDIR";
         public static final String USE_RAPHNET_DEVICES  = NAMESPACE + "USE_RAPHNET_DEVICES";
         public static final String VIDEO_RENDER_WIDTH   = NAMESPACE + "VIDEO_RENDER_WIDTH";
         public static final String VIDEO_RENDER_HEIGHT  = NAMESPACE + "VIDEO_RENDER_HEIGHT";
@@ -356,9 +359,37 @@ public class ActivityHelper
     static void startDeleteFilesService(Context context, ServiceConnection serviceConnection,
                                             ArrayList<String> deletePath, ArrayList<String> deleteFilter)
     {
+        startDeleteFilesService(context, serviceConnection, deletePath, deleteFilter,
+                null, null, null, null, null, null);
+    }
+
+    static void startDeleteFilesService(Context context, ServiceConnection serviceConnection,
+                                            ArrayList<String> deletePath, ArrayList<String> deleteFilter,
+                                            String flatGameDataDir, String gameDataSubdir,
+                                            String romGoodName, String romHeaderName, String romMd5,
+                                            Uri externalTreeUri)
+    {
         Intent intent = new Intent(context, DeleteFilesService.class);
         intent.putStringArrayListExtra(Keys.DELETE_PATH, deletePath);
         intent.putStringArrayListExtra(Keys.DELETE_FILTER, deleteFilter);
+        if (flatGameDataDir != null) {
+            intent.putExtra(Keys.DELETE_FLAT_DIR, flatGameDataDir);
+        }
+        if (gameDataSubdir != null) {
+            intent.putExtra(Keys.DELETE_GAME_SUBDIR, gameDataSubdir);
+        }
+        if (romGoodName != null) {
+            intent.putExtra(Keys.ROM_GOOD_NAME, romGoodName);
+        }
+        if (romHeaderName != null) {
+            intent.putExtra(Keys.ROM_HEADER_NAME, romHeaderName);
+        }
+        if (romMd5 != null) {
+            intent.putExtra(Keys.ROM_MD5, romMd5);
+        }
+        if (externalTreeUri != null) {
+            intent.putExtra(Keys.DELETE_EXTERNAL_URI, externalTreeUri.toString());
+        }
 
         context.startService(intent);
         context.bindService(intent, serviceConnection, 0);

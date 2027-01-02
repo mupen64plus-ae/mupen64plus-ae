@@ -27,6 +27,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
@@ -40,6 +41,7 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
+import androidx.documentfile.provider.DocumentFile;
 
 import paulscode.android.mupen64plusae.R;
 
@@ -50,14 +52,22 @@ import paulscode.android.mupen64plusae.ActivityHelper;
 import paulscode.android.mupen64plusae.GalleryActivity;
 import paulscode.android.mupen64plusae.dialog.ProgressDialog;
 import paulscode.android.mupen64plusae.dialog.ProgressDialog.OnCancelListener;
+import paulscode.android.mupen64plusae.persistent.GamePrefs;
 import paulscode.android.mupen64plusae.util.FileUtil;
 
 public class DeleteFilesService extends Service {
     private ArrayList<String> mDeletePath;
     private ArrayList<String> mDeleteFilter;
+    private String mFlatGameDataDir;
+    private String mGameDataSubdir;
+    private String mRomGoodName;
+    private String mRomHeaderName;
+    private String mRomMd5;
+    private Uri mExternalTreeUri;
 
     private int mStartId;
     private int mStartedId = -1;
+    private volatile boolean mFinished = false;
     private volatile boolean mIsForeground = false;
     private HandlerThread mHandlerThread;
     private ServiceHandler mServiceHandler;
@@ -102,7 +112,8 @@ public class DeleteFilesService extends Service {
         public void handleMessage(Message msg) {
 
             //Check for error conditions
-            if (mDeletePath == null) {
+            if (mDeletePath == null && mFlatGameDataDir == null && mExternalTreeUri == null) {
+                mFinished = true;
                 DeleteFilesListener listener = mListener;
                 if (listener != null) {
                     listener.onDeleteFilesFinished();
@@ -114,16 +125,29 @@ public class DeleteFilesService extends Service {
                 return;
             }
 
-            for (int index = 0 ; index < mDeletePath.size(); ++index) {
-                if (mDeletePath.get(index) != null) {
-                    if (TextUtils.isEmpty(mDeleteFilter.get(index))) {
-                        FileUtil.deleteFolder(new File(mDeletePath.get(index)));
-                    } else {
-                        FileUtil.deleteFileFilter(new File(mDeletePath.get(index)), mDeleteFilter.get(index));
+            if (mDeletePath != null && mDeleteFilter != null) {
+                int count = Math.min(mDeletePath.size(), mDeleteFilter.size());
+                for (int index = 0; index < count; ++index) {
+                    if (mDeletePath.get(index) != null) {
+                        if (TextUtils.isEmpty(mDeleteFilter.get(index))) {
+                            FileUtil.deleteFolder(new File(mDeletePath.get(index)));
+                        } else {
+                            FileUtil.deleteFileFilter(new File(mDeletePath.get(index)), mDeleteFilter.get(index));
+                        }
                     }
                 }
             }
 
+            if (!TextUtils.isEmpty(mFlatGameDataDir)) {
+                FileUtil.deleteMatchingFiles(new File(mFlatGameDataDir),
+                        fileName -> GamePrefs.matchesFlatGameDataFile(fileName, mRomGoodName, mRomHeaderName, mRomMd5));
+            }
+
+            if (mExternalTreeUri != null) {
+                deleteExternalGameData();
+            }
+
+            mFinished = true;
             DeleteFilesListener listener = mListener;
             if (listener != null) {
                 listener.onDeleteFilesFinished();
@@ -134,6 +158,41 @@ public class DeleteFilesService extends Service {
             mIsForeground = false;
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf(msg.arg1);
+        }
+    }
+
+    private void deleteExternalGameData() {
+        try {
+            DocumentFile tree = FileUtil.getDocumentFileTree(getApplicationContext(), mExternalTreeUri);
+            if (tree == null) {
+                return;
+            }
+            String gameDataFolderName = !TextUtils.isEmpty(mFlatGameDataDir)
+                    ? new File(mFlatGameDataDir).getName()
+                    : "GameData";
+            DocumentFile gameDataDir = tree.findFile(gameDataFolderName);
+            if (gameDataDir == null || !gameDataDir.isDirectory()) {
+                return;
+            }
+
+            if (!TextUtils.isEmpty(mGameDataSubdir)) {
+                DocumentFile gameFolder = gameDataDir.findFile(mGameDataSubdir);
+                if (gameFolder != null && !gameFolder.delete()) {
+                    Log.w("DeleteFilesService", "Couldn't delete external game folder: " + mGameDataSubdir);
+                }
+            }
+
+            DocumentFile[] files = gameDataDir.listFiles();
+            for (DocumentFile file : files) {
+                String name = file.getName();
+                if (!file.isDirectory() && GamePrefs.matchesFlatGameDataFile(name, mRomGoodName, mRomHeaderName, mRomMd5)) {
+                    if (!file.delete()) {
+                        Log.w("DeleteFilesService", "Couldn't delete external flat save: " + name);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.e("DeleteFilesService", "Failed to delete external game data", e);
         }
     }
 
@@ -201,12 +260,19 @@ public class DeleteFilesService extends Service {
             Bundle extras = intent.getExtras();
 
             if (extras != null) {
-
                 mDeletePath = extras.getStringArrayList(ActivityHelper.Keys.DELETE_PATH);
                 mDeleteFilter = extras.getStringArrayList(ActivityHelper.Keys.DELETE_FILTER);
+                mFlatGameDataDir = extras.getString(ActivityHelper.Keys.DELETE_FLAT_DIR);
+                mGameDataSubdir = extras.getString(ActivityHelper.Keys.DELETE_GAME_SUBDIR);
+                mRomGoodName = extras.getString(ActivityHelper.Keys.ROM_GOOD_NAME);
+                mRomHeaderName = extras.getString(ActivityHelper.Keys.ROM_HEADER_NAME);
+                mRomMd5 = extras.getString(ActivityHelper.Keys.ROM_MD5);
+                String extUri = extras.getString(ActivityHelper.Keys.DELETE_EXTERNAL_URI);
+                mExternalTreeUri = !TextUtils.isEmpty(extUri) ? Uri.parse(extUri) : null;
             }
         }
 
+        mFinished = false;
         mStartId = startId;
 
         // Don't restart service if killed
@@ -244,12 +310,17 @@ public class DeleteFilesService extends Service {
         return mBinder;
     }
 
+    public boolean isFinished() {
+        return mFinished;
+    }
+
     public void setDeleteFilesListener(DeleteFilesListener deleteFilesListener) {
         mListener = deleteFilesListener;
 
         // Only enqueue work once per startId so reattaching on rotation does not duplicate deletion
         if (mStartedId != mStartId) {
             mStartedId = mStartId;
+            mFinished = false;
             Message msg = mServiceHandler.obtainMessage();
             msg.arg1 = mStartId;
             mServiceHandler.sendMessage(msg);
