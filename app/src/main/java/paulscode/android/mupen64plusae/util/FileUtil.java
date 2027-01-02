@@ -61,6 +61,7 @@ import java.util.Comparator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -308,10 +309,9 @@ public final class FileUtil
 
             FileUtil.makeDirs(f.getPath());
             boolean failure = false;
-            try (FileChannel in = new FileInputStream(src).getChannel();
-                 FileChannel out = new FileOutputStream(dest).getChannel()) {
-                in.transferTo(0, in.size(), out);
-
+            try (InputStream in = new FileInputStream(src);
+                 OutputStream out = new FileOutputStream(dest)) {
+                copyStream(in, out);
 
                 if (move) {
                     if (!src.delete()) {
@@ -324,6 +324,139 @@ public final class FileUtil
             }
 
             return !failure;
+        }
+    }
+
+    /**
+     * Checks that a single filename segment from an external/SAF source is non-empty and cannot
+     * escape the target directory.
+     */
+    public static boolean isSafeFileName(String name)
+    {
+        return !TextUtils.isEmpty(name)
+                && !".".equals(name)
+                && !"..".equals(name)
+                && !name.contains("/")
+                && !name.contains("\\")
+                && name.indexOf('\0') < 0;
+    }
+
+    /**
+     * Copies all bytes from {@code in} to {@code out} using a buffered stream.
+     */
+    public static void copyStream(InputStream in, OutputStream out) throws IOException
+    {
+        byte[] buffer = new byte[65536];
+        int bytesRead;
+        while ((bytesRead = in.read(buffer)) != -1) {
+            out.write(buffer, 0, bytesRead);
+        }
+        out.flush();
+    }
+
+    /**
+     * Copies all bytes from {@code in} to {@code out}, stopping early if {@code isCancelled}
+     * becomes true.
+     *
+     * @return True if the entire stream was copied, false if cancelled.
+     */
+    public static boolean copyStream(InputStream in, OutputStream out, BooleanSupplier isCancelled) throws IOException
+    {
+        byte[] buffer = new byte[65536];
+        int bytesRead;
+        while ((bytesRead = in.read(buffer)) != -1) {
+            if (isCancelled != null && isCancelled.getAsBoolean()) {
+                return false;
+            }
+            out.write(buffer, 0, bytesRead);
+        }
+        out.flush();
+        return true;
+    }
+
+    /**
+     * Copies a single content/file URI to a local {@link File}.
+     */
+    public static boolean copyUriToFile(Context context, Uri src, File dest)
+    {
+        return copyUriToFile(context, src, dest, null);
+    }
+
+    /**
+     * Copies a single content/file URI to a local {@link File}, stopping early if cancelled.
+     */
+    public static boolean copyUriToFile(Context context, Uri src, File dest, BooleanSupplier isCancelled)
+    {
+        if (src == null || dest == null) {
+            return false;
+        }
+        File parent = dest.getParentFile();
+        if (parent != null) {
+            FileUtil.makeDirs(parent.getPath());
+        }
+        try (InputStream in = context.getContentResolver().openInputStream(src)) {
+            if (in == null) {
+                Log.e("copyFile", "openInputStream returned null for " + src);
+                return false;
+            }
+            try (OutputStream out = new FileOutputStream(dest)) {
+                return copyStream(in, out, isCancelled);
+            }
+        } catch (Exception | OutOfMemoryError e) {
+            Log.e("copyFile", "Exception copying " + src + " to " + dest + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Copies a single local {@link File} to a content/file URI, truncating any existing contents.
+     */
+    public static boolean copyFileToUri(Context context, File src, Uri dest)
+    {
+        return copyFileToUri(context, src, dest, null);
+    }
+
+    /**
+     * Copies a single local {@link File} to a content/file URI, truncating any existing contents
+     * and stopping early if cancelled.
+     */
+    public static boolean copyFileToUri(Context context, File src, Uri dest, BooleanSupplier isCancelled)
+    {
+        if (src == null || dest == null) {
+            return false;
+        }
+        try (InputStream in = new FileInputStream(src);
+             OutputStream out = context.getContentResolver().openOutputStream(dest, "wt")) {
+            if (out == null) {
+                Log.e("copyFile", "openOutputStream returned null for " + dest);
+                return false;
+            }
+            return copyStream(in, out, isCancelled);
+        } catch (Exception | OutOfMemoryError e) {
+            Log.e("copyFile", "Exception copying " + src + " to " + dest + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Copies a single content/file URI to another content/file URI, truncating any existing
+     * destination contents and stopping early if cancelled.
+     */
+    public static boolean copyUriToUri(Context context, Uri src, Uri dest, BooleanSupplier isCancelled)
+    {
+        if (src == null || dest == null) {
+            return false;
+        }
+        try (InputStream in = context.getContentResolver().openInputStream(src);
+             OutputStream out = context.getContentResolver().openOutputStream(dest, "wt")) {
+            if (in == null || out == null) {
+                Log.e("copyFile", "Unable to open streams for " + src + " -> " + dest);
+                return false;
+            }
+            return copyStream(in, out, isCancelled);
+        } catch (Exception | OutOfMemoryError e) {
+            Log.e("copyFile", "Exception copying " + src + " to " + dest + ": " + e.getMessage());
+            return false;
         }
     }
 
@@ -352,34 +485,31 @@ public final class FileUtil
             return false;
         }
 
+        boolean success = true;
+
         if (src.isDirectory()) {
             FileUtil.makeDirs(dest.getPath());
 
             DocumentFile[] files = src.listFiles();
             for (DocumentFile file : files) {
-                File newDest = new File(dest.getAbsolutePath() + "/" + file.getName());
-                copyFolder(context, file, newDest, overwrite );
+                String fileName = file.getName();
+                if (!isSafeFileName(fileName)) {
+                    Log.w("copyFile", "Skipping unsafe SAF entry name: " + fileName);
+                    success = false;
+                    continue;
+                }
+                File newDest = new File(dest, fileName);
+                if (!copyFolder(context, file, newDest, overwrite)) {
+                    success = false;
+                }
             }
         } else {
-
             if (!dest.exists() || overwrite) {
-                try (ParcelFileDescriptor parcelFileDescriptor = context.getContentResolver().openFileDescriptor(src.getUri(), "r");
-                     FileChannel in = new FileInputStream(parcelFileDescriptor.getFileDescriptor()).getChannel();
-                     FileChannel out = new FileOutputStream(dest).getChannel()) {
-
-                    long bytesTransferred = 0;
-
-                    while (bytesTransferred < in.size()) {
-                        bytesTransferred += in.transferTo(bytesTransferred, in.size(), out);
-                    }
-
-                } catch (Exception|OutOfMemoryError e) {
-                    Log.e("copyFile", "Exception: " + e.getMessage());
-                }
+                success = copyUriToFile(context, src.getUri(), dest);
             }
         }
 
-        return true;
+        return success;
     }
 
     /**
@@ -408,36 +538,30 @@ public final class FileUtil
             return false;
         }
 
+        if (TextUtils.isEmpty(startsWith)) {
+            return true;
+        }
+
+        FileUtil.makeDirs(dest.getPath());
+        boolean success = true;
         DocumentFile[] files = src.listFiles();
 
         for (DocumentFile file : files) {
-
             String fileName = file.getName();
 
-            if (fileName == null) {
+            if (!isSafeFileName(fileName)) {
                 continue;
             }
 
-            File destFile = new File(dest.getAbsolutePath() + "/" + fileName);
+            File destFile = new File(dest, fileName);
             if (!file.isDirectory() && fileName.startsWith(startsWith) && (!destFile.exists() || overwrite)) {
-
-                try (ParcelFileDescriptor parcelFileDescriptor = context.getContentResolver().openFileDescriptor(file.getUri(), "r");
-                     FileChannel in = new FileInputStream(parcelFileDescriptor.getFileDescriptor()).getChannel();
-                     FileChannel out = new FileOutputStream(destFile).getChannel()){
-
-                    long bytesTransferred = 0;
-
-                    while (bytesTransferred < in.size()) {
-                        bytesTransferred += in.transferTo(bytesTransferred, in.size(), out);
-                    }
-
-                } catch (Exception|OutOfMemoryError e) {
-                    e.printStackTrace();
+                if (!copyUriToFile(context, file.getUri(), destFile)) {
+                    success = false;
                 }
             }
         }
 
-        return true;
+        return success;
     }
 
     /**
@@ -472,29 +596,7 @@ public final class FileUtil
         }
 
         FileUtil.makeDirs(f.getPath());
-
-
-
-        try (ParcelFileDescriptor parcelFileDescriptor = context.getContentResolver().openFileDescriptor(src, "r")){
-
-            try (FileChannel in = new FileInputStream(parcelFileDescriptor.getFileDescriptor()).getChannel();
-                 FileChannel out = new FileOutputStream(dest).getChannel()) {
-
-                long bytesTransferred = 0;
-
-                while (bytesTransferred < in.size()) {
-                    bytesTransferred += in.transferTo(bytesTransferred, in.size(), out);
-                }
-
-            } catch (Exception e) {
-                Log.e("copyFile", "Exception: " + e.getMessage());
-            }
-
-        } catch (Exception|OutOfMemoryError e) {
-            e.printStackTrace();
-        }
-
-        return true;
+        return copyUriToFile(context, src, dest);
     }
 
     public static DocumentFile createFolderIfNotPresent(Context context, DocumentFile root, String folderName)
@@ -511,15 +613,13 @@ public final class FileUtil
             return null;
         }
 
-        boolean success = true;
-
         DocumentFile newFolder = root.findFile(folderName);
 
-        if (newFolder == null) {
-            newFolder = root.createDirectory(folderName);
+        if (newFolder != null) {
+            return newFolder.isDirectory() ? newFolder : null;
         }
 
-        return newFolder;
+        return root.createDirectory(folderName);
     }
 
     /**
@@ -547,9 +647,12 @@ public final class FileUtil
         }
 
         // Do this instead for directly accessible files
-        if(dest.getUri().getScheme().equals("file")) {
-
-            File destFile = new File(dest.getUri().getPath() + "/" + src.getName());
+        if("file".equals(dest.getUri().getScheme())) {
+            String destPath = dest.getUri().getPath();
+            if (destPath == null) {
+                return false;
+            }
+            File destFile = new File(destPath, src.getName());
             return copyFile( src, destFile, false );
         }
 
@@ -558,11 +661,21 @@ public final class FileUtil
         if( src.isDirectory() )
         {
             DocumentFile childFile = createFolderIfNotPresent(context, dest, src.getName());
+            if (childFile == null) {
+                Log.e("copyFile", "Unable to create destination folder: " + src.getName());
+                return false;
+            }
 
             File[] files = src.listFiles();
+            if (files == null) {
+                Log.e("copyFile", "Unable to list source folder: " + src.getPath());
+                return false;
+            }
 
             for( File file : files ) {
-                success = success && copyFolder( context, file, childFile );
+                if (!copyFolder( context, file, childFile )) {
+                    success = false;
+                }
             }
 
             return success;
@@ -575,24 +688,13 @@ public final class FileUtil
                 targetFile = dest.createFile("", src.getName());
             }
 
-
-            try (ParcelFileDescriptor parcelFileDescriptor = context.getContentResolver().openFileDescriptor(targetFile.getUri(), "w");
-                 FileChannel in = new FileInputStream(src).getChannel();
-                 FileChannel out = new FileOutputStream(parcelFileDescriptor.getFileDescriptor()).getChannel()) {
-
-                long bytesTransferred = 0;
-
-                while (bytesTransferred < in.size()) {
-                    bytesTransferred += in.transferTo(bytesTransferred, in.size(), out);
-                }
-
-            } catch (Exception|OutOfMemoryError e) {
-                Log.e("copyFile", "Exception: " + e.getMessage());
-                success = false;
+            if (targetFile == null) {
+                Log.e("copyFile", "Unable to create destination file: " + src.getName());
+                return false;
             }
-        }
 
-        return success;
+            return copyFileToUri(context, src, targetFile.getUri());
+        }
     }
 
     /**
@@ -619,6 +721,10 @@ public final class FileUtil
             return false;
         }
 
+        if (TextUtils.isEmpty(startsWith)) {
+            return true;
+        }
+
         File[] srcFiles = src.listFiles();
 
         if (srcFiles == null) {
@@ -635,23 +741,19 @@ public final class FileUtil
                     targetFile = dest.createFile("", file.getName());
                 }
 
-                try (ParcelFileDescriptor parcelFileDescriptor = context.getContentResolver().openFileDescriptor(targetFile.getUri(), "w");
-                     FileChannel in = new FileInputStream(file).getChannel();
-                     FileChannel out = new FileOutputStream(parcelFileDescriptor.getFileDescriptor()).getChannel()) {
+                if (targetFile == null) {
+                    Log.e("copyFile", "Unable to create destination file: " + file.getName());
+                    success = false;
+                    continue;
+                }
 
-                    long bytesTransferred = 0;
-
-                    while (bytesTransferred < in.size()) {
-                        bytesTransferred += in.transferTo(bytesTransferred, in.size(), out);
-                    }
-
-                } catch (Exception|OutOfMemoryError e) {
-                    Log.e("copyFile", "Exception: " + e.getMessage());
+                if (!copyFileToUri(context, file, targetFile.getUri())) {
+                    success = false;
                 }
             }
         }
 
-        return true;
+        return success;
     }
 
     /**
@@ -678,27 +780,7 @@ public final class FileUtil
             return false;
         }
 
-
-        try (ParcelFileDescriptor parcelFileDescriptor = context.getContentResolver().openFileDescriptor(dest, "rw")){
-
-            try (FileChannel in = new FileInputStream(src).getChannel();
-                 FileChannel out = new FileOutputStream(parcelFileDescriptor.getFileDescriptor()).getChannel()) {
-
-                long bytesTransferred = 0;
-
-                while (bytesTransferred < in.size()) {
-                    bytesTransferred += in.transferTo(bytesTransferred, in.size(), out);
-                }
-
-            } catch (Exception e) {
-                Log.e("copyFile", "Exception: " + e.getMessage());
-            }
-
-        } catch (Exception|OutOfMemoryError e) {
-            e.printStackTrace();
-        }
-
-        return true;
+        return copyFileToUri(context, src, dest);
     }
 
     /**
@@ -1229,14 +1311,20 @@ public final class FileUtil
 
     public static DocumentFile getDocumentFileTree(Context context, Uri uri)
     {
-        DocumentFile file;
-        if (uri.getScheme() != null && uri.getScheme().equals("file")) {
-            file = uri.getPath() != null ? DocumentFile.fromFile(new File(uri.getPath())) : null;
-        } else {
-            file = DocumentFile.fromTreeUri(context, uri);
+        if (uri == null || uri.getScheme() == null) {
+            return null;
         }
 
-        return file;
+        if ("file".equals(uri.getScheme())) {
+            return uri.getPath() != null ? DocumentFile.fromFile(new File(uri.getPath())) : null;
+        }
+
+        try {
+            return DocumentFile.fromTreeUri(context, uri);
+        } catch (IllegalArgumentException | SecurityException e) {
+            Log.w("FileUtil", "Invalid SAF tree URI: " + uri, e);
+            return null;
+        }
     }
 
     public static DocumentFile getDocumentFileSingle(Context context, Uri uri)
