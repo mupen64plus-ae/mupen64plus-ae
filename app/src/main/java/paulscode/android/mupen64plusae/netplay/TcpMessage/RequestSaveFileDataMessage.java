@@ -46,38 +46,25 @@ public class RequestSaveFileDataMessage implements TcpMessage {
         mFileName = new String(mReceiveBuffer.array(), 0, mReceiveBuffer.position());
     }
 
+    private static final long SAVE_WAIT_TIMEOUT_MS = 30000L;
+
     @Override
-    public void process() {
-        byte[] fileContents = null;
-
-        final int maxTries = 100;
-        int currentTry = 0;
-
-        while (fileContents == null && currentTry < maxTries) {
-
-            fileContents = mTcpServer.getFile(mFileName);
-
-            if (fileContents != null)
-            {
-                try {
-                    Log.i("Netplay", "Sending " + fileContents.length + " bytes");
-                    mOutputStream.write(fileContents);
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
-            } else {
-                try {
-                    Thread.sleep(100);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }
-
-            ++currentTry;
+    public void process() throws IOException {
+        byte[] fileContents;
+        try {
+            fileContents = mTcpServer.waitForFile(mFileName, SAVE_WAIT_TIMEOUT_MS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted waiting for save file " + mFileName, e);
         }
 
-        if (currentTry == maxTries) {
-            Log.e("Netplay", "Unable to send file contents for " + mFileName);
+        if (fileContents == null) {
+            Log.e("Netplay", "Timed out waiting for save file contents for " + mFileName);
+            throw new IOException("Timed out waiting for save file contents for " + mFileName);
         }
+
+        Log.i("Netplay", "Sending " + fileContents.length + " bytes for " + mFileName);
+        mOutputStream.write(fileContents);
+        mOutputStream.flush();
     }
 }

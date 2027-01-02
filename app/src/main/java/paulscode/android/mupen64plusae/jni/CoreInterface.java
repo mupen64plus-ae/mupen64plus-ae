@@ -605,6 +605,24 @@ class CoreInterface
         mMupen64PlusLibrary.CoreDoCommand(CoreTypes.m64p_command.M64CMD_NETPLAY_CLOSE.ordinal(), 0, parameter);
     }
 
+    boolean setConfigBool(String sectionName, String paramName, boolean value)
+    {
+        PointerByReference sectionHandle = new PointerByReference();
+        int openErr = mMupen64PlusLibrary.ConfigOpenSection(sectionName, sectionHandle);
+        if (openErr != CoreTypes.m64p_error.M64ERR_SUCCESS.ordinal() || sectionHandle.getValue() == null) {
+            Log.e(TAG, "ConfigOpenSection(" + sectionName + ") failed with error " + openErr);
+            return false;
+        }
+        IntByReference boolRef = new IntByReference(value ? 1 : 0);
+        int setErr = mMupen64PlusLibrary.ConfigSetParameter(
+                sectionHandle.getValue(), paramName, CoreTypes.M64TYPE_BOOL, boolRef.getPointer());
+        if (setErr != CoreTypes.m64p_error.M64ERR_SUCCESS.ordinal()) {
+            Log.e(TAG, "ConfigSetParameter(" + sectionName + "." + paramName + ") failed with error " + setErr);
+            return false;
+        }
+        return true;
+    }
+
     /* coreAttachPlugin()
      *
      * This function attaches the given plugin to the emulator core. There can only

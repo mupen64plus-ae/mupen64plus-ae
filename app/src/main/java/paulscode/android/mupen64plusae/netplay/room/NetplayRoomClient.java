@@ -143,33 +143,40 @@ public class NetplayRoomClient {
             return;
         }
 
-        mNsdManager.resolveService(next, new NsdManager.ResolveListener() {
-            @Override
-            public void onResolveFailed(NsdServiceInfo serviceInfo, int errorCode) {
-                Log.e(TAG, "Resolve failed: " + errorCode);
-                finishLegacyResolve();
-            }
-
-            @Override
-            public void onServiceResolved(NsdServiceInfo serviceInfo) {
-                InetAddress host = serviceInfo.getHost();
-                if (host == null) {
-                    Log.e(TAG, "Resolve Succeeded but host is null");
-                } else {
-                    Log.i(TAG, "Resolve Succeeded. host=" + host.getHostAddress() +
-                            " port=" + serviceInfo.getPort());
-                    connectToServer(host, serviceInfo.getPort(), serviceInfo.getServiceName());
+        try {
+            mNsdManager.resolveService(next, new NsdManager.ResolveListener() {
+                @Override
+                public void onResolveFailed(NsdServiceInfo serviceInfo, int errorCode) {
+                    Log.e(TAG, "Resolve failed: " + errorCode);
+                    finishLegacyResolve();
                 }
-                finishLegacyResolve();
-            }
 
-            private void finishLegacyResolve() {
-                synchronized (mPendingLegacyResolves) {
-                    mLegacyResolveInProgress = false;
+                @Override
+                public void onServiceResolved(NsdServiceInfo serviceInfo) {
+                    InetAddress host = serviceInfo.getHost();
+                    if (host == null) {
+                        Log.e(TAG, "Resolve Succeeded but host is null");
+                    } else {
+                        Log.i(TAG, "Resolve Succeeded. host=" + host.getHostAddress() +
+                                " port=" + serviceInfo.getPort());
+                        connectToServer(host, serviceInfo.getPort(), serviceInfo.getServiceName());
+                    }
+                    finishLegacyResolve();
                 }
-                pumpLegacyResolveQueue();
+
+                private void finishLegacyResolve() {
+                    synchronized (mPendingLegacyResolves) {
+                        mLegacyResolveInProgress = false;
+                    }
+                    pumpLegacyResolveQueue();
+                }
+            });
+        } catch (SecurityException e) {
+            Log.w(TAG, "NSD resolveService denied by local network permission: " + e.getMessage());
+            synchronized (mPendingLegacyResolves) {
+                mLegacyResolveInProgress = false;
             }
-        });
+        }
     }
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
@@ -271,7 +278,12 @@ public class NetplayRoomClient {
         if (previous != null) {
             previous.run();
         }
-        mNsdManager.registerServiceInfoCallback(service, Runnable::run, callback);
+        try {
+            mNsdManager.registerServiceInfoCallback(service, Runnable::run, callback);
+        } catch (SecurityException e) {
+            Log.w(TAG, "NSD registerServiceInfoCallback denied by local network permission: " + e.getMessage());
+            unregister.run();
+        }
     }
 
     private void resolveServiceLegacy(NsdServiceInfo service) {
@@ -454,16 +466,31 @@ public class NetplayRoomClient {
         mOnServerData = onServerData;
 
         WifiManager wifi = (WifiManager) context.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-        mMulticastLock = wifi.createMulticastLock("multicastLock");
-        mMulticastLock.setReferenceCounted(true);
-        mMulticastLock.acquire();
+        mMulticastLock = wifi != null ? wifi.createMulticastLock("multicastLock") : null;
+        if (mMulticastLock != null) {
+            mMulticastLock.setReferenceCounted(true);
+            try {
+                mMulticastLock.acquire();
+            } catch (SecurityException e) {
+                Log.w(TAG, "Unable to acquire multicast lock: " + e.getMessage());
+            }
+        }
 
         initializeDiscoveryListener();
 
         mNsdManager = (NsdManager) context.getSystemService(Context.NSD_SERVICE);
         if (mNsdManager != null) {
-            mDiscoveryActive.set(true);
-            mNsdManager.discoverServices(NetplayRoomServer.DEFAULT_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, mDiscoveryListener);
+            if (!DeviceUtil.hasLocalNetworkPermission(context)) {
+                Log.w(TAG, "Skipping NSD discovery: ACCESS_LOCAL_NETWORK permission not granted");
+            } else {
+                try {
+                    mDiscoveryActive.set(true);
+                    mNsdManager.discoverServices(NetplayRoomServer.DEFAULT_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, mDiscoveryListener);
+                } catch (SecurityException e) {
+                    mDiscoveryActive.set(false);
+                    Log.w(TAG, "NSD discovery denied by local network permission: " + e.getMessage());
+                }
+            }
         }
     }
 
@@ -544,6 +571,21 @@ public class NetplayRoomClient {
         NetplayRoomServerHandler handler = mClientsById.get(serverId);
         if (handler != null) {
             handler.registerToRoomAsync();
+        }
+    }
+
+    public void leaveRegisteredServer(int serverId)
+    {
+        NetplayRoomServerHandler handler;
+        synchronized (this) {
+            handler = mClientsById.remove(serverId);
+            if (handler != null) {
+                mNsdServiceToServerId.values().remove(serverId);
+            }
+        }
+        if (handler != null) {
+            handler.leaveRoomAsync();
+            mOnServerData.onServerRemoved(serverId);
         }
     }
 

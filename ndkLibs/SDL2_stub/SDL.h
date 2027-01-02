@@ -617,7 +617,6 @@ static inline int SDL_UnlockMutex(SDL_mutex * mutex)
 }
 
 static struct timespec sdl_start_ts;
-static struct timeval sdl_start_tv;
 static SDL_bool sdl_ticks_started = SDL_FALSE;
 
 static void SDL_TicksInit(void)
@@ -628,7 +627,7 @@ static void SDL_TicksInit(void)
     sdl_ticks_started = SDL_TRUE;
 
     /* Set first ticks value */
-    gettimeofday(&sdl_start_tv, NULL);
+    clock_gettime(CLOCK_MONOTONIC, &sdl_start_ts);
 }
 
 static Uint32 SDL_GetTicks(void)
@@ -640,8 +639,9 @@ static Uint32 SDL_GetTicks(void)
 
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);
-    ticks = (now.tv_sec - sdl_start_ts.tv_sec) * 1000 + (now.tv_nsec -
-                                             sdl_start_ts.tv_nsec) / 1000000;
+    int64_t sec_diff = (int64_t)now.tv_sec - (int64_t)sdl_start_ts.tv_sec;
+    int64_t nsec_diff = (int64_t)now.tv_nsec - (int64_t)sdl_start_ts.tv_nsec;
+    ticks = (Uint32)(sec_diff * 1000 + nsec_diff / 1000000);
 
     return (ticks);
 }

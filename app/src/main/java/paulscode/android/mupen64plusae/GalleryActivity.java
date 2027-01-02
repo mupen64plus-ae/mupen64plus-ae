@@ -20,6 +20,7 @@
  */
 package paulscode.android.mupen64plusae;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -88,6 +89,7 @@ import paulscode.android.mupen64plusae.persistent.GlobalPrefs;
 import paulscode.android.mupen64plusae.task.ExtractAssetsOrCleanupTask;
 import paulscode.android.mupen64plusae.task.GalleryRefreshTask;
 import paulscode.android.mupen64plusae.task.GalleryRefreshTask.GalleryRefreshFinishedListener;
+import paulscode.android.mupen64plusae.util.DeviceUtil;
 import paulscode.android.mupen64plusae.task.SyncProgramsJobService;
 import paulscode.android.mupen64plusae.util.CountryCode;
 import paulscode.android.mupen64plusae.util.DisplayWrapper;
@@ -194,6 +196,21 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
                     {
                         finishAffinity();
                     }
+                }
+            });
+
+    private Runnable mPendingNetplayLaunch = null;
+
+    ActivityResultLauncher<String> mRequestLocalNetworkPermission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            isGranted -> {
+                if (!isGranted) {
+                    Log.w("GalleryActivity", "ACCESS_LOCAL_NETWORK denied; LAN discovery/UPnP unavailable, online relay still supported");
+                }
+                Runnable pending = mPendingNetplayLaunch;
+                mPendingNetplayLaunch = null;
+                if (pending != null) {
+                    pending.run();
                 }
             });
 
@@ -1322,6 +1339,22 @@ public class GalleryActivity extends AppCompatActivity implements GameSidebarAct
     }
 
     void startGameActivity(String romPath, String zipPath, String romMd5, String romCrc,
+                                  String romHeaderName, byte romCountryCode, String romArtPath, String romGoodName, String romDisplayName,
+                                  boolean doRestart, boolean isNetplayEnabled, boolean isNetplayServer) {
+        if (isNetplayEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN
+                && !DeviceUtil.hasLocalNetworkPermission(this)) {
+            mPendingNetplayLaunch = () -> actuallyStartGameActivity(romPath, zipPath, romMd5, romCrc,
+                    romHeaderName, romCountryCode, romArtPath, romGoodName, romDisplayName,
+                    doRestart, true, isNetplayServer);
+            mRequestLocalNetworkPermission.launch(Manifest.permission.ACCESS_LOCAL_NETWORK);
+            return;
+        }
+        actuallyStartGameActivity(romPath, zipPath, romMd5, romCrc,
+                romHeaderName, romCountryCode, romArtPath, romGoodName, romDisplayName,
+                doRestart, isNetplayEnabled, isNetplayServer);
+    }
+
+    private void actuallyStartGameActivity(String romPath, String zipPath, String romMd5, String romCrc,
                                   String romHeaderName, byte romCountryCode, String romArtPath, String romGoodName, String romDisplayName,
                                   boolean doRestart, boolean isNetplayEnabled, boolean isNetplayServer) {
         Intent intent = new Intent(this, GameActivity.class);

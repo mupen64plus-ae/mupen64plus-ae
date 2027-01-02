@@ -30,8 +30,16 @@ public class RequestPlayerRegistrationMessage implements TcpMessage {
         // Nothing to parse, it's a header only message
     }
 
+    private static final long REGISTRATION_WAIT_TIMEOUT_MS = 5000L;
+
     @Override
-    public void process() {
+    public void process() throws IOException {
+        try {
+            mTcpServer.waitForExpectedPlayers(REGISTRATION_WAIT_TIMEOUT_MS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted waiting for expected player registrations", e);
+        }
 
         mSendBuffer.reset();
 
@@ -52,10 +60,7 @@ public class RequestPlayerRegistrationMessage implements TcpMessage {
                 mSendBuffer.put((byte)0);
             }
         }
-        try {
-            mOutputStream.write(mSendBuffer.array());
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        mOutputStream.write(mSendBuffer.array());
+        mOutputStream.flush();
     }
 }

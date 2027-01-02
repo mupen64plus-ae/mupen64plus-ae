@@ -79,6 +79,11 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
         void onNetplayReady();
 
         /**
+         * Will be called if connecting to the netplay server fails
+         */
+        void onNetplayConnectFailed();
+
+        /**
          * Will be called once the game has started
          */
         void onGameStarted();
@@ -349,6 +354,22 @@ public class CoreFragment extends Fragment implements CoreServiceListener, CoreS
             CoreFragment current = vm.mCurrentFragment;
             if (current != null && current.mCoreEventListener != null) {
                 current.mCoreEventListener.onNetplayReady();
+            }
+        });
+    }
+
+    @Override
+    public void onNetplayConnectFailed()
+    {
+        Log.w(TAG, "onNetplayConnectFailed");
+
+        final DataViewModel vm = mViewModel;
+        if (vm == null) return;
+
+        vm.mMainHandler.post(() -> {
+            CoreFragment current = vm.mCurrentFragment;
+            if (current != null && current.mCoreEventListener != null) {
+                current.mCoreEventListener.onNetplayConnectFailed();
             }
         });
     }

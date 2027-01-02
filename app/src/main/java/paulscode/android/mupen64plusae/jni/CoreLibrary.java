@@ -3,6 +3,7 @@ package paulscode.android.mupen64plusae.jni;
 import com.sun.jna.Callback;
 import com.sun.jna.Library;
 import com.sun.jna.Pointer;
+import com.sun.jna.ptr.PointerByReference;
 
 /**
  * Core library
@@ -68,4 +69,16 @@ public interface CoreLibrary extends Library {
      * currently active cheats.
      */
     int CoreCheatEnabled(String CheatName, int Enabled);
+
+    /* ConfigOpenSection()
+     *
+     * Opens (or creates) a configuration section handle in mupen64plus-core.
+     */
+    int ConfigOpenSection(String SectionName, PointerByReference ConfigSectionHandle);
+
+    /* ConfigSetParameter()
+     *
+     * Sets a parameter in an open mupen64plus-core configuration section.
+     */
+    int ConfigSetParameter(Pointer ConfigSectionHandle, String ParamName, int ParamType, Pointer ParamValue);
 }

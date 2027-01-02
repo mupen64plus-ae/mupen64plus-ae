@@ -234,6 +234,8 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     private boolean mDrawerPreparedFromKey = false;
 
     private static final String STATE_IS_EXITING = "STATE_IS_EXITING";
+    private static final String STATE_NETPLAY_CORE_READY = "STATE_NETPLAY_CORE_READY";
+    private static final String STATE_NETPLAY_SERVER_PORT = "STATE_NETPLAY_SERVER_PORT";
 
     private static final String STATE_CORE_FRAGMENT = "STATE_CORE_FRAGMENT";
     private CoreFragment mCoreFragment = null;
@@ -531,6 +533,8 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
             mDrawerOpenState = savedInstanceState.getBoolean(STATE_DRAWER_OPEN);
             currentFps = savedInstanceState.getInt(STATE_CURRENT_FPS);
             mIsExiting = savedInstanceState.getBoolean(STATE_IS_EXITING, false);
+            mNetplayCoreReady = savedInstanceState.getBoolean(STATE_NETPLAY_CORE_READY, false);
+            mServerPort = savedInstanceState.getInt(STATE_NETPLAY_SERVER_PORT, 0);
         }
 
         mDrawerLayout.addDrawerListener(new DrawerLayout.DrawerListener(){
@@ -758,6 +762,8 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         savedInstanceState.putBoolean(STATE_DRAWER_OPEN, mDrawerOpenState);
         savedInstanceState.putInt(STATE_CURRENT_FPS, currentFps);
         savedInstanceState.putBoolean(STATE_IS_EXITING, mIsExiting);
+        savedInstanceState.putBoolean(STATE_NETPLAY_CORE_READY, mNetplayCoreReady);
+        savedInstanceState.putInt(STATE_NETPLAY_SERVER_PORT, mServerPort);
 
         super.onSaveInstanceState( savedInstanceState );
     }
@@ -1649,6 +1655,21 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
         maybeShowNetplaySetupDialog();
     }
 
+    @Override
+    public void onNetplayConnectFailed()
+    {
+        if (!mIsNetplayServer) {
+            if (mNetplayClientDialog != null) {
+                mNetplayClientDialog.onConnectionFailed();
+            } else {
+                Notifier.showToast(this, R.string.playerMap_deviceNotConnected);
+            }
+        } else {
+            Notifier.showToast(this, R.string.playerMap_deviceNotConnected);
+            cancel();
+        }
+    }
+
     private void maybeShowNetplaySetupDialog()
     {
         if (!mIsNetplayEnabled || !mNetplayCoreReady) {
@@ -2145,6 +2166,22 @@ public class GameActivity extends AppCompatActivity implements PromptConfirmList
     {
         if (mNetplayFragment != null) {
             mNetplayFragment.setRelayHostBridge(bridge);
+        }
+    }
+
+    @Override
+    public void onExpectedPlayerAdded(int regId)
+    {
+        if (mNetplayFragment != null) {
+            mNetplayFragment.addExpectedPlayer(regId);
+        }
+    }
+
+    @Override
+    public void onExpectedPlayerRemoved(int regId)
+    {
+        if (mNetplayFragment != null) {
+            mNetplayFragment.removeExpectedPlayer(regId);
         }
     }
 

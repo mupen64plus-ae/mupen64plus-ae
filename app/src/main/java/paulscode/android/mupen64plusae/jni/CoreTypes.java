@@ -37,6 +37,11 @@ public class CoreTypes {
         }
     }
 
+    static final int M64TYPE_INT = 1;
+    static final int M64TYPE_FLOAT = 2;
+    static final int M64TYPE_BOOL = 3;
+    static final int M64TYPE_STRING = 4;
+
     enum m64p_error {
         M64ERR_SUCCESS,
         M64ERR_NOT_INIT,        /* Function is disallowed before InitMupen64Plus() is called */

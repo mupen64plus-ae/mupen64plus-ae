@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -22,6 +24,8 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AlertDialog.Builder;
 import androidx.fragment.app.DialogFragment;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
 
 import paulscode.android.mupen64plusae.R;
 
@@ -29,6 +33,7 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import paulscode.android.mupen64plusae.util.DeviceUtil;
 import paulscode.android.mupen64plusae.util.DisplayWrapper;
@@ -67,39 +72,67 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
         void attachRelayClientBridge(RelayClientBridge bridge);
     }
 
+    public static class ClientDialogViewModel extends ViewModel {
+        final ArrayList<NetplayServer> mServers = new ArrayList<>();
+        OnlineNetplayHandler mOnlineNetplayHandler = null;
+        volatile RelayClientBridge mRelayClientBridge = null;
+        NetplayRoomClient mRoomClient = null;
+        boolean mWaiting = false;
+        boolean mManualEntry = false;
+        boolean mCodeEntry = false;
+        boolean mGameStarted = false;
+        int mRegisteredServerId = -1;
+        final Handler mMainHandler = new Handler(Looper.getMainLooper());
+        volatile NetplayClientSetupDialog mCurrentDialog = null;
+
+        void cleanupResources() {
+            mMainHandler.removeCallbacksAndMessages(null);
+            if (mRoomClient != null) {
+                if (mGameStarted) {
+                    mRoomClient.stopListening();
+                } else {
+                    mRoomClient.leaveServer();
+                }
+                mRoomClient = null;
+            }
+            if (mOnlineNetplayHandler != null) {
+                mOnlineNetplayHandler.disconnect();
+                mOnlineNetplayHandler = null;
+            }
+            if (!mGameStarted && mRelayClientBridge != null) {
+                mRelayClientBridge.stop();
+                mRelayClientBridge = null;
+            }
+        }
+
+        @Override
+        protected void onCleared() {
+            super.onCleared();
+            cleanupResources();
+            if (mRelayClientBridge != null) {
+                mRelayClientBridge.stop();
+                mRelayClientBridge = null;
+            }
+        }
+    }
+
     private static final String ROM_MD5 = "ROM_MD5";
 
+    private ClientDialogViewModel mViewModel = null;
     private ServerListAdapter mServerListAdapter = null;
 
-    private final ArrayList<NetplayServer> mServers = new ArrayList<>();
-
-    private OnlineNetplayHandler mOnlineNetplayHandler = null;
-    private volatile RelayClientBridge mRelayClientBridge = null;
-
-    private NetplayRoomClient mRoomClient = null;
-
     private LinearLayout mLinearLayoutWaiting;
-
     private LinearLayout mLinearLayoutManualEntry;
-
     private LinearLayout mLinearLayoutCodeEntry;
-
-    private boolean mWaiting = false;
-    private boolean mManualEntry = false;
-    private boolean mCodeEntry = false;
-    private boolean mGameStarted = false;
-
     private ListView mServerListView;
+    private Button mEnterIpButton;
+    private Button mEnterCodeButton;
 
     private String mRomMd5 = "";
 
     // Activity holding this fragment
     private Activity mActivity;
 
-    /**
-     *
-     * @return A cheat dialog
-     */
     public static NetplayClientSetupDialog newInstance(String romMd5)
     {
         NetplayClientSetupDialog frag = new NetplayClientSetupDialog();
@@ -121,7 +154,7 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
     public Dialog onCreateDialog(Bundle savedInstanceState)
     {
         Bundle args = getArguments();
-        
+
         if (args == null) {
             args = new Bundle();
         }
@@ -133,6 +166,9 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
             return super.onCreateDialog(savedInstanceState);
         }
 
+        mViewModel = new ViewModelProvider(requireActivity()).get(ClientDialogViewModel.class);
+        mViewModel.mCurrentDialog = this;
+
         mRomMd5 = args.getString(ROM_MD5);
 
         View dialogView = View.inflate(mActivity, R.layout.netplay_client_setup_dialog, null);
@@ -142,40 +178,19 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
         mLinearLayoutManualEntry = dialogView.findViewById(R.id.linearLayoutManualEntry);
         mLinearLayoutCodeEntry = dialogView.findViewById(R.id.linearLayoutCodeEntry);
 
-        if (mWaiting) {
-            mLinearLayoutWaiting.setVisibility(View.VISIBLE);
-            mServerListView.setVisibility(View.GONE);
-            mLinearLayoutManualEntry.setVisibility(View.GONE);
-            mLinearLayoutCodeEntry.setVisibility(View.GONE);
-        } else {
-            mLinearLayoutWaiting.setVisibility(View.GONE);
-
-            if (mManualEntry) {
-                mLinearLayoutManualEntry.setVisibility(View.VISIBLE);
-                mServerListView.setVisibility(View.GONE);
-                mLinearLayoutCodeEntry.setVisibility(View.GONE);
-            } else if (mCodeEntry){
-                mLinearLayoutCodeEntry.setVisibility(View.VISIBLE);
-                mServerListView.setVisibility(View.GONE);
-                mLinearLayoutManualEntry.setVisibility(View.GONE);
-            } else {
-                mServerListView.setVisibility(View.VISIBLE);
-                mLinearLayoutManualEntry.setVisibility(View.GONE);
-                mLinearLayoutCodeEntry.setVisibility(View.GONE);
-            }
-        }
-
-        mServerListAdapter = new ServerListAdapter(mActivity, mServers);
-        mServerListView.setAdapter(mServerListAdapter);
-        mServerListView.setOnItemClickListener(this);
-
         Button cancelButton = dialogView.findViewById(R.id.buttonCancel);
-        Button enterIp = dialogView.findViewById(R.id.buttonEnterIp);
-        Button enterCode = dialogView.findViewById(R.id.buttonEnterCode);
+        mEnterIpButton = dialogView.findViewById(R.id.buttonEnterIp);
+        mEnterCodeButton = dialogView.findViewById(R.id.buttonEnterCode);
 
         EditText manualIp = dialogView.findViewById(R.id.ipAddressEditText);
         EditText manualPort = dialogView.findViewById(R.id.portEditText);
         EditText manualCode = dialogView.findViewById(R.id.codeEditText);
+
+        applyUiState();
+
+        mServerListAdapter = new ServerListAdapter(mActivity, mViewModel.mServers);
+        mServerListView.setAdapter(mServerListAdapter);
+        mServerListView.setOnItemClickListener(this);
 
         //Time to create the dialog
         Builder builder = new Builder(mActivity);
@@ -193,113 +208,129 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
 
         String deviceName = DeviceUtil.getDeviceName(getContext(), mActivity.getContentResolver());
 
-        if (mRoomClient == null) {
-            mRoomClient = new NetplayRoomClient(mActivity, deviceName, new NetplayRoomClient.OnServerFound() {
+        final ClientDialogViewModel vm = mViewModel;
+        if (vm.mRoomClient == null) {
+            vm.mRoomClient = new NetplayRoomClient(mActivity.getApplicationContext(), deviceName, new NetplayRoomClient.OnServerFound() {
 
                 @Override
                 public void onValidServerFound(int netplayVersion, int serverId, String serverName, String romMd5) {
-                    mActivity.runOnUiThread(() -> {
+                    vm.mMainHandler.post(() -> {
                         NetplayServer entry = new NetplayServer(netplayVersion, serverId, serverName, romMd5);
-                        for (int i = 0; i < mServers.size(); ++i) {
-                            if (mServers.get(i).mServerId == serverId) {
-                                mServers.set(i, entry);
-                                mServerListAdapter.notifyDataSetChanged();
-                                return;
+                        boolean updated = false;
+                        for (int i = 0; i < vm.mServers.size(); ++i) {
+                            if (vm.mServers.get(i).mServerId == serverId) {
+                                vm.mServers.set(i, entry);
+                                updated = true;
+                                break;
                             }
                         }
-                        mServers.add(entry);
-                        mServerListAdapter.notifyDataSetChanged();
+                        if (!updated) {
+                            vm.mServers.add(entry);
+                        }
+                        NetplayClientSetupDialog current = vm.mCurrentDialog;
+                        if (current != null && current.mServerListAdapter != null) {
+                            current.mServerListAdapter.notifyDataSetChanged();
+                        }
                     });
                 }
 
                 @Override
                 public void onServerRemoved(int serverId) {
-                    mActivity.runOnUiThread(() -> {
-                        for (int i = mServers.size() - 1; i >= 0; --i) {
-                            if (mServers.get(i).mServerId == serverId) {
-                                mServers.remove(i);
+                    vm.mMainHandler.post(() -> {
+                        for (int i = vm.mServers.size() - 1; i >= 0; --i) {
+                            if (vm.mServers.get(i).mServerId == serverId) {
+                                vm.mServers.remove(i);
                             }
                         }
-                        mServerListAdapter.notifyDataSetChanged();
+                        NetplayClientSetupDialog current = vm.mCurrentDialog;
+                        if (current != null && current.mServerListAdapter != null) {
+                            current.mServerListAdapter.notifyDataSetChanged();
+                        }
+                        if (vm.mWaiting && vm.mRegisteredServerId == serverId && !vm.mGameStarted) {
+                            vm.mWaiting = false;
+                            vm.mRegisteredServerId = -1;
+                            if (vm.mRelayClientBridge != null) {
+                                vm.mRelayClientBridge.stop();
+                                vm.mRelayClientBridge = null;
+                                Activity act = current != null ? current.getActivity() : null;
+                                if (act instanceof OnServerDialogActionListener) {
+                                    ((OnServerDialogActionListener) act).attachRelayClientBridge(null);
+                                }
+                            }
+                            if (current != null) {
+                                current.applyUiState();
+                                Activity act = current.getActivity();
+                                if (act != null && !act.isFinishing() && !act.isDestroyed()) {
+                                    Notifier.showToast(act, R.string.playerMap_deviceNotConnected);
+                                }
+                            }
+                        }
                     });
                 }
 
                 @Override
                 public void onServerRegistration(int regId, int player, String videoPlugin, String rspPlugin,
                                                  InetAddress address, int port) {
-                    if (mActivity instanceof OnServerDialogActionListener)
-                    {
-                        mActivity.runOnUiThread(() -> {
-                            ((OnServerDialogActionListener) mActivity).connect(regId, player, videoPlugin, rspPlugin, address, port);
-                            mServerListView.setVisibility(View.GONE);
-                            mLinearLayoutWaiting.setVisibility(View.VISIBLE);
-                            enterIp.setVisibility(View.GONE);
-                            enterCode.setVisibility(View.GONE);
-                            mWaiting = true;
-                        });
-                    }
-                    else
-                    {
-                        Log.e(TAG, "Activity doesn't implement OnServerDialogActionListener");
-                    }
+                    vm.mMainHandler.post(() -> {
+                        NetplayClientSetupDialog current = vm.mCurrentDialog;
+                        Activity activity = current != null ? current.getActivity() : null;
+                        if (activity instanceof OnServerDialogActionListener)
+                        {
+                            ((OnServerDialogActionListener) activity).connect(regId, player, videoPlugin, rspPlugin, address, port);
+                            vm.mWaiting = true;
+                            vm.mManualEntry = false;
+                            vm.mCodeEntry = false;
+                            current.applyUiState();
+                        }
+                        else
+                        {
+                            Log.e(TAG, "Activity doesn't implement OnServerDialogActionListener");
+                        }
+                    });
                 }
 
                 @Override
                 public void onServerStart() {
-                    if (mActivity instanceof OnServerDialogActionListener)
-                    {
-                        mGameStarted = true;
-                        mActivity.runOnUiThread(() -> ((OnServerDialogActionListener) mActivity).start());
-
-                        if (mOnlineNetplayHandler != null) {
-                            mOnlineNetplayHandler.disconnect();
+                    vm.mGameStarted = true;
+                    if (vm.mOnlineNetplayHandler != null) {
+                        vm.mOnlineNetplayHandler.disconnect();
+                    }
+                    vm.mMainHandler.post(() -> {
+                        NetplayClientSetupDialog current = vm.mCurrentDialog;
+                        Activity activity = current != null ? current.getActivity() : null;
+                        if (activity instanceof OnServerDialogActionListener)
+                        {
+                            ((OnServerDialogActionListener) activity).start();
                         }
-                    }
-                    else
-                    {
-                        Log.e(TAG, "Activity doesn't implement OnServerDialogActionListener");
-                    }
+                        else
+                        {
+                            Log.e(TAG, "Activity doesn't implement OnServerDialogActionListener");
+                        }
+                    });
                 }
             });
         }
 
         cancelButton.setOnClickListener(v -> {
-            if (mRoomClient != null) {
-                mRoomClient.leaveServer();
-            }
-            if (mOnlineNetplayHandler != null) {
-                mOnlineNetplayHandler.disconnect();
-            }
-            if (mRelayClientBridge != null) {
-                mRelayClientBridge.stop();
-                mRelayClientBridge = null;
-                if (mActivity instanceof OnServerDialogActionListener) {
-                    ((OnServerDialogActionListener) mActivity).attachRelayClientBridge(null);
-                }
-            }
-
+            vm.cleanupResources();
             if (mActivity instanceof OnServerDialogActionListener) {
+                ((OnServerDialogActionListener) mActivity).attachRelayClientBridge(null);
                 ((OnServerDialogActionListener) mActivity).cancel();
             }
         });
 
-        enterIp.setOnClickListener(v -> {
+        mEnterIpButton.setOnClickListener(v -> {
 
             // Turn this button into a connect button when it's pressed
-            if (!mManualEntry) {
-                mManualEntry = true;
-                mServerListView.setVisibility(View.GONE);
-                enterCode.setVisibility(View.GONE);
-                mLinearLayoutManualEntry.setVisibility(View.VISIBLE);
-                enterIp.setText(R.string.netplay_connect);
+            if (!vm.mManualEntry) {
+                vm.mManualEntry = true;
+                vm.mCodeEntry = false;
+                applyUiState();
             } else {
-                mManualEntry = false;
-                mServerListView.setVisibility(View.VISIBLE);
-                enterCode.setVisibility(View.VISIBLE);
-                mLinearLayoutManualEntry.setVisibility(View.GONE);
-                enterIp.setText(R.string.netplay_enterIp);
+                vm.mManualEntry = false;
+                applyUiState();
 
-                if (mRoomClient != null) {
+                if (vm.mRoomClient != null) {
 
                     try {
                         String hostnameString = manualIp.getText().toString().trim();
@@ -307,7 +338,7 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
 
                         if (!TextUtils.isEmpty(hostnameString) && !TextUtils.isEmpty(portString)) {
                             int port = Integer.parseInt(portString);
-                            mRoomClient.connectToServer(hostnameString, port);
+                            vm.mRoomClient.connectToServer(hostnameString, port);
                         }
                     } catch (NumberFormatException e) {
                         e.printStackTrace();
@@ -316,94 +347,125 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
             }
         });
 
-        enterCode.setOnClickListener(v -> {
+        mEnterCodeButton.setOnClickListener(v -> {
 
             // Turn this button into a connect button when it's pressed
-            if (!mCodeEntry) {
-                mCodeEntry = true;
-                mServerListView.setVisibility(View.GONE);
-                enterIp.setVisibility(View.GONE);
-                mLinearLayoutCodeEntry.setVisibility(View.VISIBLE);
-                enterCode.setText(R.string.netplay_connect);
+            if (!vm.mCodeEntry) {
+                vm.mCodeEntry = true;
+                vm.mManualEntry = false;
+                applyUiState();
             } else {
-                mCodeEntry = false;
-                mServerListView.setVisibility(View.VISIBLE);
-                enterIp.setVisibility(View.VISIBLE);
-                mLinearLayoutCodeEntry.setVisibility(View.GONE);
-                enterCode.setText(R.string.netplay_enterCode);
+                vm.mCodeEntry = false;
+                applyUiState();
 
-                if (mRoomClient != null) {
+                if (vm.mRoomClient != null) {
 
                     try {
                         String codeString = manualCode.getText().toString().trim();
 
                         if (!TextUtils.isEmpty(codeString)) {
                             long code = Long.parseLong(codeString);
+                            final AtomicBoolean handled = new AtomicBoolean(false);
+                            final Runnable timeoutRunnable = () -> {
+                                if (handled.compareAndSet(false, true)) {
+                                    if (vm.mOnlineNetplayHandler != null) {
+                                        vm.mOnlineNetplayHandler.disconnect();
+                                    }
+                                    showToastIfAttached(vm, R.string.netplay_codeNotFound);
+                                }
+                            };
+                            vm.mMainHandler.removeCallbacksAndMessages(null);
+                            vm.mMainHandler.postDelayed(timeoutRunnable, 12000);
 
                             Thread onlineNetplayThread = new Thread(() -> {
 
                                 try {
-                                    if (mOnlineNetplayHandler != null) {
-                                        mOnlineNetplayHandler.disconnect();
+                                    if (vm.mOnlineNetplayHandler != null) {
+                                        vm.mOnlineNetplayHandler.disconnect();
                                     }
-                                    List<InetAddress> addresses = OnlineNetplayHandler.resolveOrdered("np.zurita.me", false);
-                                    mOnlineNetplayHandler = new OnlineNetplayHandler(addresses,
+                                    // Prefer IPv6 for room lookup / relay + UDP hole punching, falling back to IPv4
+                                    List<InetAddress> addresses = OnlineNetplayHandler.resolveOrdered("np.zurita.me", true);
+                                    vm.mOnlineNetplayHandler = new OnlineNetplayHandler(addresses,
                                             37520, -1, code,
                                             new OnlineNetplayHandler.OnOnlineNetplayData() {
 
                                                 @Override
                                                 public void onInitSessionResponse(boolean success) {
-                                                    if (!success) {
-                                                        mActivity.runOnUiThread(() -> Notifier.showToast(mActivity, R.string.netplay_serverVersionMismatch));
+                                                    if (!success && handled.compareAndSet(false, true)) {
+                                                        vm.mMainHandler.removeCallbacks(timeoutRunnable);
+                                                        showToastIfAttached(vm, R.string.netplay_serverVersionMismatch);
                                                     }
                                                 }
 
                                                 @Override
                                                 public void onRoomData(InetAddress address, int port) {
-                                                    if (mRoomClient != null && address != null && port != -1) {
-                                                        mRoomClient.connectToServer(address, port);
+                                                    if (!handled.compareAndSet(false, true)) {
+                                                        return;
+                                                    }
+                                                    vm.mMainHandler.removeCallbacks(timeoutRunnable);
+
+                                                    if (vm.mRoomClient != null && address != null && port != -1) {
+                                                        vm.mRoomClient.connectToServer(address, port);
                                                     }
 
                                                     if (port == -1) {
-                                                        mActivity.runOnUiThread(() -> Notifier.showToast(mActivity, R.string.netplay_codeNotFound));
+                                                        showToastIfAttached(vm, R.string.netplay_codeNotFound);
                                                     }
 
-                                                    if (mOnlineNetplayHandler != null) {
-                                                        mOnlineNetplayHandler.disconnect();
+                                                    if (vm.mOnlineNetplayHandler != null) {
+                                                        vm.mOnlineNetplayHandler.disconnect();
                                                     }
                                                 }
 
                                                 @Override
                                                 public void onRelayRoomJoined(RelayClientBridge relayBridge) {
-                                                    if (relayBridge == null) {
-                                                        mActivity.runOnUiThread(() -> Notifier.showToast(mActivity, R.string.netplay_codeNotFound));
+                                                    if (!handled.compareAndSet(false, true)) {
+                                                        if (relayBridge != null) {
+                                                            relayBridge.stop();
+                                                        }
                                                         return;
                                                     }
-                                                    if (mRelayClientBridge != null) {
-                                                        mRelayClientBridge.stop();
+                                                    vm.mMainHandler.removeCallbacks(timeoutRunnable);
+
+                                                    if (relayBridge == null) {
+                                                        showToastIfAttached(vm, R.string.netplay_codeNotFound);
+                                                        return;
+                                                    }
+                                                    if (vm.mRelayClientBridge != null) {
+                                                        vm.mRelayClientBridge.stop();
                                                     }
                                                     if (relayBridge.start()) {
-                                                        mRelayClientBridge = relayBridge;
-                                                        if (mActivity instanceof OnServerDialogActionListener) {
-                                                            ((OnServerDialogActionListener) mActivity).attachRelayClientBridge(relayBridge);
+                                                        vm.mRelayClientBridge = relayBridge;
+                                                        NetplayClientSetupDialog current = vm.mCurrentDialog;
+                                                        Activity act = current != null ? current.getActivity() : null;
+                                                        if (act instanceof OnServerDialogActionListener) {
+                                                            ((OnServerDialogActionListener) act).attachRelayClientBridge(relayBridge);
                                                         }
-                                                        if (mRoomClient != null) {
-                                                            mRoomClient.connectToRelayedServer(
+                                                        if (vm.mRoomClient != null) {
+                                                            vm.mRoomClient.connectToRelayedServer(
                                                                     RelayProtocol.loopbackIpv4(),
                                                                     relayBridge.getLocalRoomPort(),
                                                                     relayBridge.getLocalGamePort());
                                                         }
                                                     } else {
                                                         relayBridge.stop();
-                                                        mActivity.runOnUiThread(() -> Notifier.showToast(mActivity, R.string.netplay_codeNotFound));
+                                                        showToastIfAttached(vm, R.string.netplay_codeNotFound);
                                                     }
                                                 }
                                             });
 
-                                    mOnlineNetplayHandler.connectAndGetDataFromCode();
+                                    if (!vm.mOnlineNetplayHandler.connectAndGetDataFromCode()
+                                            && handled.compareAndSet(false, true)) {
+                                        vm.mMainHandler.removeCallbacks(timeoutRunnable);
+                                        showToastIfAttached(vm, R.string.netplay_codeNotFound);
+                                    }
 
                                 } catch (UnknownHostException e) {
                                     e.printStackTrace();
+                                    if (handled.compareAndSet(false, true)) {
+                                        vm.mMainHandler.removeCallbacks(timeoutRunnable);
+                                        showToastIfAttached(vm, R.string.netplay_codeNotFound);
+                                    }
                                 }
                             });
                             onlineNetplayThread.setDaemon(true);
@@ -411,6 +473,7 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
                         }
                     } catch (NumberFormatException e) {
                         e.printStackTrace();
+                        Notifier.showToast(mActivity, R.string.netplay_codeNotFound);
                     }
                 }
             }
@@ -419,25 +482,105 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
         return dialog;
     }
 
+    private void applyUiState()
+    {
+        if (mViewModel == null || mLinearLayoutWaiting == null) {
+            return;
+        }
+        if (mViewModel.mWaiting) {
+            mLinearLayoutWaiting.setVisibility(View.VISIBLE);
+            mServerListView.setVisibility(View.GONE);
+            mLinearLayoutManualEntry.setVisibility(View.GONE);
+            mLinearLayoutCodeEntry.setVisibility(View.GONE);
+            mEnterIpButton.setVisibility(View.GONE);
+            mEnterCodeButton.setVisibility(View.GONE);
+        } else {
+            mLinearLayoutWaiting.setVisibility(View.GONE);
+            if (mViewModel.mManualEntry) {
+                mLinearLayoutManualEntry.setVisibility(View.VISIBLE);
+                mServerListView.setVisibility(View.GONE);
+                mLinearLayoutCodeEntry.setVisibility(View.GONE);
+                mEnterIpButton.setVisibility(View.VISIBLE);
+                mEnterIpButton.setText(R.string.netplay_connect);
+                mEnterCodeButton.setVisibility(View.GONE);
+            } else if (mViewModel.mCodeEntry) {
+                mLinearLayoutCodeEntry.setVisibility(View.VISIBLE);
+                mServerListView.setVisibility(View.GONE);
+                mLinearLayoutManualEntry.setVisibility(View.GONE);
+                mEnterIpButton.setVisibility(View.GONE);
+                mEnterCodeButton.setVisibility(View.VISIBLE);
+                mEnterCodeButton.setText(R.string.netplay_connect);
+            } else {
+                mServerListView.setVisibility(View.VISIBLE);
+                mLinearLayoutManualEntry.setVisibility(View.GONE);
+                mLinearLayoutCodeEntry.setVisibility(View.GONE);
+                mEnterIpButton.setVisibility(View.VISIBLE);
+                mEnterIpButton.setText(R.string.netplay_enterIp);
+                mEnterCodeButton.setVisibility(View.VISIBLE);
+                mEnterCodeButton.setText(R.string.netplay_enterCode);
+            }
+        }
+    }
+
+    private static void showToastIfAttached(ClientDialogViewModel vm, int resId)
+    {
+        vm.mMainHandler.post(() -> {
+            NetplayClientSetupDialog current = vm.mCurrentDialog;
+            Activity activity = current != null ? current.getActivity() : null;
+            if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+                Notifier.showToast(activity, resId);
+            }
+        });
+    }
+
+    /**
+     * Called when CoreService fails to establish the netplay TCP/UDP core connection
+     * after room registration succeeded. Leave the room cleanly and return to server selection
+     * instead of silently hanging until the host presses Start.
+     */
+    public void onConnectionFailed()
+    {
+        final ClientDialogViewModel vm = mViewModel;
+        if (vm == null || vm.mGameStarted) {
+            return;
+        }
+        int failedServerId = vm.mRegisteredServerId;
+        vm.mWaiting = false;
+        vm.mRegisteredServerId = -1;
+
+        if (vm.mRoomClient != null && failedServerId != -1) {
+            vm.mRoomClient.leaveRegisteredServer(failedServerId);
+        }
+        if (vm.mRelayClientBridge != null) {
+            vm.mRelayClientBridge.stop();
+            vm.mRelayClientBridge = null;
+            if (mActivity instanceof OnServerDialogActionListener) {
+                ((OnServerDialogActionListener) mActivity).attachRelayClientBridge(null);
+            }
+        }
+
+        applyUiState();
+        if (mActivity != null && !mActivity.isFinishing() && !mActivity.isDestroyed()) {
+            Notifier.showToast(mActivity, R.string.playerMap_deviceNotConnected);
+        }
+    }
+
+    @Override
+    public void onDestroyView()
+    {
+        if (mViewModel != null && mViewModel.mCurrentDialog == this) {
+            mViewModel.mCurrentDialog = null;
+        }
+        super.onDestroyView();
+    }
+
     @Override
     public void onDestroy()
     {
-        if (mRoomClient != null) {
-            if (mGameStarted) {
-                mRoomClient.stopListening();
-            } else {
-                mRoomClient.leaveServer();
-            }
-            mRoomClient = null;
-        }
-        if (mOnlineNetplayHandler != null) {
-            mOnlineNetplayHandler.disconnect();
-            mOnlineNetplayHandler = null;
-        }
-        if (!mGameStarted && mRelayClientBridge != null) {
-            mRelayClientBridge.stop();
-            mRelayClientBridge = null;
-            if (mActivity instanceof OnServerDialogActionListener) {
+        boolean changingConfigs = mActivity != null && mActivity.isChangingConfigurations();
+        if (!changingConfigs && mViewModel != null) {
+            mViewModel.cleanupResources();
+            if (!mViewModel.mGameStarted && mActivity instanceof OnServerDialogActionListener) {
                 ((OnServerDialogActionListener) mActivity).attachRelayClientBridge(null);
             }
         }
@@ -446,9 +589,14 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
 
     @Override
     public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-        if (mServers.get(position).mNetplayVersion == NetplayRoomClientHandler.NETPLAY_VERSION) {
-            if (mServers.get(position).mRomMd5.equals(mRomMd5)) {
-                mRoomClient.registerServer(mServers.get(position).mServerId);
+        if (mViewModel == null || position < 0 || position >= mViewModel.mServers.size()) {
+            return;
+        }
+        NetplayServer selected = mViewModel.mServers.get(position);
+        if (selected.mNetplayVersion == NetplayRoomClientHandler.NETPLAY_VERSION) {
+            if (selected.mRomMd5.equals(mRomMd5)) {
+                mViewModel.mRegisteredServerId = selected.mServerId;
+                mViewModel.mRoomClient.registerServer(selected.mServerId);
             } else {
                 Notifier.showToast(mActivity, R.string.netplay_romMd5Mismatch);
             }
@@ -508,7 +656,8 @@ public class NetplayClientSetupDialog extends DialogFragment implements AdapterV
             if( item != null )
             {
                 TextView text1 = view.findViewById( R.id.text1 );
-                text1.setText( item.mServerName );
+                String server = item.mServerName;
+                text1.setText(server);
             }
             return view;
         }

@@ -121,6 +121,9 @@ class NativeConfigFiles
         mupen64plus_cfg.put( "Core", "RandomizeInterrupt", String.valueOf(game.randomizeInterrupts ? 1 : 0) );
         mupen64plus_cfg.put( "Core", "CountPerScanlineOverride", usingNetplay ?String.valueOf(0) : String.valueOf( game.viRefreshRate ) );
         mupen64plus_cfg.put( "Core", "GbCameraVideoCaptureBackend1", "" );
+        if (usingNetplay) {
+            mupen64plus_cfg.put( "Core", "NoCompiledJump", "False" );
+        }
 
         mupen64plus_cfg.put( "CoreEvents", "Version", "1.000000" );
         mupen64plus_cfg.put( "CoreEvents", "Kbd Mapping Stop", EMPTY );
@@ -226,81 +229,83 @@ class NativeConfigFiles
 
         mupen64plus_cfg.put( "Video-GLideN64", "configVersion", String.valueOf(GLideN64Prefs.VERSION) );
 
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "AspectRatio", aspectRatio);
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "ForcePolygonOffset", boolToTF( global.isPolygonOffsetHackEnabled ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "PolygonOffsetFactor", String.valueOf( global.videoPolygonOffset ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "PolygonOffsetUnits", String.valueOf( global.videoPolygonOffset ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "ThreadedVideo", boolToTF( global.threadedGLideN64 ));
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "AsyncShaderCompilation", boolToTF( global.asyncShaderCompilationGLideN64 ));
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableHybridFilter", boolToTF( global.hybridTextureFilterGLideN64 ));
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "FXAA", boolToTF( game.glideN64Prefs.fxaa ));
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "bilinearMode", boolToTF( game.glideN64Prefs.bilinearMode ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "enableHalosRemoval", boolToTF( game.glideN64Prefs.enableHalosRemoval ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "MaxAnisotropy", String.valueOf( game.glideN64Prefs.maxAnisotropy ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableDitheringPattern", boolToTF( game.glideN64Prefs.enableDitheringPattern ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableHiresNoiseDithering", boolToTF( game.glideN64Prefs.enableHiresNoiseDithering ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "DitheringQuantization", boolToTF( game.glideN64Prefs.enableDitheringQuantization ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "RDRAMImageDitheringMode", String.valueOf( game.glideN64Prefs.rdramImageDitheringMode ));
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableLOD", boolToTF( game.glideN64Prefs.enableLOD ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableHWLighting", boolToTF( game.glideN64Prefs.enableHWLighting ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableCoverage", boolToTF( game.glideN64Prefs.enableCoverage ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableClipping", boolToTF( game.glideN64Prefs.enableSoftClipping ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableLegacyBlending", boolToTF( game.glideN64Prefs.enableLegacyBlending) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableFragmentDepthWrite", boolToTF( game.glideN64Prefs.enableFragmentDepthWrite) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableInaccurateTextureCoordinates", boolToTF( game.glideN64Prefs.enableInaccurateTextureCoordinates) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "CorrectTexrectCoords", String.valueOf( game.glideN64Prefs.correctTexrectCoords ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableNativeResTexrects", boolToTF( game.glideN64Prefs.enableNativeResTexrects) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "BackgroundsMode", String.valueOf( game.glideN64Prefs.backgroundMode ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableTexCoordBounds", String.valueOf(game.glideN64Prefs.enableTexCoordBounds ? 1 : 0) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableFBEmulation", boolToTF( game.glideN64Prefs.enableFBEmulation ));
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "BufferSwapMode", String.valueOf( game.glideN64Prefs.bufferSwapMode ));
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableCopyColorToRDRAM", String.valueOf( game.glideN64Prefs.enableCopyColorToRDRAM ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableCopyAuxiliaryToRDRAM", boolToTF( game.glideN64Prefs.enableCopyAuxiliaryToRDRAM ));
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableCopyDepthToRDRAM", String.valueOf( game.glideN64Prefs.enableCopyDepthToRDRAM ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableCopyColorFromRDRAM", boolToTF( game.glideN64Prefs.enableCopyColorFromRDRAM ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "EnableN64DepthCompare", String.valueOf(game.glideN64Prefs.enableN64DepthCompare ? 1 : 0) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "ForceDepthBufferClear", boolToTF( game.glideN64Prefs.forceDepthBufferClear ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "UseNativeResolutionFactor", String.valueOf( game.glideN64Prefs.useNativeResolutionFactor ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txFilterMode", String.valueOf( game.glideN64Prefs.txFilterMode ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txEnhancementMode", String.valueOf( game.glideN64Prefs.txEnhancementMode ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txDeposterize", boolToTF( game.glideN64Prefs.txDeposterize ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txFilterIgnoreBG", boolToTF( game.glideN64Prefs.txFilterIgnoreBG ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txCacheSize", String.valueOf( game.glideN64Prefs.txCacheSize ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txHiresEnable", boolToTF( game.glideN64Prefs.txHiresEnable ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txPath", global.hiResTextureDir);
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "AspectRatio", aspectRatio);
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "ForcePolygonOffset", boolToTF( global.isPolygonOffsetHackEnabled ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "PolygonOffsetFactor", String.valueOf( global.videoPolygonOffset ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "PolygonOffsetUnits", String.valueOf( global.videoPolygonOffset ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "ThreadedVideo", boolToTF( global.threadedGLideN64 ));
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "AsyncShaderCompilation", boolToTF( global.asyncShaderCompilationGLideN64 ));
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableHybridFilter", boolToTF( global.hybridTextureFilterGLideN64 ));
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "FXAA", boolToTF( game.glideN64Prefs.fxaa ));
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "bilinearMode", boolToTF( game.glideN64Prefs.bilinearMode ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "enableHalosRemoval", boolToTF( game.glideN64Prefs.enableHalosRemoval ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "MaxAnisotropy", String.valueOf( game.glideN64Prefs.maxAnisotropy ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableDitheringPattern", boolToTF( game.glideN64Prefs.enableDitheringPattern ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableHiresNoiseDithering", boolToTF( game.glideN64Prefs.enableHiresNoiseDithering ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "DitheringQuantization", boolToTF( game.glideN64Prefs.enableDitheringQuantization ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "RDRAMImageDitheringMode", String.valueOf( game.glideN64Prefs.rdramImageDitheringMode ));
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableLOD", boolToTF( game.glideN64Prefs.enableLOD ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableHWLighting", boolToTF( game.glideN64Prefs.enableHWLighting ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableCoverage", boolToTF( game.glideN64Prefs.enableCoverage ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableClipping", boolToTF( game.glideN64Prefs.enableSoftClipping ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableLegacyBlending", boolToTF( game.glideN64Prefs.enableLegacyBlending) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableFragmentDepthWrite", boolToTF( game.glideN64Prefs.enableFragmentDepthWrite) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableInaccurateTextureCoordinates", boolToTF( game.glideN64Prefs.enableInaccurateTextureCoordinates) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "CorrectTexrectCoords", String.valueOf( game.glideN64Prefs.correctTexrectCoords ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableNativeResTexrects", boolToTF( game.glideN64Prefs.enableNativeResTexrects) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "BackgroundsMode", String.valueOf( game.glideN64Prefs.backgroundMode ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableTexCoordBounds", String.valueOf(game.glideN64Prefs.enableTexCoordBounds ? 1 : 0) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableFBEmulation", boolToTF( game.glideN64Prefs.enableFBEmulation ));
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "BufferSwapMode", String.valueOf( game.glideN64Prefs.bufferSwapMode ));
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableCopyColorToRDRAM", String.valueOf( game.glideN64Prefs.enableCopyColorToRDRAM ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableCopyAuxiliaryToRDRAM", boolToTF( game.glideN64Prefs.enableCopyAuxiliaryToRDRAM ));
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableCopyDepthToRDRAM", String.valueOf( game.glideN64Prefs.enableCopyDepthToRDRAM ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableCopyColorFromRDRAM", boolToTF( game.glideN64Prefs.enableCopyColorFromRDRAM ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "EnableN64DepthCompare", String.valueOf(game.glideN64Prefs.enableN64DepthCompare ? 1 : 0) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "ForceDepthBufferClear", boolToTF( game.glideN64Prefs.forceDepthBufferClear ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "UseNativeResolutionFactor", String.valueOf( game.glideN64Prefs.useNativeResolutionFactor ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txFilterMode", String.valueOf( game.glideN64Prefs.txFilterMode ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txEnhancementMode", String.valueOf( game.glideN64Prefs.txEnhancementMode ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txDeposterize", boolToTF( game.glideN64Prefs.txDeposterize ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txFilterIgnoreBG", boolToTF( game.glideN64Prefs.txFilterIgnoreBG ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txCacheSize", String.valueOf( game.glideN64Prefs.txCacheSize ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txHiresEnable", boolToTF( game.glideN64Prefs.txHiresEnable ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txPath", global.hiResTextureDir);
         
         if(hiresTexHTCPresent && game.glideN64Prefs.txHiresEnable)
         {
-            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txHiresFullAlphaChannel", boolToTF( fullAlphaChannel ) );
-            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txCacheCompression", boolToTF( zipTextureCache ) );
-            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txForce16bpp", boolToTF( force16bpp ) );
-            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txSaveCache", boolToTF( true ) );
-            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txCachePath", global.textureCacheDir );
-            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txHiresTextureFileStorage", boolToTF( txHiresTextureFileStorage ) );
+            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txHiresFullAlphaChannel", boolToTF( fullAlphaChannel ) );
+            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txCacheCompression", boolToTF( zipTextureCache ) );
+            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txForce16bpp", boolToTF( force16bpp ) );
+            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txSaveCache", boolToTF( true ) );
+            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txCachePath", global.textureCacheDir );
+            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txHiresTextureFileStorage", boolToTF( txHiresTextureFileStorage ) );
         }
         else
         {
-            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txHiresFullAlphaChannel", boolToTF( game.glideN64Prefs.txHiresFullAlphaChannel ) );
-            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txCacheCompression", boolToTF( game.glideN64Prefs.txCacheCompression ) );
-            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txForce16bpp", boolToTF( game.glideN64Prefs.txForce16bpp ) );
-            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txSaveCache", boolToTF( game.glideN64Prefs.txSaveCache ) );
-            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txEnhancedTextureFileStorage", boolToTF( game.glideN64Prefs.txEnhancedTextureFileStorage ) );
-            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txHiresTextureFileStorage", boolToTF( game.glideN64Prefs.txHiresTextureFileStorage ) );
+            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txHiresFullAlphaChannel", boolToTF( game.glideN64Prefs.txHiresFullAlphaChannel ) );
+            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txCacheCompression", boolToTF( game.glideN64Prefs.txCacheCompression ) );
+            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txForce16bpp", boolToTF( game.glideN64Prefs.txForce16bpp ) );
+            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txSaveCache", boolToTF( game.glideN64Prefs.txSaveCache ) );
+            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txEnhancedTextureFileStorage", boolToTF( game.glideN64Prefs.txEnhancedTextureFileStorage ) );
+            putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txHiresTextureFileStorage", boolToTF( game.glideN64Prefs.txHiresTextureFileStorage ) );
         }
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txDump", boolToTF( game.glideN64Prefs.txDump ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txStrongCRC", boolToTF( game.glideN64Prefs.txStrongCRC ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txDumpPath", global.textureDumpDir);
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txHiresVramLimit", String.valueOf(game.glideN64Prefs.txHiresVramLimit) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "txHresAltCRC", boolToTF( game.glideN64Prefs.txHresAltCRC ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "fontName", "DroidSans.ttf" );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "fontSize", "18" );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "fontColor", "B5E61D" );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "ForceGammaCorrection", boolToTF( game.glideN64Prefs.forceGammaCorrection ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "GammaCorrectionLevel", String.valueOf( game.glideN64Prefs.gammaCorrectionLevel ) );
-        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, "DisableFBInfo", boolToTF( true ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txDump", boolToTF( game.glideN64Prefs.txDump ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txStrongCRC", boolToTF( game.glideN64Prefs.txStrongCRC ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txDumpPath", global.textureDumpDir);
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txHiresVramLimit", String.valueOf(game.glideN64Prefs.txHiresVramLimit) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "txHresAltCRC", boolToTF( game.glideN64Prefs.txHresAltCRC ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "fontName", "DroidSans.ttf" );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "fontSize", "18" );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "fontColor", "B5E61D" );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "ForceGammaCorrection", boolToTF( game.glideN64Prefs.forceGammaCorrection ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "GammaCorrectionLevel", String.valueOf( game.glideN64Prefs.gammaCorrectionLevel ) );
+        putGLideN64Setting(mupen64plus_cfg, glideN64_conf, game, usingNetplay, "DisableFBInfo", boolToTF( true ) );
 
-        // Override certain settings when using netplay
+        // Override certain settings when using netplay so RDRAM writes are deterministic across peers
         if (usingNetplay) {
+            mupen64plus_cfg.put("Video-GLideN64", "EnableFBEmulation", boolToTF(true));
+            mupen64plus_cfg.put("Video-GLideN64", "DisableFBInfo", boolToTF(true));
             mupen64plus_cfg.put("Video-GLideN64", "EnableCopyColorToRDRAM", String.valueOf(0));
             mupen64plus_cfg.put("Video-GLideN64", "EnableCopyAuxiliaryToRDRAM", boolToTF(false));
             mupen64plus_cfg.put("Video-GLideN64", "EnableCopyDepthToRDRAM", String.valueOf(2));
@@ -336,7 +341,7 @@ class NativeConfigFiles
         mupen64plus_cfg.put( "Video-Parallel", "Upscaling", String.valueOf(game.parallelRdpPrefs.upscaling));
         mupen64plus_cfg.put( "Video-Parallel", "SuperscaledReads", boolToNum(game.parallelRdpPrefs.ssReadbacks));
         mupen64plus_cfg.put( "Video-Parallel", "SuperscaledDither", boolToNum(game.parallelRdpPrefs.ssDither));
-        mupen64plus_cfg.put( "Video-Parallel", "SynchronousRDP", boolToNum(game.parallelRdpPrefs.synchronous));
+        mupen64plus_cfg.put( "Video-Parallel", "SynchronousRDP", usingNetplay ? "1" : boolToNum(game.parallelRdpPrefs.synchronous));
         mupen64plus_cfg.put( "Video-Parallel", "DeinterlaceMode", String.valueOf(game.parallelRdpPrefs.deinterlace));
         mupen64plus_cfg.put( "Video-Parallel", "CropOverscan", String.valueOf(game.parallelRdpPrefs.overscanCrop));
         mupen64plus_cfg.put( "Video-Parallel", "VIAA", boolToNum(game.parallelRdpPrefs.viAntiAliasing));
@@ -465,9 +470,11 @@ class NativeConfigFiles
      * @param value Value to use if setting is not present in the file
      */
     private static void putGLideN64Setting(ConfigFile mupenConfigFile, ConfigFile glideN64ConfigFile,
-        GamePrefs game, String setting, String value)
+        GamePrefs game, boolean usingNetplay, String setting, String value)
     {
-        if (game.videoPluginLib != AppData.VideoPlugin.GLIDEN64) {
+        // In netplay the host chooses the video plugin after syncConfigFiles() runs, so
+        // always populate [Video-GLideN64] even if this client's local profile uses another plugin.
+        if (!usingNetplay && game.videoPluginLib != AppData.VideoPlugin.GLIDEN64) {
             return;
         }
 

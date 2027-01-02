@@ -18,6 +18,7 @@ import java.util.Set;
 
 import paulscode.android.mupen64plusae.persistent.AppData;
 import paulscode.android.mupen64plusae.persistent.GlobalPrefs;
+import paulscode.android.mupen64plusae.util.DeviceUtil;
 
 import static android.content.Context.WIFI_SERVICE;
 
@@ -29,14 +30,16 @@ public class NetplayRoomServer {
          * Called when a player registers
          * @param playerNumber Player number
          * @param deviceName Device name
+         * @param regId Registration ID assigned to this client
          */
-        void onClientRegistration(int playerNumber, String deviceName );
+        void onClientRegistration(int playerNumber, String deviceName, int regId);
 
         /**
          * Called when a player leaves
          * @param playerNumber Player number
+         * @param regId Registration ID assigned to this client
          */
-        void onClienLeave(int playerNumber);
+        void onClienLeave(int playerNumber, int regId);
 
         /**
          * Called when we a get a room code
@@ -123,9 +126,15 @@ public class NetplayRoomServer {
         NetplayRoomClientHandler.resetPlayers();
 
         WifiManager wifi = (WifiManager) mContext.getApplicationContext().getSystemService(WIFI_SERVICE);
-        mMulticastLock = wifi.createMulticastLock("multicastLock");
-        mMulticastLock.setReferenceCounted(true);
-        mMulticastLock.acquire();
+        mMulticastLock = wifi != null ? wifi.createMulticastLock("multicastLock") : null;
+        if (mMulticastLock != null) {
+            mMulticastLock.setReferenceCounted(true);
+            try {
+                mMulticastLock.acquire();
+            } catch (SecurityException e) {
+                Log.w(TAG, "Unable to acquire multicast lock: " + e.getMessage());
+            }
+        }
 
         AppData appData = new AppData(context);
         GlobalPrefs globalPrefs = new GlobalPrefs(context, appData);
@@ -161,6 +170,10 @@ public class NetplayRoomServer {
 
     public void registerService() {
         if (!mRunning || mServerSocket == null || mNsdRegistered) {
+            return;
+        }
+        if (!DeviceUtil.hasLocalNetworkPermission(mContext)) {
+            Log.w(TAG, "Skipping NSD registration: ACCESS_LOCAL_NETWORK permission not granted");
             return;
         }
 
@@ -208,8 +221,13 @@ public class NetplayRoomServer {
 
         mNsdManager = (NsdManager) mContext.getSystemService(Context.NSD_SERVICE);
         if (mNsdManager != null) {
-            mNsdRegistered = true;
-            mNsdManager.registerService(serviceInfo, NsdManager.PROTOCOL_DNS_SD, mRegistrationListener);
+            try {
+                mNsdRegistered = true;
+                mNsdManager.registerService(serviceInfo, NsdManager.PROTOCOL_DNS_SD, mRegistrationListener);
+            } catch (SecurityException e) {
+                mNsdRegistered = false;
+                Log.w(TAG, "NSD registration denied by local network permission: " + e.getMessage());
+            }
         }
     }
 
@@ -253,16 +271,16 @@ public class NetplayRoomServer {
                             regId, mServerPort, socketAccepted,
                             new NetplayRoomClientHandler.OnClientRegistered() {
                                 @Override
-                                public void onClientRegistration(int playerNumber, String deviceName) {
+                                public void onClientRegistration(int playerNumber, String deviceName, int clientRegId) {
                                     synchronized (mOnClientFoundMutex) {
-                                        mOnClientFound.onClientRegistration(playerNumber, deviceName);
+                                        mOnClientFound.onClientRegistration(playerNumber, deviceName, clientRegId);
                                     }
                                 }
 
                                 @Override
-                                public void onClientLeave(int playerNumber) {
+                                public void onClientLeave(int playerNumber, int clientRegId) {
                                     synchronized (mOnClientFoundMutex) {
-                                        mOnClientFound.onClienLeave(playerNumber);
+                                        mOnClientFound.onClienLeave(playerNumber, clientRegId);
                                     }
                                 }
 

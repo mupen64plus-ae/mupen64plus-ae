@@ -103,6 +103,11 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         void onNetplayReady();
 
         /**
+         * Called when connecting/registering to a netplay server fails
+         */
+        void onNetplayConnectFailed();
+
+        /**
          * Called when the service has been destroyed
          */
         void onCoreServiceDestroyed();
@@ -638,13 +643,18 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         }
 
         Thread connectThread = new Thread(() -> {
+            boolean initSuccess = false;
             try {
                 synchronized (mNetplayConnectLock) {
                     if (mIsShuttingDown) {
                         return;
                     }
+                    if (mNetplayInitSuccess) {
+                        mCoreInterface.closeNetplay();
+                        mNetplayInitSuccess = false;
+                    }
                     String host = address != null ? address.getHostAddress() : null;
-                    boolean initSuccess = host != null && mCoreInterface.netplayInit(host, port);
+                    initSuccess = host != null && mCoreInterface.netplayInit(host, port);
 
                     if (initSuccess) {
                         if (!mCoreInterface.netplaySetController(player, regId)) {
@@ -665,10 +675,90 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                     mNetplayConnecting = false;
                     mWaitForNetPlay.notifyAll();
                 }
+                if (!initSuccess && !mIsShuttingDown) {
+                    CoreServiceListener listener = mListener;
+                    if (listener != null) {
+                        listener.onNetplayConnectFailed();
+                    }
+                }
             }
         });
         connectThread.setDaemon(true);
         connectThread.start();
+    }
+
+    private static boolean isLleVideoPlugin(String pluginLib) {
+        if (pluginLib == null) {
+            return false;
+        }
+        String lower = pluginLib.toLowerCase(java.util.Locale.US);
+        return lower.contains("angrylion") || lower.contains("parallel");
+    }
+
+    private boolean attachNetplayVideoAndRspPlugins(String requestedVideoPlugin, String requestedRspPlugin) {
+        String effectiveVideo = requestedVideoPlugin;
+        String effectiveRsp = requestedRspPlugin;
+
+        if ("mupen64plus-video-glide64mk2-egl".equals(effectiveVideo) && !AppData.doesSupportFullGL()) {
+            Log.w(TAG, "Device does not support full GL; mapping glide64mk2-egl to glide64mk2 for netplay");
+            effectiveVideo = AppData.VideoPlugin.GLIDE64MK2.getPluginLib();
+        }
+
+        int successCode = CoreTypes.m64p_error.M64ERR_SUCCESS.ordinal();
+        int gfxResult = mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_GFX, effectiveVideo, true);
+        if (gfxResult != successCode) {
+            Log.e(TAG, "Failed to attach host netplay video plugin '" + effectiveVideo + "' (err=" + gfxResult + "); attempting fallback");
+            String localVideo = mGamePrefs.videoPluginLib.getPluginLib();
+            if (!localVideo.equals(effectiveVideo)) {
+                gfxResult = mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_GFX, localVideo, true);
+                if (gfxResult == successCode) {
+                    effectiveVideo = localVideo;
+                }
+            }
+            if (gfxResult != successCode) {
+                String gliden64 = AppData.VideoPlugin.GLIDEN64.getPluginLib();
+                if (!gliden64.equals(effectiveVideo)) {
+                    gfxResult = mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_GFX, gliden64, true);
+                    if (gfxResult == successCode) {
+                        effectiveVideo = gliden64;
+                    }
+                }
+            }
+            if (gfxResult != successCode) {
+                Log.e(TAG, "All netplay video plugin attach attempts failed");
+                return false;
+            }
+        }
+
+        boolean useHleDisplayLists = !isLleVideoPlugin(effectiveVideo);
+
+        // Keep RSP compatible with the effective video plugin (LLE vs HLE)
+        if (useHleDisplayLists && "mupen64plus-rsp-parallel".equals(effectiveRsp)) {
+            Log.w(TAG, "Switching RSP from rsp-parallel to rsp-hle to match HLE video plugin " + effectiveVideo);
+            effectiveRsp = AppData.RspPlugin.HLE.getPluginLib();
+        } else if (!useHleDisplayLists && "mupen64plus-rsp-hle".equals(effectiveRsp)) {
+            Log.w(TAG, "Switching RSP from rsp-hle to rsp-parallel to match LLE video plugin " + effectiveVideo);
+            effectiveRsp = AppData.RspPlugin.PARALLEL.getPluginLib();
+        }
+
+        // Sync rsp-cxd4 DisplayListToGraphicsPlugin to match host/effective video plugin (HLE vs LLE)
+        // since both CXD4_HLE and CXD4_LLE share the same library name ("mupen64plus-rsp-cxd4").
+        mCoreInterface.setConfigBool("rsp-cxd4", "DisplayListToGraphicsPlugin", useHleDisplayLists);
+
+        mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_AUDIO, mGamePrefs.audioPluginLib.getPluginLib(), true);
+
+        int rspResult = mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_RSP, effectiveRsp, false);
+        if (rspResult != successCode) {
+            String fallbackRsp = useHleDisplayLists
+                    ? AppData.RspPlugin.HLE.getPluginLib()
+                    : AppData.RspPlugin.CXD4_LLE.getPluginLib();
+            Log.e(TAG, "Failed to attach netplay RSP plugin '" + effectiveRsp + "' (err=" + rspResult + "); falling back to " + fallbackRsp);
+            rspResult = mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_RSP, fallbackRsp, false);
+            if (rspResult != successCode) {
+                return false;
+            }
+        }
+        return true;
     }
 
     void startNetplay() {
@@ -951,9 +1041,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                             if (mIsShuttingDown) {
                                 loadingSuccess = false;
                             } else if (mNetplayInitSuccess) {
-                                mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_GFX, netplayVideoPlugin, true);
-                                mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_AUDIO, mGamePrefs.audioPluginLib.getPluginLib(), true);
-                                mCoreInterface.coreAttachPlugin(CoreTypes.m64p_plugin_type.M64PLUGIN_RSP, netplayRspPlugin, false);
+                                loadingSuccess = attachNetplayVideoAndRspPlugins(netplayVideoPlugin, netplayRspPlugin);
                             } else {
                                 loadingSuccess = false;
                             }
@@ -993,7 +1081,7 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                     }
 
                     if (!mIsShuttingDown) {
-                        if (!mIsRestarting)
+                        if (!mIsRestarting && !mUsingNetplay)
                         {
                             final String latestSave = mGameDataManager.getLatestAutoSave();
                             RetroAchievementsManager.loadProgress(latestSave);

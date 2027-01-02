@@ -908,8 +908,8 @@ extern DECLSPEC m64p_error VidExtFuncSetMode(int Width, int Height, int BitsPerP
 		}
 	}
 
-	// Wait for the native window to be set before continuing
-	for (int waitAttempts = 0; waitAttempts < 5000; ++waitAttempts) {
+	// Wait briefly for the native window to be set before continuing
+	for (int waitAttempts = 0; waitAttempts < 2000; ++waitAttempts) {
 		{
 			std::unique_lock<std::mutex> guard(nativeWindowAccess);
 			if (native_window != nullptr) {
@@ -925,38 +925,67 @@ extern DECLSPEC m64p_error VidExtFuncSetMode(int Width, int Height, int BitsPerP
 
 	{
 		std::unique_lock<std::mutex> guard(nativeWindowAccess);
-		if(new_surface && native_window != nullptr)
+		if (surfaceWaitCancelled) {
+			LOGW("VidExtFuncSetMode: Aborting surface initialization due to shutdown");
+			return M64ERR_INVALID_STATE;
+		}
+
+		if (native_window != nullptr)
 		{
 			LOGI("VidExtFuncSetMode: Initializing surface");
 
-			if (!(surface = eglCreateWindowSurface(display, config, (EGLNativeWindowType)native_window, windowAttribList)))
+			if ((surface = eglCreateWindowSurface(display, config, (EGLNativeWindowType)native_window, windowAttribList)) != EGL_NO_SURFACE)
 			{
-				LOGE("eglCreateWindowSurface() returned error %d", eglGetError());
+				if (eglMakeCurrent(display, surface, surface, context))
+				{
+					if (bound_window != nullptr) {
+						ANativeWindow_release(bound_window);
+					}
+					bound_window = native_window;
+					ANativeWindow_acquire(bound_window);
+
+					eglSwapInterval(display, vsync);
+					oldVsync = vsync;
+					new_surface = false;
+					detach_surface = false;
+					resetDirectFramePacer();
+				}
+				else
+				{
+					LOGW("VidExtFuncSetMode: eglMakeCurrent(window) returned error %d; falling back to pbuffer", eglGetError());
+					eglDestroySurface(display, surface);
+					surface = EGL_NO_SURFACE;
+				}
+			}
+			else
+			{
+				LOGW("VidExtFuncSetMode: eglCreateWindowSurface() returned error %d; falling back to pbuffer", eglGetError());
+			}
+		}
+
+		if (surface == EGL_NO_SURFACE)
+		{
+			// If the Activity is currently backgrounded (e.g., a netplay client switched
+			// apps while waiting for the host to start), initialize EGL on a 16x16 fallback
+			// pbuffer so GFX init succeeds and promotes to the real SurfaceView on resume.
+			LOGW("VidExtFuncSetMode: No active native window; initializing on fallback pbuffer");
+			if (fallback_pbuffer == EGL_NO_SURFACE) {
+				const EGLint pbufAttribs[] = { EGL_WIDTH, 16, EGL_HEIGHT, 16, EGL_NONE };
+				fallback_pbuffer = eglCreatePbufferSurface(display, config, pbufAttribs);
+			}
+			if (fallback_pbuffer == EGL_NO_SURFACE) {
+				LOGE("VidExtFuncSetMode: eglCreatePbufferSurface() returned error %d", eglGetError());
 				return M64ERR_INVALID_STATE;
 			}
-
-			if (!eglMakeCurrent(display, surface, surface, context))
-			{
-				LOGE("eglMakeCurrent() returned error %d", eglGetError());
-				eglDestroySurface(display, surface);
-				surface = EGL_NO_SURFACE;
+			if (!eglMakeCurrent(display, fallback_pbuffer, fallback_pbuffer, context)) {
+				LOGE("VidExtFuncSetMode: eglMakeCurrent(pbuffer) returned error %d", eglGetError());
+				eglDestroySurface(display, fallback_pbuffer);
+				fallback_pbuffer = EGL_NO_SURFACE;
 				return M64ERR_INVALID_STATE;
 			}
-
-			if (bound_window != nullptr) {
-				ANativeWindow_release(bound_window);
-			}
-			bound_window = native_window;
-			ANativeWindow_acquire(bound_window);
-
-			eglSwapInterval(display, vsync);
-			oldVsync = vsync;
-			new_surface = false;
+			surface = fallback_pbuffer;
 			detach_surface = false;
 			resetDirectFramePacer();
-		} else {
-			LOGE("VidExtFuncSetMode called before surface has been set");
-			return M64ERR_INVALID_STATE;
 		}
 
 		EGLLoader::loadEGLFunctions();

@@ -268,18 +268,22 @@ public class UdpServer {
         return mPort;
     }
 
-    public void setPort(int _port)
+    public boolean setPort(int _port)
     {
         mPort = _port;
 
         try {
             mUdpSocket = new DatagramSocket(mPort);
+            mPort = mUdpSocket.getLocalPort();
             mReceivePacket = new DatagramPacket(mReceiveBuffer.array(), mReceiveBuffer.array().length);
 
             mUdpServerThread = new Thread(this::runUdpServer);
             mUdpServerThread.start();
+            return true;
         } catch (SocketException e) {
-            e.printStackTrace();
+            Log.w("UdpServer", "Failed to bind UDP port " + _port, e);
+            mUdpSocket = null;
+            return false;
         }
     }
 

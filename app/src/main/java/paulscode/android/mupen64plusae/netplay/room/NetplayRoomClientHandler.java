@@ -19,14 +19,16 @@ class NetplayRoomClientHandler
          * Called when a player registers
          * @param playerNumber Player number
          * @param deviceName Device name
+         * @param regId Registration ID assigned to this client
          */
-        void onClientRegistration(int playerNumber, String deviceName );
+        void onClientRegistration(int playerNumber, String deviceName, int regId);
 
         /**
          * Called when a client leaves
          * @param playerNumber Player number
+         * @param regId Registration ID assigned to this client
          */
-        void onClientLeave(int playerNumber);
+        void onClientLeave(int playerNumber, int regId);
 
         /**
          * Called when we a get a room code
@@ -235,7 +237,7 @@ class NetplayRoomClientHandler
                 putString(mRspPlugin, RSP_PLUGIN_MAX);
 
                 if (newlyRegistered) {
-                    mOnClientRegistered.onClientRegistration(mCurrentPlayerNumber, clientDeviceName);
+                    mOnClientRegistered.onClientRegistration(mCurrentPlayerNumber, clientDeviceName, mRegId);
                 }
             } else {
                 // Stop accepting registrations
@@ -269,7 +271,7 @@ class NetplayRoomClientHandler
             }
         }
         if (leavingPlayer != -1) {
-            mOnClientRegistered.onClientLeave(leavingPlayer);
+            mOnClientRegistered.onClientLeave(leavingPlayer, mRegId);
         }
     }
 

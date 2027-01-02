@@ -118,6 +118,20 @@ public class NetplayFragment extends Fragment implements NetplayService.NetplayS
         }
     }
 
+    public void addExpectedPlayer(int regId)
+    {
+        if (mViewModel != null && mViewModel.mNetplayServiceBinder != null) {
+            mViewModel.mNetplayServiceBinder.getService().addExpectedPlayer(regId);
+        }
+    }
+
+    public void removeExpectedPlayer(int regId)
+    {
+        if (mViewModel != null && mViewModel.mNetplayServiceBinder != null) {
+            mViewModel.mNetplayServiceBinder.getService().removeExpectedPlayer(regId);
+        }
+    }
+
     public boolean isNetplayStarted()
     {
         return mViewModel != null && mViewModel.mIsNetplayRunning;

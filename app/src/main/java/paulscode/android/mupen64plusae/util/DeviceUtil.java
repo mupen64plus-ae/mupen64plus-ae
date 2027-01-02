@@ -20,11 +20,13 @@
  */
 package paulscode.android.mupen64plusae.util;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.LinkAddress;
 import android.net.LinkProperties;
@@ -38,6 +40,8 @@ import android.view.InputDevice;
 import android.view.InputDevice.MotionRange;
 import android.view.MotionEvent;
 import android.view.View;
+
+import androidx.core.content.ContextCompat;
 
 import java.net.Inet4Address;
 import java.net.Inet6Address;
@@ -118,6 +122,21 @@ public final class DeviceUtil
         }
 
         return deviceName;
+    }
+
+    /**
+     * Returns true if the app holds local network permission (required on Android 17 / API 37+
+     * for NsdManager, mDNS, UPnP/NAT-PMP, and direct LAN sockets).
+     */
+    public static boolean hasLocalNetworkPermission(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) {
+            return true;
+        }
+        if (context == null) {
+            return false;
+        }
+        return ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_LOCAL_NETWORK)
+                == PackageManager.PERMISSION_GRANTED;
     }
 
     /**

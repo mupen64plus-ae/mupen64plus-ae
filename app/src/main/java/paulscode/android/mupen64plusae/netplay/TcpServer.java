@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 
 @SuppressWarnings("SameParameterValue")
 public class TcpServer {
@@ -28,8 +30,8 @@ public class TcpServer {
     HashMap<String, byte[]> mFiles = new HashMap<>();
     CoreSettings mSettings = new CoreSettings();
     boolean mCoreSettingsSet = false;
-    String mGliden64Settings = "";
     HashMap<Integer, PlayerData> mReg = new HashMap<>();
+    final Set<Integer> mExpectedRegIds = new HashSet<>();
 
     int mBufferTarget;
 
@@ -47,15 +49,33 @@ public class TcpServer {
         mUdpServer = udpServer;
     }
 
-    synchronized public void updateSettings(CoreSettings settings)
+    synchronized public void addExpectedPlayer(int regId)
     {
-        mSettings = settings;
-        mCoreSettingsSet = true;
+        if (regId != 0) {
+            mExpectedRegIds.add(regId);
+            notifyAll();
+        }
     }
 
-    public void updateGliden64Settings(String settings)
+    synchronized public void removeExpectedPlayer(int regId)
     {
-        mGliden64Settings = settings;
+        if (mExpectedRegIds.remove(regId)) {
+            notifyAll();
+        }
+    }
+
+    synchronized public void updateSettings(CoreSettings settings)
+    {
+        CoreSettings copy = new CoreSettings();
+        copy.mCountPerOp = settings.mCountPerOp;
+        copy.mCountPerOpDenomPot = settings.mCountPerOpDenomPot;
+        copy.mDisableExtraMem = settings.mDisableExtraMem;
+        copy.mSiDmADuration = settings.mSiDmADuration;
+        copy.mEmuMode = settings.mEmuMode;
+        copy.mNoCompiledJump = settings.mNoCompiledJump;
+        mSettings = copy;
+        mCoreSettingsSet = true;
+        notifyAll();
     }
 
     synchronized public CoreSettings getSettings()
@@ -65,9 +85,17 @@ public class TcpServer {
         return mSettings;
     }
 
-    public String getGliden64Settings()
+    synchronized public CoreSettings waitForSettings(long timeoutMs) throws InterruptedException
     {
-        return mGliden64Settings;
+        long deadlineMs = System.currentTimeMillis() + timeoutMs;
+        while (!mCoreSettingsSet && mRunning) {
+            long remainingMs = deadlineMs - System.currentTimeMillis();
+            if (remainingMs <= 0) {
+                break;
+            }
+            wait(remainingMs);
+        }
+        return mCoreSettingsSet ? mSettings : null;
     }
 
     synchronized public byte[] getFile(String filename)
@@ -79,9 +107,23 @@ public class TcpServer {
         return null;
     }
 
+    synchronized public byte[] waitForFile(String filename, long timeoutMs) throws InterruptedException
+    {
+        long deadlineMs = System.currentTimeMillis() + timeoutMs;
+        while (!mFiles.containsKey(filename) && mRunning) {
+            long remainingMs = deadlineMs - System.currentTimeMillis();
+            if (remainingMs <= 0) {
+                break;
+            }
+            wait(remainingMs);
+        }
+        return mFiles.get(filename);
+    }
+
     synchronized public void addFile(String filename, byte[] contents)
     {
         mFiles.put(filename, contents.clone());
+        notifyAll();
     }
 
     synchronized public PlayerData getPlayerData(int player)
@@ -98,6 +140,37 @@ public class TcpServer {
         mReg.put(player, playerData);
 
         mUdpServer.registerPlayer(playerData.mRegId, player, playerData.mPlugin);
+        notifyAll();
+    }
+
+    private boolean areAllExpectedPlayersRegisteredLocked()
+    {
+        for (Integer expectedRegId : mExpectedRegIds) {
+            boolean found = false;
+            for (PlayerData playerData : mReg.values()) {
+                if (playerData.mRegId == expectedRegId) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    synchronized public void waitForExpectedPlayers(long timeoutMs) throws InterruptedException
+    {
+        long deadlineMs = System.currentTimeMillis() + timeoutMs;
+        while (mRunning && !areAllExpectedPlayersRegisteredLocked()) {
+            long remainingMs = deadlineMs - System.currentTimeMillis();
+            if (remainingMs <= 0) {
+                Log.w("TcpServer", "Timed out waiting for all lobby players to complete TCP registration");
+                break;
+            }
+            wait(remainingMs);
+        }
     }
 
     synchronized public void removePlayer(int regId)
@@ -108,8 +181,10 @@ public class TcpServer {
                 break;
             }
         }
+        mExpectedRegIds.remove(regId);
 
         mUdpServer.disconnectPlayer(regId);
+        notifyAll();
     }
 
     private void runTcpServer() {
@@ -136,27 +211,48 @@ public class TcpServer {
         }
     }
 
-    public void setPort(int port)
+    public boolean bindPort(int port)
     {
+        closeSocket();
         try {
             mServerSocket = new ServerSocket(port);
+            return true;
         } catch (IOException e) {
             Log.w("TcpServer", "Failed to bind TCP port " + port, e);
-            if (port != 0) {
-                try {
-                    mServerSocket = new ServerSocket(0);
-                } catch (IOException fallbackException) {
-                    fallbackException.printStackTrace();
-                    mServerSocket = null;
-                    return;
-                }
-            } else {
-                mServerSocket = null;
+            mServerSocket = null;
+            return false;
+        }
+    }
+
+    public void closeSocket()
+    {
+        if (mServerSocket != null) {
+            try {
+                mServerSocket.close();
+            } catch (IOException ignored) {
+            }
+            mServerSocket = null;
+        }
+    }
+
+    public void startAcceptLoop()
+    {
+        if (mServerSocket != null && mServerThread == null) {
+            mServerThread = new Thread(this::runTcpServer);
+            mServerThread.start();
+        }
+    }
+
+    public void setPort(int port)
+    {
+        if (!bindPort(port)) {
+            if (port != 0 && !bindPort(0)) {
+                return;
+            } else if (port == 0) {
                 return;
             }
         }
-        mServerThread = new Thread(this::runTcpServer);
-        mServerThread.start();
+        startAcceptLoop();
     }
 
     public int getPort()
@@ -172,6 +268,9 @@ public class TcpServer {
     public void stopServer() {
         try {
             mRunning = false;
+            synchronized (this) {
+                notifyAll();
+            }
             if (mServerSocket != null) {
                 mServerSocket.close();
             }

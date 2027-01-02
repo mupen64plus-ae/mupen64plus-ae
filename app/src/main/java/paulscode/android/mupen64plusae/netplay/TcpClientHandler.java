@@ -31,6 +31,7 @@ public class TcpClientHandler {
         mBufferTarget = _buffer_target;
 
         try {
+            socket.setTcpNoDelay(true);
             mSocketOutputStream = socket.getOutputStream();
             mSocketInputStream = socket.getInputStream();
             mMessageFactory = new MessageFactory(server, mSocketOutputStream);
