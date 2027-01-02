@@ -48,9 +48,9 @@ public class CopyToSdFragment extends Fragment implements CopyFilesListener
     public interface OnFinishListener
     {
         /**
-         * Will be called once extraction finishes
+         * Will be called once export finishes
          */
-        void onFinish();
+        void onCopyToSdFinished(boolean success, boolean cancelled);
     }
 
     //Progress dialog to show progress
@@ -90,6 +90,8 @@ public class CopyToSdFragment extends Fragment implements CopyFilesListener
         private Uri mDestination = null;
         private boolean mInProgress = false;
         private boolean mNotifyFinishedOnAttach = false;
+        private boolean mLastSuccess = false;
+        private boolean mLastCancelled = false;
         CopyToSdFragment mCurrentFragment = null;
     }
 
@@ -104,12 +106,26 @@ public class CopyToSdFragment extends Fragment implements CopyFilesListener
 
         if (mViewModel.mNotifyFinishedOnAttach) {
             mViewModel.mNotifyFinishedOnAttach = false;
+            mViewModel.mInProgress = false;
+            mViewModel.unbindServiceSafely();
             Activity activity = requireActivity();
             if (activity instanceof OnFinishListener) {
-                ((OnFinishListener) activity).onFinish();
+                ((OnFinishListener) activity).onCopyToSdFinished(mViewModel.mLastSuccess, mViewModel.mLastCancelled);
             }
         } else if(mViewModel.mInProgress)
         {
+            if (mViewModel.mBinder != null && mViewModel.mBinder.getService().isFinished()) {
+                CopyToSdService service = mViewModel.mBinder.getService();
+                boolean success = service.isSuccess();
+                boolean cancelled = service.isCancelled();
+                mViewModel.mInProgress = false;
+                mViewModel.unbindServiceSafely();
+                Activity activity = requireActivity();
+                if (activity instanceof OnFinishListener) {
+                    ((OnFinishListener) activity).onCopyToSdFinished(success, cancelled);
+                }
+                return;
+            }
             Activity activity = requireActivity();
             CharSequence title = getString(R.string.importExportActivity_exportDialogTitle);
             CharSequence message = getString(R.string.toast_pleaseWait);
@@ -144,16 +160,18 @@ public class CopyToSdFragment extends Fragment implements CopyFilesListener
     }
 
     @Override
-    public void onCopyToSdFinished()
+    public void onCopyToSdFinished(boolean success, boolean cancelled)
     {
         final DataViewModel vm = mViewModel;
         if (vm == null) return;
 
         vm.mMainHandler.post(() -> {
+            vm.mLastSuccess = success;
+            vm.mLastCancelled = cancelled;
             CopyToSdFragment current = vm.mCurrentFragment;
             Activity activity = current != null ? current.getActivity() : null;
             if (activity instanceof OnFinishListener && !activity.isFinishing() && !activity.isDestroyed()) {
-                ((OnFinishListener) activity).onFinish();
+                ((OnFinishListener) activity).onCopyToSdFinished(success, cancelled);
             } else if (activity == null) {
                 vm.mNotifyFinishedOnAttach = true;
             }

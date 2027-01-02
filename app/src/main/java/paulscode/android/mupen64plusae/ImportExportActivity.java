@@ -45,7 +45,8 @@ import paulscode.android.mupen64plusae.util.LegacyFilePicker;
 import paulscode.android.mupen64plusae.util.LocaleContextWrapper;
 import paulscode.android.mupen64plusae.util.Notifier;
 
-public class ImportExportActivity extends AppCompatPreferenceActivity implements Preference.OnPreferenceClickListener
+public class ImportExportActivity extends AppCompatPreferenceActivity implements Preference.OnPreferenceClickListener,
+        CopyToSdFragment.OnFinishListener, CopyFromSdFragment.OnFinishListener
 {
     // These constants must match the keys used in res/xml/preferences.xml
     private static final String ACTION_EXPORT_GAME_DATA = "actionExportGameData";
@@ -232,6 +233,26 @@ public class ImportExportActivity extends AppCompatPreferenceActivity implements
 
         // Tell Android that we handled the click
         return true;
+    }
+
+    @Override
+    public void onCopyToSdFinished(boolean success, boolean cancelled)
+    {
+        if (!cancelled) {
+            Notifier.showToast(this, success
+                    ? R.string.importExportActivity_exportSuccess
+                    : R.string.importExportActivity_exportFailed);
+        }
+    }
+
+    @Override
+    public void onCopyFromSdFinished(boolean success, boolean cancelled)
+    {
+        if (!cancelled) {
+            Notifier.showToast(this, success
+                    ? R.string.importExportActivity_importSuccess
+                    : R.string.importExportActivity_importFailed);
+        }
     }
 
     private void startFilePicker(ActivityResultLauncher<Intent> launcher,

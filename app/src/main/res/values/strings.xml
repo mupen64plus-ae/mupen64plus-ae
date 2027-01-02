@@ -898,6 +898,10 @@
     <string name="importExportActivity_invalidCustomSkinFile">Invalid touchscreen graphics skin file</string>
     <string name="importExportActivity_invalidGameDataFolder">Invalid GameData folder, folder must be the exported GameData folder.</string>
     <string name="importExportActivity_invalidProfilesFolder">Invalid Profiles folder, folder must be the exported Profiles folder.</string>
+    <string name="importExportActivity_exportSuccess">Export complete</string>
+    <string name="importExportActivity_exportFailed">Export failed</string>
+    <string name="importExportActivity_importSuccess">Import complete</string>
+    <string name="importExportActivity_importFailed">Import failed</string>
 
     <!-- ROM preparation -->
     <string name="extractRomTask_title">Preparing game data&#8230;</string>

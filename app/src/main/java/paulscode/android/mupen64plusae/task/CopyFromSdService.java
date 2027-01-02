@@ -36,7 +36,6 @@ import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
-import android.os.ParcelFileDescriptor;
 import android.os.Process;
 import android.util.Log;
 
@@ -47,9 +46,6 @@ import androidx.documentfile.provider.DocumentFile;
 import paulscode.android.mupen64plusae.R;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.nio.channels.FileChannel;
 
 import paulscode.android.mupen64plusae.ActivityHelper;
 import paulscode.android.mupen64plusae.ImportExportActivity;
@@ -69,6 +65,8 @@ public class CopyFromSdService extends Service
     private Looper mServiceLooper;
     private ServiceHandler mServiceHandler;
     private volatile boolean mCancelled = false;
+    private volatile boolean mFinished = false;
+    private volatile boolean mSuccess = false;
 
     private final IBinder mBinder = new LocalBinder();
     private volatile CopyFilesListener mListener = null;
@@ -80,7 +78,7 @@ public class CopyFromSdService extends Service
     public interface CopyFilesListener
     {
         //This is called once the task is complete
-        void onCopyFromSdFinished();
+        void onCopyFromSdFinished(boolean success, boolean cancelled);
         
         //This is called when the service is destroyed
         void onCopyFromSdServiceDestroyed();
@@ -108,34 +106,33 @@ public class CopyFromSdService extends Service
         
         @Override
         public void handleMessage(@NonNull Message msg) {
+            boolean success = false;
 
             //Check for error conditions
-            if( mSourcePath == null || mDestinationPath == null)
-            {
-                CopyFilesListener listener = mListener;
-                if (listener != null)
-                {
-                    listener.onCopyFromSdFinished();
+            if (mSourcePath != null && mDestinationPath != null) {
+                try {
+                    DocumentFile sourceLocation = FileUtil.getDocumentFileTree(getApplicationContext(), mSourcePath);
+                    if (sourceLocation != null && sourceLocation.getName() != null) {
+                        if (!sourceLocation.getName().equals(mDestinationPath.getName())) {
+                            sourceLocation = sourceLocation.findFile(mDestinationPath.getName());
+                        }
+                        if (sourceLocation != null) {
+                            success = copyFolder(sourceLocation, mDestinationPath);
+                        }
+                    }
+                } catch (Exception e) {
+                    Log.e("CopyFromSdService", "Import failed", e);
+                    success = false;
                 }
-
-                mIsForeground = false;
-                stopForeground(STOP_FOREGROUND_REMOVE);
-                stopSelf(msg.arg1);
-                return;
             }
 
-            DocumentFile sourceLocation = FileUtil.getDocumentFileTree(getApplicationContext(), mSourcePath);
-            if (sourceLocation != null && sourceLocation.getName() != null) {
-                if (!sourceLocation.getName().equals(mDestinationPath.getName())) {
-                    sourceLocation = sourceLocation.findFile(mDestinationPath.getName());
-                }
-                copyFolder(sourceLocation, mDestinationPath );
-            }
-            
+            mSuccess = success && !mCancelled;
+            mFinished = true;
+
             CopyFilesListener listener = mListener;
             if (listener != null)
             {
-                listener.onCopyFromSdFinished();
+                listener.onCopyFromSdFinished(mSuccess, mCancelled);
             }
 
             // Stop the service using the startId, so that we don't stop
@@ -152,48 +149,49 @@ public class CopyFromSdService extends Service
      *
      * @param src         Source file
      * @param dest        Desired destination
-     *
+     * @return True if the copy succeeded, false otherwise.
      */
-    public void copyFolder(DocumentFile src, File dest )
+    public boolean copyFolder(DocumentFile src, File dest )
     {
         if(src == null)
         {
             Log.e( "copyFile", "src null" );
-            return;
+            return false;
         }
 
         if( dest == null )
         {
             Log.e( "copyFile", "dest null" );
-            return;
+            return false;
+        }
+
+        if (mCancelled) {
+            return false;
         }
 
         if (src.isDirectory()) {
             FileUtil.makeDirs(dest.getPath());
 
+            boolean success = true;
             DocumentFile[] files = src.listFiles();
             for (DocumentFile file : files) {
-                File newDest = new File(dest.getAbsolutePath() + "/" + file.getName());
-                copyFolder(file, newDest );
-
                 if (mCancelled) {
-                    break;
+                    return false;
+                }
+                String fileName = file.getName();
+                if (!FileUtil.isSafeFileName(fileName)) {
+                    Log.w("copyFile", "Skipping unsafe SAF entry name: " + fileName);
+                    success = false;
+                    continue;
+                }
+                File newDest = new File(dest, fileName);
+                if (!copyFolder(file, newDest)) {
+                    success = false;
                 }
             }
+            return success && !mCancelled;
         } else {
-            try (ParcelFileDescriptor parcelFileDescriptor = getApplicationContext().getContentResolver().openFileDescriptor(src.getUri(), "r");
-                 FileChannel in = new FileInputStream(parcelFileDescriptor.getFileDescriptor()).getChannel();
-                 FileChannel out = new FileOutputStream(dest).getChannel()) {
-
-                long bytesTransferred = 0;
-
-                while (bytesTransferred < in.size()) {
-                    bytesTransferred += in.transferTo(bytesTransferred, in.size(), out);
-                }
-
-            } catch (Exception|OutOfMemoryError e) {
-                Log.e("copyFile", "Exception: " + e.getMessage());
-            }
+            return FileUtil.copyUriToFile(getApplicationContext(), src.getUri(), dest, () -> mCancelled);
         }
     }
 
@@ -274,6 +272,8 @@ public class CopyFromSdService extends Service
             }
         }
 
+        mFinished = false;
+        mSuccess = false;
         mStartId = startId;
 
         // Don't restart service if killed
@@ -318,6 +318,21 @@ public class CopyFromSdService extends Service
         return mBinder;
     }
     
+    public boolean isFinished()
+    {
+        return mFinished;
+    }
+
+    public boolean isSuccess()
+    {
+        return mSuccess;
+    }
+
+    public boolean isCancelled()
+    {
+        return mCancelled;
+    }
+
     public void setCopyFromSdListener(CopyFilesListener copyFilesListener)
     {
         mListener = copyFilesListener;
@@ -329,6 +344,8 @@ public class CopyFromSdService extends Service
         if (mStartedId != mStartId) {
             mStartedId = mStartId;
             mCancelled = false;
+            mFinished = false;
+            mSuccess = false;
             Message msg = mServiceHandler.obtainMessage();
             msg.arg1 = mStartId;
             mServiceHandler.sendMessage(msg);
