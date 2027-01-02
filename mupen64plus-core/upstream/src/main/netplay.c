@@ -103,7 +103,13 @@ m64p_error netplay_start(const char* host, int port)
 #endif
 
     IPaddress dest;
-    SDLNet_ResolveHost(&dest, host, port);
+    if (SDLNet_ResolveHost(&dest, host, port) < 0)
+    {
+        DebugMessage(M64MSG_ERROR, "Netplay: could not resolve host %s:%d", host ? host : "(null)", port);
+        SDLNet_UDP_Close(l_udpSocket);
+        l_udpSocket = NULL;
+        return M64ERR_SYSTEM_FAIL;
+    }
 
     l_udpChannel = SDLNet_UDP_Bind(l_udpSocket, -1, &dest);
     if (l_udpChannel < 0)
@@ -289,10 +295,10 @@ static int netplay_require_response(void* opaque)
     //We basically beg the server for input data.
     //After 10 seconds a timeout occurs, we assume we have lost connection to the server.
     uint8_t control_id = *(uint8_t*)opaque;
-    uint32_t timeout = SDL_GetTicks() + 10000;
+    uint32_t start_ticks = SDL_GetTicks();
     while (!check_valid(control_id, l_cin_compats[control_id].netplay_count))
     {
-        if (SDL_GetTicks() > timeout)
+        if ((uint32_t)(SDL_GetTicks() - start_ticks) > 10000)
         {
             l_udpChannel = -1;
             return 0;
@@ -484,6 +490,24 @@ static void netplay_send_input(uint8_t control_id, uint32_t keys)
     SDLNet_UDP_Send(l_udpSocket, l_udpChannel, l_send_input_packet);
 }
 
+static int netplay_tcp_recv_exact(void* buf, size_t size)
+{
+    size_t received = 0;
+    char* ptr = (char*)buf;
+    while (received < size)
+    {
+        int result = SDLNet_TCP_Recv(l_tcpSocket, ptr + received, (int)(size - received));
+        if (result <= 0)
+        {
+            DebugMessage(M64MSG_ERROR, "Netplay: TCP connection closed or errored while receiving (%zu/%zu bytes)", received, size);
+            l_udpChannel = -1;
+            return 0;
+        }
+        received += (size_t)result;
+    }
+    return 1;
+}
+
 uint8_t netplay_register_player(uint8_t player, uint8_t plugin, uint8_t rawdata, uint32_t reg_id)
 {
     l_reg_id = reg_id;
@@ -494,12 +518,16 @@ uint8_t netplay_register_player(uint8_t player, uint8_t plugin, uint8_t rawdata,
     output_data[3] = rawdata; //whether we are using a RawData input plugin
     SDLNet_Write32(l_reg_id, &output_data[4]);
 
-    SDLNet_TCP_Send(l_tcpSocket, &output_data[0], 8);
+    if (SDLNet_TCP_Send(l_tcpSocket, &output_data[0], 8) < 8)
+    {
+        DebugMessage(M64MSG_ERROR, "Netplay: failed to send player registration");
+        l_udpChannel = -1;
+        return 0;
+    }
 
     uint8_t response[2];
-    size_t recv = 0;
-    while (recv < 2)
-        recv += SDLNet_TCP_Recv(l_tcpSocket, &response[recv], 2 - recv);
+    if (!netplay_tcp_recv_exact(response, 2))
+        return 0;
     l_buffer_target = response[1]; //local buffer size target
     return response[0];
 }
@@ -535,6 +563,11 @@ file_status_t netplay_read_storage(const char *filename, void *data, size_t size
 
     uint32_t buffer_pos = 0;
     char *output_data = malloc(size + strlen(file_extension) + 6);
+    if (output_data == NULL)
+    {
+        memset(data, 0, size);
+        return file_open_error;
+    }
 
     file_status_t ret;
     uint8_t request;
@@ -556,7 +589,11 @@ file_status_t netplay_read_storage(const char *filename, void *data, size_t size
         memcpy(&output_data[buffer_pos], data, size); //file data
         buffer_pos += size;
 
-        SDLNet_TCP_Send(l_tcpSocket, &output_data[0], buffer_pos);
+        if (SDLNet_TCP_Send(l_tcpSocket, &output_data[0], buffer_pos) < (int)buffer_pos)
+        {
+            DebugMessage(M64MSG_ERROR, "Netplay: failed to send save file %s", file_extension);
+            l_udpChannel = -1;
+        }
     }
     else
     {
@@ -568,20 +605,25 @@ file_status_t netplay_read_storage(const char *filename, void *data, size_t size
         memcpy(&output_data[buffer_pos], file_extension, strlen(file_extension) + 1);
         buffer_pos += strlen(file_extension) + 1;
 
-        SDLNet_TCP_Send(l_tcpSocket, &output_data[0], buffer_pos);
-        size_t recv = 0;
         char *data_array = data;
-        while (recv < size)
-            recv += SDLNet_TCP_Recv(l_tcpSocket, data_array + recv, size - recv);
-
-        int sum = 0;
-        for (int i = 0; i < size; ++i)
-            sum |= data_array[i];
-
-        if (sum == 0) //all zeros means there is no save file
+        if (SDLNet_TCP_Send(l_tcpSocket, &output_data[0], buffer_pos) < (int)buffer_pos
+            || !netplay_tcp_recv_exact(data_array, size))
+        {
+            memset(data, 0, size);
+            l_udpChannel = -1;
             ret = file_open_error;
+        }
         else
-            ret = file_ok;
+        {
+            int sum = 0;
+            for (size_t i = 0; i < size; ++i)
+                sum |= data_array[i];
+
+            if (sum == 0) //all zeros means there is no save file
+                ret = file_open_error;
+            else
+                ret = file_ok;
+        }
     }
     free(output_data);
     return ret;
@@ -604,16 +646,22 @@ void netplay_sync_settings(uint32_t *count_per_op, uint32_t *count_per_op_denom_
         SDLNet_Write32(*si_dma_duration, &output_data[13]);
         SDLNet_Write32(*emumode, &output_data[17]);
         SDLNet_Write32(*no_compiled_jump, &output_data[21]);
-        SDLNet_TCP_Send(l_tcpSocket, &output_data[0], SETTINGS_SIZE + 1);
+        if (SDLNet_TCP_Send(l_tcpSocket, &output_data[0], SETTINGS_SIZE + 1) < SETTINGS_SIZE + 1)
+        {
+            DebugMessage(M64MSG_ERROR, "Netplay: failed to send core settings");
+            l_udpChannel = -1;
+        }
     }
     else
     {
         request = TCP_RECEIVE_SETTINGS;
         memcpy(&output_data[0], &request, 1);
-        SDLNet_TCP_Send(l_tcpSocket, &output_data[0], 1);
-        int32_t recv = 0;
-        while (recv < SETTINGS_SIZE)
-            recv += SDLNet_TCP_Recv(l_tcpSocket, &output_data[recv], SETTINGS_SIZE - recv);
+        if (SDLNet_TCP_Send(l_tcpSocket, &output_data[0], 1) < 1
+            || !netplay_tcp_recv_exact(output_data, SETTINGS_SIZE))
+        {
+            l_udpChannel = -1;
+            return;
+        }
         *count_per_op = SDLNet_Read32(&output_data[0]);
         *count_per_op_denom_pot = SDLNet_Read32(&output_data[4]);
         *disable_extra_mem = SDLNet_Read32(&output_data[8]);
@@ -660,10 +708,19 @@ void netplay_read_registration(struct controller_input_compat* cin_compats)
     uint32_t reg_id;
     char output_data = TCP_GET_REGISTRATION;
     char input_data[24];
-    SDLNet_TCP_Send(l_tcpSocket, &output_data, 1);
-    size_t recv = 0;
-    while (recv < 24)
-        recv += SDLNet_TCP_Recv(l_tcpSocket, &input_data[recv], 24 - recv);
+    if (SDLNet_TCP_Send(l_tcpSocket, &output_data, 1) < 1
+        || !netplay_tcp_recv_exact(input_data, 24))
+    {
+        l_udpChannel = -1;
+        for (int i = 0; i < 4; ++i)
+        {
+            Controls[i].Type = CONT_TYPE_STANDARD;
+            Controls[i].Present = (i == 0) ? 1 : 0;
+            Controls[i].Plugin = PLUGIN_NONE;
+            Controls[i].RawData = 0;
+        }
+        return;
+    }
     uint32_t curr = 0;
     for (int i = 0; i < 4; ++i)
     {
