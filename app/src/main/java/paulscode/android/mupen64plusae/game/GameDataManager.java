@@ -116,10 +116,16 @@ public class GameDataManager
 
                 boolean deleteResult = theResult.delete();
 
-                //Also remove the corresponding ".complete" file
-                String completeFile = theResult.getAbsolutePath();
-                completeFile = completeFile + "." + CoreService.COMPLETE_EXTENSION;
-                deleteResult = deleteResult && new File(completeFile).delete();
+                //Also remove the corresponding ".complete" and ".rchv" companion files
+                File completeFile = new File(theResult.getAbsolutePath() + "." + CoreService.COMPLETE_EXTENSION);
+                if (completeFile.exists()) {
+                    deleteResult = deleteResult && completeFile.delete();
+                }
+
+                File rchvFile = new File(theResult.getAbsolutePath() + ".rchv");
+                if (rchvFile.exists() && !rchvFile.delete()) {
+                    Log.w("GameDataManager", "Unable to delete autosave RA file: " + rchvFile.getName());
+                }
 
                 if (!deleteResult) {
                     Log.w("GameDataManager", "Unable to delete autosave file: " + result.get(0).getName());

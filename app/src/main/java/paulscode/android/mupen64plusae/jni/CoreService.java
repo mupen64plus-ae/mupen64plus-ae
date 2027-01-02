@@ -882,7 +882,9 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
             FileUtil.deleteFolder(new File(mGlobalPrefs.textureDumpDir));
 
             // Copy game data from external storage
+            boolean hadInternalGameDataBeforeSync = false;
             if (mGlobalPrefs.useExternalStorge) {
+                hadInternalGameDataBeforeSync = hasInternalGameData();
                 copyGameContentsFromSdCard();
             }
 
@@ -925,6 +927,9 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
             if(!NativeConfigFiles.syncConfigFiles( getApplicationContext(), mGamePrefs, mGlobalPrefs, mAppData,
                     mVideoRenderWidth, mVideoRenderHeight, mUsingNetplay, mCoreInterface.getAeBridgeLibrary())) {
+                if (mGlobalPrefs.useExternalStorge && !hadInternalGameDataBeforeSync) {
+                    deleteInternalGameData();
+                }
                 LoadingDataListener loadingFailedListener = mLoadingDataListener;
                 if (loadingFailedListener != null) {
                     loadingFailedListener.loadingFinished();
@@ -1101,6 +1106,10 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                     }
                 }
             } finally {
+                // Core loop has exited; stop the hang watchdog so it cannot fire emuStop()
+                // or kill the process while detaching plugins or syncing saves to SAF.
+                mFpsCangedHandler.removeCallbacks(mLastFpsChangedChecker);
+
                 synchronized (mNetplayConnectLock) {
                     if (mNetplayInitSuccess) {
                         mCoreInterface.closeNetplay();
@@ -1133,6 +1142,8 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
                     }
 
                     mCoreInterface.closeRom();
+                } else if (mGlobalPrefs.useExternalStorge && !hadInternalGameDataBeforeSync) {
+                    deleteInternalGameData();
                 }
 
                 if (coreStarted) {
@@ -1178,67 +1189,152 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         }
     }
 
-    private void copyGameContentsFromSdCard()
+    private boolean hasAnyRegularFiles(File dir)
     {
-        File gameDataFolder = new File(mAppData.gameDataDir);
-
-        DocumentFile sourceLocation = FileUtil.getDocumentFileTree(getApplicationContext(), Uri.parse(mGlobalPrefs.externalFileStoragePath));
-        if (sourceLocation != null) {
-            DocumentFile gameDataDir = sourceLocation.findFile(gameDataFolder.getName());
-
-            if (gameDataDir != null) {
-                DocumentFile gameDataDirSpecific = gameDataDir.findFile(mGamePrefs.getGameDataDirName());
-
-                if (mGlobalPrefs.useFlatGameDataPath) {
-                    FileUtil.copyMatchingFiles(getApplicationContext(), gameDataDir, gameDataFolder,
-                            fileName -> GamePrefs.matchesFlatGameDataFile(fileName, mRomGoodName, mRomHeaderName, mRomMd5),
-                            false);
+        if (dir == null || !dir.exists() || !dir.isDirectory()) {
+            return false;
+        }
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return false;
+        }
+        for (File child : children) {
+            if (child.isDirectory()) {
+                if (hasAnyRegularFiles(child)) {
+                    return true;
                 }
+            } else {
+                return true;
+            }
+        }
+        return false;
+    }
 
-                if (gameDataDirSpecific != null) {
-                    FileUtil.copyFolder(getApplicationContext(), gameDataDirSpecific, new File(mGamePrefs.getGameDataDir()), false);
+    private boolean hasInternalGameData()
+    {
+        if (hasAnyRegularFiles(new File(mGamePrefs.getGameDataDir()))) {
+            return true;
+        }
+        if (mGlobalPrefs.useFlatGameDataPath) {
+            File gameDataFolder = new File(mAppData.gameDataDir);
+            File[] files = gameDataFolder.listFiles();
+            if (files != null) {
+                for (File f : files) {
+                    if (!f.isDirectory() && GamePrefs.matchesFlatGameDataFile(
+                            f.getName(), mRomGoodName, mRomHeaderName, mRomMd5)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private void deleteInternalGameData()
+    {
+        FileUtil.deleteFolder(new File(mGamePrefs.getGameDataDir()));
+        if (mGlobalPrefs.useFlatGameDataPath) {
+            File gameDataFolder = new File(mAppData.gameDataDir);
+            FileUtil.deleteMatchingFiles(gameDataFolder,
+                    fileName -> GamePrefs.matchesFlatGameDataFile(fileName, mRomGoodName, mRomHeaderName, mRomMd5));
+        }
+    }
+
+    private void pruneStaleExternalAutoSaves(DocumentFile destGameDataDir)
+    {
+        DocumentFile gameFolder = destGameDataDir.findFile(mGamePrefs.getGameDataDirName());
+        if (gameFolder == null) {
+            return;
+        }
+        DocumentFile autoSaveFolder = gameFolder.findFile(GamePrefs.AUTO_SAVES_DIR);
+        if (autoSaveFolder == null || !autoSaveFolder.isDirectory()) {
+            return;
+        }
+
+        File localAutoSaveDir = new File(mGamePrefs.getAutoSaveDir());
+        java.util.HashSet<String> localNames = new java.util.HashSet<>();
+        File[] localFiles = localAutoSaveDir.listFiles();
+        if (localFiles != null) {
+            for (File f : localFiles) {
+                if (!f.isDirectory()) {
+                    localNames.add(f.getName());
+                }
+            }
+        }
+
+        DocumentFile[] remoteFiles = autoSaveFolder.listFiles();
+        for (DocumentFile remote : remoteFiles) {
+            String name = remote.getName();
+            if (name != null && !remote.isDirectory() && !localNames.contains(name)) {
+                if (!remote.delete()) {
+                    Log.w(TAG, "Unable to delete stale external autosave: " + name);
                 }
             }
         }
     }
 
-    private void copyGameContentsToSdCard()
+    private void copyGameContentsFromSdCard()
     {
-        File gameDataFolder = new File(mAppData.gameDataDir);
+        try {
+            File gameDataFolder = new File(mAppData.gameDataDir);
 
-        // Make sure all the right folders exists
-        DocumentFile destLocation = FileUtil.getDocumentFileTree(getApplicationContext(), Uri.parse(mGlobalPrefs.externalFileStoragePath));
-        if (destLocation != null) {
-            destLocation = FileUtil.createFolderIfNotPresent(getApplicationContext(), destLocation, gameDataFolder.getName());
-            if (destLocation != null) {
+            DocumentFile sourceLocation = FileUtil.getDocumentFileTree(getApplicationContext(), Uri.parse(mGlobalPrefs.externalFileStoragePath));
+            if (sourceLocation != null) {
+                DocumentFile gameDataDir = sourceLocation.findFile(gameDataFolder.getName());
 
-                // Delete the autosaves folder before copying, otherwise the autosaves accumulate
-                DocumentFile gameFolder = destLocation.findFile(mGamePrefs.getGameDataDirName());
-                if (gameFolder != null) {
-                    DocumentFile autoSaveFolder = gameFolder.findFile(GamePrefs.AUTO_SAVES_DIR);
-                    if (autoSaveFolder != null) {
-                        autoSaveFolder.delete();
-                    }
-                }
+                if (gameDataDir != null) {
+                    DocumentFile gameDataDirSpecific = gameDataDir.findFile(mGamePrefs.getGameDataDirName());
 
-                boolean copySuccess = FileUtil.copyFolder(getApplicationContext(), new File(mGamePrefs.getGameDataDir()), destLocation);
-
-                java.util.function.Predicate<String> flatMatcher =
-                        fileName -> GamePrefs.matchesFlatGameDataFile(fileName, mRomGoodName, mRomHeaderName, mRomMd5);
-
-                if (mGlobalPrefs.useFlatGameDataPath) {
-                    boolean flatCopySuccess = FileUtil.copyMatchingFiles(getApplicationContext(), gameDataFolder, destLocation, flatMatcher);
-                    copySuccess = copySuccess && flatCopySuccess;
-                }
-
-                // Delete the old folder if copy was successful
-                if (copySuccess) {
-                    FileUtil.deleteFolder(new File(mGamePrefs.getGameDataDir()));
                     if (mGlobalPrefs.useFlatGameDataPath) {
-                        FileUtil.deleteMatchingFiles(gameDataFolder, flatMatcher);
+                        FileUtil.copyMatchingFiles(getApplicationContext(), gameDataDir, gameDataFolder,
+                                fileName -> GamePrefs.matchesFlatGameDataFile(fileName, mRomGoodName, mRomHeaderName, mRomMd5),
+                                false);
+                    }
+
+                    if (gameDataDirSpecific != null) {
+                        FileUtil.copyFolder(getApplicationContext(), gameDataDirSpecific, new File(mGamePrefs.getGameDataDir()), false);
                     }
                 }
             }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to copy game contents from external storage", e);
+        }
+    }
+
+    private void copyGameContentsToSdCard()
+    {
+        try {
+            File gameDataFolder = new File(mAppData.gameDataDir);
+
+            // Make sure all the right folders exist
+            DocumentFile destLocation = FileUtil.getDocumentFileTree(getApplicationContext(), Uri.parse(mGlobalPrefs.externalFileStoragePath));
+            if (destLocation != null) {
+                destLocation = FileUtil.createFolderIfNotPresent(getApplicationContext(), destLocation, gameDataFolder.getName());
+                if (destLocation != null) {
+                    boolean copySuccess = FileUtil.copyFolder(getApplicationContext(), new File(mGamePrefs.getGameDataDir()), destLocation);
+
+                    java.util.function.Predicate<String> flatMatcher =
+                            fileName -> GamePrefs.matchesFlatGameDataFile(fileName, mRomGoodName, mRomHeaderName, mRomMd5);
+
+                    if (mGlobalPrefs.useFlatGameDataPath) {
+                        boolean flatCopySuccess = FileUtil.copyMatchingFiles(getApplicationContext(), gameDataFolder, destLocation, flatMatcher);
+                        copySuccess = copySuccess && flatCopySuccess;
+                    }
+
+                    // Only prune stale external autosaves and delete internal copies after a full copy succeeds
+                    if (copySuccess) {
+                        pruneStaleExternalAutoSaves(destLocation);
+                        FileUtil.deleteFolder(new File(mGamePrefs.getGameDataDir()));
+                        if (mGlobalPrefs.useFlatGameDataPath) {
+                            FileUtil.deleteMatchingFiles(gameDataFolder, flatMatcher);
+                        }
+                    } else {
+                        Log.w(TAG, "External game data sync failed; retaining internal copies to prevent data loss");
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to copy game contents to external storage; retaining internal copies", e);
         }
     }
 
