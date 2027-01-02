@@ -373,7 +373,7 @@
             android:launchMode="singleTop"
             android:theme="@style/Theme.Mupen64plusaeTheme" >
             <intent-filter>
-                <action android:name=".persistent.DataPrefsActivity" />
+                <action android:name=".ImportExportActivity" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

@@ -87,6 +87,7 @@ public class CopyToSdFragment extends Fragment implements CopyFilesListener
 
         final Handler mMainHandler = new Handler(Looper.getMainLooper());
         private File mSource = null;
+        private Uri mSourceTreeUri = null;
         private Uri mDestination = null;
         private boolean mInProgress = false;
         private boolean mNotifyFinishedOnAttach = false;
@@ -203,8 +204,14 @@ public class CopyToSdFragment extends Fragment implements CopyFilesListener
 
     public void copyToSd( File source, Uri destination )
     {
+        copyToSd(source, null, destination);
+    }
+
+    public void copyToSd( File source, Uri sourceTreeUri, Uri destination )
+    {
         if (mViewModel != null) {
             mViewModel.mSource = source;
+            mViewModel.mSourceTreeUri = sourceTreeUri;
             mViewModel.mDestination = destination;
             try {
                 actuallyCopyFiles(requireActivity());
@@ -251,7 +258,7 @@ public class CopyToSdFragment extends Fragment implements CopyFilesListener
         mViewModel.mBoundAppContext = appContext;
         mViewModel.mIsServiceBound = true;
         ActivityHelper.startCopyToSdService(appContext, mViewModel.mServiceConnection,
-                mViewModel.mSource, mViewModel.mDestination);
+                mViewModel.mSource, mViewModel.mSourceTreeUri, mViewModel.mDestination);
     }
     
     public boolean IsInProgress()

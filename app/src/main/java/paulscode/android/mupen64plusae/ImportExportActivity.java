@@ -70,7 +70,12 @@ public class ImportExportActivity extends AppCompatPreferenceActivity implements
                 Intent data = result.getData();
                 if (result.getResultCode() == Activity.RESULT_OK && data != null) {
                     Uri fileUri = getUri(data);
-                    mCopyToSdFragment.copyToSd(new File(mAppData.gameDataDir), fileUri);
+                    if (fileUri != null) {
+                        Uri externalSourceTree = mGlobalPrefs.useExternalStorge
+                                ? Uri.parse(mGlobalPrefs.externalFileStoragePath)
+                                : null;
+                        mCopyToSdFragment.copyToSd(new File(mAppData.gameDataDir), externalSourceTree, fileUri);
+                    }
                 }
             });
 
@@ -80,7 +85,9 @@ public class ImportExportActivity extends AppCompatPreferenceActivity implements
                 Intent data = result.getData();
                 if (result.getResultCode() == Activity.RESULT_OK && data != null) {
                     Uri fileUri = getUri(data);
-                    mCopyToSdFragment.copyToSd(new File(mGlobalPrefs.profilesDir), fileUri);
+                    if (fileUri != null) {
+                        mCopyToSdFragment.copyToSd(new File(mGlobalPrefs.profilesDir), fileUri);
+                    }
                 }
             });
 
@@ -90,7 +97,9 @@ public class ImportExportActivity extends AppCompatPreferenceActivity implements
                 Intent data = result.getData();
                 if (result.getResultCode() == Activity.RESULT_OK && data != null) {
                     Uri fileUri = getUri(data);
-                    mCopyToSdFragment.copyToSd(new File(mGlobalPrefs.textureDumpDir), fileUri);
+                    if (fileUri != null) {
+                        mCopyToSdFragment.copyToSd(new File(mGlobalPrefs.textureDumpDir), fileUri);
+                    }
                 }
             });
 
@@ -100,10 +109,16 @@ public class ImportExportActivity extends AppCompatPreferenceActivity implements
                 Intent data = result.getData();
                 if (result.getResultCode() == Activity.RESULT_OK && data != null) {
                     Uri fileUri = getUri(data);
-                    DocumentFile sourceLocation = FileUtil.getDocumentFileTree(getApplicationContext(), fileUri);
+                    DocumentFile sourceLocation = fileUri != null
+                            ? FileUtil.getDocumentFileTree(getApplicationContext(), fileUri)
+                            : null;
                     File destination = new File(mAppData.gameDataDir);
-                    if (sourceLocation.getName() != null && sourceLocation.getName().equals(destination.getName())) {
-                        mCopyFromSdFragment.copyFromSd(fileUri, new File(mAppData.gameDataDir));
+                    if (sourceLocation != null && sourceLocation.getName() != null
+                            && sourceLocation.getName().equals(destination.getName())) {
+                        Uri externalDestTree = mGlobalPrefs.useExternalStorge
+                                ? Uri.parse(mGlobalPrefs.externalFileStoragePath)
+                                : null;
+                        mCopyFromSdFragment.copyFromSd(fileUri, destination, externalDestTree, false);
                     } else {
                         Notifier.showToast( this, R.string.importExportActivity_invalidGameDataFolder );
                     }
@@ -116,10 +131,13 @@ public class ImportExportActivity extends AppCompatPreferenceActivity implements
                 Intent data = result.getData();
                 if (result.getResultCode() == Activity.RESULT_OK && data != null) {
                     Uri fileUri = getUri(data);
-                    DocumentFile sourceLocation = FileUtil.getDocumentFileTree(getApplicationContext(), fileUri);
+                    DocumentFile sourceLocation = fileUri != null
+                            ? FileUtil.getDocumentFileTree(getApplicationContext(), fileUri)
+                            : null;
                     File destination = new File(mGlobalPrefs.profilesDir);
-                    if (sourceLocation.getName() != null && sourceLocation.getName().equals(destination.getName())) {
-                        mCopyFromSdFragment.copyFromSd(fileUri, new File(mGlobalPrefs.profilesDir));
+                    if (sourceLocation != null && sourceLocation.getName() != null
+                            && sourceLocation.getName().equals(destination.getName())) {
+                        mCopyFromSdFragment.copyFromSd(fileUri, destination, null, true);
                     } else {
                         Notifier.showToast( this, R.string.importExportActivity_invalidProfilesFolder );
                     }
@@ -185,6 +203,7 @@ public class ImportExportActivity extends AppCompatPreferenceActivity implements
     protected void onResume()
     {
         super.onResume();
+        mGlobalPrefs = new GlobalPrefs(this, mAppData);
     }
 
     @Override
@@ -210,15 +229,16 @@ public class ImportExportActivity extends AppCompatPreferenceActivity implements
         // preferences
         final String key = preference.getKey();
 
+        int exportPermissions = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
         switch (key) {
             case ACTION_EXPORT_GAME_DATA:
-                startFilePicker(mLaunchExportGameDataFilePicker, Intent.FLAG_GRANT_WRITE_URI_PERMISSION, false);
+                startFilePicker(mLaunchExportGameDataFilePicker, exportPermissions, false);
                 break;
             case ACTION_EXPORT_CHEATS_AND_PROFILES:
-                startFilePicker(mLaunchExportCheatsAndProfilesFilePicker, Intent.FLAG_GRANT_WRITE_URI_PERMISSION, false);
+                startFilePicker(mLaunchExportCheatsAndProfilesFilePicker, exportPermissions, false);
                 break;
             case ACTION_EXPORT_EXTRACTED_TEXTURES:
-                startFilePicker(mLaunchExportDumpedTexturesFilePicker, Intent.FLAG_GRANT_WRITE_URI_PERMISSION, false);
+                startFilePicker(mLaunchExportDumpedTexturesFilePicker, exportPermissions, false);
                 break;
             case ACTION_IMPORT_GAME_DATA:
                 startFilePicker(mLaunchImportGameDataFilePicker, Intent.FLAG_GRANT_READ_URI_PERMISSION, true);
@@ -283,7 +303,9 @@ public class ImportExportActivity extends AppCompatPreferenceActivity implements
 
             if (extras != null) {
                 final String searchUri = extras.getString(ActivityHelper.Keys.SEARCH_PATH);
-                returnValue = Uri.parse(searchUri);
+                if (!TextUtils.isEmpty(searchUri)) {
+                    returnValue = Uri.parse(searchUri);
+                }
             }
         } else {
             returnValue = data.getData();

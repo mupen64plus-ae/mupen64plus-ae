@@ -57,6 +57,7 @@ import paulscode.android.mupen64plusae.util.FileUtil;
 public class CopyToSdService extends Service
 {
     private File mSourcePath = null;
+    private Uri mSourceTreeUri = null;
     private Uri mDestinationPath = null;
     private volatile boolean mCancelled = false;
     private volatile boolean mFinished = false;
@@ -110,13 +111,45 @@ public class CopyToSdService extends Service
             boolean success = false;
 
             //Check for error conditions
-            if (mSourcePath != null && mDestinationPath != null && mSourcePath.exists()) {
+            if (mSourcePath != null && mDestinationPath != null) {
                 try {
                     DocumentFile destLocation = FileUtil.getDocumentFileTree(getApplicationContext(), mDestinationPath);
                     if (destLocation != null) {
                         destLocation = FileUtil.createFolderIfNotPresent(getApplicationContext(), destLocation, AppData.applicationPath);
                         if (destLocation != null) {
-                            success = copyFolder(getApplicationContext(), mSourcePath, destLocation);
+                            if (mSourceTreeUri != null) {
+                                boolean anySourceFound = false;
+                                boolean allCopiesSucceeded = true;
+
+                                DocumentFile externalRoot = FileUtil.getDocumentFileTree(getApplicationContext(), mSourceTreeUri);
+                                DocumentFile externalSource = externalRoot != null
+                                        ? externalRoot.findFile(mSourcePath.getName())
+                                        : null;
+                                if (externalSource != null && externalSource.isDirectory()) {
+                                    anySourceFound = true;
+                                    DocumentFile destSubFolder = FileUtil.createFolderIfNotPresent(
+                                            getApplicationContext(), destLocation, mSourcePath.getName());
+                                    if (destSubFolder == null || !copyDocumentFolderContents(
+                                            getApplicationContext(), externalSource, destSubFolder)) {
+                                        allCopiesSucceeded = false;
+                                    }
+                                }
+
+                                // Also include any unsynced local files if present
+                                if (mSourcePath.exists() && mSourcePath.isDirectory()) {
+                                    File[] localFiles = mSourcePath.listFiles();
+                                    if (localFiles != null && localFiles.length > 0) {
+                                        anySourceFound = true;
+                                        if (!copyFolder(getApplicationContext(), mSourcePath, destLocation)) {
+                                            allCopiesSucceeded = false;
+                                        }
+                                    }
+                                }
+
+                                success = anySourceFound && allCopiesSucceeded;
+                            } else if (mSourcePath.exists()) {
+                                success = copyFolder(getApplicationContext(), mSourcePath, destLocation);
+                            }
                         }
                     }
                 } catch (Exception e) {
@@ -222,6 +255,42 @@ public class CopyToSdService extends Service
         }
     }
 
+    private boolean copyDocumentFolderContents(Context context, DocumentFile srcDir, DocumentFile destDir)
+    {
+        if (srcDir == null || destDir == null || mCancelled) {
+            return false;
+        }
+
+        boolean success = true;
+        DocumentFile[] children = srcDir.listFiles();
+        for (DocumentFile child : children) {
+            if (mCancelled) {
+                return false;
+            }
+            String name = child.getName();
+            if (!FileUtil.isSafeFileName(name)) {
+                Log.w("CopyToSdService", "Skipping unsafe SAF entry name: " + name);
+                success = false;
+                continue;
+            }
+            if (child.isDirectory()) {
+                DocumentFile nextDest = FileUtil.createFolderIfNotPresent(context, destDir, name);
+                if (nextDest == null || !copyDocumentFolderContents(context, child, nextDest)) {
+                    success = false;
+                }
+            } else {
+                DocumentFile targetFile = destDir.findFile(name);
+                if (targetFile == null) {
+                    targetFile = destDir.createFile("", name);
+                }
+                if (targetFile == null || !FileUtil.copyUriToUri(context, child.getUri(), targetFile.getUri(), () -> mCancelled)) {
+                    success = false;
+                }
+            }
+        }
+        return success && !mCancelled;
+    }
+
     private boolean copyFileLocal(File src, File dest)
     {
         if (mCancelled) {
@@ -312,14 +381,12 @@ public class CopyToSdService extends Service
             Bundle extras = intent.getExtras();
             if (extras != null) {
                 String filePath = extras.getString(ActivityHelper.Keys.FILE_PATH);
+                String sourceTreeUri = extras.getString(ActivityHelper.Keys.SOURCE_TREE_URI);
                 String uriString = extras.getString(ActivityHelper.Keys.FILE_URI);
 
-                if (filePath != null) {
-                    mSourcePath = new File(filePath);
-                }
-                if (uriString != null) {
-                    mDestinationPath = Uri.parse(uriString);
-                }
+                mSourcePath = filePath != null ? new File(filePath) : null;
+                mSourceTreeUri = sourceTreeUri != null ? Uri.parse(sourceTreeUri) : null;
+                mDestinationPath = uriString != null ? Uri.parse(uriString) : null;
             }
         }
 

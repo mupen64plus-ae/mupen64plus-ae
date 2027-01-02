@@ -24,6 +24,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
@@ -90,6 +91,9 @@ public class ActivityHelper
         public static final String PROFILE_NAME         = NAMESPACE + "PROFILE_NAME";
         public static final String FILE_PATH            = NAMESPACE + "FILE_PATH";
         public static final String FILE_URI             = NAMESPACE + "FILE_URI";
+        public static final String SOURCE_TREE_URI      = NAMESPACE + "SOURCE_TREE_URI";
+        public static final String DEST_TREE_URI        = NAMESPACE + "DEST_TREE_URI";
+        public static final String MERGE_CHEATS         = NAMESPACE + "MERGE_CHEATS";
         public static final String SEARCH_PATH          = NAMESPACE + "GALLERY_SEARCH_PATH";
         public static final String SEARCH_SINGLE_FILE   = NAMESPACE + "SEARCH_SINGLE_FILE";
         public static final String CAN_SELECT_FILE      = NAMESPACE + "CAN_SELECT_FILE";
@@ -395,12 +399,42 @@ public class ActivityHelper
         context.bindService(intent, serviceConnection, 0);
     }
 
+    private static void attachUriPermissions(Intent intent, int flags, Uri... uris)
+    {
+        ClipData clipData = null;
+        for (Uri uri : uris) {
+            if (uri != null && "content".equals(uri.getScheme())) {
+                if (clipData == null) {
+                    clipData = ClipData.newRawUri(null, uri);
+                } else {
+                    clipData.addItem(new ClipData.Item(uri));
+                }
+            }
+        }
+        if (clipData != null) {
+            intent.setClipData(clipData);
+            intent.addFlags(flags);
+        }
+    }
+
     static void startCopyToSdService(Context context, ServiceConnection serviceConnection,
                                         File source, Uri destination)
+    {
+        startCopyToSdService(context, serviceConnection, source, null, destination);
+    }
+
+    static void startCopyToSdService(Context context, ServiceConnection serviceConnection,
+                                        File source, Uri sourceTreeUri, Uri destination)
     {
         Intent intent = new Intent(context, CopyToSdService.class);
         intent.putExtra(Keys.FILE_PATH, source.getAbsolutePath());
         intent.putExtra(Keys.FILE_URI, destination.toString());
+        if (sourceTreeUri != null) {
+            intent.putExtra(Keys.SOURCE_TREE_URI, sourceTreeUri.toString());
+        }
+        attachUriPermissions(intent,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                destination, sourceTreeUri);
 
         context.startService(intent);
         context.bindService(intent, serviceConnection, 0);
@@ -409,9 +443,22 @@ public class ActivityHelper
     static void startCopyFromSdService(Context context, ServiceConnection serviceConnection,
                                      Uri source, File destination)
     {
+        startCopyFromSdService(context, serviceConnection, source, destination, null, false);
+    }
+
+    static void startCopyFromSdService(Context context, ServiceConnection serviceConnection,
+                                     Uri source, File destination, Uri destTreeUri, boolean mergeCheats)
+    {
         Intent intent = new Intent(context, CopyFromSdService.class);
         intent.putExtra(Keys.FILE_URI, source.toString());
         intent.putExtra(Keys.FILE_PATH, destination.getAbsolutePath());
+        if (destTreeUri != null) {
+            intent.putExtra(Keys.DEST_TREE_URI, destTreeUri.toString());
+        }
+        intent.putExtra(Keys.MERGE_CHEATS, mergeCheats);
+        attachUriPermissions(intent,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                source, destTreeUri);
 
         context.startService(intent);
         context.bindService(intent, serviceConnection, 0);

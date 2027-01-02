@@ -88,6 +88,8 @@ public class CopyFromSdFragment extends Fragment implements CopyFilesListener
         final Handler mMainHandler = new Handler(Looper.getMainLooper());
         Uri mSource = null;
         File mDestination = null;
+        Uri mDestTreeUri = null;
+        boolean mMergeCheats = false;
 
         boolean mInProgress = false;
         boolean mNotifyFinishedOnAttach = false;
@@ -204,9 +206,16 @@ public class CopyFromSdFragment extends Fragment implements CopyFilesListener
 
     public void copyFromSd( Uri source, File destination )
     {
+        copyFromSd(source, destination, null, false);
+    }
+
+    public void copyFromSd( Uri source, File destination, Uri destTreeUri, boolean mergeCheats )
+    {
         if (mViewModel != null) {
             mViewModel.mSource = source;
             mViewModel.mDestination = destination;
+            mViewModel.mDestTreeUri = destTreeUri;
+            mViewModel.mMergeCheats = mergeCheats;
             try {
                 actuallyCopyFiles(requireActivity());
             } catch (java.lang.IllegalStateException e) {
@@ -252,7 +261,7 @@ public class CopyFromSdFragment extends Fragment implements CopyFilesListener
         mViewModel.mBoundAppContext = appContext;
         mViewModel.mIsServiceBound = true;
         ActivityHelper.startCopyFromSdService(appContext, mViewModel.mServiceConnection,
-                mViewModel.mSource, mViewModel.mDestination);
+                mViewModel.mSource, mViewModel.mDestination, mViewModel.mDestTreeUri, mViewModel.mMergeCheats);
     }
     
     public boolean IsInProgress()

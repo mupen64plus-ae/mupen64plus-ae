@@ -49,7 +49,10 @@ import java.io.File;
 
 import paulscode.android.mupen64plusae.ActivityHelper;
 import paulscode.android.mupen64plusae.ImportExportActivity;
+import paulscode.android.mupen64plusae.cheat.CheatUtils;
 import paulscode.android.mupen64plusae.dialog.ProgressDialog;
+import paulscode.android.mupen64plusae.persistent.AppData;
+import paulscode.android.mupen64plusae.persistent.GlobalPrefs;
 import paulscode.android.mupen64plusae.util.FileUtil;
 
 @SuppressWarnings("FieldCanBeLocal")
@@ -57,6 +60,8 @@ public class CopyFromSdService extends Service
 {
     private Uri mSourcePath = null;
     private File mDestinationPath = null;
+    private Uri mDestTreeUri = null;
+    private boolean mMergeCheats = false;
     
     private int mStartId;
     private int mStartedId = -1;
@@ -117,8 +122,24 @@ public class CopyFromSdService extends Service
                             sourceLocation = sourceLocation.findFile(mDestinationPath.getName());
                         }
                         if (sourceLocation != null) {
-                            success = copyFolder(sourceLocation, mDestinationPath);
+                            if (mDestTreeUri != null) {
+                                DocumentFile destRoot = FileUtil.getDocumentFileTree(getApplicationContext(), mDestTreeUri);
+                                DocumentFile destFolder = destRoot != null
+                                        ? FileUtil.createFolderIfNotPresent(getApplicationContext(), destRoot, mDestinationPath.getName())
+                                        : null;
+                                if (destFolder != null) {
+                                    success = copyDocumentFolderContents(getApplicationContext(), sourceLocation, destFolder);
+                                }
+                            } else {
+                                success = copyFolder(sourceLocation, mDestinationPath);
+                            }
                         }
+                    }
+
+                    if (success && !mCancelled && mMergeCheats) {
+                        AppData appData = new AppData(getApplicationContext());
+                        GlobalPrefs globalPrefs = new GlobalPrefs(getApplicationContext(), appData);
+                        CheatUtils.mergeCheatFiles(appData.mupencheat_default, globalPrefs.customCheats_txt, appData.mupencheat_txt);
                     }
                 } catch (Exception e) {
                     Log.e("CopyFromSdService", "Import failed", e);
@@ -141,6 +162,42 @@ public class CopyFromSdService extends Service
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf(msg.arg1);
         }
+    }
+
+    private boolean copyDocumentFolderContents(Context context, DocumentFile srcDir, DocumentFile destDir)
+    {
+        if (srcDir == null || destDir == null || mCancelled) {
+            return false;
+        }
+
+        boolean success = true;
+        DocumentFile[] children = srcDir.listFiles();
+        for (DocumentFile child : children) {
+            if (mCancelled) {
+                return false;
+            }
+            String name = child.getName();
+            if (!FileUtil.isSafeFileName(name)) {
+                Log.w("CopyFromSdService", "Skipping unsafe SAF entry name: " + name);
+                success = false;
+                continue;
+            }
+            if (child.isDirectory()) {
+                DocumentFile nextDest = FileUtil.createFolderIfNotPresent(context, destDir, name);
+                if (nextDest == null || !copyDocumentFolderContents(context, child, nextDest)) {
+                    success = false;
+                }
+            } else {
+                DocumentFile targetFile = destDir.findFile(name);
+                if (targetFile == null) {
+                    targetFile = destDir.createFile("", name);
+                }
+                if (targetFile == null || !FileUtil.copyUriToUri(context, child.getUri(), targetFile.getUri(), () -> mCancelled)) {
+                    success = false;
+                }
+            }
+        }
+        return success && !mCancelled;
     }
 
     /**
@@ -262,13 +319,12 @@ public class CopyFromSdService extends Service
             if (extras != null) {
                 String filePath = extras.getString(ActivityHelper.Keys.FILE_PATH);
                 String uriString = extras.getString(ActivityHelper.Keys.FILE_URI);
+                String destTreeUri = extras.getString(ActivityHelper.Keys.DEST_TREE_URI);
 
-                if (uriString != null) {
-                    mSourcePath = Uri.parse(uriString);
-                }
-                if (filePath != null) {
-                    mDestinationPath = new File(filePath);
-                }
+                mSourcePath = uriString != null ? Uri.parse(uriString) : null;
+                mDestinationPath = filePath != null ? new File(filePath) : null;
+                mDestTreeUri = destTreeUri != null ? Uri.parse(destTreeUri) : null;
+                mMergeCheats = extras.getBoolean(ActivityHelper.Keys.MERGE_CHEATS, false);
             }
         }
 
