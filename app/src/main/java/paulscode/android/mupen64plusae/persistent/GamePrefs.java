@@ -827,6 +827,92 @@ public class GamePrefs
         return String.format( "%s", romMd5 );
     }
 
+    private static String sanitizeMupenSaveFilename(String name)
+    {
+        if (name == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder(name.length());
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (":<>\"/\\|?*".indexOf(c) >= 0) {
+                sb.append('_');
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static boolean startsWithIgnoreCase(String value, String prefix)
+    {
+        return value.length() >= prefix.length()
+                && value.regionMatches(true, 0, prefix, 0, prefix.length());
+    }
+
+    /**
+     * Returns true if {@code fileName} in the flat GameData directory belongs to the specified ROM.
+     * Matches mupen64plus SaveFilenameFormat=1 (truncated 32-char goodname/headername + 8-char MD5),
+     * legacy SaveFilenameFormat=0 / raw goodname and headername files, and user save states.
+     */
+    public static boolean matchesFlatGameDataFile(String fileName, String romGoodName,
+            String romHeaderName, String romMd5)
+    {
+        if (fileName == null || fileName.isEmpty()) {
+            return false;
+        }
+
+        boolean hasGoodName = romGoodName != null && !romGoodName.isEmpty();
+        boolean hasHeaderName = romHeaderName != null && !romHeaderName.isEmpty();
+        String md5Prefix = (romMd5 != null && romMd5.length() >= 8) ? romMd5.substring(0, 8) : null;
+
+        if (md5Prefix != null) {
+            if (hasGoodName && !romGoodName.contains("(unknown rom)")) {
+                String truncated = romGoodName.substring(0, Math.min(32, romGoodName.length()));
+                String prefix = sanitizeMupenSaveFilename(truncated + "-" + md5Prefix) + ".";
+                if (startsWithIgnoreCase(fileName, prefix)) {
+                    return true;
+                }
+            }
+            if (hasHeaderName) {
+                String headerPrefix = sanitizeMupenSaveFilename(romHeaderName + "-" + md5Prefix) + ".";
+                if (startsWithIgnoreCase(fileName, headerPrefix)) {
+                    return true;
+                }
+            }
+            String unknownPrefix = "unknown-" + md5Prefix + ".";
+            if (startsWithIgnoreCase(fileName, unknownPrefix)) {
+                return true;
+            }
+        }
+
+        if (hasGoodName) {
+            if (fileName.startsWith(romGoodName + ".")) {
+                return true;
+            }
+            String sanitizedGood = sanitizeMupenSaveFilename(romGoodName);
+            if (fileName.startsWith(sanitizedGood + ".")) {
+                return true;
+            }
+            if (fileName.endsWith("." + romGoodName + ".sav")
+                    || fileName.endsWith("." + romGoodName + ".sav.rchv")) {
+                return true;
+            }
+        }
+
+        if (hasHeaderName) {
+            if (fileName.startsWith(romHeaderName + ".")) {
+                return true;
+            }
+            String sanitizedHeader = sanitizeMupenSaveFilename(romHeaderName);
+            if (fileName.startsWith(sanitizedHeader + ".")) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static Profile loadProfile( SharedPreferences prefs, String key, String defaultName,
         String appDefault, ConfigFile custom, ConfigFile builtin )
     {

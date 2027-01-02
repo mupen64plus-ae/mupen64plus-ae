@@ -335,7 +335,7 @@ public class GlobalPrefs
     public final int maxAutoSaves;
 
     /** True if specific game data should be saved in a flat file structure */
-    final boolean useFlatGameDataPath;
+    public final boolean useFlatGameDataPath;
 
     /** True if the app should use external storage to save game data */
     public final boolean useExternalStorge;

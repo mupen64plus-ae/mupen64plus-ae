@@ -570,15 +570,23 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
         return NUM_SLOTS;
     }
 
+    private String getSlotProgressPath()
+    {
+        String baseDir = mGlobalPrefs.useFlatGameDataPath
+                ? mGamePrefs.getGameDataDir()
+                : mGamePrefs.getUserSaveDir();
+        return baseDir + "/slot" + mCoreInterface.emuGetSlot();
+    }
+
     void saveSlot()
     {
-        RetroAchievementsManager.saveProgress(mGamePrefs.getUserSaveDir() + "/slot" + mCoreInterface.emuGetSlot());
+        RetroAchievementsManager.saveProgress(getSlotProgressPath());
         mCoreInterface.emuSaveSlot();
     }
 
     void loadSlot()
     {
-        RetroAchievementsManager.loadProgress(mGamePrefs.getUserSaveDir() + "/slot" + mCoreInterface.emuGetSlot());
+        RetroAchievementsManager.loadProgress(getSlotProgressPath());
         mCoreInterface.emuLoadSlot();
     }
 
@@ -1181,8 +1189,11 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
             if (gameDataDir != null) {
                 DocumentFile gameDataDirSpecific = gameDataDir.findFile(mGamePrefs.getGameDataDirName());
 
-                FileUtil.copyFilesThatStartWith(getApplicationContext(), gameDataDir, gameDataFolder, mRomGoodName, false);
-                FileUtil.copyFilesThatStartWith(getApplicationContext(), gameDataDir, gameDataFolder, mRomHeaderName, false);
+                if (mGlobalPrefs.useFlatGameDataPath) {
+                    FileUtil.copyMatchingFiles(getApplicationContext(), gameDataDir, gameDataFolder,
+                            fileName -> GamePrefs.matchesFlatGameDataFile(fileName, mRomGoodName, mRomHeaderName, mRomMd5),
+                            false);
+                }
 
                 if (gameDataDirSpecific != null) {
                     FileUtil.copyFolder(getApplicationContext(), gameDataDirSpecific, new File(mGamePrefs.getGameDataDir()), false);
@@ -1212,14 +1223,20 @@ public class CoreService extends Service implements CoreInterface.OnFpsChangedLi
 
                 boolean copySuccess = FileUtil.copyFolder(getApplicationContext(), new File(mGamePrefs.getGameDataDir()), destLocation);
 
-                copySuccess = copySuccess && FileUtil.copyFilesThatStartWith(getApplicationContext(), gameDataFolder, destLocation, mRomGoodName);
-                copySuccess = copySuccess && FileUtil.copyFilesThatStartWith(getApplicationContext(), gameDataFolder, destLocation, mRomHeaderName);
+                java.util.function.Predicate<String> flatMatcher =
+                        fileName -> GamePrefs.matchesFlatGameDataFile(fileName, mRomGoodName, mRomHeaderName, mRomMd5);
+
+                if (mGlobalPrefs.useFlatGameDataPath) {
+                    boolean flatCopySuccess = FileUtil.copyMatchingFiles(getApplicationContext(), gameDataFolder, destLocation, flatMatcher);
+                    copySuccess = copySuccess && flatCopySuccess;
+                }
 
                 // Delete the old folder if copy was successful
                 if (copySuccess) {
                     FileUtil.deleteFolder(new File(mGamePrefs.getGameDataDir()));
-                    FileUtil.deleteFileFilter(gameDataFolder, mRomGoodName);
-                    FileUtil.deleteFileFilter(gameDataFolder, mRomHeaderName);
+                    if (mGlobalPrefs.useFlatGameDataPath) {
+                        FileUtil.deleteMatchingFiles(gameDataFolder, flatMatcher);
+                    }
                 }
             }
         }

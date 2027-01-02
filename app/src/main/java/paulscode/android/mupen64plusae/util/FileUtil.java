@@ -62,6 +62,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -195,6 +196,9 @@ public final class FileUtil
      * @param folder The folder to delete.
      */
     public static void deleteFileFilter(File folder, String filter) {
+        if (TextUtils.isEmpty(filter)) {
+            return;
+        }
         if (folder.exists() && folder.isDirectory()) {
             File[] files = folder.listFiles();
 
@@ -203,6 +207,23 @@ public final class FileUtil
                     if (child.getName().contains(filter) && !child.delete()) {
                         Log.w("deleteFileFilter", "Couldn't delete " + child.getPath());
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * Deletes regular files in {@code folder} whose name matches {@code matcher}.
+     */
+    public static void deleteMatchingFiles(File folder, Predicate<String> matcher) {
+        if (folder == null || matcher == null || !folder.exists() || !folder.isDirectory()) {
+            return;
+        }
+        File[] files = folder.listFiles();
+        if (files != null) {
+            for (File child : files) {
+                if (!child.isDirectory() && matcher.test(child.getName()) && !child.delete()) {
+                    Log.w("deleteMatchingFiles", "Couldn't delete " + child.getPath());
                 }
             }
         }
@@ -526,6 +547,17 @@ public final class FileUtil
      */
     public static boolean copyFilesThatStartWith( Context context, DocumentFile src, File dest, String startsWith, boolean overwrite )
     {
+        if (TextUtils.isEmpty(startsWith)) {
+            return src != null && dest != null;
+        }
+        return copyMatchingFiles(context, src, dest, fileName -> fileName.startsWith(startsWith), overwrite);
+    }
+
+    /**
+     * Copies regular files in {@code src} whose filename satisfies {@code matcher} into {@code dest}.
+     */
+    public static boolean copyMatchingFiles( Context context, DocumentFile src, File dest, Predicate<String> matcher, boolean overwrite )
+    {
         if(src == null)
         {
             Log.e( "copyFile", "src null" );
@@ -538,7 +570,7 @@ public final class FileUtil
             return false;
         }
 
-        if (TextUtils.isEmpty(startsWith)) {
+        if (matcher == null) {
             return true;
         }
 
@@ -554,7 +586,7 @@ public final class FileUtil
             }
 
             File destFile = new File(dest, fileName);
-            if (!file.isDirectory() && fileName.startsWith(startsWith) && (!destFile.exists() || overwrite)) {
+            if (!file.isDirectory() && matcher.test(fileName) && (!destFile.exists() || overwrite)) {
                 if (!copyUriToFile(context, file.getUri(), destFile)) {
                     success = false;
                 }
@@ -709,6 +741,17 @@ public final class FileUtil
      */
     public static boolean copyFilesThatStartWith( Context context, File src, DocumentFile dest, String startsWith )
     {
+        if (TextUtils.isEmpty(startsWith)) {
+            return src != null && dest != null;
+        }
+        return copyMatchingFiles(context, src, dest, fileName -> fileName.startsWith(startsWith));
+    }
+
+    /**
+     * Copies regular files in {@code src} whose filename satisfies {@code matcher} into {@code dest}.
+     */
+    public static boolean copyMatchingFiles( Context context, File src, DocumentFile dest, Predicate<String> matcher )
+    {
         if( src == null )
         {
             Log.e( "copyFile", "src null" );
@@ -721,7 +764,7 @@ public final class FileUtil
             return false;
         }
 
-        if (TextUtils.isEmpty(startsWith)) {
+        if (matcher == null) {
             return true;
         }
 
@@ -734,7 +777,15 @@ public final class FileUtil
         boolean success = true;
 
         for (File file : srcFiles) {
-            if (!file.isDirectory() && file.getName().startsWith(startsWith)) {
+            if (!file.isDirectory() && matcher.test(file.getName())) {
+                if ("file".equals(dest.getUri().getScheme())) {
+                    String destPath = dest.getUri().getPath();
+                    if (destPath == null || !copyFile(file, new File(destPath, file.getName()), false)) {
+                        success = false;
+                    }
+                    continue;
+                }
+
                 DocumentFile targetFile = dest.findFile(file.getName());
 
                 if(targetFile == null){
